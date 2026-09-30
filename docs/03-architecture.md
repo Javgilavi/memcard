@@ -1,0 +1,185 @@
+# 03 – Architecture
+
+## Principles
+
+1. **Boring technology.** Two people, part-time. One language (TypeScript), one database (PostgreSQL), one deployable app until something forces a split.
+2. **One core, many front doors.** All business logic lives in a single package. The website, the public API, the future mobile app and the MCP server are thin layers that call it. This is what makes adding features on top cheap later.
+3. **We never depend on a third party at request time.** Game data is copied into our database; pages are served from our own data.
+4. **Portable.** Nothing that ties us to one hosting vendor. A Docker image and a Postgres connection string are the only requirements.
+
+## Overview
+
+```mermaid
+flowchart TB
+    subgraph Clients
+        W[Web / PWA]
+        M[Mobile app<br/>later]
+        A[AI assistants<br/>via MCP, later]
+        T[Third-party apps<br/>later]
+    end
+
+    subgraph App["Application (one deployable)"]
+        UI[Next.js pages<br/>server-rendered]
+        API[REST API /api/v1]
+        MCP[MCP server]
+        CORE[Core package<br/>all business rules]
+    end
+
+    subgraph Data
+        PG[(PostgreSQL)]
+        OBJ[(Object storage<br/>avatars, share images)]
+    end
+
+    subgraph Jobs["Background worker"]
+        SYNC[Catalogue sync]
+        IMP[Imports]
+        MAIL[Email, notifications]
+    end
+
+    subgraph External
+        IGDB[IGDB]
+        STEAM[Steam Web API]
+        PAY[Payments provider<br/>later]
+        LLM[LLM provider<br/>later]
+    end
+
+    W --> UI
+    M --> API
+    T --> API
+    A --> MCP
+    UI --> CORE
+    API --> CORE
+    MCP --> CORE
+    CORE --> PG
+    CORE --> OBJ
+    Jobs --> PG
+    SYNC --> IGDB
+    IMP --> STEAM
+    PAY -. webhooks .-> API
+    CORE -. later .-> LLM
+```
+
+## Stack
+
+| Layer | Choice | Why | Alternative if we disagree |
+|-------|--------|-----|----------------------------|
+| Language | TypeScript everywhere | One language across web, API, jobs, mobile | — |
+| Web framework | Next.js (App Router), React | Server rendering for SEO, largest ecosystem, easy hiring/help | SvelteKit, Remix |
+| Styling | Tailwind CSS with our own design tokens | Fast, and tokens keep the brand consistent | CSS Modules |
+| UI primitives | Radix / shadcn-style components, restyled | Accessible behaviour for free; look is ours | Build from scratch |
+| Database | PostgreSQL 16+ | Relational data, full-text search, `pg_trgm`, `pgvector` all in one | — |
+| ORM / migrations | Drizzle | Typed SQL, plain migrations, light | Prisma |
+| Auth | Better Auth (self-hosted library) | Users live in our database; email + OAuth; no per-user fees | Auth.js, Clerk (paid at scale) |
+| Validation | Zod | Same schemas validate forms, API and MCP tools | Valibot |
+| Background jobs | pg-boss (queue inside Postgres) | No extra service to run | Inngest, BullMQ + Redis |
+| Search | Postgres `pg_trgm` + full-text at first | Good to ~300K games; no extra service | Meilisearch or Typesense when it gets slow |
+| File storage | S3-compatible (Cloudflare R2) | No egress fees | Backblaze B2, S3 |
+| Email | Resend or Postmark | Transactional only | Amazon SES |
+| Errors / analytics | Sentry, Plausible or PostHog | Privacy-friendly analytics avoids a cookie banner | Self-hosted Umami |
+| Monorepo | pnpm workspaces + Turborepo | Shares the core package between apps | Single app until mobile arrives |
+
+## Repository layout
+
+```
+memcard/
+├── apps/
+│   ├── web/            Next.js: pages, REST routes, MCP endpoint
+│   ├── worker/         Background jobs (sync, imports, email)
+│   └── mobile/         Expo app (later)
+├── packages/
+│   ├── core/           Business rules: saves, reviews, feed, shelves, permissions
+│   ├── db/             Drizzle schema, migrations, seed
+│   ├── catalogue/      Game data providers (IGDB adapter, sync logic)
+│   ├── ui/             Design tokens and shared components
+│   └── config/         Shared lint, TypeScript and Tailwind config
+├── docs/
+└── design/
+```
+
+**The rule that matters:** `apps/*` never talk to the database directly. They call functions in `packages/core` such as `logSave(user, input)` or `getFeed(user, cursor)`. Permissions, validation and side effects live there, once.
+
+## Data model
+
+```mermaid
+erDiagram
+    USER ||--o{ SAVE : logs
+    USER ||--o{ LIBRARY_ENTRY : has
+    USER ||--o{ SHELF : creates
+    USER ||--o{ FOLLOW : follows
+    GAME ||--o{ SAVE : "is played in"
+    GAME ||--o{ LIBRARY_ENTRY : "tracked by"
+    GAME }o--o{ PLATFORM : "released on"
+    GAME }o--o{ GENRE : "tagged"
+    SAVE ||--o{ SESSION : contains
+    SAVE ||--o| REVIEW : "may have"
+    SHELF ||--o{ SHELF_ITEM : contains
+    GAME ||--o{ SHELF_ITEM : "appears in"
+    USER ||--o{ ACTIVITY : generates
+    USER ||--o{ LIKE : gives
+    USER ||--o{ COMMENT : writes
+```
+
+| Table | Key fields | Notes |
+|-------|-----------|-------|
+| `users` | id, handle, email, display_name, avatar, bio, is_private, role | Handle is unique and case-insensitive |
+| `games` | id, provider, provider_id, slug, title, cover_url, first_released, summary, parent_game_id, kind | `kind`: main game, DLC, remake, etc. Our own `id`, never the provider's, is used in URLs and foreign keys |
+| `platforms`, `genres`, `companies` + join tables | | Mirrored from the provider |
+| `library_entries` | user_id, game_id, status, owned_on | One row per user per game: the *current* status |
+| `saves` | id, user_id, game_id, platform_id, started_on, finished_on, rating, is_replay, hours | One row per playthrough; rating stored as integer 1–10 (half blocks) |
+| `sessions` | save_id, played_on, minutes, note | The play diary |
+| `reviews` | save_id, body, has_spoilers, like_count | Counts are denormalised and updated in the same transaction |
+| `shelves`, `shelf_items` | shelf: title, description, is_ranked, visibility · item: position, note | |
+| `follows` | follower_id, followed_id, status | `status` supports private accounts |
+| `likes`, `comments` | user_id, target_type, target_id | Polymorphic over reviews and shelves |
+| `activities` | actor_id, verb, object_type, object_id, created_at | Source of the feed; indexed on (actor_id, created_at) |
+| `reports`, `blocks` | | Moderation |
+| `game_stats` | game_id, rating_avg, rating_count, histogram, save_count | Recomputed by a job, not on every page view |
+| `external_accounts`, `import_jobs` | | Steam link and import progress |
+| `subscriptions`, `entitlements` | | Added with the paid tier — see [07](07-monetization.md) |
+
+### Decisions worth explaining
+
+- **Status and playthrough are separate.** `library_entries` holds "I am playing this"; `saves` holds each playthrough with dates and a rating. This is what allows replays and the diary, and it is awkward to retrofit later.
+- **The feed is computed on read.** "Activities by people I follow, newest first" is one indexed query. It is simple and fast enough until a user follows thousands of accounts. We switch to pre-computed feeds only if measurements say so.
+- **Counters are denormalised.** Like counts and rating averages are stored, not counted per request.
+
+## Game catalogue
+
+We do not build a game database. We mirror one.
+
+- **Source:** IGDB (owned by Twitch/Amazon). Accessed with a Twitch developer account. Reported limit of 4 requests per second.
+- **How:** an initial bulk import, then a nightly job that pulls changed records, plus webhooks if available. Covers are served from IGDB's image CDN by URL.
+- **At request time:** never. Every page reads our Postgres copy.
+- **Behind an interface.** `packages/catalogue` defines a `GameProvider` interface; IGDB is one implementation. If terms change, we can add RAWG (free under 100K monthly users, requires attribution and a link, forbids cloning RAWG itself) or another source without touching the rest of the code.
+- **Our own IDs.** We keep a mapping table from our game ID to each provider's ID, so a change of provider does not break user data or URLs.
+
+**Open point:** IGDB's terms for *commercial* use could not be confirmed from the documentation during this research (the page blocked automated access, and third-party summaries disagree). From memory, the API is free for non-commercial use and commercial use requires contacting IGDB. **We must get this in writing before the paid tier.** See [10](10-risks-legal.md).
+
+## API
+
+- REST, JSON, under `/api/v1`, described by an OpenAPI document generated from the same Zod schemas the app uses.
+- Used by our own mobile app first, opened to third parties later with personal access tokens and then OAuth.
+- Cursor pagination everywhere. Rate limited per token and per IP.
+- The website itself uses server components and server actions that call `core` directly; it does not go through HTTP to talk to itself.
+
+## Security baseline
+
+- Sessions in HTTP-only, SameSite cookies; CSRF protection on mutations.
+- Authorisation checked in `core`, not in the page or route.
+- Rate limits on sign-in, sign-up, and every write.
+- User text rendered as plain text or a small Markdown subset, sanitised; no raw HTML.
+- Uploaded avatars re-encoded on the server and size-limited.
+- Secrets only in the host's environment configuration, never in the repo.
+- Dependabot and `pnpm audit` in CI.
+
+## How this design absorbs future features
+
+| Future feature | What it needs | Already in place |
+|----------------|---------------|------------------|
+| Native mobile app | A stable API | `/api/v1` over `core` |
+| Subscriptions | A way to gate features | `entitlements` checked in `core` |
+| AI recommendations | Embeddings and an LLM call | `pgvector` in the same Postgres; worker for slow jobs |
+| MCP server | Tools with typed input | `core` functions + Zod schemas map one-to-one to tools |
+| Another data source | A second provider | `GameProvider` interface |
+| More languages | Translatable strings | Translation files from the first commit |
+| Bigger scale | Read replicas, a search service, a cache | Each can be added without changing the shape |

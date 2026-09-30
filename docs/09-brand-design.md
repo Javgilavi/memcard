@@ -1,0 +1,122 @@
+# 09 – Brand and design
+
+The idea is inspired by Letterboxd. The identity must not be. This document defines a name, a visual language and a vocabulary that are ours.
+
+## What we avoid
+
+| Theirs | So we do not |
+|--------|--------------|
+| Letterboxd: dark slate background, three overlapping orange-green-blue dots, a name ending in "-boxd", wall of posters, five green stars | Use a dark blue-grey default, a dots logo, a "-ggd / -boxd / -logd" name, or green stars |
+| Backloggd: dark theme, pink-purple accent, a name echoing Letterboxd | Use that palette or that naming pattern |
+| "Gamer" aesthetics in general: neon, RGB glow, angular sci-fi type, black everything | Look like a gaming-hardware advert |
+
+## Concept
+
+**The memory card.** A small object that held everything you had done in every game you cared about. Personal, physical, slightly nostalgic, and recognisable to anyone who has played for more than a few years, without belonging to one console maker.
+
+Everything follows from it:
+
+- Your profile is your card.
+- Each playthrough is a **save**.
+- Your four favourite games sit in **slots**.
+- Ratings are **blocks**, the unit old memory cards measured space in.
+
+**Tagline:** *Save what you played.*
+
+**Personality:** warm, literate, a little dry. A well-kept notebook, not an arcade. We write in plain sentences and never use "gamer" as a noun.
+
+## Name
+
+**Working name: Memcard.**
+
+Status on 2026-09-30, from DNS lookups only — this is not a registrar or trademark check:
+
+| Domain | Result |
+|--------|--------|
+| memcard.gg | No DNS records found; may be available |
+| memcard.app | In use |
+| memcard.com | Not checked; assume taken |
+
+Alternatives if Memcard is unavailable or has a trademark conflict:
+
+| Name | Idea | Note |
+|------|------|------|
+| Savefile | Your save file | savefile.app showed no DNS records; savefile.gg is in use |
+| Questary | Quest + diary | questary.gg showed no DNS records; questary.com is parked for sale |
+| Ludary | *Ludus* (play) + diary | ludary.app showed no DNS records; ludary.com is parked |
+| Saveslot | A slot for every save | .gg and .app both in use |
+
+Before committing: search EUIPO and USPTO trademark databases for software and online-service classes, check the registrar, and check the handle on the main social networks and both app stores. Task V3 in [06](06-tasks.md).
+
+## Logo
+
+Concept file: [`design/logo-concept.svg`](../design/logo-concept.svg). It is a sketch to set direction, not final artwork.
+
+- **Mark:** a memory-card silhouette — a rounded rectangle with one corner cut at 45° — holding five blocks, the rating unit. The cut corner is the signature.
+- **Wordmark:** `memcard`, lowercase, in the display typeface, tight letter-spacing.
+- **Works at 16 px:** at favicon size the mark reduces to the notched rectangle alone.
+- **One colour.** The mark is a single flat colour. No gradients, no glow.
+
+## Colour
+
+Light by default. Every competitor defaults to dark; a warm paper-like page with strong ink is immediately different and makes cover art look like prints on a wall. A dark theme is offered, not imposed.
+
+| Token | Light | Dark | Use |
+|-------|-------|------|-----|
+| `paper` | `#F4EFE6` | `#151412` | Page background |
+| `surface` | `#FFFBF4` | `#1F1D1A` | Cards, sheets |
+| `ink` | `#1B1A17` | `#F1ECE2` | Text |
+| `ink-muted` | `#6B665D` | `#A39D92` | Secondary text |
+| `line` | `#DDD5C7` | `#34312C` | Borders, dividers |
+| `signal` | `#E5482D` | `#FF6A4D` | Primary accent: actions, filled rating blocks, the logo |
+| `signal-text` | `#B8361F` | `#FF8A70` | Accent when used as small text or links |
+| `teal` | `#1F7A74` | `#4FB8B0` | Secondary accent: "playing" status, links in long text |
+| `amber` | `#E0A100` | `#F2BE3A` | Highlights, badges |
+
+Status colours: Playing = teal, Finished = signal, Queued = ink-muted, Dropped = line with strikethrough, Paused = amber.
+
+**Accessibility:** `signal` on `paper` is below 4.5:1, so use it for fills, icons and large type only; small accent text uses `signal-text`. Check every pair with a contrast tool when building the tokens. Never signal status by colour alone — pair it with an icon or label.
+
+## Typography
+
+All open-licensed (SIL Open Font License), self-hosted.
+
+| Role | Typeface | Why |
+|------|----------|-----|
+| Display: headings, wordmark, big numbers | **Bricolage Grotesque** | Characterful, slightly irregular, reads as editorial rather than tech |
+| Text: reviews, interface | **Inter** | Neutral, highly legible at small sizes, broad language support |
+| Data: dates, hours, stats, metadata | **JetBrains Mono** | The memory-card-screen feel, in small doses |
+
+Reviews are set like an article: 17–18 px, about 65 characters per line, generous line height. The writing is the content.
+
+## Shape and motif
+
+- **The notch.** Primary cards, cover art and the avatar frame have one 45° cut corner, top right. It is the single most recognisable element; use it consistently and not on everything.
+- **Blocks, not stars.** Ratings are five squares, each fillable in halves. Square, filled with `signal`.
+- **Radius:** small (4–6 px) on other corners. Nothing pill-shaped except tags.
+- **Borders over shadows.** Flat surfaces separated by 1 px lines, like printed material.
+- **Covers at their native ratio**, never cropped to a uniform poster shape. Game cover art varies by era and platform, and that variety is part of the charm.
+
+## Layout
+
+- **Phone first.** Primary actions in thumb reach; "log a save" is a bottom sheet.
+- **The diary is a timeline**, not a grid: dates down the left in mono, saves and sessions on the right.
+- **The profile opens with the four slots**, large, like a card's contents screen.
+- **Motion:** short and functional. One signature moment: a block "writes" with a brief fill when you save a rating.
+
+## Voice
+
+| Instead of | We say |
+|------------|--------|
+| "Add to backlog" | "Add to queue" |
+| "Log" | "Save" |
+| "Favourites" | "Slots" |
+| "Lists" | "Shelves" |
+| "Oops! Something went wrong 😢" | "That didn't save. Try again." |
+
+## Next design steps
+
+1. Confirm the name.
+2. Turn the concept into a proper logo: either ourselves in Figma, or a freelance designer for a few hundred euros once the name is final. This is worth paying for.
+3. Build the tokens above as CSS variables and a Tailwind theme (task F10).
+4. Design three screens for the landing page: game page, log a save, diary (task V4).

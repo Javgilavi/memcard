@@ -1,0 +1,126 @@
+# 06 – Task backlog
+
+Tasks are grouped by release (see [05](05-roadmap-releases.md)) and listed in the order they should be done. Size: **S** = an evening, **M** = a few evenings, **L** = a week or more of part-time work.
+
+Once we commit to starting, each task becomes a GitHub Issue with the release as its milestone.
+
+## Splitting the work
+
+A suggested split so we rarely block each other. Swap freely.
+
+| Track | Owns | Tags below |
+|-------|------|------------|
+| **Product and interface** | Design system, pages, forms, mobile experience, copy | `UI` |
+| **Data and platform** | Schema, catalogue sync, core logic, jobs, infrastructure | `DATA` |
+
+Tasks tagged `BOTH` need a decision or a pairing session.
+
+---
+
+## Validation
+
+- [ ] V1 · Write the interview guide: 8 open questions, no pitching — S · `BOTH`
+- [ ] V2 · Run 15 interviews and write a one-page summary — L · `BOTH`
+- [ ] V3 · Decide the name; check trademark databases (EUIPO, USPTO) and register domain and social handles — S · `BOTH`
+- [ ] V4 · Design three mockup screens: game page, log a save, diary — M · `UI`
+- [ ] V5 · Landing page with waitlist form — S · `UI`
+- [ ] V6 · Share the landing page; record sign-ups against our target — S · `BOTH`
+- [ ] V7 · Go / change angle / stop decision, written down in this repo — S · `BOTH`
+
+## R0 — Foundations
+
+- [ ] F1 · Monorepo skeleton: pnpm, Turborepo, TypeScript, lint, format — S · `DATA`
+- [ ] F2 · Next.js app with Tailwind and translation files wired up — S · `UI`
+- [ ] F3 · Local development: Docker Compose for Postgres, seed script, README setup steps — S · `DATA`
+- [ ] F4 · CI on pull requests: lint, typecheck, test, build — S · `DATA`
+- [ ] F5 · Production and preview deployments; domain and Cloudflare — M · `DATA`
+- [ ] F6 · Drizzle schema v1: users, games, platforms, genres, companies — M · `DATA`
+- [ ] F7 · Register Twitch developer app; IGDB client with rate limiting and retries — S · `DATA`
+- [ ] F8 · Bulk catalogue import job — M · `DATA`
+- [ ] F9 · Nightly incremental sync job and worker deployment — M · `DATA`
+- [ ] F10 · Design tokens: colour, type, spacing, radius, the notch motif — M · `UI`
+- [ ] F11 · Base components: button, input, dialog, card, cover, rating blocks — L · `UI`
+- [ ] F12 · Auth: email sign-up and sign-in, Google and Discord, handle selection — M · `DATA`
+- [ ] F13 · App shell: navigation, layout, empty states, error pages — M · `UI`
+- [ ] F14 · Sentry and uptime check — S · `DATA`
+
+## R1 — Private alpha
+
+- [ ] A1 · Search: `pg_trgm` index, API, instant-search box — M · `DATA` + `UI`
+- [ ] A2 · Game page: details, cover, platforms, related editions — M · `UI`
+- [ ] A3 · Schema: library entries, saves, sessions, reviews — M · `DATA`
+- [ ] A4 · Core: set status, create/edit/delete a save, with permission tests — M · `DATA`
+- [ ] A5 · "Log a save" sheet, tuned for one-hand phone use — L · `UI`
+- [ ] A6 · Rating blocks control with half steps, keyboard and touch — S · `UI`
+- [ ] A7 · Review editor with spoiler toggle; spoiler-hidden rendering — M · `UI`
+- [ ] A8 · Sessions: add from the game page and from "currently playing" — M · `BOTH`
+- [ ] A9 · Diary view by month — M · `UI`
+- [ ] A10 · Profile page: Slots, recent saves, counts — M · `UI`
+- [ ] A11 · Queue page with sorting and filters — S · `UI`
+- [ ] A12 · Game stats job: average, histogram, counts — S · `DATA`
+- [ ] A13 · Settings: profile, avatar upload to R2, email, password — M · `BOTH`
+- [ ] A14 · End-to-end tests for sign-up, search, log, review — M · `DATA`
+- [ ] A15 · Invite 20 testers; collect feedback in one shared document — S · `BOTH`
+
+## R2 — Closed beta
+
+- [ ] B1 · Follows and activity table; write activities from core — M · `DATA`
+- [ ] B2 · Feed page with cursor pagination — M · `UI`
+- [ ] B3 · Likes on reviews — S · `BOTH`
+- [ ] B4 · Shelves: create, reorder, notes, visibility — L · `BOTH`
+- [ ] B5 · Steam link (OpenID) and owned-games import with playtime — L · `DATA`
+- [ ] B6 · Backloggd export and generic CSV import with a preview-and-match step — L · `DATA`
+- [ ] B7 · Import progress interface and unmatched-games resolver — M · `UI`
+- [ ] B8 · Reports, blocking, and the moderation queue — L · `BOTH`
+- [ ] B9 · Rate limiting on auth and write endpoints — S · `DATA`
+- [ ] B10 · Data export and account deletion — M · `DATA`
+- [ ] B11 · Invite codes and waitlist batches — S · `DATA`
+- [ ] B12 · Terms, privacy policy, community guidelines, contact address — M · `BOTH`
+- [ ] B13 · Transactional email: verification, password reset — S · `DATA`
+- [ ] B14 · Product analytics events for the success measures — S · `DATA`
+
+## R3 — Public 1.0
+
+- [ ] P1 · Logged-out home page and popular-this-week sections — M · `UI`
+- [ ] P2 · Browse pages by platform, genre, year — M · `BOTH`
+- [ ] P3 · SEO: metadata, canonical URLs, sitemap, structured data for games and reviews — M · `DATA`
+- [ ] P4 · Social preview images generated per game, review and profile — M · `UI`
+- [ ] P5 · PWA: manifest, icons, install prompt, offline fallback — S · `UI`
+- [ ] P6 · Comments on reviews and shelves — M · `BOTH`
+- [ ] P7 · Notifications: in-app list and email digest — M · `BOTH`
+- [ ] P8 · Personal stats page — M · `BOTH`
+- [ ] P9 · Cloudflare caching for logged-out pages — S · `DATA`
+- [ ] P10 · Accessibility audit and fixes — M · `UI`
+- [ ] P11 · Performance pass against the 2.5 s target — M · `BOTH`
+- [ ] P12 · Backup restore drill — S · `DATA`
+- [ ] P13 · Public changelog and roadmap pages — S · `UI`
+- [ ] P14 · Launch posts and launch-day watch rota — S · `BOTH`
+
+## R4 — Supporter tier
+
+- [ ] M1 · Written confirmation of IGDB commercial terms — S · `BOTH` · **blocks the rest**
+- [ ] M2 · Decide who legally receives the money and register accordingly — M · `BOTH`
+- [ ] M3 · Payments provider account and products — S · `DATA`
+- [ ] M4 · Subscriptions and entitlements schema; webhook handler — M · `DATA`
+- [ ] M5 · Pricing page, checkout, billing portal link — M · `UI`
+- [ ] M6 · Entitlement checks in core; supporter badge — S · `DATA`
+- [ ] M7 · Supporter features: advanced stats, year in review, profile themes — L · `BOTH`
+
+## R5 — Open platform
+
+- [ ] O1 · Personal access tokens and per-token rate limits — M · `DATA`
+- [ ] O2 · OpenAPI document and developer docs page — M · `DATA`
+- [ ] O3 · MCP server: read-only tools first — M · `DATA`
+- [ ] O4 · OAuth for MCP and third-party apps; write tools — L · `DATA`
+- [ ] O5 · Game embeddings with `pgvector`; "similar games" — M · `DATA`
+- [ ] O6 · "What should I play next" — L · `BOTH`
+- [ ] O7 · Natural-language search — M · `BOTH`
+- [ ] O8 · Per-user AI usage limits and a cost dashboard — S · `DATA`
+
+## R6 — Native mobile
+
+- [ ] N1 · Expo app skeleton sharing types and tokens — M · `UI`
+- [ ] N2 · Core screens: feed, search, game, log, diary, profile — L · `UI`
+- [ ] N3 · Push notifications — M · `DATA`
+- [ ] N4 · In-app subscriptions synced to entitlements — L · `DATA`
+- [ ] N5 · Store listings, screenshots, review submission — M · `BOTH`

@@ -1,0 +1,85 @@
+# 10 – Risks and legal
+
+> This is a planning checklist, not legal advice. Before taking payments or opening to the public, an hour with a lawyer or accountant who knows online services in our country is money well spent.
+
+## Risks
+
+| # | Risk | Likelihood | Impact | What we do about it |
+|---|------|-----------|--------|---------------------|
+| 1 | **Nobody switches.** People are settled on Backloggd or a spreadsheet. | High | Fatal | Validate first ([01](01-viability.md)); build import early; lead with one clear difference, not parity. |
+| 2 | **Cold start.** An empty social site gives no reason to stay. | High | High | Make the product useful alone (diary, stats, queue) before it is useful socially; seed with invited communities; show site-wide popular activity to new users. |
+| 3 | **Game data dependency.** IGDB changes terms, limits or prices, or forbids our use. | Medium | High | Mirror data locally; provider interface; our own game IDs; confirm commercial terms in writing before R4; keep RAWG and Wikidata as fallbacks. |
+| 4 | **We run out of energy.** Side projects die at month three. | High | Fatal | Small releases with real users early; a fixed weekly rhythm; ruthless scope — the out-of-scope list in [02](02-product-requirements.md) is there to be obeyed. |
+| 5 | **The incumbent ships our advantage.** | Medium | Medium | Do not rest on one feature. Speed of response and an open platform are harder to copy than a screen. |
+| 6 | **Moderation load.** Reviews attract spam, abuse and review-bombing. | Medium | Medium | Reports, blocking and rate limits at beta; new accounts limited for their first days; automated flagging later. |
+| 7 | **Costs spike.** A traffic surge or AI usage produces a large bill. | Low | Medium | Spending caps and alerts; caching; per-user AI limits. |
+| 8 | **Security incident.** | Low | High | The baseline in [03](03-architecture.md); no card data held by us; minimal personal data; backups. |
+| 9 | **Name or trademark conflict.** | Medium | Medium | Check before buying domains and designing a logo (task V3). |
+| 10 | **We disagree.** About direction, money or ownership. | Medium | High | Write down the agreement below before launch. |
+
+## Third-party data and platforms
+
+| Source | What we need to respect |
+|--------|------------------------|
+| **IGDB / Twitch** | Use under the Twitch Developer Service Agreement. Rate limit reported as 4 requests/second. **Commercial-use terms are unconfirmed** — the official documentation could not be read during this research and secondary sources conflict. Ask IGDB directly and keep the answer. |
+| **Steam Web API** | Free with an API key, about 100,000 calls per day. The key must stay secret. We must not imply endorsement by or affiliation with Valve. A user's library is only readable if their Steam profile is public. |
+| **RAWG** (fallback) | Free for commercial use under 100,000 monthly users or 500,000 page views; requires attribution with a link on every page using the data; forbids building a RAWG clone. |
+| **PlayStation, Xbox, Nintendo** | No official public APIs for user libraries. Unofficial methods break terms of service and break often. Out of scope. |
+| **Backloggd and others** | We import only files that users export themselves. We do not scrape other sites. |
+| **Cover art and screenshots** | Copyright belongs to publishers. Showing covers to identify a game is standard practice across the industry and tolerated, but it is not a licence. Use the provider's images as provided, do not modify them, and respond promptly to takedown requests. |
+| **Game and console trademarks** | Use names to refer to products, never in our logo or in a way that suggests partnership. Our memory-card motif must stay generic and not imitate a specific manufacturer's product. |
+
+## Privacy (GDPR)
+
+We will have users in the EU from the first day, so GDPR applies wherever we are based.
+
+- [ ] Privacy policy stating what we collect, why, how long, and who processes it (hosting, email, analytics, payments)
+- [ ] Collect the minimum: email, handle, what the user chooses to post
+- [ ] Data export and account deletion, self-service (requirements A4)
+- [ ] Data processing agreements with each provider (most offer a standard one to accept online)
+- [ ] EU hosting region for the database where possible
+- [ ] Cookie-free analytics so no consent banner is needed; a banner becomes mandatory if we add ads or tracking
+- [ ] Minimum age in the terms (16 is the safest single threshold across the EU)
+- [ ] A contact address for privacy requests
+- [ ] A plan for a breach: who we must notify and within what time (72 hours to the authority)
+
+## User content and moderation (EU Digital Services Act)
+
+The DSA applies to any service hosting user content for EU users. Very small companies are exempt from the heavier duties such as transparency reports, but the basics apply to everyone:
+
+- [ ] Clear terms of service that explain what is not allowed and how we moderate
+- [ ] An easy way to report illegal content, and we act on reports
+- [ ] Tell a user why their content was removed or their account restricted
+- [ ] A point of contact for authorities and users
+
+We are generally not liable for what users post as long as we remove illegal content once we know about it. That makes the report-and-act loop (requirements S7, M1) a legal necessity, not a nicety.
+
+## Payments (when we get there)
+
+- [ ] A legal entity or registered individual as the seller
+- [ ] VAT: handled by a merchant of record, or registered for the EU One-Stop Shop if we sell directly
+- [ ] Terms of sale, clear price display, renewal reminders, easy cancellation
+- [ ] EU consumers' 14-day right of withdrawal
+- [ ] Income declared properly by whoever receives it
+
+## Between the two of us
+
+Agree in writing — a one-page document in this repo is enough — before public launch:
+
+- [ ] **Ownership:** who owns the code, brand and domain, and in what shares
+- [ ] **Accounts:** both of us are owners on every account; credentials in a shared password manager
+- [ ] **Money:** who pays costs now, how they are reimbursed, how any income is split
+- [ ] **Decisions:** how we resolve a disagreement
+- [ ] **Leaving:** what happens if one of us stops — can the other continue, and on what terms
+- [ ] **Licence:** the code stays private and proprietary unless we both agree otherwise
+
+This is the cheapest risk on the list to remove, and the one most often skipped.
+
+## Sources
+
+- [Commercial use of IGDB API – Twitch developer forum](https://discuss.dev.twitch.com/t/commercial-use-of-igdb-api/23567)
+- [IGDB API documentation](https://api-docs.igdb.com/) (not readable by automated fetch; read it by hand)
+- [Steam Web API Terms of Use](https://steamcommunity.com/dev/apiterms)
+- [Steamworks Web API overview](https://partner.steamgames.com/doc/webapi_overview)
+- [RAWG API terms summary](https://providers.apievangelist.com/providers/rawg/)
+- [EU Digital Services Act overview – Morrison Foerster](https://www.mofo.com/resources/insights/220920-the-eu-digital-services-act-europes-new-regime)
