@@ -96,6 +96,8 @@ memcard/
 └── design/
 ```
 
+**Status in v0.1:** `packages/ui` does not exist yet; design tokens live in `apps/web/src/app/globals.css` and components in `apps/web/src/components`. It gets extracted when the mobile app needs to share them. `packages/catalogue` also ships a hand-written seed catalogue (44 games) so the app runs without IGDB credentials.
+
 **The rule that matters:** `apps/*` never talk to the database directly. They call functions in `packages/core` such as `logSave(user, input)` or `getFeed(user, cursor)`. Permissions, validation and side effects live there, once.
 
 ## Data model

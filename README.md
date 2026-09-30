@@ -2,9 +2,9 @@
 
 > A diary for the games you play. Log them, rate them, write about them, and see what your friends are playing.
 
-This repo is the **planning package** for the idea — no code yet. It is meant to be read by both of us before we decide whether and how to build it.
+This repo holds the plan (`docs/`) and the app itself.
 
-**Status:** research and planning · last updated 2026-09-30
+**Status:** v0.1 — foundations and the core logging loop (release R0 + most of R1) · see [progress](docs/06-tasks.md)
 
 ## Read this first: the 2-minute version
 
@@ -45,6 +45,36 @@ These block the start of development. Each has a recommendation in the linked do
 | Hosting | Managed (Vercel + Neon) to start, portable to a VPS later | [04](docs/04-infrastructure-devops.md) |
 | Who owns what | One of us leads product/frontend, the other data/backend | [06](docs/06-tasks.md#splitting-the-work) |
 | Legal owner | Decide who holds domain, accounts and IP before launch | [10](docs/10-risks-legal.md#between-the-two-of-us) |
+
+## Running it locally
+
+You need Node 22+ (`nvm use` reads `.nvmrc`), pnpm 10 and Docker.
+
+```bash
+pnpm install
+cp .env.example .env        # then set BETTER_AUTH_SECRET: openssl rand -base64 32
+pnpm bootstrap              # starts Postgres in Docker, runs migrations, imports the seed catalogue
+pnpm dev                    # web on http://localhost:3000 and the background worker
+```
+
+| Command | What it does |
+|---------|--------------|
+| `pnpm lint` / `pnpm format` | Biome check / fix |
+| `pnpm typecheck` | TypeScript across all packages |
+| `pnpm test` | Unit and database tests (needs `pnpm db:up`) |
+| `pnpm build` then `pnpm e2e` | Production build, then Playwright on phone and desktop sizes |
+| `pnpm db:generate` | New migration after editing `packages/db/src/schema.ts` |
+| `pnpm catalogue:import` | Import from IGDB when `TWITCH_CLIENT_ID`/`SECRET` are set, else the seed |
+
+### Code map
+
+| Path | What lives there |
+|------|------------------|
+| `apps/web` | Next.js site: pages, server actions, `/api/v1`, auth |
+| `apps/worker` | Scheduled jobs (pg-boss): IGDB sync, stats repair |
+| `packages/core` | All business rules. Apps call these; nothing else touches the database. |
+| `packages/db` | Drizzle schema, migrations, test helpers |
+| `packages/catalogue` | Game data providers (IGDB, seed) and the importer |
 
 ## How we work in this repo
 

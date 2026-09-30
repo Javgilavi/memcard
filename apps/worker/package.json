@@ -1,0 +1,23 @@
+{
+  "name": "@memcard/worker",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=../../.env src/index.ts",
+    "start": "tsx --env-file-if-exists=../../.env src/index.ts",
+    "catalogue:import": "tsx --env-file-if-exists=../../.env src/import.ts",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@memcard/catalogue": "workspace:*",
+    "@memcard/core": "workspace:*",
+    "@memcard/db": "workspace:*",
+    "pg-boss": "^12.35.1"
+  },
+  "devDependencies": {
+    "@memcard/config": "workspace:*",
+    "@types/node": "^22.20.4",
+    "tsx": "^4.23.15"
+  }
+}

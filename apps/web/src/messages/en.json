@@ -1,0 +1,160 @@
+{
+  "brand": {
+    "name": "memcard",
+    "tagline": "Save what you played."
+  },
+  "nav": {
+    "search": "Search games",
+    "diary": "Diary",
+    "queue": "Queue",
+    "profile": "Profile",
+    "settings": "Settings",
+    "signIn": "Sign in",
+    "signUp": "Create account",
+    "signOut": "Sign out"
+  },
+  "home": {
+    "heroTitle": "A diary for the games you play.",
+    "heroBody": "Log every playthrough, keep notes while you play, rate in blocks, and remember what each game meant to you.",
+    "heroCta": "Start your card",
+    "nowPlaying": "Now playing",
+    "nowPlayingEmpty": "Nothing in progress. Find a game and mark it as playing.",
+    "popular": "Popular on memcard",
+    "recentReviews": "Recent reviews"
+  },
+  "search": {
+    "title": "Search",
+    "placeholder": "Search for a game…",
+    "noResults": "No games match “{query}”.",
+    "results": "Results for “{query}”"
+  },
+  "game": {
+    "released": "Released",
+    "platforms": "Platforms",
+    "genres": "Genres",
+    "developer": "Developer",
+    "publisher": "Publisher",
+    "ratings": "{count} ratings",
+    "noRatings": "No ratings yet",
+    "saves": "{count} saves",
+    "yourSaves": "Your saves",
+    "reviews": "Reviews",
+    "noReviews": "No reviews yet. Be the first.",
+    "related": "Other editions",
+    "logIt": "Save a play",
+    "signInToLog": "Sign in to log this game",
+    "status": "Status",
+    "noStatus": "Not tracked"
+  },
+  "status": {
+    "playing": "Playing",
+    "finished": "Finished",
+    "paused": "Paused",
+    "dropped": "Dropped",
+    "queued": "Queued",
+    "wishlist": "Wishlist"
+  },
+  "save": {
+    "title": "Save a play",
+    "editTitle": "Edit save",
+    "status": "How did it go?",
+    "platform": "Platform",
+    "anyPlatform": "Not specified",
+    "startedOn": "Started",
+    "finishedOn": "Finished",
+    "rating": "Rating",
+    "clearRating": "Clear",
+    "replay": "This was a replay",
+    "review": "Review",
+    "reviewPlaceholder": "What stayed with you? (optional)",
+    "spoilers": "Contains spoilers",
+    "submit": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "delete": "Delete this save",
+    "deleteConfirm": "Delete this save and its sessions? This can't be undone.",
+    "edit": "Edit",
+    "replayBadge": "Replay",
+    "by": "by",
+    "on": "on",
+    "sessions": "Sessions",
+    "noSessions": "No sessions yet. Add one to keep a play diary.",
+    "addSession": "Add session",
+    "playedOn": "Date",
+    "hours": "Hours played",
+    "note": "Note",
+    "notePlaceholder": "Where did you leave off?",
+    "deleteSession": "Delete session",
+    "spoilerHidden": "This review contains spoilers.",
+    "showSpoilers": "Show review"
+  },
+  "diary": {
+    "title": "{name}'s diary",
+    "empty": "No saves yet.",
+    "older": "Older entries"
+  },
+  "queue": {
+    "title": "{name}'s games",
+    "empty": "Nothing here yet.",
+    "sort": "Sort",
+    "sortAdded": "Recently added",
+    "sortTitle": "Title",
+    "sortRelease": "Release date"
+  },
+  "profile": {
+    "slots": "Slots",
+    "slotsEmpty": "No slots picked yet.",
+    "recent": "Recent saves",
+    "counts": {
+      "saves": "saves",
+      "finishedThisYear": "finished this year",
+      "queued": "in queue",
+      "reviews": "reviews"
+    },
+    "joined": "Joined {date}",
+    "editProfile": "Edit profile"
+  },
+  "settings": {
+    "title": "Settings",
+    "profile": "Profile",
+    "name": "Display name",
+    "handle": "Handle",
+    "handleHint": "3–20 characters: lowercase letters, numbers and underscores.",
+    "bio": "Bio",
+    "saveProfile": "Save profile",
+    "saved": "Saved.",
+    "slots": "Slots",
+    "slotsHint": "The four games at the top of your profile.",
+    "slot": "Slot {n}",
+    "pickGame": "Pick a game",
+    "removeGame": "Remove",
+    "saveSlots": "Save slots"
+  },
+  "auth": {
+    "signInTitle": "Sign in",
+    "signUpTitle": "Create your card",
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "At least 8 characters.",
+    "name": "Display name",
+    "handle": "Handle",
+    "submitSignIn": "Sign in",
+    "submitSignUp": "Create account",
+    "working": "One moment…",
+    "orContinueWith": "or continue with",
+    "google": "Google",
+    "discord": "Discord",
+    "haveAccount": "Already have a card?",
+    "noAccount": "New here?",
+    "genericError": "That didn't work. Try again."
+  },
+  "errors": {
+    "notFoundTitle": "Nothing saved here.",
+    "notFoundBody": "This page doesn't exist, or it was deleted.",
+    "errorTitle": "That didn't load.",
+    "errorBody": "Something went wrong on our side. Try again.",
+    "retry": "Try again",
+    "home": "Back home",
+    "generic": "That didn't save. Try again."
+  }
+}

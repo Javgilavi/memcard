@@ -1,0 +1,336 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  date,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  real,
+  smallint,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+const timestamps = {
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+};
+
+// ---------------------------------------------------------------------------
+// Accounts. The four tables below follow Better Auth's expected fields; the
+// property names must stay as they are, column names are ours.
+// ---------------------------------------------------------------------------
+
+export const users = pgTable(
+  "users",
+  {
+    id: text("id").primaryKey(),
+    /** Display name. Better Auth calls it `name`. */
+    name: text("name").notNull(),
+    email: text("email").notNull().unique(),
+    emailVerified: boolean("email_verified").notNull().default(false),
+    image: text("image"),
+    handle: text("handle").notNull(),
+    bio: text("bio").notNull().default(""),
+    role: text("role", { enum: ["member", "admin"] })
+      .notNull()
+      .default("member"),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("users_handle_lower_idx").on(sql`lower(${t.handle})`)],
+);
+
+export const authSessions = pgTable(
+  "auth_sessions",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    token: text("token").notNull().unique(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    ...timestamps,
+  },
+  (t) => [index("auth_sessions_user_idx").on(t.userId)],
+);
+
+export const authAccounts = pgTable(
+  "auth_accounts",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
+    scope: text("scope"),
+    password: text("password"),
+    ...timestamps,
+  },
+  (t) => [index("auth_accounts_user_idx").on(t.userId)],
+);
+
+export const authVerifications = pgTable(
+  "auth_verifications",
+  {
+    id: text("id").primaryKey(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    ...timestamps,
+  },
+  (t) => [index("auth_verifications_identifier_idx").on(t.identifier)],
+);
+
+// ---------------------------------------------------------------------------
+// Catalogue. Mirrored from a provider (IGDB); our own ids are used everywhere.
+// ---------------------------------------------------------------------------
+
+export const gameKind = pgEnum("game_kind", [
+  "main",
+  "dlc",
+  "expansion",
+  "remake",
+  "remaster",
+  "port",
+  "bundle",
+  "other",
+]);
+
+export const games = pgTable(
+  "games",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slug: text("slug").notNull().unique(),
+    title: text("title").notNull(),
+    summary: text("summary").notNull().default(""),
+    coverUrl: text("cover_url"),
+    firstReleasedOn: date("first_released_on"),
+    kind: gameKind("kind").notNull().default("main"),
+    parentGameId: uuid("parent_game_id"),
+    /** Provider popularity signal, used only to order search and browse results. */
+    popularity: real("popularity").notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [
+    index("games_title_trgm_idx").using("gin", sql`lower(${t.title}) gin_trgm_ops`),
+    index("games_popularity_idx").on(t.popularity),
+    index("games_parent_idx").on(t.parentGameId),
+  ],
+);
+
+/** Maps our game id to each provider's id, so switching providers keeps user data and URLs. */
+export const gameExternalIds = pgTable(
+  "game_external_ids",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    externalId: text("external_id").notNull(),
+    /** Provider id of the parent game, kept until the parent is imported and linked. */
+    parentExternalId: text("parent_external_id"),
+    syncedAt: timestamp("synced_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.provider, t.externalId] }),
+    index("game_external_ids_game_idx").on(t.gameId),
+  ],
+);
+
+export const platforms = pgTable("platforms", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  abbreviation: text("abbreviation"),
+});
+
+export const genres = pgTable("genres", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+});
+
+export const companies = pgTable("companies", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+});
+
+export const gamePlatforms = pgTable(
+  "game_platforms",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    platformId: uuid("platform_id")
+      .notNull()
+      .references(() => platforms.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.gameId, t.platformId] })],
+);
+
+export const gameGenres = pgTable(
+  "game_genres",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    genreId: uuid("genre_id")
+      .notNull()
+      .references(() => genres.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.gameId, t.genreId] })],
+);
+
+export const companyRole = pgEnum("company_role", ["developer", "publisher"]);
+
+export const gameCompanies = pgTable(
+  "game_companies",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    role: companyRole("role").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.gameId, t.companyId, t.role] })],
+);
+
+/** Aggregates recomputed from saves; never counted per page view. */
+export const gameStats = pgTable("game_stats", {
+  gameId: uuid("game_id")
+    .primaryKey()
+    .references(() => games.id, { onDelete: "cascade" }),
+  ratingCount: integer("rating_count").notNull().default(0),
+  /** Average rating on the 1–10 scale (half blocks). */
+  ratingAvg: real("rating_avg"),
+  /** Ten buckets: index 0 = half a block, index 9 = five blocks. */
+  histogram: integer("histogram").array().notNull().default(sql`'{0,0,0,0,0,0,0,0,0,0}'`),
+  saveCount: integer("save_count").notNull().default(0),
+  reviewCount: integer("review_count").notNull().default(0),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ---------------------------------------------------------------------------
+// Logging
+// ---------------------------------------------------------------------------
+
+export const libraryStatus = pgEnum("library_status", [
+  "playing",
+  "finished",
+  "paused",
+  "dropped",
+  "queued",
+  "wishlist",
+]);
+
+/** A user's current relationship with a game. One row per user per game. */
+export const libraryEntries = pgTable(
+  "library_entries",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    status: libraryStatus("status").notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.gameId] }),
+    index("library_entries_user_status_idx").on(t.userId, t.status, t.updatedAt),
+  ],
+);
+
+/** One playthrough of a game by a user. */
+export const saves = pgTable(
+  "saves",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    platformId: uuid("platform_id").references(() => platforms.id, { onDelete: "set null" }),
+    startedOn: date("started_on"),
+    finishedOn: date("finished_on"),
+    /** 1–10, where 1 is half a block and 10 is five blocks. */
+    rating: smallint("rating"),
+    isReplay: boolean("is_replay").notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [
+    index("saves_user_created_idx").on(t.userId, t.createdAt),
+    index("saves_game_idx").on(t.gameId),
+    check("saves_rating_range", sql`${t.rating} between 1 and 10`),
+  ],
+);
+
+/** A dated diary entry inside a save. */
+export const playSessions = pgTable(
+  "play_sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    saveId: uuid("save_id")
+      .notNull()
+      .references(() => saves.id, { onDelete: "cascade" }),
+    playedOn: date("played_on").notNull(),
+    minutes: integer("minutes"),
+    note: text("note").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("play_sessions_save_idx").on(t.saveId, t.playedOn),
+    check("play_sessions_minutes_range", sql`${t.minutes} between 1 and 1440`),
+  ],
+);
+
+export const reviews = pgTable("reviews", {
+  saveId: uuid("save_id")
+    .primaryKey()
+    .references(() => saves.id, { onDelete: "cascade" }),
+  body: text("body").notNull(),
+  hasSpoilers: boolean("has_spoilers").notNull().default(false),
+  ...timestamps,
+});
+
+/** The four games pinned to the top of a profile. */
+export const profileSlots = pgTable(
+  "profile_slots",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    position: smallint("position").notNull(),
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.position] }),
+    unique("profile_slots_user_game_unique").on(t.userId, t.gameId),
+    check("profile_slots_position_range", sql`${t.position} between 1 and 4`),
+  ],
+);

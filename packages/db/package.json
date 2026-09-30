@@ -1,0 +1,27 @@
+{
+  "name": "@memcard/db",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/schema.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "generate": "drizzle-kit generate",
+    "migrate": "tsx --env-file-if-exists=../../.env src/migrate.ts",
+    "typecheck": "tsc",
+    "migrate:test": "tsx --env-file-if-exists=../../.env src/migrate.ts --test"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.3",
+    "postgres": "3.4.9"
+  },
+  "devDependencies": {
+    "@memcard/config": "workspace:*",
+    "@types/node": "^22.20.4",
+    "drizzle-kit": "0.31.11",
+    "tsx": "^4.23.15"
+  }
+}

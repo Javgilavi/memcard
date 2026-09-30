@@ -1,0 +1,1 @@
+ALTER TABLE "game_external_ids" ADD COLUMN "parent_external_id" text;

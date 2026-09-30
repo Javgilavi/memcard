@@ -1,0 +1,137 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { type FormEvent, useState } from "react";
+import { authClient } from "@/lib/auth-client";
+import { t } from "@/lib/i18n";
+import { buttonClass, FieldError, Input, Label } from "./ui";
+
+/** Only same-site paths are allowed as a post-sign-in destination. */
+function safeNext(next: string | undefined) {
+  return next?.startsWith("/") && !next.startsWith("//") ? next : "/";
+}
+
+export function AuthForm({
+  mode,
+  next,
+  socialProviders,
+}: {
+  mode: "sign-in" | "sign-up";
+  next?: string;
+  socialProviders: ("google" | "discord")[];
+}) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const destination = safeNext(next);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPending(true);
+    setError(null);
+    const data = new FormData(event.currentTarget);
+    const email = String(data.get("email"));
+    const password = String(data.get("password"));
+    const result =
+      mode === "sign-in"
+        ? await authClient.signIn.email({ email, password })
+        : await authClient.signUp.email({
+            email,
+            password,
+            name: String(data.get("name")),
+            handle: String(data.get("handle")).toLowerCase(),
+          });
+    setPending(false);
+    if (result.error) {
+      setError(result.error.message ?? t("auth.genericError"));
+      return;
+    }
+    router.push(destination);
+    router.refresh();
+  }
+
+  return (
+    <div className="mx-auto max-w-sm">
+      <h1 className="mb-6 text-4xl font-bold">
+        {mode === "sign-in" ? t("auth.signInTitle") : t("auth.signUpTitle")}
+      </h1>
+      <form onSubmit={onSubmit} className="space-y-4">
+        {mode === "sign-up" ? (
+          <>
+            <div>
+              <Label htmlFor="name">{t("auth.name")}</Label>
+              <Input id="name" name="name" autoComplete="nickname" maxLength={50} required />
+            </div>
+            <div>
+              <Label htmlFor="handle">{t("auth.handle")}</Label>
+              <Input
+                id="handle"
+                name="handle"
+                autoComplete="username"
+                pattern="[a-zA-Z0-9_]{3,20}"
+                aria-describedby="handle-hint"
+                required
+              />
+              <p id="handle-hint" className="mt-1 text-xs text-ink-muted">
+                {t("settings.handleHint")}
+              </p>
+            </div>
+          </>
+        ) : null}
+        <div>
+          <Label htmlFor="email">{t("auth.email")}</Label>
+          <Input id="email" name="email" type="email" autoComplete="email" required />
+        </div>
+        <div>
+          <Label htmlFor="password">{t("auth.password")}</Label>
+          <Input
+            id="password"
+            name="password"
+            type="password"
+            minLength={8}
+            autoComplete={mode === "sign-in" ? "current-password" : "new-password"}
+            required
+          />
+          {mode === "sign-up" ? (
+            <p className="mt-1 text-xs text-ink-muted">{t("auth.passwordHint")}</p>
+          ) : null}
+        </div>
+        <FieldError message={error ?? undefined} />
+        <button type="submit" disabled={pending} className={buttonClass("primary", "w-full")}>
+          {pending
+            ? t("auth.working")
+            : mode === "sign-in"
+              ? t("auth.submitSignIn")
+              : t("auth.submitSignUp")}
+        </button>
+      </form>
+
+      {socialProviders.length > 0 ? (
+        <div className="mt-6 space-y-2">
+          <p className="text-center text-sm text-ink-muted">{t("auth.orContinueWith")}</p>
+          {socialProviders.map((provider) => (
+            <button
+              key={provider}
+              type="button"
+              className={buttonClass("secondary", "w-full")}
+              onClick={() => authClient.signIn.social({ provider, callbackURL: destination })}
+            >
+              {t(`auth.${provider}`)}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      <p className="mt-8 text-center text-sm text-ink-muted">
+        {mode === "sign-in" ? t("auth.noAccount") : t("auth.haveAccount")}{" "}
+        <Link
+          href={`${mode === "sign-in" ? "/sign-up" : "/sign-in"}${next ? `?next=${encodeURIComponent(destination)}` : ""}`}
+          className="font-semibold text-signal-text underline"
+        >
+          {mode === "sign-in" ? t("nav.signUp") : t("nav.signIn")}
+        </Link>
+      </p>
+    </div>
+  );
+}

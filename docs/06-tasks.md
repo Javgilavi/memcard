@@ -4,6 +4,8 @@ Tasks are grouped by release (see [05](05-roadmap-releases.md)) and listed in th
 
 Once we commit to starting, each task becomes a GitHub Issue with the release as its milestone.
 
+**Progress:** branch `v0.1` covers R0 and most of R1 — ticked below. Validation (V1–V7) was skipped by choice; it is still worth doing before inviting testers.
+
 ## Splitting the work
 
 A suggested split so we rarely block each other. Swap freely.
@@ -29,37 +31,37 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 
 ## R0 — Foundations
 
-- [ ] F1 · Monorepo skeleton: pnpm, Turborepo, TypeScript, lint, format — S · `DATA`
-- [ ] F2 · Next.js app with Tailwind and translation files wired up — S · `UI`
-- [ ] F3 · Local development: Docker Compose for Postgres, seed script, README setup steps — S · `DATA`
-- [ ] F4 · CI on pull requests: lint, typecheck, test, build — S · `DATA`
-- [ ] F5 · Production and preview deployments; domain and Cloudflare — M · `DATA`
-- [ ] F6 · Drizzle schema v1: users, games, platforms, genres, companies — M · `DATA`
-- [ ] F7 · Register Twitch developer app; IGDB client with rate limiting and retries — S · `DATA`
-- [ ] F8 · Bulk catalogue import job — M · `DATA`
-- [ ] F9 · Nightly incremental sync job and worker deployment — M · `DATA`
-- [ ] F10 · Design tokens: colour, type, spacing, radius, the notch motif — M · `UI`
-- [ ] F11 · Base components: button, input, dialog, card, cover, rating blocks — L · `UI`
-- [ ] F12 · Auth: email sign-up and sign-in, Google and Discord, handle selection — M · `DATA`
-- [ ] F13 · App shell: navigation, layout, empty states, error pages — M · `UI`
-- [ ] F14 · Sentry and uptime check — S · `DATA`
+- [x] F1 · Monorepo skeleton: pnpm, Turborepo, TypeScript, lint, format — S · `DATA`
+- [x] F2 · Next.js app with Tailwind and translation files wired up — S · `UI`
+- [x] F3 · Local development: Docker Compose for Postgres, seed script, README setup steps — S · `DATA`
+- [x] F4 · CI on pull requests: lint, typecheck, test, build — S · `DATA`
+- [ ] F5 · Production and preview deployments; domain and Cloudflare — M · `DATA` — *v0.1: not started; needs hosting accounts. The app builds and runs with `pnpm build && pnpm start`.*
+- [x] F6 · Drizzle schema v1: users, games, platforms, genres, companies — M · `DATA`
+- [x] F7 · Register Twitch developer app; IGDB client with rate limiting and retries — S · `DATA`
+- [x] F8 · Bulk catalogue import job — M · `DATA` — *v0.1: `pnpm catalogue:import`; untested against the live IGDB API (no credentials yet).*
+- [x] F9 · Nightly incremental sync job and worker deployment — M · `DATA` — *v0.1: worker schedules it at 03:30 UTC; skips itself without IGDB credentials.*
+- [x] F10 · Design tokens: colour, type, spacing, radius, the notch motif — M · `UI`
+- [x] F11 · Base components: button, input, dialog, card, cover, rating blocks — L · `UI`
+- [x] F12 · Auth: email sign-up and sign-in, Google and Discord, handle selection — M · `DATA` — *v0.1: email + password done; Google/Discord wired but switched on only when their keys are set.*
+- [x] F13 · App shell: navigation, layout, empty states, error pages — M · `UI`
+- [ ] F14 · Sentry and uptime check — S · `DATA` — *v0.1: not started; needs a Sentry account.*
 
 ## R1 — Private alpha
 
-- [ ] A1 · Search: `pg_trgm` index, API, instant-search box — M · `DATA` + `UI`
-- [ ] A2 · Game page: details, cover, platforms, related editions — M · `UI`
-- [ ] A3 · Schema: library entries, saves, sessions, reviews — M · `DATA`
-- [ ] A4 · Core: set status, create/edit/delete a save, with permission tests — M · `DATA`
-- [ ] A5 · "Log a save" sheet, tuned for one-hand phone use — L · `UI`
-- [ ] A6 · Rating blocks control with half steps, keyboard and touch — S · `UI`
-- [ ] A7 · Review editor with spoiler toggle; spoiler-hidden rendering — M · `UI`
-- [ ] A8 · Sessions: add from the game page and from "currently playing" — M · `BOTH`
-- [ ] A9 · Diary view by month — M · `UI`
-- [ ] A10 · Profile page: Slots, recent saves, counts — M · `UI`
-- [ ] A11 · Queue page with sorting and filters — S · `UI`
-- [ ] A12 · Game stats job: average, histogram, counts — S · `DATA`
-- [ ] A13 · Settings: profile, avatar upload to R2, email, password — M · `BOTH`
-- [ ] A14 · End-to-end tests for sign-up, search, log, review — M · `DATA`
+- [x] A1 · Search: `pg_trgm` index, API, instant-search box — M · `DATA` + `UI`
+- [x] A2 · Game page: details, cover, platforms, related editions — M · `UI`
+- [x] A3 · Schema: library entries, saves, sessions, reviews — M · `DATA`
+- [x] A4 · Core: set status, create/edit/delete a save, with permission tests — M · `DATA`
+- [x] A5 · "Log a save" sheet, tuned for one-hand phone use — L · `UI`
+- [x] A6 · Rating blocks control with half steps, keyboard and touch — S · `UI`
+- [x] A7 · Review editor with spoiler toggle; spoiler-hidden rendering — M · `UI`
+- [x] A8 · Sessions: add from the game page and from "currently playing" — M · `BOTH`
+- [x] A9 · Diary view by month — M · `UI`
+- [x] A10 · Profile page: Slots, recent saves, counts — M · `UI`
+- [x] A11 · Queue page with sorting and filters — S · `UI`
+- [x] A12 · Game stats job: average, histogram, counts — S · `DATA` — *v0.1: recomputed on every save change, plus an hourly repair job.*
+- [ ] A13 · Settings: profile, avatar upload to R2, email, password — M · `BOTH` — *v0.1: profile (name, handle, bio) and slots done; avatar upload and email/password change not yet.*
+- [x] A14 · End-to-end tests for sign-up, search, log, review — M · `DATA`
 - [ ] A15 · Invite 20 testers; collect feedback in one shared document — S · `BOTH`
 
 ## R2 — Closed beta

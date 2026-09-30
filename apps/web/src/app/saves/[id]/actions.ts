@@ -1,0 +1,57 @@
+"use server";
+
+import { addSession, deleteSave, deleteSession, updateSave } from "@memcard/core";
+import { getDb } from "@memcard/db";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import {
+  type FormState,
+  formNumber,
+  formString,
+  saveFieldsFromForm,
+  toFormState,
+} from "@/lib/actions";
+import { requireViewer } from "@/lib/session";
+
+export async function updateSaveAction(
+  saveId: string,
+  _state: FormState,
+  data: FormData,
+): Promise<FormState> {
+  const viewer = await requireViewer();
+  const state = await toFormState(() =>
+    updateSave(getDb(), viewer.id, saveId, saveFieldsFromForm(data)),
+  );
+  if (!state?.ok) return state;
+  redirect(`/saves/${saveId}`);
+}
+
+export async function deleteSaveAction(saveId: string) {
+  const viewer = await requireViewer();
+  await deleteSave(getDb(), viewer.id, saveId);
+  redirect(`/u/${viewer.handle}/diary`);
+}
+
+export async function addSessionAction(
+  saveId: string,
+  _state: FormState,
+  data: FormData,
+): Promise<FormState> {
+  const viewer = await requireViewer();
+  const hours = formNumber(data, "hours");
+  const state = await toFormState(() =>
+    addSession(getDb(), viewer.id, saveId, {
+      playedOn: formString(data, "playedOn") ?? "",
+      minutes: hours === undefined ? null : Math.round(hours * 60),
+      note: formString(data, "note") ?? "",
+    }),
+  );
+  revalidatePath(`/saves/${saveId}`);
+  return state;
+}
+
+export async function deleteSessionAction(sessionId: string, saveId: string) {
+  const viewer = await requireViewer();
+  await deleteSession(getDb(), viewer.id, sessionId);
+  revalidatePath(`/saves/${saveId}`);
+}

@@ -1,0 +1,91 @@
+@import "tailwindcss";
+
+/* Design tokens — see docs/09-brand-design.md. Light is the default; dark follows the system. */
+:root {
+  --paper: #f4efe6;
+  --surface: #fffbf4;
+  --ink: #1b1a17;
+  --ink-muted: #6b665d;
+  --line: #ddd5c7;
+  --signal: #e5482d;
+  --signal-text: #b8361f;
+  --teal: #1f7a74;
+  --amber: #e0a100;
+  --on-signal: #fffbf4;
+  --notch: 14px;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #151412;
+    --surface: #1f1d1a;
+    --ink: #f1ece2;
+    --ink-muted: #a39d92;
+    --line: #34312c;
+    --signal: #ff6a4d;
+    --signal-text: #ff8a70;
+    --teal: #4fb8b0;
+    --amber: #f2be3a;
+    --on-signal: #151412;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-signal: var(--signal);
+  --color-signal-text: var(--signal-text);
+  --color-teal: var(--teal);
+  --color-amber: var(--amber);
+  --color-on-signal: var(--on-signal);
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+}
+
+@layer base {
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  :focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+  }
+  dialog::backdrop {
+    background: rgb(0 0 0 / 0.45);
+  }
+}
+
+@utility notch {
+  /* The memory-card cut corner, top right. */
+  clip-path: polygon(0 0, calc(100% - var(--notch)) 0, 100% var(--notch), 100% 100%, 0 100%);
+}
+
+@utility notch-sm {
+  --notch: 8px;
+  clip-path: polygon(0 0, calc(100% - var(--notch)) 0, 100% var(--notch), 100% 100%, 0 100%);
+}
+
+@utility prose-review {
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  max-width: 65ch;
+  white-space: pre-line;
+}
