@@ -17,6 +17,8 @@
   --dot: rgb(27 26 23 / 0.07);
   --grain-opacity: 0.35;
   --notch: 14px;
+  --shadow-lift: 0 10px 24px -12px rgb(27 26 23 / 0.35);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: light;
 }
 
@@ -36,6 +38,7 @@
     --glow-cool: rgb(79 184 176 / 0.07);
     --dot: rgb(241 236 226 / 0.05);
     --grain-opacity: 0.5;
+    --shadow-lift: 0 10px 24px -12px rgb(0 0 0 / 0.7);
     color-scheme: dark;
   }
 }
@@ -105,9 +108,6 @@
     outline: 2px solid var(--signal);
     outline-offset: 2px;
   }
-  dialog::backdrop {
-    background: rgb(0 0 0 / 0.45);
-  }
 }
 
 @utility notch {
@@ -125,4 +125,204 @@
   line-height: 1.65;
   max-width: 65ch;
   white-space: pre-line;
+}
+
+/* ---------------------------------------------------------------------------
+ * Motion. Everything here is short and functional; all of it switches off
+ * under prefers-reduced-motion (bottom of file).
+ * ------------------------------------------------------------------------- */
+
+/* Game cards: the coloured memory-card frame lifts on hover. */
+.game-card {
+  transition:
+    transform 220ms var(--ease-out),
+    filter 220ms var(--ease-out);
+}
+.game-card:hover,
+.game-card:focus-within {
+  transform: translateY(-4px) rotate(-0.4deg);
+  filter: drop-shadow(var(--shadow-lift));
+}
+.game-card img {
+  transition: transform 400ms var(--ease-out);
+}
+.game-card:hover img {
+  transform: scale(1.045);
+}
+/* The store chip shows on hover, or always where there is no hover (touch). */
+.game-card .store-chip {
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+.game-card:hover .store-chip,
+.game-card .store-chip:focus-visible {
+  opacity: 1;
+  transform: none;
+}
+@media (hover: none) {
+  .game-card .store-chip {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Lists and grids fade up in sequence when they first appear. Set --i per item. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.stagger > * {
+  animation: rise 420ms var(--ease-out) both;
+  animation-delay: calc(min(var(--i, 0), 12) * 35ms);
+}
+
+/* Dialogs: bottom sheet on phones, popover on larger screens. */
+dialog {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 200ms ease,
+    transform 260ms var(--ease-out),
+    overlay 260ms allow-discrete,
+    display 260ms allow-discrete;
+}
+dialog[open] {
+  opacity: 1;
+  transform: none;
+}
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 0);
+  transition:
+    background 200ms ease,
+    overlay 260ms allow-discrete,
+    display 260ms allow-discrete;
+}
+dialog[open]::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+@starting-style {
+  dialog[open]::backdrop {
+    background: rgb(0 0 0 / 0);
+  }
+}
+
+/* Toasts slide in from the bottom. */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+.toast {
+  animation: toast-in 240ms var(--ease-out) both;
+}
+
+/* A rating block "writes" when it fills. */
+@keyframes block-pop {
+  50% {
+    transform: scale(1.12);
+  }
+}
+.block-pop {
+  animation: block-pop 180ms ease-out;
+}
+
+/* Skeleton shimmer for loading states. */
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+.skeleton {
+  background:
+    linear-gradient(90deg, var(--line) 0%, var(--surface) 50%, var(--line) 100%) 0 0 / 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: 4px;
+}
+
+/* ---------------------------------------------------------------------------
+ * View transitions (React <ViewTransition>, see docs/03-architecture.md).
+ * ------------------------------------------------------------------------- */
+::view-transition {
+  pointer-events: none;
+}
+/* The header stays put while content moves. */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+/* A cover morphing from its card into the game page. */
+::view-transition-group(.cover-morph) {
+  animation-duration: 380ms;
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-image-pair(.cover-morph) {
+  animation-name: via-blur;
+}
+@keyframes via-blur {
+  30% {
+    filter: blur(2px);
+  }
+}
+/* Pages: the old one leaves quickly, the new one rises in. */
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+::view-transition-old(.page) {
+  animation: vt-fade-out 120ms ease-in both;
+}
+::view-transition-new(.page) {
+  animation: vt-rise-in 280ms var(--ease-out) 60ms both;
+}
+/* Switching tabs within a page: a plain crossfade. */
+::view-transition-old(.tab-content) {
+  animation: vt-fade-out 120ms ease-in both;
+}
+::view-transition-new(.tab-content) {
+  animation: vt-rise-in 220ms var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+  .game-card:hover,
+  .game-card:focus-within {
+    transform: none;
+  }
 }

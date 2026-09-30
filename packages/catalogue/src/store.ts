@@ -4,6 +4,7 @@ import {
   gameCompanies,
   gameExternalIds,
   gameGenres,
+  gameLinks,
   gamePlatforms,
   games,
   genres,
@@ -111,6 +112,7 @@ export async function storeGames(db: Db, provider: string, page: CatalogueGame[]
       await tx.delete(gamePlatforms).where(eq(gamePlatforms.gameId, gameId));
       await tx.delete(gameGenres).where(eq(gameGenres.gameId, gameId));
       await tx.delete(gameCompanies).where(eq(gameCompanies.gameId, gameId));
+      await tx.delete(gameLinks).where(eq(gameLinks.gameId, gameId));
       const id = gameId;
       const platformRows = g.platforms.flatMap((p) => {
         const platformId = platformIds.get(p.slug);
@@ -132,6 +134,13 @@ export async function storeGames(db: Db, provider: string, page: CatalogueGame[]
       if (genreRows.length) await tx.insert(gameGenres).values(genreRows).onConflictDoNothing();
       if (companyRows.length)
         await tx.insert(gameCompanies).values(companyRows).onConflictDoNothing();
+      // One link per store; the first wins if a provider lists several.
+      const linkRows = [...new Map(g.links.map((l) => [l.kind, l])).values()].map((l) => ({
+        gameId: id,
+        kind: l.kind,
+        url: l.url,
+      }));
+      if (linkRows.length) await tx.insert(gameLinks).values(linkRows);
     }
     return created;
   });

@@ -1,6 +1,15 @@
 import type { DbOrTx } from "@memcard/db";
-import { gameStats, libraryEntries, reviews, saves } from "@memcard/db/schema";
-import { count, eq, sql } from "drizzle-orm";
+import {
+  gameGenres,
+  gameStats,
+  genres,
+  libraryEntries,
+  platforms,
+  playSessions,
+  reviews,
+  saves,
+} from "@memcard/db/schema";
+import { asc, count, desc, eq, sql } from "drizzle-orm";
 
 /**
  * Recomputes one game's aggregates from its saves. Called after every write
@@ -69,3 +78,77 @@ export async function getUserCounts(db: DbOrTx, userId: string) {
     reviews: reviewsRow[0]?.n ?? 0,
   };
 }
+
+/** Everything the personal stats page shows, computed from the user's saves and sessions. */
+export async function getUserStats(db: DbOrTx, userId: string) {
+  const playedYear = sql<number>`extract(year from coalesce(${saves.finishedOn}, ${saves.startedOn}, ${saves.createdAt}::date))::int`;
+  const [totalsRow, minutesRow, byYear, byPlatform, byGenre, ratings] = await Promise.all([
+    db
+      .select({
+        saves: count(),
+        finished: sql<number>`count(${saves.finishedOn})::int`,
+        rated: count(saves.rating),
+        ratingAvg: sql<number | null>`avg(${saves.rating})::real`,
+        games: sql<number>`count(distinct ${saves.gameId})::int`,
+      })
+      .from(saves)
+      .where(eq(saves.userId, userId)),
+    db
+      .select({
+        minutes: sql<number>`coalesce(sum(${playSessions.minutes}), 0)::int`,
+        sessions: count(),
+      })
+      .from(playSessions)
+      .innerJoin(saves, eq(saves.id, playSessions.saveId))
+      .where(eq(saves.userId, userId)),
+    db
+      .select({ year: playedYear, count: count() })
+      .from(saves)
+      .where(eq(saves.userId, userId))
+      .groupBy(playedYear)
+      .orderBy(asc(playedYear)),
+    db
+      .select({ name: platforms.name, count: count() })
+      .from(saves)
+      .innerJoin(platforms, eq(platforms.id, saves.platformId))
+      .where(eq(saves.userId, userId))
+      .groupBy(platforms.id)
+      .orderBy(desc(count()), asc(platforms.name))
+      .limit(6),
+    db
+      .select({ name: genres.name, count: count() })
+      .from(saves)
+      .innerJoin(gameGenres, eq(gameGenres.gameId, saves.gameId))
+      .innerJoin(genres, eq(genres.id, gameGenres.genreId))
+      .where(eq(saves.userId, userId))
+      .groupBy(genres.id)
+      .orderBy(desc(count()), asc(genres.name))
+      .limit(8),
+    db
+      .select({ rating: saves.rating, count: count() })
+      .from(saves)
+      .where(sql`${saves.userId} = ${userId} and ${saves.rating} is not null`)
+      .groupBy(saves.rating),
+  ]);
+  const histogram = Array.from(
+    { length: 10 },
+    (_, i) => ratings.find((r) => r.rating === i + 1)?.count ?? 0,
+  );
+  return {
+    totals: {
+      saves: totalsRow[0]?.saves ?? 0,
+      games: totalsRow[0]?.games ?? 0,
+      finished: totalsRow[0]?.finished ?? 0,
+      rated: totalsRow[0]?.rated ?? 0,
+      ratingAvg: totalsRow[0]?.ratingAvg ?? null,
+      minutes: minutesRow[0]?.minutes ?? 0,
+      sessions: minutesRow[0]?.sessions ?? 0,
+    },
+    byYear,
+    byPlatform,
+    byGenre,
+    histogram,
+  };
+}
+
+export type UserStats = Awaited<ReturnType<typeof getUserStats>>;

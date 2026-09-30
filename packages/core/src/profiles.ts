@@ -2,6 +2,7 @@ import type { DbOrTx } from "@memcard/db";
 import { games, profileSlots, users } from "@memcard/db/schema";
 import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
+import { findPreset, UPLOADED_AVATAR_PATTERN } from "./avatars.ts";
 import { CoreError } from "./errors.ts";
 import {
   handleFromText,
@@ -100,4 +101,16 @@ export async function setSlots(db: DbOrTx, userId: string, gameIds: (string | nu
       await tx.insert(profileSlots).values(filled.map((s) => ({ userId, ...s })));
     }
   });
+}
+
+/**
+ * Sets the user's picture: a built-in preset (`preset:<id>`), an image the
+ * app has already stored (`/media/avatars/...`), or `null` for initials.
+ * Uploading and resizing happen in the app; core only accepts known forms.
+ */
+export async function setAvatar(db: DbOrTx, userId: string, image: string | null) {
+  if (image !== null && !findPreset(image) && !UPLOADED_AVATAR_PATTERN.test(image)) {
+    throw new CoreError("invalid", "That picture can't be used");
+  }
+  await db.update(users).set({ image }).where(eq(users.id, userId));
 }

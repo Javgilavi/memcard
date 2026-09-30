@@ -1,0 +1,59 @@
+import Link from "next/link";
+import { t } from "@/lib/i18n";
+import { getViewer } from "@/lib/session";
+import { Avatar } from "../profile/avatar";
+import { buttonClass } from "../ui/primitives";
+import { Logo } from "./logo";
+import { MobileNav } from "./mobile-nav";
+import { NavLink } from "./nav-link";
+import { SearchBox } from "./search-box";
+import { SignOutButton } from "./sign-out-button";
+
+export async function Header() {
+  const viewer = await getViewer();
+  return (
+    <>
+      <header
+        className="sticky top-0 z-20 border-b border-line bg-paper/80 backdrop-blur-md"
+        // Named so view transitions keep it still while page content moves.
+        style={{ viewTransitionName: "site-header" }}
+      >
+        <div className="mx-auto flex max-w-5xl items-center gap-x-6 gap-y-3 px-4 py-3">
+          <Link href="/" aria-label={t("brand.name")} className="shrink-0">
+            <Logo />
+          </Link>
+          <SearchBox className="min-w-0 flex-1" />
+          <nav
+            aria-label={t("nav.main")}
+            className="hidden items-center gap-5 text-sm font-semibold sm:flex"
+          >
+            <NavLink href="/games">{t("nav.browse")}</NavLink>
+            {viewer ? (
+              <>
+                <NavLink href={`/u/${viewer.handle}/diary`}>{t("nav.diary")}</NavLink>
+                <NavLink href={`/u/${viewer.handle}/queue`}>{t("nav.queue")}</NavLink>
+                <NavLink href="/settings">{t("nav.settings")}</NavLink>
+                <SignOutButton />
+                <Link
+                  href={`/u/${viewer.handle}`}
+                  aria-label={t("nav.profile")}
+                  className="transition hover:-translate-y-0.5"
+                >
+                  <Avatar user={viewer} size={32} />
+                </Link>
+              </>
+            ) : (
+              <>
+                <NavLink href="/sign-in">{t("nav.signIn")}</NavLink>
+                <Link href="/sign-up" className={buttonClass("primary", "px-3 py-1.5")}>
+                  {t("nav.signUp")}
+                </Link>
+              </>
+            )}
+          </nav>
+        </div>
+      </header>
+      <MobileNav handle={viewer?.handle ?? null} />
+    </>
+  );
+}

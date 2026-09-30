@@ -8,6 +8,21 @@ export type GameKind =
   | "bundle"
   | "other";
 
+export type StoreKind =
+  | "steam"
+  | "epic"
+  | "gog"
+  | "playstation"
+  | "xbox"
+  | "nintendo"
+  | "itch"
+  | "official";
+
+export interface StoreLink {
+  kind: StoreKind;
+  url: string;
+}
+
 export interface NamedRef {
   slug: string;
   name: string;
@@ -29,6 +44,8 @@ export interface CatalogueGame {
   genres: NamedRef[];
   developers: NamedRef[];
   publishers: NamedRef[];
+  /** Exact store pages. Only verified links belong here; search links are derived later. */
+  links: StoreLink[];
 }
 
 /** A source of game data. IGDB is one; the seed catalogue is another. */

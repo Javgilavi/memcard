@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./ratings": "./src/ratings.ts"
+    "./ratings": "./src/ratings.ts",
+    "./avatars": "./src/avatars.ts",
+    "./stores": "./src/stores.ts"
   },
   "scripts": {
     "typecheck": "tsc",

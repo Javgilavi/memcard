@@ -11,7 +11,11 @@
     "settings": "Settings",
     "signIn": "Sign in",
     "signUp": "Create account",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "home": "Home",
+    "browse": "Browse",
+    "stats": "Stats",
+    "main": "Main"
   },
   "home": {
     "heroTitle": "A diary for the games you play.",
@@ -20,13 +24,21 @@
     "nowPlaying": "Now playing",
     "nowPlayingEmpty": "Nothing in progress. Find a game and mark it as playing.",
     "popular": "Popular on memcard",
-    "recentReviews": "Recent reviews"
+    "recentReviews": "Recent reviews",
+    "heroBrowse": "Browse games",
+    "newReleases": "New releases",
+    "topRated": "Top rated on memcard",
+    "seeAll": "See all",
+    "scrollBack": "Scroll back",
+    "scrollForward": "Scroll forward",
+    "nowPlayingEmptyTitle": "Nothing in progress"
   },
   "search": {
     "title": "Search",
     "placeholder": "Search for a game…",
     "noResults": "No games match “{query}”.",
-    "results": "Results for “{query}”"
+    "results": "Results for “{query}”",
+    "noResultsHint": "Check the spelling, or browse the catalogue instead."
   },
   "game": {
     "released": "Released",
@@ -44,7 +56,9 @@
     "logIt": "Save a play",
     "signInToLog": "Sign in to log this game",
     "status": "Status",
-    "noStatus": "Not tracked"
+    "noStatus": "Not tracked",
+    "similar": "You might also like",
+    "noReviewsTitle": "No reviews yet"
   },
   "status": {
     "playing": "Playing",
@@ -52,7 +66,16 @@
     "paused": "Paused",
     "dropped": "Dropped",
     "queued": "Queued",
-    "wishlist": "Wishlist"
+    "wishlist": "Wishlist",
+    "toast": {
+      "queued": "Added to your queue",
+      "wishlist": "Added to your wishlist",
+      "playing": "Marked as playing",
+      "paused": "Marked as paused",
+      "finished": "Marked as finished",
+      "dropped": "Marked as dropped",
+      "cleared": "Removed from your games"
+    }
   },
   "save": {
     "title": "Save a play",
@@ -86,12 +109,15 @@
     "notePlaceholder": "Where did you leave off?",
     "deleteSession": "Delete session",
     "spoilerHidden": "This review contains spoilers.",
-    "showSpoilers": "Show review"
+    "showSpoilers": "Show review",
+    "noSessionsTitle": "No sessions yet"
   },
   "diary": {
     "title": "{name}'s diary",
     "empty": "No saves yet.",
-    "older": "Older entries"
+    "older": "Older entries",
+    "emptyHint": "Saves appear here, grouped by month.",
+    "emptyMine": "Find a game you've played and save it."
   },
   "queue": {
     "title": "{name}'s games",
@@ -99,7 +125,8 @@
     "sort": "Sort",
     "sortAdded": "Recently added",
     "sortTitle": "Title",
-    "sortRelease": "Release date"
+    "sortRelease": "Release date",
+    "emptyHint": "Use the status buttons on any game page to add it here."
   },
   "profile": {
     "slots": "Slots",
@@ -112,7 +139,19 @@
       "reviews": "reviews"
     },
     "joined": "Joined {date}",
-    "editProfile": "Edit profile"
+    "editProfile": "Edit profile",
+    "sections": "Profile sections",
+    "editSlots": "Edit slots",
+    "slotsEmptyMine": "Pick four games that say something about you, in Settings.",
+    "follow": "Follow",
+    "following": "Following",
+    "followers": "followers",
+    "followingCount": "following",
+    "nowFollowing": "You're following {name}",
+    "followersOf": "People following {name}",
+    "followingBy": "People {name} follows",
+    "noFollowers": "No followers yet",
+    "noFollowing": "Not following anyone yet"
   },
   "settings": {
     "title": "Settings",
@@ -128,7 +167,16 @@
     "slot": "Slot {n}",
     "pickGame": "Pick a game",
     "removeGame": "Remove",
-    "saveSlots": "Save slots"
+    "saveSlots": "Save slots",
+    "avatar": "Picture",
+    "avatarHint": "Pick a pixel avatar, or upload a picture from this device.",
+    "avatarPresets": "Pixel avatars",
+    "avatarUpload": "Upload a picture",
+    "avatarUse": "Use this picture",
+    "avatarUploading": "Uploading…",
+    "avatarRemove": "Remove picture",
+    "avatarSaved": "Picture updated",
+    "avatarPick": "Choose a picture first."
   },
   "auth": {
     "signInTitle": "Sign in",
@@ -156,5 +204,63 @@
     "retry": "Try again",
     "home": "Back home",
     "generic": "That didn't save. Try again."
+  },
+  "browse": {
+    "title": "Browse",
+    "subtitle": "Every game in the catalogue. Scroll to keep going.",
+    "subtitleGenre": "{genre} games, all of them.",
+    "sortLabel": "Sort games",
+    "genres": "Genres",
+    "allGenres": "All",
+    "platform": "Platform",
+    "allPlatforms": "All platforms",
+    "loadMore": "Load more",
+    "loading": "Loading…",
+    "retry": "Couldn't load. Try again",
+    "end": "That's all {count} games.",
+    "emptyTitle": "No games match",
+    "emptyBody": "Try another genre or platform.",
+    "sort": {
+      "popular": "Popular",
+      "newest": "Newest",
+      "oldest": "Oldest",
+      "rating": "Top rated",
+      "title": "A–Z"
+    }
+  },
+  "store": {
+    "whereToPlay": "Where to play",
+    "openOn": "Open {title} on {store}",
+    "searchOn": "Search {store}",
+    "exactHint": "The game's own store page",
+    "searchHint": "A search on that store; results may vary"
+  },
+  "feed": {
+    "title": "From people you follow",
+    "empty": "Follow people to see what they play here. Find them through reviews on game pages.",
+    "findPeople": "Find people",
+    "finished": "finished",
+    "replayed": "replayed",
+    "logged": "is playing"
+  },
+  "stats": {
+    "title": "{name}'s stats",
+    "games": "Games",
+    "finished": "Finished",
+    "hours": "Hours played",
+    "average": "Average rating",
+    "savesHint": "{count} saves",
+    "sessionsHint": "across {count} sessions",
+    "ratedHint": "blocks, from {count} ratings",
+    "byYear": "Games played per year",
+    "ratings": "Ratings given",
+    "byGenre": "Top genres",
+    "byPlatform": "Top platforms",
+    "unitGames": "games",
+    "unitRatings": "ratings",
+    "blocks": "{blocks} blocks",
+    "showTable": "Show as table",
+    "emptyTitle": "No stats yet",
+    "emptyBody": "Stats appear once there are saves to count."
   }
 }

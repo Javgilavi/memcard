@@ -96,7 +96,7 @@ memcard/
 └── design/
 ```
 
-**Status in v0.1:** `packages/ui` does not exist yet; design tokens live in `apps/web/src/app/globals.css` and components in `apps/web/src/components`. It gets extracted when the mobile app needs to share them. `packages/catalogue` also ships a hand-written seed catalogue (44 games) so the app runs without IGDB credentials.
+**Status in v0.1:** `packages/ui` does not exist yet; design tokens live in `apps/web/src/app/globals.css` and components in `apps/web/src/components`. It gets extracted when the mobile app needs to share them. `packages/catalogue` also ships a hand-curated seed catalogue (`seed/games.json`, 168 games with Steam links) so the app runs without IGDB credentials.
 
 **The rule that matters:** `apps/*` never talk to the database directly. They call functions in `packages/core` such as `logSave(user, input)` or `getFeed(user, cursor)`. Permissions, validation and side effects live there, once.
 
@@ -144,6 +144,17 @@ erDiagram
 - **Status and playthrough are separate.** `library_entries` holds "I am playing this"; `saves` holds each playthrough with dates and a rating. This is what allows replays and the diary, and it is awkward to retrofit later.
 - **The feed is computed on read.** "Activities by people I follow, newest first" is one indexed query. It is simple and fast enough until a user follows thousands of accounts. We switch to pre-computed feeds only if measurements say so.
 - **Counters are denormalised.** Like counts and rating averages are stored, not counted per request.
+
+### Added in v0.1
+
+| Area | Where | Notes |
+|------|-------|-------|
+| Store links | `game_links` table, `core/stores.ts` | Only exact, verified pages are stored (Steam for the seed; IGDB's website list, classified by host, for imports). Epic, PlayStation, Xbox and Nintendo *searches* are derived at render time from the game's platforms and clearly labelled as searches. |
+| Follows and feed | `follows` table, `core/follows.ts`, `core/feed.ts` | The feed is "recent saves by people I follow" — one indexed query, no activities table yet. |
+| Avatars | `users.image`, `core/avatars.ts`, `web/lib/media.ts` | Either `preset:<id>` (12 built-in pixel sprites) or an uploaded picture. Uploads are re-encoded to 256×256 WebP (strips metadata) and stored through a `MediaStore` interface: local disk now (`MEDIA_DIR`), Cloudflare R2 later without touching pages. Core only accepts those two forms. |
+| Browse | `core/browse.ts`, `/games`, `/api/v1/games` | Offset-paged, filterable by genre and platform. The first page renders on the server; later pages load from the API as you scroll. |
+| Stats | `core/stats.ts` → `getUserStats` | Aggregated on read from saves and sessions. |
+| Motion | `web/components/ui/transitions.tsx`, `globals.css` | React `<ViewTransition>`: page crossfade, tab crossfade, and a cover that morphs from its card into the game page. No `loading.tsx` on those routes, because a Suspense fallback would stop the morph pairing. All motion is off under `prefers-reduced-motion`. |
 
 ## Game catalogue
 

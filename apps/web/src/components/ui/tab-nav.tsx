@@ -1,0 +1,66 @@
+"use client";
+
+import Link from "next/link";
+import { useLayoutEffect, useRef, useState } from "react";
+
+export interface TabItem {
+  href: string;
+  label: string;
+  active: boolean;
+}
+
+/**
+ * A row of navigation tabs with an underline that slides to the active one.
+ * Tabs are links, so they work without JavaScript and keep their URLs.
+ */
+export function TabNav({
+  items,
+  label,
+  variant = "underline",
+}: {
+  items: TabItem[];
+  label: string;
+  variant?: "underline" | "pill";
+}) {
+  const refs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
+  const activeIndex = items.findIndex((item) => item.active);
+
+  useLayoutEffect(() => {
+    const el = refs.current[activeIndex];
+    setIndicator(el ? { left: el.offsetLeft, width: el.offsetWidth } : null);
+  }, [activeIndex]);
+
+  const pill = variant === "pill";
+  return (
+    <nav aria-label={label} className="relative -mx-1 overflow-x-auto [scrollbar-width:none]">
+      <div className="relative flex w-max gap-1 px-1">
+        {indicator ? (
+          <span
+            aria-hidden="true"
+            className={`absolute transition-[left,width] duration-300 ease-[var(--ease-out)] ${
+              pill ? "inset-y-0 rounded-sm bg-ink" : "bottom-0 h-0.5 bg-signal"
+            }`}
+            style={{ left: indicator.left, width: indicator.width }}
+          />
+        ) : null}
+        {items.map((item, i) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            scroll={false}
+            ref={(el) => {
+              refs.current[i] = el;
+            }}
+            aria-current={item.active ? "page" : undefined}
+            className={`relative z-10 px-3 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors ${
+              item.active ? (pill ? "text-paper" : "text-ink") : "text-ink-muted hover:text-ink"
+            }`}
+          >
+            {item.label}
+          </Link>
+        ))}
+      </div>
+    </nav>
+  );
+}

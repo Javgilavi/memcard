@@ -4,7 +4,9 @@
 
 This repo holds the plan (`docs/`) and the app itself.
 
-**Status:** v0.1 — foundations and the core logging loop (release R0 + most of R1) · see [progress](docs/06-tasks.md)
+**Status:** v0.1 — foundations, the logging loop, browse, follows and a friends feed, avatars and personal stats · see [progress](docs/06-tasks.md)
+
+New here? Read [CONTRIBUTING.md](CONTRIBUTING.md) for how the code is organised and how to add a feature.
 
 ## Read this first: the 2-minute version
 
@@ -70,11 +72,11 @@ pnpm dev                    # web on http://localhost:3000 and the background wo
 
 | Path | What lives there |
 |------|------------------|
-| `apps/web` | Next.js site: pages, server actions, `/api/v1`, auth |
+| `apps/web` | Next.js site: pages (`src/app`), components (`src/components`), server actions, `/api/v1`, auth, uploads |
 | `apps/worker` | Scheduled jobs (pg-boss): IGDB sync, stats repair |
 | `packages/core` | All business rules. Apps call these; nothing else touches the database. |
 | `packages/db` | Drizzle schema, migrations, test helpers |
-| `packages/catalogue` | Game data providers (IGDB, seed) and the importer |
+| `packages/catalogue` | Game data providers (IGDB, seed), store-link parsing, the importer, and `seed/games.json` |
 
 ## How we work in this repo
 

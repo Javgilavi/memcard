@@ -199,6 +199,30 @@ export const gameGenres = pgTable(
   (t) => [primaryKey({ columns: [t.gameId, t.genreId] })],
 );
 
+export const storeKind = pgEnum("store_kind", [
+  "steam",
+  "epic",
+  "gog",
+  "playstation",
+  "xbox",
+  "nintendo",
+  "itch",
+  "official",
+]);
+
+/** Exact store pages for a game (e.g. its Steam page). Search links are derived in core, not stored. */
+export const gameLinks = pgTable(
+  "game_links",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    kind: storeKind("kind").notNull(),
+    url: text("url").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.gameId, t.kind] })],
+);
+
 export const companyRole = pgEnum("company_role", ["developer", "publisher"]);
 
 export const gameCompanies = pgTable(
@@ -332,5 +356,24 @@ export const profileSlots = pgTable(
     primaryKey({ columns: [t.userId, t.position] }),
     unique("profile_slots_user_game_unique").on(t.userId, t.gameId),
     check("profile_slots_position_range", sql`${t.position} between 1 and 4`),
+  ],
+);
+
+/** One user following another. Following is public and needs no approval (private accounts come later). */
+export const follows = pgTable(
+  "follows",
+  {
+    followerId: text("follower_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    followedId: text("followed_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.followerId, t.followedId] }),
+    index("follows_followed_idx").on(t.followedId),
+    check("follows_not_self", sql`${t.followerId} <> ${t.followedId}`),
   ],
 );

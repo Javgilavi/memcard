@@ -4,7 +4,7 @@ Tasks are grouped by release (see [05](05-roadmap-releases.md)) and listed in th
 
 Once we commit to starting, each task becomes a GitHub Issue with the release as its milestone.
 
-**Progress:** branch `v0.1` covers R0 and most of R1 — ticked below. Validation (V1–V7) was skipped by choice; it is still worth doing before inviting testers.
+**Progress:** branch `v0.1` covers R0, most of R1, and parts of R2/R3 pulled forward (follows and feed, browse, stats, avatars) — ticked below. Validation (V1–V7) was skipped by choice; it is still worth doing before inviting testers.
 
 ## Splitting the work
 
@@ -60,14 +60,14 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 - [x] A10 · Profile page: Slots, recent saves, counts — M · `UI`
 - [x] A11 · Queue page with sorting and filters — S · `UI`
 - [x] A12 · Game stats job: average, histogram, counts — S · `DATA` — *v0.1: recomputed on every save change, plus an hourly repair job.*
-- [ ] A13 · Settings: profile, avatar upload to R2, email, password — M · `BOTH` — *v0.1: profile (name, handle, bio) and slots done; avatar upload and email/password change not yet.*
+- [ ] A13 · Settings: profile, avatar upload to R2, email, password — M · `BOTH` — *v0.1: profile, slots, pixel avatars and picture upload done (stored on local disk behind a storage interface; R2 when we deploy). Email and password change not yet.*
 - [x] A14 · End-to-end tests for sign-up, search, log, review — M · `DATA`
 - [ ] A15 · Invite 20 testers; collect feedback in one shared document — S · `BOTH`
 
 ## R2 — Closed beta
 
-- [ ] B1 · Follows and activity table; write activities from core — M · `DATA`
-- [ ] B2 · Feed page with cursor pagination — M · `UI`
+- [x] B1 · Follows and activity table; write activities from core — M · `DATA` — *v0.1: follows done; the feed reads saves directly, no separate activities table yet.*
+- [x] B2 · Feed page with cursor pagination — M · `UI` — *v0.1: on the home page; `listFeed` supports a `before` cursor, the UI shows the latest 6.*
 - [ ] B3 · Likes on reviews — S · `BOTH`
 - [ ] B4 · Shelves: create, reorder, notes, visibility — L · `BOTH`
 - [ ] B5 · Steam link (OpenID) and owned-games import with playtime — L · `DATA`
@@ -84,13 +84,13 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 ## R3 — Public 1.0
 
 - [ ] P1 · Logged-out home page and popular-this-week sections — M · `UI`
-- [ ] P2 · Browse pages by platform, genre, year — M · `BOTH`
+- [x] P2 · Browse pages by platform, genre, year — M · `BOTH` — *v0.1: `/games` with genre, platform and five sorts, endless scroll.*
 - [ ] P3 · SEO: metadata, canonical URLs, sitemap, structured data for games and reviews — M · `DATA`
 - [ ] P4 · Social preview images generated per game, review and profile — M · `UI`
 - [ ] P5 · PWA: manifest, icons, install prompt, offline fallback — S · `UI`
 - [ ] P6 · Comments on reviews and shelves — M · `BOTH`
 - [ ] P7 · Notifications: in-app list and email digest — M · `BOTH`
-- [ ] P8 · Personal stats page — M · `BOTH`
+- [x] P8 · Personal stats page — M · `BOTH`
 - [ ] P9 · Cloudflare caching for logged-out pages — S · `DATA`
 - [ ] P10 · Accessibility audit and fixes — M · `UI`
 - [ ] P11 · Performance pass against the 2.5 s target — M · `BOTH`

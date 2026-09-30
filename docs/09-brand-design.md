@@ -95,8 +95,24 @@ Reviews are set like an article: 17–18 px, about 65 characters per line, gener
 - **Blocks, not stars.** Ratings are five squares, each fillable in halves. Square, filled with `signal`.
 - **Radius:** small (4–6 px) on other corners. Nothing pill-shaped except tags.
 - **Borders over shadows.** Flat surfaces separated by 1 px lines, like printed material.
-- **Covers:** in grids and lists every cover sits in the same 3:4 frame so rows line up (slight crop at the edges). On the game page the full artwork is shown at its native ratio, because cover art varies by era and platform and that variety is part of the charm.
+- **Game cards are memory cards.** Each cover sits inside a thick frame in one of the four brand colours (signal, teal, ink, amber), always the same colour for the same game, with a label strip underneath carrying the title and year. The frame has the notch. In grids the artwork is cropped to 3:4 so rows line up; on the game page the full artwork is shown at its native ratio.
+- **Avatars** are notched squares too: a pixel sprite from the built-in set (drawn in the brand palette), an uploaded picture, or initials on teal.
 - **Backdrop:** the page is not flat. Two soft glows in the accent colours, a faint dot grid like a game manual's printed grid, and a light paper grain. Subtle enough that content always wins.
+
+## Motion
+
+Short, functional, and never required to understand anything. All of it turns off under `prefers-reduced-motion`.
+
+| Moment | Motion |
+|--------|--------|
+| Opening a game | The cover morphs from its card into the game page (view transition). |
+| Changing page | The old page fades out quickly; the new one rises in 10 px. The header stays still. |
+| Switching tabs or filters | The indicator slides to the new tab; the content crossfades. |
+| Hovering a card | It lifts 4 px with a slight tilt and a soft shadow; the art zooms a touch. |
+| Lists appearing | Items rise in sequence, 35 ms apart, capped at 12. |
+| Rating | Each block "writes" with a small pop as it fills. |
+| Dialogs | Bottom sheet slides up on phones; pops in on larger screens. |
+| Confirmations | A toast slides up from the bottom and leaves after three seconds. |
 
 ## Layout
 

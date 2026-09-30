@@ -1,3 +1,4 @@
+import { storeKindForUrl } from "./links.ts";
 import type { CatalogueGame, GameKind, GameProvider } from "./types.ts";
 
 const API_URL = "https://api.igdb.com/v4";
@@ -43,6 +44,7 @@ const GAME_FIELDS = [
   "involved_companies.publisher",
   "involved_companies.company.slug",
   "involved_companies.company.name",
+  "websites.url",
 ].join(",");
 
 interface IgdbNamed {
@@ -66,6 +68,7 @@ export interface IgdbGame {
   platforms?: IgdbNamed[];
   genres?: IgdbNamed[];
   involved_companies?: { developer: boolean; publisher: boolean; company?: IgdbNamed }[];
+  websites?: { url: string }[];
 }
 
 export function mapIgdbGame(g: IgdbGame): CatalogueGame {
@@ -98,6 +101,10 @@ export function mapIgdbGame(g: IgdbGame): CatalogueGame {
     genres: named(g.genres ?? []),
     developers: named(companies.filter((c) => c.developer).map((c) => c.company)),
     publishers: named(companies.filter((c) => c.publisher).map((c) => c.company)),
+    links: (g.websites ?? []).flatMap((w) => {
+      const kind = storeKindForUrl(w.url);
+      return kind ? [{ kind, url: w.url }] : [];
+    }),
   };
 }
 

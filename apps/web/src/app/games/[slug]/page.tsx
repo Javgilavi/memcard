@@ -3,19 +3,25 @@ import {
   getGameBySlug,
   getStatus,
   listGameReviews,
+  listSimilarGames,
   listUserSavesForGame,
+  storeLinksFor,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cache } from "react";
-import { Cover } from "@/components/cover";
-import { LogSaveDialog } from "@/components/log-save-dialog";
-import { RatingBlocks, RatingHistogram } from "@/components/rating-blocks";
-import { ReviewCard } from "@/components/review-card";
-import { StatusSelect } from "@/components/status-select";
-import { buttonClass, Mono, SectionTitle } from "@/components/ui";
+import { type CSSProperties, cache } from "react";
+import { GameCard, GameCover } from "@/components/game/game-card";
+import { GameRow } from "@/components/game/game-row";
+import { RatingBlocks, RatingHistogram } from "@/components/game/rating-blocks";
+import { StatusPicker } from "@/components/game/status-picker";
+import { StoreLinks } from "@/components/game/store-links";
+import { LogSaveDialog } from "@/components/save/log-save-dialog";
+import { ReviewCard } from "@/components/save/review-card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { buttonClass, Mono, SectionTitle } from "@/components/ui/primitives";
+import { PageTransition } from "@/components/ui/transitions";
 import { formatDate, formatYear } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
@@ -42,144 +48,213 @@ export default async function GamePage({ params }: Props) {
 
   const db = getDb();
   const viewer = await getViewer();
-  const [reviews, mySaves, myStatus] = await Promise.all([
+  const [reviews, mySaves, myStatus, similar] = await Promise.all([
     listGameReviews(db, game.id, 10),
     viewer ? listUserSavesForGame(db, viewer.id, game.id) : Promise.resolve([]),
     viewer ? getStatus(db, viewer.id, game.id) : Promise.resolve(null),
+    listSimilarGames(db, game.id, 12),
   ]);
   const stats = game.stats;
   const average = formatAverage(stats?.ratingAvg ?? null);
+  const stores = storeLinksFor(game);
 
   return (
-    <div className="grid gap-8 md:grid-cols-[12rem_1fr]">
-      <aside className="space-y-4">
-        <div className="mx-auto w-36 sm:w-44 md:w-full">
-          <Cover game={game} size="fill" link={false} native />
+    <PageTransition>
+      <article className="space-y-10">
+        {/* Hero: the cover over a soft, blurred wash of its own colours. */}
+        <section className="relative -mt-8 pt-8 pb-6">
+          {game.coverUrl ? (
+            <div
+              aria-hidden="true"
+              // Full-bleed and fading out downwards, so the wash has no hard edges.
+              className="pointer-events-none absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 overflow-hidden [mask-image:linear-gradient(to_bottom,black_55%,transparent)]"
+            >
+              {/* biome-ignore lint/performance/noImgElement: decorative blurred backdrop */}
+              <img
+                src={game.coverUrl}
+                alt=""
+                className="size-full scale-125 object-cover opacity-35 blur-3xl saturate-150"
+              />
+              <div className="absolute inset-0 bg-paper/55" />
+            </div>
+          ) : null}
+
+          <div className="grid gap-8 md:grid-cols-[13rem_1fr]">
+            <div className="mx-auto w-40 sm:w-48 md:w-full">
+              <GameCover game={game} />
+            </div>
+
+            <div className="min-w-0 space-y-5">
+              <header>
+                <h1 className="text-4xl font-bold sm:text-5xl">{game.title}</h1>
+                <p className="mt-2 text-ink-muted">
+                  {formatYear(game.firstReleasedOn)}
+                  {game.developers.length > 0 ? ` · ${game.developers.join(", ")}` : ""}
+                </p>
+              </header>
+
+              <div className="flex flex-wrap items-end gap-6">
+                <div>
+                  <div className="font-display text-4xl font-bold">{average ?? "–"}</div>
+                  <Mono>
+                    {stats?.ratingCount
+                      ? t("game.ratings", { count: stats.ratingCount })
+                      : t("game.noRatings")}
+                  </Mono>
+                </div>
+                {stats?.ratingCount ? <RatingHistogram histogram={stats.histogram} /> : null}
+                <Mono className="ml-auto">{t("game.saves", { count: stats?.saveCount ?? 0 })}</Mono>
+              </div>
+
+              {viewer ? (
+                <div className="grid gap-4 border border-line bg-surface/80 p-4 backdrop-blur-sm sm:grid-cols-[12rem_1fr] sm:items-end">
+                  <LogSaveDialog
+                    gameTitle={game.title}
+                    platforms={game.platforms}
+                    action={logSaveAction.bind(null, game.id)}
+                  />
+                  <StatusPicker
+                    current={myStatus}
+                    change={setStatusAction.bind(null, game.id, game.slug)}
+                  />
+                </div>
+              ) : (
+                <Link href={`/sign-in?next=/games/${game.slug}`} className={buttonClass("primary")}>
+                  {t("game.signInToLog")}
+                </Link>
+              )}
+
+              {stores.length > 0 ? (
+                <div>
+                  <h2 className="mb-2 text-sm font-semibold">{t("store.whereToPlay")}</h2>
+                  <StoreLinks links={stores} />
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </section>
+
+        <div className="grid gap-10 md:grid-cols-[1fr_16rem]">
+          <div className="min-w-0 space-y-10">
+            {game.summary ? <p className="prose-review">{game.summary}</p> : null}
+
+            {mySaves.length > 0 ? (
+              <section>
+                <SectionTitle>{t("game.yourSaves")}</SectionTitle>
+                <ul className="divide-y divide-line">
+                  {mySaves.map((s) => (
+                    <li key={s.id}>
+                      <Link
+                        href={`/saves/${s.id}`}
+                        className="flex items-center gap-4 px-1 py-2 transition hover:bg-surface"
+                      >
+                        <Mono>{formatDate(s.finishedOn ?? s.startedOn, "short") || "—"}</Mono>
+                        <RatingBlocks rating={s.rating} size="sm" />
+                        {s.platform ? (
+                          <span className="text-sm text-ink-muted">{s.platform}</span>
+                        ) : null}
+                        {s.isReplay ? <Mono>{t("save.replayBadge")}</Mono> : null}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
+            <section>
+              <SectionTitle>{t("game.reviews")}</SectionTitle>
+              {reviews.length === 0 ? (
+                <EmptyState title={t("game.noReviewsTitle")} body={t("game.noReviews")} />
+              ) : (
+                <ul className="stagger space-y-4">
+                  {reviews.map((r, i) => (
+                    <li key={r.saveId} style={{ "--i": i } as CSSProperties}>
+                      <ReviewCard review={r} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+
+          <aside>
+            <dl className="space-y-3 border-l border-line pl-4 text-sm">
+              {game.firstReleasedOn ? (
+                <div>
+                  <dt className="font-mono text-xs text-ink-muted">{t("game.released")}</dt>
+                  <dd>{formatDate(game.firstReleasedOn)}</dd>
+                </div>
+              ) : null}
+              {game.platforms.length > 0 ? (
+                <div>
+                  <dt className="font-mono text-xs text-ink-muted">{t("game.platforms")}</dt>
+                  <dd>
+                    {game.platforms.map((p, i) => (
+                      <span key={p.slug}>
+                        {i > 0 ? ", " : ""}
+                        <Link
+                          href={`/games?platform=${p.slug}`}
+                          className="hover:text-signal-text hover:underline"
+                        >
+                          {p.name}
+                        </Link>
+                      </span>
+                    ))}
+                  </dd>
+                </div>
+              ) : null}
+              {game.genres.length > 0 ? (
+                <div>
+                  <dt className="font-mono text-xs text-ink-muted">{t("game.genres")}</dt>
+                  <dd className="mt-1 flex flex-wrap gap-1.5">
+                    {game.genres.map((g) => (
+                      <Link
+                        key={g.slug}
+                        href={`/games?genre=${g.slug}`}
+                        className="rounded-full border border-line bg-surface px-2 py-0.5 text-xs hover:border-ink-muted"
+                      >
+                        {g.name}
+                      </Link>
+                    ))}
+                  </dd>
+                </div>
+              ) : null}
+              {game.developers.length > 0 ? (
+                <div>
+                  <dt className="font-mono text-xs text-ink-muted">{t("game.developer")}</dt>
+                  <dd>{game.developers.join(", ")}</dd>
+                </div>
+              ) : null}
+              {game.publishers.length > 0 ? (
+                <div>
+                  <dt className="font-mono text-xs text-ink-muted">{t("game.publisher")}</dt>
+                  <dd>{game.publishers.join(", ")}</dd>
+                </div>
+              ) : null}
+            </dl>
+          </aside>
         </div>
-        {viewer ? (
-          <div className="space-y-4 border border-line bg-surface p-4">
-            <LogSaveDialog
-              gameTitle={game.title}
-              platforms={game.platforms}
-              action={logSaveAction.bind(null, game.id)}
-            />
-            <StatusSelect
-              current={myStatus}
-              action={setStatusAction.bind(null, game.id, game.slug)}
-            />
-          </div>
-        ) : (
-          <Link
-            href={`/sign-in?next=/games/${game.slug}`}
-            className={buttonClass("secondary", "w-full")}
-          >
-            {t("game.signInToLog")}
-          </Link>
-        )}
-      </aside>
-
-      <div className="min-w-0 space-y-8">
-        <header>
-          <h1 className="text-4xl font-bold sm:text-5xl">{game.title}</h1>
-          <p className="mt-2 text-ink-muted">
-            {formatYear(game.firstReleasedOn)}
-            {game.developers.length > 0 ? ` · ${game.developers.join(", ")}` : ""}
-          </p>
-        </header>
-
-        <section className="flex flex-wrap items-end gap-6 border-y border-line py-4">
-          <div>
-            <div className="font-display text-4xl font-bold">{average ?? "–"}</div>
-            <Mono>
-              {stats?.ratingCount
-                ? t("game.ratings", { count: stats.ratingCount })
-                : t("game.noRatings")}
-            </Mono>
-          </div>
-          {stats?.ratingCount ? <RatingHistogram histogram={stats.histogram} /> : null}
-          <Mono className="ml-auto">{t("game.saves", { count: stats?.saveCount ?? 0 })}</Mono>
-        </section>
-
-        {game.summary ? <p className="prose-review">{game.summary}</p> : null}
-
-        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-          {game.firstReleasedOn ? (
-            <>
-              <dt className="font-semibold">{t("game.released")}</dt>
-              <dd>{formatDate(game.firstReleasedOn)}</dd>
-            </>
-          ) : null}
-          {game.platforms.length > 0 ? (
-            <>
-              <dt className="font-semibold">{t("game.platforms")}</dt>
-              <dd>{game.platforms.map((p) => p.name).join(", ")}</dd>
-            </>
-          ) : null}
-          {game.genres.length > 0 ? (
-            <>
-              <dt className="font-semibold">{t("game.genres")}</dt>
-              <dd>{game.genres.map((g) => g.name).join(", ")}</dd>
-            </>
-          ) : null}
-          {game.publishers.length > 0 ? (
-            <>
-              <dt className="font-semibold">{t("game.publisher")}</dt>
-              <dd>{game.publishers.join(", ")}</dd>
-            </>
-          ) : null}
-        </dl>
-
-        {mySaves.length > 0 ? (
-          <section>
-            <SectionTitle>{t("game.yourSaves")}</SectionTitle>
-            <ul className="divide-y divide-line">
-              {mySaves.map((s) => (
-                <li key={s.id}>
-                  <Link
-                    href={`/saves/${s.id}`}
-                    className="flex items-center gap-4 py-2 hover:bg-surface"
-                  >
-                    <Mono>{formatDate(s.finishedOn ?? s.startedOn, "short") || "—"}</Mono>
-                    <RatingBlocks rating={s.rating} size="sm" />
-                    {s.platform ? (
-                      <span className="text-sm text-ink-muted">{s.platform}</span>
-                    ) : null}
-                    {s.isReplay ? <Mono>{t("save.replayBadge")}</Mono> : null}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-
-        <section>
-          <SectionTitle>{t("game.reviews")}</SectionTitle>
-          {reviews.length === 0 ? (
-            <p className="text-ink-muted">{t("game.noReviews")}</p>
-          ) : (
-            <ul className="space-y-4">
-              {reviews.map((r) => (
-                <li key={r.saveId}>
-                  <ReviewCard review={r} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
 
         {game.related.length > 0 ? (
-          <section>
-            <SectionTitle>{t("game.related")}</SectionTitle>
-            <ul className="flex gap-3">
-              {game.related.map((g) => (
-                <li key={g.id}>
-                  <Cover game={g} />
-                </li>
-              ))}
-            </ul>
-          </section>
+          <GameRow title={t("game.related")}>
+            {game.related.map((g, i) => (
+              <li key={g.id} className="snap-start" style={{ "--i": i } as CSSProperties}>
+                <GameCard game={g} />
+              </li>
+            ))}
+          </GameRow>
         ) : null}
-      </div>
-    </div>
+
+        {similar.length > 0 ? (
+          <GameRow title={t("game.similar")}>
+            {similar.map((g, i) => (
+              <li key={g.id} className="snap-start" style={{ "--i": i } as CSSProperties}>
+                <GameCard game={g} />
+              </li>
+            ))}
+          </GameRow>
+        ) : null}
+      </article>
+    </PageTransition>
   );
 }

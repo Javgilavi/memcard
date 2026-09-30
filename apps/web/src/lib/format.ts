@@ -38,3 +38,16 @@ export function formatMinutes(minutes: number | null): string {
 export function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
+
+const RELATIVE = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+
+/** "3 hours ago", "yesterday", then a plain date after a week. */
+export function formatRelative(date: Date, now = new Date()): string {
+  const seconds = Math.round((date.getTime() - now.getTime()) / 1000);
+  const abs = Math.abs(seconds);
+  if (abs < 60) return RELATIVE.format(0, "second");
+  if (abs < 3600) return RELATIVE.format(Math.round(seconds / 60), "minute");
+  if (abs < 86_400) return RELATIVE.format(Math.round(seconds / 3600), "hour");
+  if (abs < 7 * 86_400) return RELATIVE.format(Math.round(seconds / 86_400), "day");
+  return formatDate(date, "short");
+}

@@ -3,7 +3,7 @@ import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { SaveForm } from "@/components/save-form";
+import { SaveForm } from "@/components/save/save-form";
 import { t } from "@/lib/i18n";
 import { requireViewer } from "@/lib/session";
 import { updateSaveAction } from "../actions";

@@ -1,6 +1,6 @@
 "use client";
 
-import { buttonClass } from "@/components/ui";
+import { buttonClass } from "@/components/ui/primitives";
 import { t } from "@/lib/i18n";
 
 export default function ErrorPage({ reset }: { error: Error; reset: () => void }) {

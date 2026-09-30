@@ -3,6 +3,7 @@ import {
   companies,
   gameCompanies,
   gameGenres,
+  gameLinks,
   gamePlatforms,
   gameStats,
   games,
@@ -14,14 +15,19 @@ import { asc, desc, eq, getTableColumns, ilike, inArray, or, sql } from "drizzle
 export type GameSummary = Pick<
   typeof games.$inferSelect,
   "id" | "slug" | "title" | "coverUrl" | "firstReleasedOn"
->;
+> & { steamUrl: string | null };
 
-const summaryColumns = {
+/** Columns every game card needs. Shared by all listing queries. */
+export const summaryColumns = {
   id: games.id,
   slug: games.slug,
   title: games.title,
   coverUrl: games.coverUrl,
   firstReleasedOn: games.firstReleasedOn,
+  // One primary-key lookup per row; cheap, and saves a join in every listing.
+  steamUrl: sql<
+    string | null
+  >`(select url from game_links where game_id = ${games.id} and kind = 'steam')`,
 };
 
 /**
@@ -55,7 +61,7 @@ export async function getGameBySlug(db: DbOrTx, slug: string) {
     .limit(1);
   if (!row) return null;
 
-  const [platformRows, genreRows, companyRows, related] = await Promise.all([
+  const [platformRows, genreRows, companyRows, related, links] = await Promise.all([
     db
       .select({ id: platforms.id, slug: platforms.slug, name: platforms.name })
       .from(gamePlatforms)
@@ -86,6 +92,10 @@ export async function getGameBySlug(db: DbOrTx, slug: string) {
       )
       .orderBy(asc(games.firstReleasedOn))
       .limit(12),
+    db
+      .select({ kind: gameLinks.kind, url: gameLinks.url })
+      .from(gameLinks)
+      .where(eq(gameLinks.gameId, row.id)),
   ]);
 
   const { stats, ...game } = row;
@@ -97,21 +107,11 @@ export async function getGameBySlug(db: DbOrTx, slug: string) {
     developers: companyRows.filter((c) => c.role === "developer").map((c) => c.name),
     publishers: companyRows.filter((c) => c.role === "publisher").map((c) => c.name),
     related: related.filter((g) => g.id !== row.id),
+    links,
   };
 }
 
 export type GameDetail = NonNullable<Awaited<ReturnType<typeof getGameBySlug>>>;
-
-/** Most logged on our site, then provider popularity for games nobody has logged yet. */
-export async function listPopularGames(db: DbOrTx, limit = 12): Promise<GameSummary[]> {
-  return db
-    .select(summaryColumns)
-    .from(games)
-    .leftJoin(gameStats, eq(gameStats.gameId, games.id))
-    .where(eq(games.kind, "main"))
-    .orderBy(desc(sql`coalesce(${gameStats.saveCount}, 0)`), desc(games.popularity))
-    .limit(limit);
-}
 
 export async function getGamesByIds(db: DbOrTx, ids: string[]): Promise<GameSummary[]> {
   if (ids.length === 0) return [];

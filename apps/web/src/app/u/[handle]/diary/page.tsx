@@ -3,8 +3,10 @@ import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DiaryList } from "@/components/diary-list";
-import { buttonClass } from "@/components/ui";
+import { DiaryList } from "@/components/profile/diary-list";
+import { EmptyState } from "@/components/ui/empty-state";
+import { buttonClass } from "@/components/ui/primitives";
+import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
 import { loadProfile } from "../load";
 
@@ -32,15 +34,21 @@ export default async function DiaryPage({ params, searchParams }: Props) {
   const { page, nextBefore } = paginate(entries);
 
   return (
-    <div>
-      <h2 className="sr-only">{t("diary.title", { name: profile.name })}</h2>
-      <DiaryList entries={page} emptyLabel={t("diary.empty")} />
-      {nextBefore ? (
-        <Link href={`?before=${nextBefore}`} className={buttonClass("secondary", "mt-6")}>
-          {t("diary.older")}
-        </Link>
-      ) : null}
-    </div>
+    <PageTransition>
+      <div>
+        <h2 className="sr-only">{t("diary.title", { name: profile.name })}</h2>
+        {page.length === 0 ? (
+          <EmptyState title={t("diary.empty")} body={t("diary.emptyHint")} />
+        ) : (
+          <DiaryList entries={page} emptyLabel={t("diary.empty")} />
+        )}
+        {nextBefore ? (
+          <Link href={`?before=${nextBefore}`} className={buttonClass("secondary", "mt-6")}>
+            {t("diary.older")}
+          </Link>
+        ) : null}
+      </div>
+    </PageTransition>
   );
 }
 

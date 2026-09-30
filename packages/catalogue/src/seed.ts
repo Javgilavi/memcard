@@ -1,571 +1,99 @@
-import type { CatalogueGame, GameKind, GameProvider, NamedRef } from "./types.ts";
+import { z } from "zod";
+import data from "../seed/games.json" with { type: "json" };
+import type { CatalogueGame, GameProvider, NamedRef, StoreKind } from "./types.ts";
 
 /**
- * A small hand-written catalogue so the app works locally and in CI without
- * IGDB credentials. Summaries are our own. Covers are official publisher art
- * stored in apps/web/public/covers (sources listed in its README); an IGDB
- * import replaces them with IGDB's covers.
+ * A hand-curated catalogue so the app works locally and in CI without IGDB
+ * credentials. The data lives in `seed/games.json`; covers live in
+ * `apps/web/public/covers/<slug>.webp`. See `seed/README.md` to add a game.
  */
 
-const P = {
-  pc: { slug: "win", name: "PC (Microsoft Windows)", abbreviation: "PC" },
-  ps1: { slug: "ps", name: "PlayStation", abbreviation: "PS1" },
-  ps2: { slug: "ps2", name: "PlayStation 2", abbreviation: "PS2" },
-  ps4: { slug: "ps4--1", name: "PlayStation 4", abbreviation: "PS4" },
-  ps5: { slug: "ps5", name: "PlayStation 5", abbreviation: "PS5" },
-  xone: { slug: "xboxone", name: "Xbox One", abbreviation: "XONE" },
-  xsx: { slug: "series-x-s", name: "Xbox Series X|S", abbreviation: "Series X|S" },
-  x360: { slug: "xbox360", name: "Xbox 360", abbreviation: "X360" },
-  ps3: { slug: "ps3", name: "PlayStation 3", abbreviation: "PS3" },
-  switch: { slug: "switch", name: "Nintendo Switch", abbreviation: "Switch" },
-  switch2: { slug: "switch-2", name: "Nintendo Switch 2", abbreviation: "Switch 2" },
-  wiiu: { slug: "wiiu", name: "Wii U", abbreviation: "WiiU" },
-  snes: { slug: "snes", name: "Super Nintendo Entertainment System", abbreviation: "SNES" },
-  mac: { slug: "mac", name: "Mac", abbreviation: "Mac" },
-} as const;
+const seedGameSchema = z.object({
+  slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
+  title: z.string().min(1),
+  released: z.iso.date().nullable(),
+  kind: z.enum(["main", "dlc", "expansion", "remake", "remaster", "port", "bundle", "other"]),
+  parent: z.string().nullable(),
+  popularity: z.number().min(0).max(100),
+  platforms: z.array(z.string()).min(1),
+  genres: z.array(z.string()).min(1),
+  developers: z.array(z.string()),
+  publishers: z.array(z.string()),
+  summary: z.string(),
+  links: z.object({ steam: z.url().optional(), epic: z.url().optional() }),
+});
 
-const G = {
-  adventure: { slug: "adventure", name: "Adventure" },
-  rpg: { slug: "role-playing-rpg", name: "Role-playing (RPG)" },
-  platform: { slug: "platform", name: "Platform" },
-  puzzle: { slug: "puzzle", name: "Puzzle" },
-  shooter: { slug: "shooter", name: "Shooter" },
-  indie: { slug: "indie", name: "Indie" },
-  sim: { slug: "simulator", name: "Simulator" },
-  strategy: { slug: "strategy", name: "Strategy" },
-  cards: { slug: "card-and-board-game", name: "Card & Board Game" },
-  hack: { slug: "hack-and-slash-beat-em-up", name: "Hack and slash/Beat 'em up" },
-} as const;
+const seedFileSchema = z
+  .object({
+    platforms: z.record(
+      z.string(),
+      z.object({ slug: z.string(), name: z.string(), abbreviation: z.string() }),
+    ),
+    genres: z.record(z.string(), z.object({ slug: z.string(), name: z.string() })),
+    games: z.array(seedGameSchema),
+  })
+  .superRefine((file, ctx) => {
+    const slugs = new Set(file.games.map((g) => g.slug));
+    const issue = (i: number, message: string) =>
+      ctx.addIssue({ code: "custom", message, path: ["games", i] });
+    if (slugs.size !== file.games.length) issue(0, "duplicate slugs in games");
+    file.games.forEach((game, i) => {
+      for (const p of game.platforms) {
+        if (!file.platforms[p]) issue(i, `${game.slug}: unknown platform "${p}"`);
+      }
+      for (const g of game.genres) {
+        if (!file.genres[g]) issue(i, `${game.slug}: unknown genre "${g}"`);
+      }
+      if (game.parent && !slugs.has(game.parent)) {
+        issue(i, `${game.slug}: unknown parent "${game.parent}"`);
+      }
+    });
+  });
 
-const c = (name: string): NamedRef => ({
-  slug: name
+function companyRef(name: string): NamedRef {
+  const slug = name
     .toLowerCase()
     .normalize("NFKD")
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, ""),
-  name,
-});
+    .replace(/^-|-$/g, "");
+  return { slug, name };
+}
 
-type Row = [
-  slug: string,
-  title: string,
-  released: string,
-  platforms: (typeof P)[keyof typeof P][],
-  genres: (typeof G)[keyof typeof G][],
-  developers: string[],
-  publishers: string[],
-  summary: string,
-  extra?: { kind?: GameKind; parent?: string; popularity?: number },
-];
+/** Looks up a key the schema has already checked exists. */
+function lookup<T>(table: Record<string, T>, key: string): T {
+  const value = table[key];
+  if (value === undefined) throw new Error(`seed: missing key ${key}`);
+  return value;
+}
 
-const ROWS: Row[] = [
-  [
-    "the-legend-of-zelda-breath-of-the-wild",
-    "The Legend of Zelda: Breath of the Wild",
-    "2017-03-03",
-    [P.switch, P.wiiu],
-    [G.adventure, G.rpg],
-    ["Nintendo EPD"],
-    ["Nintendo"],
-    "Link wakes after a century to a ruined Hyrule and is free to go anywhere, climb anything and tackle the final battle whenever he chooses.",
-    { popularity: 98 },
-  ],
-  [
-    "the-legend-of-zelda-tears-of-the-kingdom",
-    "The Legend of Zelda: Tears of the Kingdom",
-    "2023-05-12",
-    [P.switch],
-    [G.adventure, G.rpg],
-    ["Nintendo EPD"],
-    ["Nintendo"],
-    "A sequel that adds sky islands, deep caverns and a building system that turns every problem into an engineering puzzle.",
-    { popularity: 90 },
-  ],
-  [
-    "elden-ring",
-    "Elden Ring",
-    "2022-02-25",
-    [P.pc, P.ps4, P.ps5, P.xone, P.xsx],
-    [G.rpg, G.adventure],
-    ["FromSoftware"],
-    ["Bandai Namco Entertainment"],
-    "An open-world action RPG in the Lands Between, where hard-won progress comes from exploration as much as from combat.",
-    { popularity: 97 },
-  ],
-  [
-    "hades",
-    "Hades",
-    "2020-09-17",
-    [P.pc, P.mac, P.switch, P.ps4, P.ps5, P.xone, P.xsx],
-    [G.hack, G.indie, G.rpg],
-    ["Supergiant Games"],
-    ["Supergiant Games"],
-    "The son of Hades fights his way out of the underworld again and again, with each failed escape moving the story forward.",
-    { popularity: 92 },
-  ],
-  [
-    "hades-ii",
-    "Hades II",
-    "2025-09-25",
-    [P.pc, P.mac, P.switch, P.switch2],
-    [G.hack, G.indie, G.rpg],
-    ["Supergiant Games"],
-    ["Supergiant Games"],
-    "The princess of the underworld takes on the Titan of Time, with witchcraft, new weapons and a new cast of gods.",
-    { popularity: 80 },
-  ],
-  [
-    "hollow-knight",
-    "Hollow Knight",
-    "2017-02-24",
-    [P.pc, P.mac, P.switch, P.ps4, P.xone],
-    [G.platform, G.indie, G.adventure],
-    ["Team Cherry"],
-    ["Team Cherry"],
-    "A hand-drawn descent into a fallen insect kingdom, built around tough combat and a map you uncover yourself.",
-    { popularity: 94 },
-  ],
-  [
-    "hollow-knight-silksong",
-    "Hollow Knight: Silksong",
-    "2025-09-04",
-    [P.pc, P.mac, P.switch, P.switch2, P.ps4, P.ps5, P.xone, P.xsx],
-    [G.platform, G.indie, G.adventure],
-    ["Team Cherry"],
-    ["Team Cherry"],
-    "Hornet is captured and taken to a strange kingdom, which she must climb to its summit.",
-    { popularity: 88 },
-  ],
-  [
-    "celeste",
-    "Celeste",
-    "2018-01-25",
-    [P.pc, P.mac, P.switch, P.ps4, P.xone],
-    [G.platform, G.indie],
-    ["Maddy Makes Games"],
-    ["Maddy Makes Games"],
-    "A precise platformer about climbing a mountain and about the anxiety you carry up it with you.",
-    { popularity: 89 },
-  ],
-  [
-    "stardew-valley",
-    "Stardew Valley",
-    "2016-02-26",
-    [P.pc, P.mac, P.switch, P.ps4, P.xone],
-    [G.sim, G.rpg, G.indie],
-    ["ConcernedApe"],
-    ["ConcernedApe"],
-    "Leave the office for your grandfather's old farm, and slowly become part of the small town next to it.",
-    { popularity: 91 },
-  ],
-  [
-    "outer-wilds",
-    "Outer Wilds",
-    "2019-05-28",
-    [P.pc, P.xone, P.ps4, P.switch],
-    [G.adventure, G.puzzle, G.indie],
-    ["Mobius Digital"],
-    ["Annapurna Interactive"],
-    "A solar system stuck in a 22-minute loop, where the only thing you keep between loops is what you have learned.",
-    { popularity: 85 },
-  ],
-  [
-    "disco-elysium",
-    "Disco Elysium",
-    "2019-10-15",
-    [P.pc, P.mac, P.ps4, P.ps5, P.xone, P.xsx, P.switch],
-    [G.rpg, G.adventure, G.indie],
-    ["ZA/UM"],
-    ["ZA/UM"],
-    "A detective with no memory argues with his own skills while solving a murder in a broken city.",
-    { popularity: 84 },
-  ],
-  [
-    "red-dead-redemption-2",
-    "Red Dead Redemption 2",
-    "2018-10-26",
-    [P.ps4, P.xone, P.pc],
-    [G.adventure, G.shooter],
-    ["Rockstar Games"],
-    ["Rockstar Games"],
-    "Arthur Morgan rides with a gang of outlaws as the frontier closes around them.",
-    { popularity: 96 },
-  ],
-  [
-    "the-witcher-3-wild-hunt",
-    "The Witcher 3: Wild Hunt",
-    "2015-05-19",
-    [P.pc, P.ps4, P.xone, P.switch, P.ps5, P.xsx],
-    [G.rpg, G.adventure],
-    ["CD Projekt RED"],
-    ["CD Projekt"],
-    "Geralt searches a war-torn continent for his adopted daughter, one morally murky contract at a time.",
-    { popularity: 97 },
-  ],
-  [
-    "baldurs-gate-3",
-    "Baldur's Gate 3",
-    "2023-08-03",
-    [P.pc, P.mac, P.ps5, P.xsx],
-    [G.rpg, G.strategy, G.adventure],
-    ["Larian Studios"],
-    ["Larian Studios"],
-    "A party-based RPG built on Dungeons & Dragons rules, where nearly every problem has several solutions.",
-    { popularity: 95 },
-  ],
-  [
-    "portal-2",
-    "Portal 2",
-    "2011-04-19",
-    [P.pc, P.mac, P.ps3, P.x360],
-    [G.puzzle, G.shooter],
-    ["Valve"],
-    ["Valve"],
-    "Two portals, a lot of science, and an artificial intelligence with a grudge.",
-    { popularity: 93 },
-  ],
-  [
-    "half-life-2",
-    "Half-Life 2",
-    "2004-11-16",
-    [P.pc, P.x360, P.ps3],
-    [G.shooter],
-    ["Valve"],
-    ["Valve"],
-    "Gordon Freeman arrives in City 17, occupied by an alien empire, with a physics gun and no lines.",
-    { popularity: 90 },
-  ],
-  [
-    "super-mario-odyssey",
-    "Super Mario Odyssey",
-    "2017-10-27",
-    [P.switch],
-    [G.platform, G.adventure],
-    ["Nintendo EPD"],
-    ["Nintendo"],
-    "Mario travels the world with a living hat that lets him take control of nearly anything he throws it at.",
-    { popularity: 91 },
-  ],
-  [
-    "minecraft",
-    "Minecraft",
-    "2011-11-18",
-    [P.pc, P.mac, P.ps4, P.xone, P.switch],
-    [G.sim, G.adventure],
-    ["Mojang Studios"],
-    ["Mojang Studios"],
-    "An endless world made of blocks to explore, survive in and build from.",
-    { popularity: 96 },
-  ],
-  [
-    "undertale",
-    "Undertale",
-    "2015-09-15",
-    [P.pc, P.mac, P.ps4, P.switch, P.xone],
-    [G.rpg, G.indie],
-    ["Toby Fox"],
-    ["Toby Fox"],
-    "A small RPG where nobody has to die, and the game remembers what you did.",
-    { popularity: 88 },
-  ],
-  [
-    "god-of-war",
-    "God of War",
-    "2018-04-20",
-    [P.ps4, P.pc],
-    [G.adventure, G.hack],
-    ["Santa Monica Studio"],
-    ["Sony Interactive Entertainment"],
-    "Kratos, now in Norse lands, carries his wife's ashes to the highest peak with the son he barely knows.",
-    { popularity: 94 },
-  ],
-  [
-    "bloodborne",
-    "Bloodborne",
-    "2015-03-24",
-    [P.ps4],
-    [G.rpg, G.adventure],
-    ["FromSoftware"],
-    ["Sony Computer Entertainment"],
-    "A hunter arrives in a gothic city during the night of the hunt, and the city is not what it seems.",
-    { popularity: 92 },
-  ],
-  [
-    "dark-souls",
-    "Dark Souls",
-    "2011-09-22",
-    [P.ps3, P.x360, P.pc],
-    [G.rpg, G.adventure],
-    ["FromSoftware"],
-    ["Namco Bandai Games"],
-    "An undead pilgrim in a dying kingdom learns every enemy, shortcut and bonfire the hard way.",
-    { popularity: 93 },
-  ],
-  [
-    "dark-souls-remastered",
-    "Dark Souls: Remastered",
-    "2018-05-24",
-    [P.pc, P.ps4, P.xone, P.switch],
-    [G.rpg, G.adventure],
-    ["FromSoftware"],
-    ["Bandai Namco Entertainment"],
-    "The original Dark Souls at a higher resolution and frame rate, with dedicated servers.",
-    { kind: "remaster", parent: "dark-souls", popularity: 60 },
-  ],
-  [
-    "persona-5-royal",
-    "Persona 5 Royal",
-    "2019-10-31",
-    [P.ps4, P.ps5, P.pc, P.switch, P.xone, P.xsx],
-    [G.rpg, G.strategy],
-    ["Atlus"],
-    ["Atlus"],
-    "High-school students by day, thieves of corrupt hearts by night, across one very full school year.",
-    { popularity: 86 },
-  ],
-  [
-    "final-fantasy-vii",
-    "Final Fantasy VII",
-    "1997-01-31",
-    [P.ps1, P.pc],
-    [G.rpg, G.strategy],
-    ["Square"],
-    ["Square"],
-    "A mercenary joins eco-terrorists against an energy company draining the planet, and it grows from there.",
-    { popularity: 92 },
-  ],
-  [
-    "final-fantasy-vii-remake",
-    "Final Fantasy VII Remake",
-    "2020-04-10",
-    [P.ps4, P.ps5, P.pc],
-    [G.rpg, G.adventure],
-    ["Square Enix"],
-    ["Square Enix"],
-    "A reimagining of the Midgar chapters of Final Fantasy VII, with real-time combat and a story that knows it is a remake.",
-    { kind: "remake", parent: "final-fantasy-vii", popularity: 85 },
-  ],
-  [
-    "chrono-trigger",
-    "Chrono Trigger",
-    "1995-03-11",
-    [P.snes, P.ps1, P.pc],
-    [G.rpg],
-    ["Square"],
-    ["Square"],
-    "A group of friends travels through time to stop a catastrophe, with endings that depend on when you face it.",
-    { popularity: 90 },
-  ],
-  [
-    "metroid-dread",
-    "Metroid Dread",
-    "2021-10-08",
-    [P.switch],
-    [G.platform, G.adventure, G.shooter],
-    ["MercurySteam", "Nintendo EPD"],
-    ["Nintendo"],
-    "Samus explores a hostile planet while robots that can't be fought hunt her through their patrol zones.",
-    { popularity: 82 },
-  ],
-  [
-    "super-metroid",
-    "Super Metroid",
-    "1994-03-19",
-    [P.snes],
-    [G.platform, G.adventure, G.shooter],
-    ["Nintendo R&D1", "Intelligent Systems"],
-    ["Nintendo"],
-    "Samus returns to planet Zebes to rescue a stolen infant, in the game that shaped a genre.",
-    { popularity: 88 },
-  ],
-  [
-    "return-of-the-obra-dinn",
-    "Return of the Obra Dinn",
-    "2018-10-18",
-    [P.pc, P.mac, P.switch, P.ps4, P.xone],
-    [G.puzzle, G.adventure, G.indie],
-    ["Lucas Pope"],
-    ["3909"],
-    "An insurance investigator boards a ghost ship and works out the fate of all sixty souls aboard.",
-    { popularity: 80 },
-  ],
-  [
-    "inside",
-    "Inside",
-    "2016-06-29",
-    [P.xone, P.pc, P.ps4, P.switch],
-    [G.platform, G.puzzle, G.indie],
-    ["Playdead"],
-    ["Playdead"],
-    "A boy runs through a grey, controlled world towards something he should not find.",
-    { popularity: 84 },
-  ],
-  [
-    "cyberpunk-2077",
-    "Cyberpunk 2077",
-    "2020-12-10",
-    [P.pc, P.ps4, P.xone, P.ps5, P.xsx],
-    [G.rpg, G.shooter],
-    ["CD Projekt RED"],
-    ["CD Projekt"],
-    "A mercenary in Night City has a dead rockstar's personality stuck in their head, and not long to live.",
-    { popularity: 93 },
-  ],
-  [
-    "animal-crossing-new-horizons",
-    "Animal Crossing: New Horizons",
-    "2020-03-20",
-    [P.switch],
-    [G.sim],
-    ["Nintendo EPD"],
-    ["Nintendo"],
-    "Move to a deserted island and shape it, one day at a time, alongside animal neighbours.",
-    { popularity: 87 },
-  ],
-  [
-    "mass-effect-2",
-    "Mass Effect 2",
-    "2010-01-26",
-    [P.pc, P.x360, P.ps3],
-    [G.rpg, G.shooter],
-    ["BioWare"],
-    ["Electronic Arts"],
-    "Commander Shepard assembles a crew for a mission everyone agrees is suicidal.",
-    { popularity: 91 },
-  ],
-  [
-    "balatro",
-    "Balatro",
-    "2024-02-20",
-    [P.pc, P.mac, P.switch, P.ps4, P.ps5, P.xone, P.xsx],
-    [G.cards, G.strategy, G.indie],
-    ["LocalThunk"],
-    ["Playstack"],
-    "A poker-themed roguelike deckbuilder where the jokers break the rules on purpose.",
-    { popularity: 86 },
-  ],
-  [
-    "astro-bot",
-    "Astro Bot",
-    "2024-09-06",
-    [P.ps5],
-    [G.platform, G.adventure],
-    ["Team Asobi"],
-    ["Sony Interactive Entertainment"],
-    "A small robot crosses a galaxy of inventive levels to rebuild his mothership and rescue his crew.",
-    { popularity: 84 },
-  ],
-  [
-    "clair-obscur-expedition-33",
-    "Clair Obscur: Expedition 33",
-    "2025-04-24",
-    [P.pc, P.ps5, P.xsx],
-    [G.rpg, G.strategy, G.adventure],
-    ["Sandfall Interactive"],
-    ["Kepler Interactive"],
-    "Each year the Paintress erases everyone of a certain age; this year's expedition sets out to stop her.",
-    { popularity: 88 },
-  ],
-  [
-    "tunic",
-    "Tunic",
-    "2022-03-16",
-    [P.pc, P.mac, P.xone, P.xsx, P.switch, P.ps4, P.ps5],
-    [G.adventure, G.puzzle, G.indie],
-    ["Tunic Team"],
-    ["Finji"],
-    "A small fox explores a land full of secrets, guided by the pages of a manual in a language you can't read.",
-    { popularity: 78 },
-  ],
-  [
-    "pentiment",
-    "Pentiment",
-    "2022-11-15",
-    [P.pc, P.xone, P.xsx, P.switch, P.ps4, P.ps5],
-    [G.adventure, G.rpg],
-    ["Obsidian Entertainment"],
-    ["Xbox Game Studios"],
-    "An artist in a 16th-century Bavarian town is drawn into a murder, told through illuminated-manuscript art.",
-    { popularity: 70 },
-  ],
-  [
-    "death-stranding",
-    "Death Stranding",
-    "2019-11-08",
-    [P.ps4, P.pc, P.ps5],
-    [G.adventure, G.shooter],
-    ["Kojima Productions"],
-    ["Sony Interactive Entertainment"],
-    "A porter reconnects a fractured America one delivery at a time, and the walking is the point.",
-    { popularity: 85 },
-  ],
-  [
-    "it-takes-two",
-    "It Takes Two",
-    "2021-03-26",
-    [P.pc, P.ps4, P.ps5, P.xone, P.xsx, P.switch],
-    [G.platform, G.adventure, G.puzzle],
-    ["Hazelight Studios"],
-    ["Electronic Arts"],
-    "A divorcing couple, shrunk into dolls, must work together through a constantly changing co-op adventure.",
-    { popularity: 86 },
-  ],
-  [
-    "sekiro-shadows-die-twice",
-    "Sekiro: Shadows Die Twice",
-    "2019-03-22",
-    [P.pc, P.ps4, P.xone],
-    [G.adventure, G.hack],
-    ["FromSoftware"],
-    ["Activision"],
-    "A shinobi with a prosthetic arm fights to rescue his lord, one parry at a time.",
-    { popularity: 90 },
-  ],
-  [
-    "shadow-of-the-colossus",
-    "Shadow of the Colossus",
-    "2005-10-18",
-    [P.ps2],
-    [G.adventure, G.puzzle],
-    ["Team Ico"],
-    ["Sony Computer Entertainment"],
-    "A young man crosses an empty land to fell sixteen colossi, and each one is a puzzle to climb.",
-    { popularity: 87 },
-  ],
-  [
-    "shadow-of-the-colossus-2018",
-    "Shadow of the Colossus",
-    "2018-02-06",
-    [P.ps4],
-    [G.adventure, G.puzzle],
-    ["Bluepoint Games"],
-    ["Sony Interactive Entertainment"],
-    "A ground-up remake of the 2005 original, with new art and the same design.",
-    { kind: "remake", parent: "shadow-of-the-colossus", popularity: 70 },
-  ],
-];
+function loadSeed(): CatalogueGame[] {
+  const file = seedFileSchema.parse(data);
+  return file.games.map((g) => ({
+    externalId: g.slug,
+    slug: g.slug,
+    title: g.title,
+    summary: g.summary,
+    coverUrl: `/covers/${g.slug}.webp`,
+    firstReleasedOn: g.released,
+    kind: g.kind,
+    parentExternalId: g.parent,
+    popularity: g.popularity,
+    platforms: g.platforms.map((key) => lookup(file.platforms, key)),
+    genres: g.genres.map((key) => lookup(file.genres, key)),
+    developers: g.developers.map(companyRef),
+    publishers: g.publishers.map(companyRef),
+    links: Object.entries(g.links).flatMap(([kind, url]) =>
+      url ? [{ kind: kind as StoreKind, url }] : [],
+    ),
+  }));
+}
 
-export const SEED_GAMES: CatalogueGame[] = ROWS.map(
-  ([slug, title, released, platforms, genres, devs, pubs, summary, extra]) => ({
-    externalId: slug,
-    slug,
-    title,
-    summary,
-    coverUrl: `/covers/${slug}.webp`,
-    firstReleasedOn: released,
-    kind: extra?.kind ?? "main",
-    parentExternalId: extra?.parent ?? null,
-    popularity: extra?.popularity ?? 50,
-    platforms: [...platforms],
-    genres: [...genres],
-    developers: devs.map(c),
-    publishers: pubs.map(c),
-  }),
-);
+export const SEED_GAMES: CatalogueGame[] = loadSeed();
 
 export class SeedProvider implements GameProvider {
   readonly name = "seed";
   async *fetchGames(): AsyncIterable<CatalogueGame[]> {
-    yield SEED_GAMES;
+    // Pages of 100 keep each import transaction small.
+    for (let i = 0; i < SEED_GAMES.length; i += 100) yield SEED_GAMES.slice(i, i + 100);
   }
 }
