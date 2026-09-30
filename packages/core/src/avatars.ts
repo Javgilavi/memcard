@@ -251,5 +251,16 @@ export function findPreset(image: string | null | undefined): AvatarPreset | nul
   return AVATAR_PRESETS.find((p) => p.id === id) ?? null;
 }
 
+/** Everyone starts as the invader until they choose something else. */
+export const DEFAULT_AVATAR_ID = "invader";
+
+/** The preset to draw for a user: their chosen one, or the default when they have no picture. */
+export function avatarPresetFor(image: string | null | undefined): AvatarPreset | null {
+  if (image && !image.startsWith(PRESET_PREFIX)) return null; // an uploaded picture
+  return (
+    findPreset(image) ?? (AVATAR_PRESETS.find((p) => p.id === DEFAULT_AVATAR_ID) as AvatarPreset)
+  );
+}
+
 /** Uploaded avatars are stored by the app under this path. */
 export const UPLOADED_AVATAR_PATTERN = /^\/media\/avatars\/[a-z0-9_-]+\.webp$/i;

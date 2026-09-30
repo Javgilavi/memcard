@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Inter, JetBrains_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Inter, JetBrains_Mono, Pixelify_Sans } from "next/font/google";
 import { Header } from "@/components/layout/header";
 import { ToastProvider } from "@/components/ui/toast";
 import { t } from "@/lib/i18n";
@@ -8,6 +8,7 @@ import "./globals.css";
 const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage" });
 const sans = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
+const pixel = Pixelify_Sans({ subsets: ["latin"], variable: "--font-pixelify" });
 
 export const metadata: Metadata = {
   title: {
@@ -26,7 +27,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`}>
+    <html
+      lang="en"
+      className={`${display.variable} ${sans.variable} ${mono.variable} ${pixel.variable}`}
+    >
       <body className="min-h-dvh overflow-x-clip">
         <ToastProvider>
           <Header />

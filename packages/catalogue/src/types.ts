@@ -23,6 +23,22 @@ export interface StoreLink {
   url: string;
 }
 
+export type TagCategory =
+  | "perspective"
+  | "players"
+  | "style"
+  | "setting"
+  | "look"
+  | "content"
+  | "rating"
+  | "award";
+
+export interface TagRef {
+  slug: string;
+  name: string;
+  category: TagCategory;
+}
+
 export interface NamedRef {
   slug: string;
   name: string;
@@ -42,6 +58,10 @@ export interface CatalogueGame {
   popularity: number;
   platforms: (NamedRef & { abbreviation?: string | null })[];
   genres: NamedRef[];
+  /** Slug of the genre that best describes the game (decides its card colour). */
+  primaryGenre: string | null;
+  /** Labels beyond genre: perspective, players, style, setting, look, content, rating, award. */
+  tags: TagRef[];
   developers: NamedRef[];
   publishers: NamedRef[];
   /** Exact store pages. Only verified links belong here; search links are derived later. */

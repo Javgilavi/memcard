@@ -169,12 +169,12 @@
     "removeGame": "Remove",
     "saveSlots": "Save slots",
     "avatar": "Picture",
-    "avatarHint": "Pick a pixel avatar, or upload a picture from this device.",
+    "avatarHint": "Everyone starts as the invader. Pick another pixel avatar, or upload a picture from this device.",
     "avatarPresets": "Pixel avatars",
     "avatarUpload": "Upload a picture",
     "avatarUse": "Use this picture",
     "avatarUploading": "Uploading…",
-    "avatarRemove": "Remove picture",
+    "avatarRemove": "Back to the default invader",
     "avatarSaved": "Picture updated",
     "avatarPick": "Choose a picture first."
   },
@@ -226,7 +226,10 @@
       "oldest": "Oldest",
       "rating": "Top rated",
       "title": "A–Z"
-    }
+    },
+    "label": "Label",
+    "allLabels": "All labels",
+    "clearLabel": "Remove filter {label}"
   },
   "store": {
     "whereToPlay": "Where to play",
@@ -262,5 +265,17 @@
     "showTable": "Show as table",
     "emptyTitle": "No stats yet",
     "emptyBody": "Stats appear once there are saves to count."
+  },
+  "labels": {
+    "title": "Labels",
+    "award": "Awards",
+    "perspective": "Perspective",
+    "players": "Players",
+    "style": "Style",
+    "setting": "Setting & mood",
+    "look": "Look",
+    "content": "Content",
+    "rating": "Age rating",
+    "gotyBadge": "★ Game of the Year {year}"
   }
 }

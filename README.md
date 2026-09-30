@@ -37,10 +37,15 @@ With memcard you can:
 - **Keep a play diary.** Add dated sessions to a save — "2h, finally beat Margit" — and read your
   history back month by month.
 - **Build your queue.** Tap Queue, Wishlist, Playing… on any game to track what's next.
-- **Browse 168 games** by genre and platform, with endless scrolling, and jump straight to each
-  game's Steam page (or a search on Epic, PlayStation, Xbox and Nintendo stores).
+- **Browse 168 games** by genre, platform or label, with endless scrolling, and jump straight to
+  each game's Steam page (or a search on Epic, PlayStation, Xbox and Nintendo stores).
+- **See what a game is before you play it:** every game carries labels — perspective (first- or
+  third-person…), players (co-op, PvP…), style (open world, soulslike, roguelike…), setting, look,
+  content (violence, language…), official ESRB/PEGI age ratings, and Game of the Year awards.
+  Cards are coloured by genre, and award winners get a holographic card.
 - **Follow friends** and see what they finish and what they thought, in your home feed.
-- **Make the profile yours:** a pixel-art avatar (or your own picture), four "slots" for the games
+- **Make the profile yours:** everyone starts as the pixel invader; pick another pixel avatar or
+  upload your own picture, four "slots" for the games
   that define you, and a stats page with your years, genres, platforms and ratings.
 
 It's designed phone-first, has a light and a dark theme that follow your system, and small
@@ -52,15 +57,18 @@ for reduced motion.
 <table>
   <tr>
     <td width="50%"><img src="docs/assets/screens/home.webp" alt="Home: now playing and the friends feed"><br><sub><b>Home</b> — what you're playing and what friends finished</sub></td>
-    <td width="50%"><img src="docs/assets/screens/browse.webp" alt="Browse: genre filters and framed game cards"><br><sub><b>Browse</b> — filter by genre and platform, scroll forever</sub></td>
+    <td width="50%"><img src="docs/assets/screens/browse.webp" alt="Browse: genre filters and framed game cards"><br><sub><b>Browse</b> — cards coloured by genre, foil for Game of the Year</sub></td>
   </tr>
   <tr>
     <td><img src="docs/assets/screens/game.webp" alt="Game page with status buttons and store links"><br><sub><b>Game page</b> — one-tap status, "Save a play", where to play</sub></td>
     <td><img src="docs/assets/screens/profile.webp" alt="Profile with pixel avatar and four slots"><br><sub><b>Profile</b> — avatar, counts, your four slots</sub></td>
   </tr>
   <tr>
+    <td><img src="docs/assets/screens/labels.webp" alt="Game labels grouped by kind"><br><sub><b>Labels</b> — perspective, players, style, content, age rating, awards</sub></td>
     <td><img src="docs/assets/screens/stats.webp" alt="Personal stats charts"><br><sub><b>Stats</b> — games per year, ratings, genres</sub></td>
-    <td align="center"><img src="docs/assets/screens/phone.webp" alt="Game page on a phone" width="55%"><br><sub><b>On a phone</b> — bottom tab bar, thumb-friendly</sub></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><img src="docs/assets/screens/phone.webp" alt="Game page on a phone" width="30%"><br><sub><b>On a phone</b> — bottom tab bar, thumb-friendly</sub></td>
   </tr>
 </table>
 

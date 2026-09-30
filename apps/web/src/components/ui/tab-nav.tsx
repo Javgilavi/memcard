@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
+import { TAB_TRANSITION } from "./transitions";
 
 export interface TabItem {
   href: string;
@@ -49,6 +50,7 @@ export function TabNav({
             key={item.href}
             href={item.href}
             scroll={false}
+            transitionTypes={TAB_TRANSITION}
             ref={(el) => {
               refs.current[i] = el;
             }}

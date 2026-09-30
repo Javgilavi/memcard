@@ -1,32 +1,31 @@
 import { type ReactNode, ViewTransition } from "react";
 
 /**
- * Wrap each page's content: on navigation the old page fades out quickly and
- * the new one rises in (the `.page` animations in globals.css). Must live in
- * page.tsx, not in a layout — layouts persist, so they never enter or exit.
+ * Navigation kinds, passed as `transitionTypes` on links and router calls so
+ * each <ViewTransition> can pick a fitting animation:
+ * - (none)  a normal navigation to another page: the page rises in.
+ * - "tab"   switching a tab or filter: a calm opacity fade only.
+ *
+ * Cover cards morph into their game page (see GameCard). Grids that change in
+ * place (browse filters, queue tabs) must NOT be remounted on a change: a
+ * remount makes every cover that exists before and after count as "moving",
+ * and thirty cards flying at once reads as a glitch. Keep them mounted with
+ * stable keys instead; the per-type "none" on `share` does not prevent this.
+ */
+export const TAB_TRANSITION = ["tab"];
+
+/**
+ * Wrap each page's content. Must live in page.tsx, not in a layout — layouts
+ * persist, so they never enter or exit.
  */
 export function PageTransition({ children }: { children: ReactNode }) {
   return (
-    <ViewTransition enter="page" exit="page" default="none">
-      {children}
-    </ViewTransition>
-  );
-}
-
-/**
- * Crossfades content that changes within the same page, such as the list
- * under a set of tabs. Pass the current tab (or filter) as `contentKey`.
- */
-export function TabContent({ contentKey, children }: { contentKey: string; children: ReactNode }) {
-  return (
     <ViewTransition
-      key={contentKey}
-      name="tab-content"
-      share="tab-content"
-      enter="tab-content"
+      enter={{ tab: "tab-fade", default: "page" }}
+      exit={{ tab: "tab-fade", default: "page" }}
       default="none"
     >
-      <div>{children}</div>
+      {children}
     </ViewTransition>
   );
 }

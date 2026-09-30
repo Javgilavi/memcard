@@ -28,6 +28,11 @@ test("queue a game with one tap and pin it to a profile slot", async ({ page }) 
 test("pick a pixel avatar and see it in the header", async ({ page }) => {
   const handle = await signUp(page);
   await page.goto("/settings");
+  // Everyone starts as the invader.
+  await expect(page.getByRole("button", { name: "Invader" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await page.getByRole("button", { name: "Frog" }).click();
   await expect(page.getByText("Picture updated")).toBeVisible();
   await page.reload();

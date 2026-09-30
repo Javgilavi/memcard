@@ -1,4 +1,4 @@
-import { type AvatarPreset, findPreset } from "@memcard/core/avatars";
+import { type AvatarPreset, avatarPresetFor } from "@memcard/core/avatars";
 
 /** Every filled cell of a sprite, with a stable id. */
 function cellsOf(preset: AvatarPreset) {
@@ -21,17 +21,9 @@ export function PixelSprite({ preset, className }: { preset: AvatarPreset; class
   );
 }
 
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/);
-  return (
-    ((parts[0]?.[0] ?? "") + (parts.length > 1 ? (parts.at(-1)?.[0] ?? "") : "")).toUpperCase() ||
-    "?"
-  );
-}
-
 /**
- * A user's picture: a pixel preset, an uploaded photo, or their initials.
- * The notched square echoes the memory-card shape.
+ * A user's picture: an uploaded photo, their chosen pixel sprite, or the
+ * default invader. The notched square echoes the memory-card shape.
  */
 export function Avatar({
   user,
@@ -42,7 +34,7 @@ export function Avatar({
   size?: number;
   className?: string;
 }) {
-  const preset = findPreset(user.image);
+  const preset = avatarPresetFor(user.image);
   const frame = `notch-sm inline-block shrink-0 overflow-hidden rounded-[3px] ${className}`;
   const style = { width: size, height: size };
   if (preset) {
@@ -52,27 +44,15 @@ export function Avatar({
       </span>
     );
   }
-  if (user.image) {
-    return (
-      // biome-ignore lint/performance/noImgElement: avatars are already 256px WebP
-      <img
-        src={user.image}
-        alt={user.name}
-        width={size}
-        height={size}
-        className={`${frame} object-cover`}
-        style={style}
-      />
-    );
-  }
   return (
-    <span
-      className={`${frame} flex items-center justify-center bg-teal font-display font-bold text-paper`}
-      style={{ ...style, fontSize: size * 0.4 }}
-      role="img"
-      aria-label={user.name}
-    >
-      {initials(user.name)}
-    </span>
+    // biome-ignore lint/performance/noImgElement: avatars are already 256px WebP
+    <img
+      src={user.image ?? ""}
+      alt={user.name}
+      width={size}
+      height={size}
+      className={`${frame} object-cover`}
+      style={style}
+    />
   );
 }

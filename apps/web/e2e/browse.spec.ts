@@ -28,3 +28,18 @@ test("game pages link to the exact Steam page and search other stores", async ({
   );
   await expect(page.getByRole("heading", { name: "You might also like" })).toBeVisible();
 });
+
+test("games carry labels, award winners are marked, and labels filter Browse", async ({ page }) => {
+  await page.goto("/games/elden-ring");
+  await expect(page.getByRole("link", { name: "★ Game of the Year 2022" }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Soulslike" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "ESRB Mature 17+" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Soulslike" }).click();
+  await expect(page).toHaveURL(/tag=soulslike/);
+  await expect(page.getByRole("link", { name: "Remove filter Soulslike" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Elden Ring/ }).first()).toBeVisible();
+
+  await page.getByRole("link", { name: "Remove filter Soulslike" }).click();
+  await expect(page).not.toHaveURL(/tag=/);
+});

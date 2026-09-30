@@ -27,10 +27,7 @@ export function ActivityCard({ item }: { item: FeedItem }) {
             {item.author.name}
           </Link>
           <span className="text-ink-muted">{verb}</span>
-          <Link
-            href={`/games/${item.game.slug}`}
-            className="font-display font-bold hover:text-signal-text"
-          >
+          <Link href={`/games/${item.game.slug}`} className="font-game hover:text-signal-text">
             {item.game.title}
           </Link>
         </p>

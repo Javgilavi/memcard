@@ -83,7 +83,7 @@ export function MobileNav({ handle }: { handle: string | null }) {
   return (
     <nav
       aria-label={t("nav.main")}
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden"
       style={{ viewTransitionName: "mobile-nav" }}
     >
       <ul className="grid" style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}>

@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { GameGrid } from "@/components/game/game-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TabNav } from "@/components/ui/tab-nav";
-import { PageTransition, TabContent } from "@/components/ui/transitions";
+import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
 import { loadProfile } from "../load";
 
@@ -59,13 +59,11 @@ export default async function QueuePage({ params, searchParams }: Props) {
             }))}
           />
         </div>
-        <TabContent contentKey={`${status}-${sort}`}>
-          {games.length === 0 ? (
-            <EmptyState title={t("queue.empty")} body={t("queue.emptyHint")} />
-          ) : (
-            <GameGrid games={games} morph />
-          )}
-        </TabContent>
+        {games.length === 0 ? (
+          <EmptyState title={t("queue.empty")} body={t("queue.emptyHint")} />
+        ) : (
+          <GameGrid games={games} morph />
+        )}
       </div>
     </PageTransition>
   );

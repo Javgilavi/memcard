@@ -154,7 +154,9 @@ erDiagram
 | Avatars | `users.image`, `core/avatars.ts`, `web/lib/media.ts` | Either `preset:<id>` (12 built-in pixel sprites) or an uploaded picture. Uploads are re-encoded to 256×256 WebP (strips metadata) and stored through a `MediaStore` interface: local disk now (`MEDIA_DIR`), Cloudflare R2 later without touching pages. Core only accepts those two forms. |
 | Browse | `core/browse.ts`, `/games`, `/api/v1/games` | Offset-paged, filterable by genre and platform. The first page renders on the server; later pages load from the API as you scroll. |
 | Stats | `core/stats.ts` → `getUserStats` | Aggregated on read from saves and sessions. |
-| Motion | `web/components/ui/transitions.tsx`, `globals.css` | React `<ViewTransition>`: page crossfade, tab crossfade, and a cover that morphs from its card into the game page. No `loading.tsx` on those routes, because a Suspense fallback would stop the morph pairing. All motion is off under `prefers-reduced-motion`. |
+| Labels | `tags` + `game_tags` tables, `catalogue/src/tags.ts`, `core/browse.ts` | A fixed vocabulary of ~85 labels in eight categories (perspective, players, style, setting, look, content, age rating, award). Seed labels were derived from Steam user tags, player modes and official ESRB/PEGI data; IGDB perspectives/modes/themes map onto the same vocabulary. Browse filters by label. |
+| Genre colours | `games.primary_genre_id`, `core/genres.ts` | The first genre listed is the main one; it picks the card frame colour. Award winners (label `goty-<year>`) get the foil frame instead. |
+| Motion | `web/components/ui/transitions.tsx`, `globals.css` | React `<ViewTransition>`: a page fade, a calm fade for tab-type navigations (tagged with `transitionTypes={["tab"]}`), and a cover that morphs from its card into the game page. Grids that change in place stay mounted with stable keys — remounting them makes every shared cover "fly". No `loading.tsx` on those routes, because a Suspense fallback would stop the morph pairing. All motion is off under `prefers-reduced-motion`. |
 
 ## Game catalogue
 

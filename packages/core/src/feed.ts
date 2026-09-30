@@ -1,6 +1,7 @@
 import type { DbOrTx } from "@memcard/db";
 import { follows, games, reviews, saves, users } from "@memcard/db/schema";
 import { and, desc, eq, lt } from "drizzle-orm";
+import { gotyYear, primaryGenreSlug } from "./games.ts";
 
 /**
  * Recent saves by the people a user follows. A save is the activity: it
@@ -21,7 +22,14 @@ export async function listFeed(
       rating: saves.rating,
       isReplay: saves.isReplay,
       author: { id: users.id, handle: users.handle, name: users.name, image: users.image },
-      game: { id: games.id, slug: games.slug, title: games.title, coverUrl: games.coverUrl },
+      game: {
+        id: games.id,
+        slug: games.slug,
+        title: games.title,
+        coverUrl: games.coverUrl,
+        primaryGenre: primaryGenreSlug,
+        gotyYear,
+      },
       review: { body: reviews.body, hasSpoilers: reviews.hasSpoilers },
     })
     .from(follows)

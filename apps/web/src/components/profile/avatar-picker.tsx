@@ -1,6 +1,6 @@
 "use client";
 
-import { AVATAR_PRESETS, presetImage } from "@memcard/core/avatars";
+import { AVATAR_PRESETS, DEFAULT_AVATAR_ID, presetImage } from "@memcard/core/avatars";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import type { FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
@@ -65,7 +65,8 @@ export function AvatarPicker({
         <div className="grid grid-cols-6 gap-2 sm:grid-cols-12">
           {AVATAR_PRESETS.map((preset) => {
             const image = presetImage(preset.id);
-            const selected = current === image;
+            // No picture means the default invader, so show that as chosen.
+            const selected = (current ?? presetImage(DEFAULT_AVATAR_ID)) === image;
             return (
               <button
                 key={preset.id}
@@ -106,7 +107,7 @@ export function AvatarPicker({
             </SubmitButton>
           </>
         ) : null}
-        {current ? (
+        {current && current !== presetImage(DEFAULT_AVATAR_ID) ? (
           <button
             type="button"
             onClick={() => pick(null)}

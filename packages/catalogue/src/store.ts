@@ -7,11 +7,13 @@ import {
   gameLinks,
   gamePlatforms,
   games,
+  gameTags,
   genres,
   platforms,
+  tags,
 } from "@memcard/db/schema";
 import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
-import type { CatalogueGame, GameProvider, NamedRef } from "./types.ts";
+import type { CatalogueGame, GameProvider, NamedRef, TagRef } from "./types.ts";
 
 /** Upserts reference rows by slug and returns slug → id. */
 async function upsertRefs(
@@ -26,6 +28,21 @@ async function upsertRefs(
     .values(unique)
     .onConflictDoUpdate({ target: table.slug, set: { name: sql`excluded.name` } })
     .returning({ id: table.id, slug: table.slug });
+  return new Map(rows.map((r) => [r.slug, r.id]));
+}
+
+/** Upserts labels by slug (keeping name and category current) and returns slug → id. */
+async function upsertTags(tx: DbOrTx, refs: TagRef[]) {
+  const unique = [...new Map(refs.map((r) => [r.slug, r])).values()];
+  if (unique.length === 0) return new Map<string, string>();
+  const rows = await tx
+    .insert(tags)
+    .values(unique)
+    .onConflictDoUpdate({
+      target: tags.slug,
+      set: { name: sql`excluded.name`, category: sql`excluded.category` },
+    })
+    .returning({ id: tags.id, slug: tags.slug });
   return new Map(rows.map((r) => [r.slug, r.id]));
 }
 
@@ -53,6 +70,10 @@ export async function storeGames(db: Db, provider: string, page: CatalogueGame[]
       tx,
       genres,
       page.flatMap((g) => g.genres),
+    );
+    const tagIds = await upsertTags(
+      tx,
+      page.flatMap((g) => g.tags),
     );
     const companyIds = await upsertRefs(
       tx,
@@ -83,6 +104,7 @@ export async function storeGames(db: Db, provider: string, page: CatalogueGame[]
         firstReleasedOn: g.firstReleasedOn,
         kind: g.kind,
         popularity: g.popularity,
+        primaryGenreId: (g.primaryGenre && genreIds.get(g.primaryGenre)) || null,
       };
       let gameId = known.get(g.externalId);
       if (gameId) {
@@ -113,6 +135,7 @@ export async function storeGames(db: Db, provider: string, page: CatalogueGame[]
       await tx.delete(gameGenres).where(eq(gameGenres.gameId, gameId));
       await tx.delete(gameCompanies).where(eq(gameCompanies.gameId, gameId));
       await tx.delete(gameLinks).where(eq(gameLinks.gameId, gameId));
+      await tx.delete(gameTags).where(eq(gameTags.gameId, gameId));
       const id = gameId;
       const platformRows = g.platforms.flatMap((p) => {
         const platformId = platformIds.get(p.slug);
@@ -141,6 +164,11 @@ export async function storeGames(db: Db, provider: string, page: CatalogueGame[]
         url: l.url,
       }));
       if (linkRows.length) await tx.insert(gameLinks).values(linkRows);
+      const tagRows = g.tags.flatMap((t) => {
+        const tagId = tagIds.get(t.slug);
+        return tagId ? [{ gameId: id, tagId }] : [];
+      });
+      if (tagRows.length) await tx.insert(gameTags).values(tagRows).onConflictDoNothing();
     }
     return created;
   });

@@ -190,3 +190,53 @@ describe("getUserStats", () => {
     expect(stats.histogram[9]).toBe(1);
   });
 });
+
+describe("genre colours and awards on cards", () => {
+  it("returns the main genre and award year, and filters by label", async () => {
+    const { tags, gameTags, games: gamesTable } = await import("@memcard/db/schema");
+    const { eq } = await import("drizzle-orm");
+    const winner = await insertGame(db, { title: "Winner", popularity: 10 });
+    const other = await insertGame(db, { title: "Other", popularity: 5 });
+    await tag(winner.id, "role-playing-rpg");
+    const [rpg] = await db.select().from(genres).where(eq(genres.slug, "role-playing-rpg"));
+    await db
+      .update(gamesTable)
+      .set({ primaryGenreId: rpg!.id })
+      .where(eq(gamesTable.id, winner.id));
+    const [goty] = await db
+      .insert(tags)
+      .values({ slug: "goty-2022", name: "Game of the Year 2022", category: "award" })
+      .returning();
+    const [fp] = await db
+      .insert(tags)
+      .values({ slug: "first-person", name: "First-person", category: "perspective" })
+      .returning();
+    await db.insert(gameTags).values([
+      { gameId: winner.id, tagId: goty!.id },
+      { gameId: other.id, tagId: fp!.id },
+    ]);
+
+    const all = await browseGames(db);
+    expect(all.games.find((g) => g.title === "Winner")).toMatchObject({
+      primaryGenre: "role-playing-rpg",
+      gotyYear: 2022,
+    });
+    expect(all.games.find((g) => g.title === "Other")).toMatchObject({
+      primaryGenre: null,
+      gotyYear: null,
+    });
+
+    expect((await browseGames(db, { tag: "first-person" })).games.map((g) => g.title)).toEqual([
+      "Other",
+    ]);
+    const filters = await listBrowseFilters(db);
+    expect(filters.tags.map((t) => [t.slug, t.category, t.count])).toEqual([
+      ["first-person", "perspective", 1],
+      ["goty-2022", "award", 1],
+    ]);
+
+    const detail = await getGameBySlug(db, winner.slug);
+    expect(detail).toMatchObject({ primaryGenre: "role-playing-rpg", gotyYear: 2022 });
+    expect(detail?.tags.map((t) => t.slug)).toEqual(["goty-2022"]);
+  });
+});

@@ -53,7 +53,7 @@ export default async function SavePage({ params }: Props) {
               </Link>{" "}
               {t("save.on")}
             </p>
-            <h1 className="text-3xl font-bold sm:text-4xl">
+            <h1 className="font-game text-3xl font-semibold sm:text-4xl">
               <Link href={`/games/${save.game.slug}`} className="hover:text-signal-text">
                 {save.game.title}
               </Link>

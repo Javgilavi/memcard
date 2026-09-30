@@ -33,7 +33,7 @@ export function DiaryList({ entries, emptyLabel }: { entries: DiaryEntry[]; empt
                 <div className="min-w-0 flex-1">
                   <Link
                     href={`/saves/${entry.id}`}
-                    className="font-display font-bold hover:text-signal-text"
+                    className="font-game text-[15px] hover:text-signal-text"
                   >
                     {entry.game.title}
                   </Link>

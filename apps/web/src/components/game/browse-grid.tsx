@@ -1,7 +1,7 @@
 "use client";
 
 import type { GameSummary } from "@memcard/core";
-import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { t } from "@/lib/i18n";
 import { buttonClass } from "../ui/primitives";
 import { CardGridSkeleton } from "../ui/skeletons";
@@ -18,8 +18,19 @@ interface Page {
  * more" button stays as a fallback (and for keyboard users).
  */
 export function BrowseGrid({ first, query }: { first: Page; query: Record<string, string> }) {
-  const [games, setGames] = useState(first.games);
-  const [nextOffset, setNextOffset] = useState(first.nextOffset);
+  const queryKey = JSON.stringify(query);
+  const [shown, setShown] = useState({
+    queryKey,
+    games: first.games,
+    nextOffset: first.nextOffset,
+  });
+  // A new filter or sort arrives as a new first page. Reset in place instead of
+  // remounting the grid: cards that stay keep their element, so nothing flies
+  // around (see components/ui/transitions.tsx).
+  if (shown.queryKey !== queryKey) {
+    setShown({ queryKey, games: first.games, nextOffset: first.nextOffset });
+  }
+  const { games, nextOffset } = shown;
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
   const sentinel = useRef<HTMLDivElement>(null);
 
@@ -31,8 +42,11 @@ export function BrowseGrid({ first, query }: { first: Page; query: Record<string
       const res = await fetch(`/api/v1/games?${params}`);
       if (!res.ok) throw new Error(String(res.status));
       const page = (await res.json()) as Page;
-      setGames((current) => [...current, ...page.games]);
-      setNextOffset(page.nextOffset);
+      setShown((current) => ({
+        ...current,
+        games: [...current.games, ...page.games],
+        nextOffset: page.nextOffset,
+      }));
       setStatus("idle");
     } catch {
       setStatus("error");
@@ -54,10 +68,9 @@ export function BrowseGrid({ first, query }: { first: Page; query: Record<string
 
   return (
     <div>
-      <ul className="stagger grid grid-cols-2 gap-4 min-[420px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
-        {games.map((game, i) => (
-          // Only the newly added page animates in: the index restarts per page.
-          <li key={game.id} style={{ "--i": i % 30 } as CSSProperties}>
+      <ul className="appear grid grid-cols-2 gap-4 min-[420px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+        {games.map((game) => (
+          <li key={game.id}>
             <GameCard game={game} size="fill" morph />
           </li>
         ))}

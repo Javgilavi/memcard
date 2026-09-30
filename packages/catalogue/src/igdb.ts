@@ -1,4 +1,5 @@
 import { storeKindForUrl } from "./links.ts";
+import { tagRef } from "./tags.ts";
 import type { CatalogueGame, GameKind, GameProvider } from "./types.ts";
 
 const API_URL = "https://api.igdb.com/v4";
@@ -45,7 +46,35 @@ const GAME_FIELDS = [
   "involved_companies.company.slug",
   "involved_companies.company.name",
   "websites.url",
+  "player_perspectives.name",
+  "game_modes.name",
+  "themes.name",
 ].join(",");
+
+/** IGDB perspective, mode and theme names mapped onto our label vocabulary (see tags.ts). */
+const IGDB_TAGS: Record<string, string> = {
+  "First person": "first-person",
+  "Third person": "third-person",
+  "Bird view / Isometric": "isometric",
+  "Side view": "side-view",
+  "Virtual Reality": "virtual-reality",
+  "Single player": "single-player",
+  Multiplayer: "online-multiplayer",
+  "Co-operative": "co-op",
+  "Split screen": "split-screen",
+  "Massively Multiplayer Online (MMO)": "mmo",
+  "Battle Royale": "battle-royale",
+  Fantasy: "fantasy",
+  "Science fiction": "sci-fi",
+  Horror: "horror",
+  Survival: "survival",
+  Historical: "historical",
+  Stealth: "stealth",
+  Comedy: "funny",
+  Sandbox: "sandbox",
+  "Open world": "open-world",
+  Mystery: "mystery",
+};
 
 interface IgdbNamed {
   slug: string;
@@ -69,6 +98,9 @@ export interface IgdbGame {
   genres?: IgdbNamed[];
   involved_companies?: { developer: boolean; publisher: boolean; company?: IgdbNamed }[];
   websites?: { url: string }[];
+  player_perspectives?: { name: string }[];
+  game_modes?: { name: string }[];
+  themes?: { name: string }[];
 }
 
 export function mapIgdbGame(g: IgdbGame): CatalogueGame {
@@ -101,6 +133,14 @@ export function mapIgdbGame(g: IgdbGame): CatalogueGame {
     genres: named(g.genres ?? []),
     developers: named(companies.filter((c) => c.developer).map((c) => c.company)),
     publishers: named(companies.filter((c) => c.publisher).map((c) => c.company)),
+    // IGDB lists genres in no particular order; the first is a reasonable guess.
+    primaryGenre: g.genres?.[0]?.slug ?? null,
+    tags: [...(g.player_perspectives ?? []), ...(g.game_modes ?? []), ...(g.themes ?? [])].flatMap(
+      (x) => {
+        const ref = IGDB_TAGS[x.name] ? tagRef(IGDB_TAGS[x.name] as string) : null;
+        return ref ? [ref] : [];
+      },
+    ),
     links: (g.websites ?? []).flatMap((w) => {
       const kind = storeKindForUrl(w.url);
       return kind ? [{ kind, url: w.url }] : [];

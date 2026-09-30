@@ -1,5 +1,6 @@
 import {
   formatAverage,
+  genreStyle,
   getGameBySlug,
   getStatus,
   listGameReviews,
@@ -13,6 +14,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { type CSSProperties, cache } from "react";
 import { GameCard, GameCover } from "@/components/game/game-card";
+import { GameLabels } from "@/components/game/game-labels";
 import { GameRow } from "@/components/game/game-row";
 import { RatingBlocks, RatingHistogram } from "@/components/game/rating-blocks";
 import { StatusPicker } from "@/components/game/status-picker";
@@ -86,7 +88,17 @@ export default async function GamePage({ params }: Props) {
 
             <div className="min-w-0 space-y-5">
               <header>
-                <h1 className="text-4xl font-bold sm:text-5xl">{game.title}</h1>
+                <h1 className="font-game text-4xl font-semibold tracking-tight sm:text-5xl">
+                  {game.title}
+                </h1>
+                {game.gotyYear ? (
+                  <Link
+                    href={`/games?tag=goty-${game.gotyYear}`}
+                    className="holo relative mt-3 inline-block rounded-full px-3 py-1 text-sm font-semibold text-[#1b1a17]"
+                  >
+                    {t("labels.gotyBadge", { year: game.gotyYear })}
+                  </Link>
+                ) : null}
                 <p className="mt-2 text-ink-muted">
                   {formatYear(game.firstReleasedOn)}
                   {game.developers.length > 0 ? ` · ${game.developers.join(", ")}` : ""}
@@ -137,6 +149,13 @@ export default async function GamePage({ params }: Props) {
         <div className="grid gap-10 md:grid-cols-[1fr_16rem]">
           <div className="min-w-0 space-y-10">
             {game.summary ? <p className="prose-review">{game.summary}</p> : null}
+
+            {game.tags.length > 0 ? (
+              <section>
+                <SectionTitle>{t("labels.title")}</SectionTitle>
+                <GameLabels labels={game.tags} />
+              </section>
+            ) : null}
 
             {mySaves.length > 0 ? (
               <section>
@@ -213,6 +232,11 @@ export default async function GamePage({ params }: Props) {
                         href={`/games?genre=${g.slug}`}
                         className="rounded-full border border-line bg-surface px-2 py-0.5 text-xs hover:border-ink-muted"
                       >
+                        <span
+                          aria-hidden="true"
+                          className="mr-1 inline-block size-2 rounded-full align-middle"
+                          style={{ background: genreStyle(g.slug).frame }}
+                        />
                         {g.name}
                       </Link>
                     ))}

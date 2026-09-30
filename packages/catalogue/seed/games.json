@@ -155,7 +155,20 @@
       "developers": ["Nintendo EPD"],
       "publishers": ["Nintendo"],
       "summary": "Link wakes after a century to a ruined Hyrule and is free to go anywhere, climb anything and tackle the final battle whenever he chooses.",
-      "links": {}
+      "links": {},
+      "tags": [
+        "third-person",
+        "single-player",
+        "open-world",
+        "exploration",
+        "fantasy",
+        "3d",
+        "stylized",
+        "fantasy-violence",
+        "esrb-e10",
+        "pegi-12",
+        "goty-2017"
+      ]
     },
     {
       "slug": "the-legend-of-zelda-tears-of-the-kingdom",
@@ -169,7 +182,20 @@
       "developers": ["Nintendo EPD"],
       "publishers": ["Nintendo"],
       "summary": "A sequel that adds sky islands, deep caverns and a building system that turns every problem into an engineering puzzle.",
-      "links": {}
+      "links": {},
+      "tags": [
+        "third-person",
+        "single-player",
+        "open-world",
+        "exploration",
+        "crafting",
+        "fantasy",
+        "3d",
+        "stylized",
+        "fantasy-violence",
+        "esrb-e10",
+        "pegi-12"
+      ]
     },
     {
       "slug": "elden-ring",
@@ -185,7 +211,24 @@
       "summary": "An open-world action RPG in the Lands Between, where hard-won progress comes from exploration as much as from combat.",
       "links": {
         "steam": "https://store.steampowered.com/app/1245620/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "co-op",
+        "pvp",
+        "online-multiplayer",
+        "soulslike",
+        "open-world",
+        "difficult",
+        "fantasy",
+        "3d",
+        "blood-and-gore",
+        "violence",
+        "esrb-m",
+        "pegi-16",
+        "goty-2022"
+      ]
     },
     {
       "slug": "hades",
@@ -201,7 +244,19 @@
       "summary": "The son of Hades fights his way out of the underworld again and again, with each failed escape moving the story forward.",
       "links": {
         "steam": "https://store.steampowered.com/app/1145360/"
-      }
+      },
+      "tags": [
+        "isometric",
+        "single-player",
+        "roguelike",
+        "story-rich",
+        "difficult",
+        "mythology",
+        "hand-drawn",
+        "drugs-and-alcohol",
+        "violence",
+        "esrb-t"
+      ]
     },
     {
       "slug": "hades-ii",
@@ -217,7 +272,17 @@
       "summary": "The princess of the underworld takes on the Titan of Time, with witchcraft, new weapons and a new cast of gods.",
       "links": {
         "steam": "https://store.steampowered.com/app/1145350/"
-      }
+      },
+      "tags": [
+        "isometric",
+        "single-player",
+        "roguelike",
+        "story-rich",
+        "difficult",
+        "soulslike",
+        "mythology",
+        "hand-drawn"
+      ]
     },
     {
       "slug": "hollow-knight",
@@ -233,7 +298,23 @@
       "summary": "A hand-drawn descent into a fallen insect kingdom, built around tough combat and a map you uncover yourself.",
       "links": {
         "steam": "https://store.steampowered.com/app/367520/"
-      }
+      },
+      "tags": [
+        "side-view",
+        "single-player",
+        "metroidvania",
+        "soulslike",
+        "difficult",
+        "exploration",
+        "story-rich",
+        "choices-matter",
+        "open-world",
+        "fantasy",
+        "2d",
+        "hand-drawn",
+        "fantasy-violence",
+        "esrb-e10"
+      ]
     },
     {
       "slug": "hollow-knight-silksong",
@@ -249,7 +330,19 @@
       "summary": "Hornet is captured and taken to a strange kingdom, which she must climb to its summit.",
       "links": {
         "steam": "https://store.steampowered.com/app/1030300/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "metroidvania",
+        "difficult",
+        "soulslike",
+        "exploration",
+        "story-rich",
+        "choices-matter",
+        "open-world",
+        "2d",
+        "hand-drawn"
+      ]
     },
     {
       "slug": "celeste",
@@ -265,7 +358,17 @@
       "summary": "A precise platformer about climbing a mountain and about the anxiety you carry up it with you.",
       "links": {
         "steam": "https://store.steampowered.com/app/504230/"
-      }
+      },
+      "tags": [
+        "side-view",
+        "single-player",
+        "difficult",
+        "story-rich",
+        "exploration",
+        "pixel-art",
+        "2d",
+        "retro"
+      ]
     },
     {
       "slug": "stardew-valley",
@@ -281,7 +384,25 @@
       "summary": "Leave the office for your grandfather's old farm, and slowly become part of the small town next to it.",
       "links": {
         "steam": "https://store.steampowered.com/app/413150/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "co-op",
+        "split-screen",
+        "online-multiplayer",
+        "life-sim",
+        "crafting",
+        "sandbox",
+        "base-building",
+        "open-world",
+        "cozy",
+        "pixel-art",
+        "2d",
+        "drugs-and-alcohol",
+        "fantasy-violence",
+        "esrb-e10",
+        "pegi-12"
+      ]
     },
     {
       "slug": "outer-wilds",
@@ -297,7 +418,22 @@
       "summary": "A solar system stuck in a 22-minute loop, where the only thing you keep between loops is what you have learned.",
       "links": {
         "steam": "https://store.steampowered.com/app/753640/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "single-player",
+        "exploration",
+        "story-rich",
+        "open-world",
+        "sci-fi",
+        "mystery",
+        "horror",
+        "3d",
+        "drugs-and-alcohol",
+        "fantasy-violence",
+        "esrb-e10",
+        "pegi-7"
+      ]
     },
     {
       "slug": "disco-elysium",
@@ -313,7 +449,18 @@
       "summary": "A detective with no memory argues with his own skills while solving a murder in a broken city.",
       "links": {
         "steam": "https://store.steampowered.com/app/632470/"
-      }
+      },
+      "tags": [
+        "isometric",
+        "single-player",
+        "story-rich",
+        "choices-matter",
+        "crpg",
+        "exploration",
+        "open-world",
+        "mystery",
+        "funny"
+      ]
     },
     {
       "slug": "red-dead-redemption-2",
@@ -329,7 +476,27 @@
       "summary": "Arthur Morgan rides with a gang of outlaws as the frontier closes around them.",
       "links": {
         "steam": "https://store.steampowered.com/app/1174180/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "first-person",
+        "single-player",
+        "co-op",
+        "pvp",
+        "online-multiplayer",
+        "open-world",
+        "story-rich",
+        "sandbox",
+        "western",
+        "realistic",
+        "blood-and-gore",
+        "sexual-content",
+        "strong-language",
+        "drugs-and-alcohol",
+        "intense-violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "the-witcher-3-wild-hunt",
@@ -345,7 +512,26 @@
       "summary": "Geralt searches a war-torn continent for his adopted daughter, one morally murky contract at a time.",
       "links": {
         "steam": "https://store.steampowered.com/app/292030/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "open-world",
+        "story-rich",
+        "choices-matter",
+        "sandbox",
+        "fantasy",
+        "historical",
+        "dark",
+        "blood-and-gore",
+        "sexual-content",
+        "strong-language",
+        "drugs-and-alcohol",
+        "intense-violence",
+        "esrb-m",
+        "pegi-18",
+        "goty-2015"
+      ]
     },
     {
       "slug": "baldurs-gate-3",
@@ -361,7 +547,24 @@
       "summary": "A party-based RPG built on Dungeons & Dragons rules, where nearly every problem has several solutions.",
       "links": {
         "steam": "https://store.steampowered.com/app/1086940/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "co-op",
+        "online-multiplayer",
+        "choices-matter",
+        "turn-based",
+        "story-rich",
+        "crpg",
+        "fantasy",
+        "blood-and-gore",
+        "sexual-content",
+        "strong-language",
+        "intense-violence",
+        "esrb-m",
+        "pegi-18",
+        "goty-2023"
+      ]
     },
     {
       "slug": "portal-2",
@@ -377,7 +580,17 @@
       "summary": "Two portals, a lot of science, and an artificial intelligence with a grudge.",
       "links": {
         "steam": "https://store.steampowered.com/app/620/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "single-player",
+        "co-op",
+        "split-screen",
+        "online-multiplayer",
+        "story-rich",
+        "funny",
+        "sci-fi"
+      ]
     },
     {
       "slug": "half-life-2",
@@ -393,7 +606,8 @@
       "summary": "Gordon Freeman arrives in City 17, occupied by an alien empire, with a physics gun and no lines.",
       "links": {
         "steam": "https://store.steampowered.com/app/220/"
-      }
+      },
+      "tags": ["first-person", "single-player", "story-rich", "sci-fi", "horror"]
     },
     {
       "slug": "super-mario-odyssey",
@@ -407,7 +621,19 @@
       "developers": ["Nintendo EPD"],
       "publishers": ["Nintendo"],
       "summary": "Mario travels the world with a living hat that lets him take control of nearly anything he throws it at.",
-      "links": {}
+      "links": {},
+      "tags": [
+        "third-person",
+        "single-player",
+        "co-op",
+        "exploration",
+        "funny",
+        "3d",
+        "cartoon",
+        "fantasy-violence",
+        "esrb-e10",
+        "pegi-7"
+      ]
     },
     {
       "slug": "minecraft",
@@ -421,7 +647,23 @@
       "developers": ["Mojang Studios"],
       "publishers": ["Mojang Studios"],
       "summary": "An endless world made of blocks to explore, survive in and build from.",
-      "links": {}
+      "links": {},
+      "tags": [
+        "first-person",
+        "single-player",
+        "co-op",
+        "online-multiplayer",
+        "sandbox",
+        "survival",
+        "crafting",
+        "base-building",
+        "open-world",
+        "exploration",
+        "3d",
+        "fantasy-violence",
+        "esrb-e10",
+        "pegi-7"
+      ]
     },
     {
       "slug": "undertale",
@@ -437,7 +679,19 @@
       "summary": "A small RPG where nobody has to die, and the game remembers what you did.",
       "links": {
         "steam": "https://store.steampowered.com/app/391540/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "story-rich",
+        "choices-matter",
+        "bullet-hell",
+        "funny",
+        "dark",
+        "horror",
+        "pixel-art",
+        "2d",
+        "retro"
+      ]
     },
     {
       "slug": "god-of-war",
@@ -453,7 +707,25 @@
       "summary": "Kratos, now in Norse lands, carries his wife's ashes to the highest peak with the son he barely knows.",
       "links": {
         "steam": "https://store.steampowered.com/app/1593500/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "story-rich",
+        "open-world",
+        "exploration",
+        "soulslike",
+        "mythology",
+        "fantasy",
+        "emotional",
+        "3d",
+        "blood-and-gore",
+        "strong-language",
+        "intense-violence",
+        "esrb-m",
+        "pegi-18",
+        "goty-2018"
+      ]
     },
     {
       "slug": "bloodborne",
@@ -467,7 +739,23 @@
       "developers": ["FromSoftware"],
       "publishers": ["Sony Computer Entertainment"],
       "summary": "A hunter arrives in a gothic city during the night of the hunt, and the city is not what it seems.",
-      "links": {}
+      "links": {},
+      "tags": [
+        "third-person",
+        "single-player",
+        "co-op",
+        "pvp",
+        "soulslike",
+        "difficult",
+        "horror",
+        "dark",
+        "lovecraftian",
+        "3d",
+        "violence",
+        "blood-and-gore",
+        "esrb-m",
+        "pegi-16"
+      ]
     },
     {
       "slug": "dark-souls",
@@ -483,7 +771,23 @@
       "summary": "An undead pilgrim in a dying kingdom learns every enemy, shortcut and bonfire the hard way.",
       "links": {
         "steam": "https://store.steampowered.com/app/211420/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "soulslike",
+        "difficult",
+        "exploration",
+        "open-world",
+        "story-rich",
+        "fantasy",
+        "dark",
+        "blood-and-gore",
+        "sexual-content",
+        "violence",
+        "esrb-m",
+        "pegi-16"
+      ]
     },
     {
       "slug": "dark-souls-remastered",
@@ -499,7 +803,22 @@
       "summary": "The original Dark Souls at a higher resolution and frame rate, with dedicated servers.",
       "links": {
         "steam": "https://store.steampowered.com/app/570940/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "soulslike",
+        "difficult",
+        "exploration",
+        "story-rich",
+        "fantasy",
+        "dark",
+        "blood-and-gore",
+        "sexual-content",
+        "violence",
+        "esrb-m",
+        "pegi-16"
+      ]
     },
     {
       "slug": "persona-5-royal",
@@ -515,7 +834,24 @@
       "summary": "High-school students by day, thieves of corrupt hearts by night, across one very full school year.",
       "links": {
         "steam": "https://store.steampowered.com/app/1687950/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "jrpg",
+        "story-rich",
+        "turn-based",
+        "choices-matter",
+        "stealth",
+        "emotional",
+        "mystery",
+        "anime",
+        "sexual-content",
+        "strong-language",
+        "drugs-and-alcohol",
+        "violence",
+        "esrb-m",
+        "pegi-16"
+      ]
     },
     {
       "slug": "final-fantasy-vii",
@@ -531,7 +867,22 @@
       "summary": "A mercenary joins eco-terrorists against an energy company draining the planet, and it grows from there.",
       "links": {
         "steam": "https://store.steampowered.com/app/39140/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "jrpg",
+        "turn-based",
+        "story-rich",
+        "open-world",
+        "exploration",
+        "fantasy",
+        "sci-fi",
+        "cyberpunk",
+        "retro",
+        "fantasy-violence",
+        "esrb-t",
+        "pegi-12"
+      ]
     },
     {
       "slug": "final-fantasy-vii-remake",
@@ -547,7 +898,21 @@
       "summary": "A reimagining of the Midgar chapters of Final Fantasy VII, with real-time combat and a story that knows it is a remake.",
       "links": {
         "steam": "https://store.steampowered.com/app/1462040/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "jrpg",
+        "story-rich",
+        "fantasy",
+        "sci-fi",
+        "3d",
+        "realistic",
+        "drugs-and-alcohol",
+        "violence",
+        "esrb-t",
+        "pegi-16"
+      ]
     },
     {
       "slug": "chrono-trigger",
@@ -563,7 +928,24 @@
       "summary": "A group of friends travels through time to stop a catastrophe, with endings that depend on when you face it.",
       "links": {
         "steam": "https://store.steampowered.com/app/613830/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "jrpg",
+        "story-rich",
+        "turn-based",
+        "choices-matter",
+        "fantasy",
+        "sci-fi",
+        "pixel-art",
+        "retro",
+        "2d",
+        "anime",
+        "drugs-and-alcohol",
+        "fantasy-violence",
+        "esrb-e10",
+        "pegi-7"
+      ]
     },
     {
       "slug": "metroid-dread",
@@ -577,7 +959,18 @@
       "developers": ["MercurySteam", "Nintendo EPD"],
       "publishers": ["Nintendo"],
       "summary": "Samus explores a hostile planet while robots that can't be fought hunt her through their patrol zones.",
-      "links": {}
+      "links": {},
+      "tags": [
+        "side-view",
+        "single-player",
+        "metroidvania",
+        "exploration",
+        "difficult",
+        "sci-fi",
+        "fantasy-violence",
+        "esrb-t",
+        "pegi-12"
+      ]
     },
     {
       "slug": "super-metroid",
@@ -591,7 +984,17 @@
       "developers": ["Nintendo R&D1", "Intelligent Systems"],
       "publishers": ["Nintendo"],
       "summary": "Samus returns to planet Zebes to rescue a stolen infant, in the game that shaped a genre.",
-      "links": {}
+      "links": {},
+      "tags": [
+        "side-view",
+        "single-player",
+        "metroidvania",
+        "exploration",
+        "sci-fi",
+        "pixel-art",
+        "2d",
+        "retro"
+      ]
     },
     {
       "slug": "return-of-the-obra-dinn",
@@ -607,7 +1010,20 @@
       "summary": "An insurance investigator boards a ghost ship and works out the fate of all sixty souls aboard.",
       "links": {
         "steam": "https://store.steampowered.com/app/653530/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "single-player",
+        "story-rich",
+        "difficult",
+        "choices-matter",
+        "walking-sim",
+        "mystery",
+        "historical",
+        "horror",
+        "retro",
+        "violence"
+      ]
     },
     {
       "slug": "inside",
@@ -623,7 +1039,20 @@
       "summary": "A boy runs through a grey, controlled world towards something he should not find.",
       "links": {
         "steam": "https://store.steampowered.com/app/304430/"
-      }
+      },
+      "tags": [
+        "side-view",
+        "single-player",
+        "story-rich",
+        "choices-matter",
+        "dark",
+        "horror",
+        "minimalist",
+        "blood-and-gore",
+        "violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "cyberpunk-2077",
@@ -639,7 +1068,24 @@
       "summary": "A mercenary in Night City has a dead rockstar's personality stuck in their head, and not long to live.",
       "links": {
         "steam": "https://store.steampowered.com/app/1091500/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "single-player",
+        "open-world",
+        "story-rich",
+        "exploration",
+        "immersive-sim",
+        "cyberpunk",
+        "sci-fi",
+        "blood-and-gore",
+        "sexual-content",
+        "strong-language",
+        "drugs-and-alcohol",
+        "intense-violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "animal-crossing-new-horizons",
@@ -653,7 +1099,21 @@
       "developers": ["Nintendo EPD"],
       "publishers": ["Nintendo"],
       "summary": "Move to a deserted island and shape it, one day at a time, alongside animal neighbours.",
-      "links": {}
+      "links": {},
+      "tags": [
+        "third-person",
+        "single-player",
+        "co-op",
+        "online-multiplayer",
+        "life-sim",
+        "crafting",
+        "cozy",
+        "3d",
+        "cartoon",
+        "no-violence",
+        "esrb-e",
+        "pegi-3"
+      ]
     },
     {
       "slug": "mass-effect-2",
@@ -669,7 +1129,20 @@
       "summary": "Commander Shepard assembles a crew for a mission everyone agrees is suicidal.",
       "links": {
         "steam": "https://store.steampowered.com/app/24980/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "story-rich",
+        "choices-matter",
+        "sci-fi",
+        "drugs-and-alcohol",
+        "sexual-content",
+        "strong-language",
+        "violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "balatro",
@@ -685,7 +1158,18 @@
       "summary": "A poker-themed roguelike deckbuilder where the jokers break the rules on purpose.",
       "links": {
         "steam": "https://store.steampowered.com/app/2379780/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "roguelike",
+        "deckbuilder",
+        "turn-based",
+        "difficult",
+        "choices-matter",
+        "cozy",
+        "pixel-art",
+        "2d"
+      ]
     },
     {
       "slug": "astro-bot",
@@ -699,7 +1183,16 @@
       "developers": ["Team Asobi"],
       "publishers": ["Sony Interactive Entertainment"],
       "summary": "A small robot crosses a galaxy of inventive levels to rebuild his mothership and rescue his crew.",
-      "links": {}
+      "links": {},
+      "tags": [
+        "third-person",
+        "single-player",
+        "exploration",
+        "funny",
+        "3d",
+        "cartoon",
+        "goty-2024"
+      ]
     },
     {
       "slug": "clair-obscur-expedition-33",
@@ -715,7 +1208,25 @@
       "summary": "Each year the Paintress erases everyone of a certain age; this year's expedition sets out to stop her.",
       "links": {
         "steam": "https://store.steampowered.com/app/1903340/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "turn-based",
+        "story-rich",
+        "jrpg",
+        "exploration",
+        "soulslike",
+        "fantasy",
+        "post-apocalyptic",
+        "3d",
+        "realistic",
+        "blood-and-gore",
+        "strong-language",
+        "violence",
+        "esrb-m",
+        "pegi-18",
+        "goty-2025"
+      ]
     },
     {
       "slug": "tunic",
@@ -731,7 +1242,19 @@
       "summary": "A small fox explores a land full of secrets, guided by the pages of a manual in a language you can't read.",
       "links": {
         "steam": "https://store.steampowered.com/app/553420/"
-      }
+      },
+      "tags": [
+        "isometric",
+        "top-down",
+        "single-player",
+        "exploration",
+        "soulslike",
+        "metroidvania",
+        "difficult",
+        "fantasy",
+        "3d",
+        "stylized"
+      ]
     },
     {
       "slug": "pentiment",
@@ -747,7 +1270,24 @@
       "summary": "An artist in a 16th-century Bavarian town is drawn into a murder, told through illuminated-manuscript art.",
       "links": {
         "steam": "https://store.steampowered.com/app/1205520/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "story-rich",
+        "exploration",
+        "choices-matter",
+        "historical",
+        "mystery",
+        "hand-drawn",
+        "stylized",
+        "2d",
+        "blood-and-gore",
+        "sexual-content",
+        "strong-language",
+        "violence",
+        "esrb-m",
+        "pegi-16"
+      ]
     },
     {
       "slug": "death-stranding",
@@ -763,7 +1303,25 @@
       "summary": "A porter reconnects a fractured America one delivery at a time, and the walking is the point.",
       "links": {
         "steam": "https://store.steampowered.com/app/1190460/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "walking-sim",
+        "open-world",
+        "story-rich",
+        "exploration",
+        "stealth",
+        "survival",
+        "post-apocalyptic",
+        "sci-fi",
+        "horror",
+        "dark",
+        "sexual-content",
+        "strong-language",
+        "intense-violence",
+        "esrb-m"
+      ]
     },
     {
       "slug": "it-takes-two",
@@ -779,7 +1337,19 @@
       "summary": "A divorcing couple, shrunk into dolls, must work together through a constantly changing co-op adventure.",
       "links": {
         "steam": "https://store.steampowered.com/app/1426210/"
-      }
+      },
+      "tags": [
+        "co-op",
+        "split-screen",
+        "online-multiplayer",
+        "story-rich",
+        "exploration",
+        "emotional",
+        "fantasy-violence",
+        "esrb-t",
+        "pegi-12",
+        "goty-2021"
+      ]
     },
     {
       "slug": "sekiro-shadows-die-twice",
@@ -795,7 +1365,23 @@
       "summary": "A shinobi with a prosthetic arm fights to rescue his lord, one parry at a time.",
       "links": {
         "steam": "https://store.steampowered.com/app/814380/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "soulslike",
+        "difficult",
+        "stealth",
+        "open-world",
+        "story-rich",
+        "fantasy",
+        "dark",
+        "blood-and-gore",
+        "violence",
+        "esrb-m",
+        "pegi-18",
+        "goty-2019"
+      ]
     },
     {
       "slug": "shadow-of-the-colossus",
@@ -809,7 +1395,19 @@
       "developers": ["Team Ico"],
       "publishers": ["Sony Computer Entertainment"],
       "summary": "A young man crosses an empty land to fell sixteen colossi, and each one is a puzzle to climb.",
-      "links": {}
+      "links": {},
+      "tags": [
+        "third-person",
+        "single-player",
+        "open-world",
+        "exploration",
+        "fantasy",
+        "emotional",
+        "3d",
+        "fantasy-violence",
+        "esrb-t",
+        "pegi-12"
+      ]
     },
     {
       "slug": "shadow-of-the-colossus-2018",
@@ -823,7 +1421,19 @@
       "developers": ["Bluepoint Games"],
       "publishers": ["Sony Interactive Entertainment"],
       "summary": "A ground-up remake of the 2005 original, with new art and the same design.",
-      "links": {}
+      "links": {},
+      "tags": [
+        "third-person",
+        "single-player",
+        "open-world",
+        "exploration",
+        "fantasy",
+        "emotional",
+        "3d",
+        "fantasy-violence",
+        "esrb-t",
+        "pegi-12"
+      ]
     },
     {
       "slug": "terraria",
@@ -839,7 +1449,21 @@
       "summary": "Dig, build and fight through a 2D world that keeps revealing new depths, bosses and biomes.",
       "links": {
         "steam": "https://store.steampowered.com/app/105600/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "co-op",
+        "pvp",
+        "online-multiplayer",
+        "open-world",
+        "sandbox",
+        "survival",
+        "crafting",
+        "base-building",
+        "exploration",
+        "2d",
+        "pixel-art"
+      ]
     },
     {
       "slug": "slay-the-spire",
@@ -855,7 +1479,19 @@
       "summary": "Climb a shifting spire by building a deck one card at a time; every run is a new puzzle of synergies.",
       "links": {
         "steam": "https://store.steampowered.com/app/646570/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "deckbuilder",
+        "roguelike",
+        "turn-based",
+        "difficult",
+        "fantasy",
+        "2d",
+        "drugs-and-alcohol",
+        "fantasy-violence",
+        "esrb-e10"
+      ]
     },
     {
       "slug": "dead-cells",
@@ -871,7 +1507,22 @@
       "summary": "A headless prisoner fights through a castle that rearranges itself every time he dies.",
       "links": {
         "steam": "https://store.steampowered.com/app/588650/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "roguelike",
+        "metroidvania",
+        "soulslike",
+        "difficult",
+        "fantasy",
+        "funny",
+        "pixel-art",
+        "2d",
+        "blood-and-gore",
+        "violence",
+        "esrb-t",
+        "pegi-16"
+      ]
     },
     {
       "slug": "cuphead",
@@ -887,7 +1538,25 @@
       "summary": "Run-and-gun boss fights drawn and animated like a 1930s cartoon, and famously hard.",
       "links": {
         "steam": "https://store.steampowered.com/app/268910/"
-      }
+      },
+      "tags": [
+        "side-view",
+        "single-player",
+        "co-op",
+        "split-screen",
+        "difficult",
+        "bullet-hell",
+        "soulslike",
+        "funny",
+        "cartoon",
+        "2d",
+        "hand-drawn",
+        "retro",
+        "drugs-and-alcohol",
+        "fantasy-violence",
+        "esrb-e10",
+        "pegi-7"
+      ]
     },
     {
       "slug": "hotline-miami",
@@ -903,7 +1572,21 @@
       "summary": "Top-down, one-hit-kill violence in a neon 1989 Miami, set to a pounding synth soundtrack.",
       "links": {
         "steam": "https://store.steampowered.com/app/219150/"
-      }
+      },
+      "tags": [
+        "top-down",
+        "single-player",
+        "difficult",
+        "pixel-art",
+        "retro",
+        "2d",
+        "blood-and-gore",
+        "drugs-and-alcohol",
+        "strong-language",
+        "intense-violence",
+        "esrb-m",
+        "pegi-16"
+      ]
     },
     {
       "slug": "katana-zero",
@@ -919,7 +1602,20 @@
       "summary": "A time-bending samurai assassin plans every kill in slow motion in a stylish neo-noir action game.",
       "links": {
         "steam": "https://store.steampowered.com/app/460950/"
-      }
+      },
+      "tags": [
+        "side-view",
+        "single-player",
+        "story-rich",
+        "difficult",
+        "cyberpunk",
+        "sci-fi",
+        "pixel-art",
+        "2d",
+        "retro",
+        "blood-and-gore",
+        "violence"
+      ]
     },
     {
       "slug": "vampire-survivors",
@@ -935,7 +1631,18 @@
       "summary": "Walk, survive and watch your weapons fill the screen as thousands of monsters close in.",
       "links": {
         "steam": "https://store.steampowered.com/app/1794680/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "co-op",
+        "online-multiplayer",
+        "roguelike",
+        "bullet-hell",
+        "fantasy",
+        "pixel-art",
+        "2d",
+        "retro"
+      ]
     },
     {
       "slug": "risk-of-rain-2",
@@ -951,7 +1658,22 @@
       "summary": "A roguelike shooter where items stack wildly and the difficulty climbs the longer you stay.",
       "links": {
         "steam": "https://store.steampowered.com/app/632360/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "co-op",
+        "pvp",
+        "online-multiplayer",
+        "roguelike",
+        "difficult",
+        "survival",
+        "bullet-hell",
+        "drugs-and-alcohol",
+        "fantasy-violence",
+        "esrb-t",
+        "pegi-12"
+      ]
     },
     {
       "slug": "enter-the-gungeon",
@@ -967,7 +1689,20 @@
       "summary": "Gunslingers dive into a bullet-hell dungeon in search of a gun that can kill the past.",
       "links": {
         "steam": "https://store.steampowered.com/app/311690/"
-      }
+      },
+      "tags": [
+        "top-down",
+        "single-player",
+        "split-screen",
+        "bullet-hell",
+        "roguelike",
+        "difficult",
+        "funny",
+        "pixel-art",
+        "2d",
+        "fantasy-violence",
+        "esrb-t"
+      ]
     },
     {
       "slug": "the-binding-of-isaac-rebirth",
@@ -983,7 +1718,18 @@
       "summary": "A child flees into his basement in a dark, endlessly replayable twin-stick roguelike.",
       "links": {
         "steam": "https://store.steampowered.com/app/250900/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "split-screen",
+        "roguelike",
+        "difficult",
+        "dark",
+        "horror",
+        "pixel-art",
+        "2d",
+        "blood-and-gore"
+      ]
     },
     {
       "slug": "spelunky-2",
@@ -999,7 +1745,19 @@
       "summary": "Explore a treacherous, randomly built underground on the Moon, where every mistake can end the run.",
       "links": {
         "steam": "https://store.steampowered.com/app/418530/"
-      }
+      },
+      "tags": [
+        "side-view",
+        "single-player",
+        "co-op",
+        "pvp",
+        "split-screen",
+        "online-multiplayer",
+        "difficult",
+        "roguelike",
+        "funny",
+        "2d"
+      ]
     },
     {
       "slug": "into-the-breach",
@@ -1015,7 +1773,18 @@
       "summary": "Mechs defend cities from giant insects in small tactics puzzles where you see every enemy attack coming.",
       "links": {
         "steam": "https://store.steampowered.com/app/590380/"
-      }
+      },
+      "tags": [
+        "isometric",
+        "single-player",
+        "turn-based",
+        "roguelike",
+        "sci-fi",
+        "pixel-art",
+        "fantasy-violence",
+        "esrb-e10",
+        "pegi-12"
+      ]
     },
     {
       "slug": "ftl-faster-than-light",
@@ -1031,7 +1800,19 @@
       "summary": "Keep a lone starship and its crew alive as you flee across the galaxy one jump at a time.",
       "links": {
         "steam": "https://store.steampowered.com/app/212680/"
-      }
+      },
+      "tags": [
+        "top-down",
+        "single-player",
+        "roguelike",
+        "difficult",
+        "survival",
+        "sci-fi",
+        "2d",
+        "fantasy-violence",
+        "esrb-e10",
+        "pegi-12"
+      ]
     },
     {
       "slug": "subnautica",
@@ -1047,7 +1828,22 @@
       "summary": "Crash-land on an ocean planet and dive ever deeper to survive, build and find out what happened here.",
       "links": {
         "steam": "https://store.steampowered.com/app/264710/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "virtual-reality",
+        "single-player",
+        "open-world",
+        "survival",
+        "exploration",
+        "crafting",
+        "base-building",
+        "sandbox",
+        "horror",
+        "sci-fi",
+        "fantasy-violence",
+        "esrb-e10"
+      ]
     },
     {
       "slug": "valheim",
@@ -1063,7 +1859,21 @@
       "summary": "Build, sail and fight your way through a Norse afterlife, alone or with friends.",
       "links": {
         "steam": "https://store.steampowered.com/app/892970/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "co-op",
+        "online-multiplayer",
+        "open-world",
+        "survival",
+        "base-building",
+        "crafting",
+        "exploration",
+        "difficult",
+        "sandbox",
+        "mythology"
+      ]
     },
     {
       "slug": "no-mans-sky",
@@ -1079,7 +1889,23 @@
       "summary": "Explore a near-infinite universe of procedurally generated planets, alone or together.",
       "links": {
         "steam": "https://store.steampowered.com/app/275850/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "virtual-reality",
+        "single-player",
+        "co-op",
+        "pvp",
+        "online-multiplayer",
+        "open-world",
+        "exploration",
+        "survival",
+        "sandbox",
+        "crafting",
+        "sci-fi",
+        "fantasy-violence",
+        "esrb-t"
+      ]
     },
     {
       "slug": "deep-rock-galactic",
@@ -1095,7 +1921,19 @@
       "summary": "Space dwarves mine and fight through destructible caves in four-player co-op. Rock and stone.",
       "links": {
         "steam": "https://store.steampowered.com/app/548430/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "single-player",
+        "co-op",
+        "online-multiplayer",
+        "exploration",
+        "survival",
+        "roguelike",
+        "sci-fi",
+        "horror",
+        "dark"
+      ]
     },
     {
       "slug": "lethal-company",
@@ -1111,7 +1949,18 @@
       "summary": "Scavenge abandoned moons for scrap to meet the Company's quota, and try not to get eaten.",
       "links": {
         "steam": "https://store.steampowered.com/app/1966720/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "single-player",
+        "co-op",
+        "online-multiplayer",
+        "survival",
+        "exploration",
+        "horror",
+        "funny",
+        "sci-fi"
+      ]
     },
     {
       "slug": "among-us",
@@ -1127,7 +1976,18 @@
       "summary": "Crewmates do their tasks while impostors sabotage and kill, and every meeting is a trial.",
       "links": {
         "steam": "https://store.steampowered.com/app/945360/"
-      }
+      },
+      "tags": [
+        "top-down",
+        "co-op",
+        "pvp",
+        "online-multiplayer",
+        "survival",
+        "sci-fi",
+        "funny",
+        "2d",
+        "cartoon"
+      ]
     },
     {
       "slug": "phasmophobia",
@@ -1143,7 +2003,18 @@
       "summary": "Investigate haunted places with ghost-hunting gear and identify what is haunting them.",
       "links": {
         "steam": "https://store.steampowered.com/app/739630/"
-      }
+      },
+      "tags": [
+        "virtual-reality",
+        "first-person",
+        "single-player",
+        "co-op",
+        "online-multiplayer",
+        "horror",
+        "dark",
+        "mystery",
+        "3d"
+      ]
     },
     {
       "slug": "left-4-dead-2",
@@ -1159,7 +2030,18 @@
       "summary": "Four survivors fight through hordes of the infected across the American South in co-op.",
       "links": {
         "steam": "https://store.steampowered.com/app/550/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "single-player",
+        "co-op",
+        "pvp",
+        "online-multiplayer",
+        "survival",
+        "horror",
+        "post-apocalyptic",
+        "blood-and-gore"
+      ]
     },
     {
       "slug": "counter-strike-2",
@@ -1175,7 +2057,8 @@
       "summary": "Rounds, bombs and economy in the competitive team shooter, rebuilt on Source 2.",
       "links": {
         "steam": "https://store.steampowered.com/app/730/"
-      }
+      },
+      "tags": ["first-person", "difficult", "realistic"]
     },
     {
       "slug": "dota-2",
@@ -1191,7 +2074,8 @@
       "summary": "Two teams of five heroes fight to destroy each other's Ancient in a deep, endlessly competitive MOBA.",
       "links": {
         "steam": "https://store.steampowered.com/app/570/"
-      }
+      },
+      "tags": ["co-op", "difficult", "fantasy"]
     },
     {
       "slug": "team-fortress-2",
@@ -1207,7 +2091,8 @@
       "summary": "Nine classes, two teams and a great many hats in Valve's cartoon team shooter.",
       "links": {
         "steam": "https://store.steampowered.com/app/440/"
-      }
+      },
+      "tags": ["first-person", "crafting", "funny", "cartoon"]
     },
     {
       "slug": "half-life-alyx",
@@ -1223,7 +2108,16 @@
       "summary": "A full Half-Life game built for virtual reality, set between the first two games.",
       "links": {
         "steam": "https://store.steampowered.com/app/546560/"
-      }
+      },
+      "tags": [
+        "virtual-reality",
+        "first-person",
+        "single-player",
+        "story-rich",
+        "horror",
+        "sci-fi",
+        "blood-and-gore"
+      ]
     },
     {
       "slug": "portal",
@@ -1239,7 +2133,8 @@
       "summary": "Test chambers, a portal gun and an AI that promises cake.",
       "links": {
         "steam": "https://store.steampowered.com/app/400/"
-      }
+      },
+      "tags": ["first-person", "single-player", "story-rich", "sci-fi", "funny"]
     },
     {
       "slug": "half-life",
@@ -1255,7 +2150,18 @@
       "summary": "A scientist fights his way out of a research facility after an experiment tears open a door to another world.",
       "links": {
         "steam": "https://store.steampowered.com/app/70/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "single-player",
+        "pvp",
+        "online-multiplayer",
+        "story-rich",
+        "difficult",
+        "sci-fi",
+        "retro",
+        "blood-and-gore"
+      ]
     },
     {
       "slug": "bioshock",
@@ -1271,7 +2177,23 @@
       "summary": "Descend into Rapture, an underwater city built as a free-market utopia and left to rot.",
       "links": {
         "steam": "https://store.steampowered.com/app/7670/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "single-player",
+        "story-rich",
+        "immersive-sim",
+        "horror",
+        "sci-fi",
+        "dark",
+        "blood-and-gore",
+        "drugs-and-alcohol",
+        "sexual-content",
+        "strong-language",
+        "intense-violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "bioshock-infinite",
@@ -1287,7 +2209,21 @@
       "summary": "A floating city in 1912, a debt to repay, and a girl who can open tears in reality.",
       "links": {
         "steam": "https://store.steampowered.com/app/8870/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "single-player",
+        "story-rich",
+        "fantasy",
+        "sci-fi",
+        "dark",
+        "blood-and-gore",
+        "sexual-content",
+        "drugs-and-alcohol",
+        "intense-violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "dishonored",
@@ -1303,7 +2239,24 @@
       "summary": "A bodyguard framed for murder takes revenge with supernatural powers — or finds another way — in a plague-ridden city.",
       "links": {
         "steam": "https://store.steampowered.com/app/205100/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "single-player",
+        "stealth",
+        "story-rich",
+        "choices-matter",
+        "immersive-sim",
+        "open-world",
+        "dark",
+        "fantasy",
+        "blood-and-gore",
+        "sexual-content",
+        "strong-language",
+        "intense-violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "prey",
@@ -1319,7 +2272,23 @@
       "summary": "Aboard a space station overrun by shapeshifting aliens, you start to question who you really are.",
       "links": {
         "steam": "https://store.steampowered.com/app/480490/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "single-player",
+        "immersive-sim",
+        "story-rich",
+        "exploration",
+        "survival",
+        "stealth",
+        "open-world",
+        "sci-fi",
+        "horror",
+        "drugs-and-alcohol",
+        "violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "fallout-new-vegas",
@@ -1335,7 +2304,27 @@
       "summary": "A courier shot in the Mojave wakes up with a score to settle and a region's fate to decide.",
       "links": {
         "steam": "https://store.steampowered.com/app/22380/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "third-person",
+        "single-player",
+        "open-world",
+        "story-rich",
+        "exploration",
+        "survival",
+        "sandbox",
+        "post-apocalyptic",
+        "sci-fi",
+        "western",
+        "blood-and-gore",
+        "sexual-content",
+        "strong-language",
+        "drugs-and-alcohol",
+        "intense-violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "fallout-4",
@@ -1351,7 +2340,25 @@
       "summary": "The sole survivor of Vault 111 searches post-nuclear Boston for their missing son.",
       "links": {
         "steam": "https://store.steampowered.com/app/377160/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "third-person",
+        "single-player",
+        "open-world",
+        "exploration",
+        "story-rich",
+        "sandbox",
+        "survival",
+        "post-apocalyptic",
+        "sci-fi",
+        "blood-and-gore",
+        "drugs-and-alcohol",
+        "strong-language",
+        "intense-violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "the-elder-scrolls-v-skyrim",
@@ -1367,7 +2374,23 @@
       "summary": "The last Dragonborn wanders a cold, mountainous province where dragons have returned.",
       "links": {
         "steam": "https://store.steampowered.com/app/489830/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "third-person",
+        "single-player",
+        "open-world",
+        "story-rich",
+        "stealth",
+        "walking-sim",
+        "fantasy",
+        "blood-and-gore",
+        "sexual-content",
+        "drugs-and-alcohol",
+        "intense-violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "starfield",
@@ -1383,7 +2406,22 @@
       "summary": "Join the explorers of Constellation and chase a mystery across a thousand planets.",
       "links": {
         "steam": "https://store.steampowered.com/app/1716740/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "third-person",
+        "single-player",
+        "open-world",
+        "exploration",
+        "story-rich",
+        "sci-fi",
+        "realistic",
+        "strong-language",
+        "drugs-and-alcohol",
+        "violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "doom-2016",
@@ -1399,7 +2437,20 @@
       "summary": "Rip and tear through the demons of a Mars research base in a fast, loud reboot of the classic.",
       "links": {
         "steam": "https://store.steampowered.com/app/379720/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "single-player",
+        "co-op",
+        "difficult",
+        "sci-fi",
+        "horror",
+        "blood-and-gore",
+        "strong-language",
+        "intense-violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "doom-eternal",
@@ -1415,7 +2466,22 @@
       "summary": "The Doom Slayer takes the fight to a hell-invaded Earth, with even faster, resource-juggling combat.",
       "links": {
         "steam": "https://store.steampowered.com/app/782330/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "single-player",
+        "pvp",
+        "online-multiplayer",
+        "difficult",
+        "story-rich",
+        "sci-fi",
+        "post-apocalyptic",
+        "horror",
+        "blood-and-gore",
+        "intense-violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "wolfenstein-ii-the-new-colossus",
@@ -1431,7 +2497,23 @@
       "summary": "B.J. Blazkowicz leads the resistance against the Nazi regime in an occupied America.",
       "links": {
         "steam": "https://store.steampowered.com/app/612880/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "single-player",
+        "story-rich",
+        "stealth",
+        "open-world",
+        "sci-fi",
+        "funny",
+        "blood-and-gore",
+        "sexual-content",
+        "strong-language",
+        "drugs-and-alcohol",
+        "intense-violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "titanfall-2",
@@ -1447,7 +2529,18 @@
       "summary": "A rifleman and his Titan form a bond in a short, inventive campaign, alongside fast mech multiplayer.",
       "links": {
         "steam": "https://store.steampowered.com/app/1237970/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "single-player",
+        "pvp",
+        "online-multiplayer",
+        "sci-fi",
+        "blood-and-gore",
+        "violence",
+        "esrb-m",
+        "pegi-16"
+      ]
     },
     {
       "slug": "apex-legends",
@@ -1463,7 +2556,21 @@
       "summary": "A squad-based battle royale with distinct Legends, smart pings and fast movement.",
       "links": {
         "steam": "https://store.steampowered.com/app/1172470/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "co-op",
+        "pvp",
+        "online-multiplayer",
+        "battle-royale",
+        "survival",
+        "sci-fi",
+        "funny",
+        "cyberpunk",
+        "violence",
+        "esrb-t",
+        "pegi-16"
+      ]
     },
     {
       "slug": "grand-theft-auto-v",
@@ -1479,7 +2586,25 @@
       "summary": "Three criminals pull heists across a satirical Los Santos in Rockstar's sprawling open world.",
       "links": {
         "steam": "https://store.steampowered.com/app/271590/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "first-person",
+        "single-player",
+        "co-op",
+        "pvp",
+        "online-multiplayer",
+        "open-world",
+        "sandbox",
+        "funny",
+        "blood-and-gore",
+        "sexual-content",
+        "strong-language",
+        "drugs-and-alcohol",
+        "intense-violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "monster-hunter-world",
@@ -1495,7 +2620,23 @@
       "summary": "Track, fight and carve enormous monsters in a living ecosystem, then craft gear from them.",
       "links": {
         "steam": "https://store.steampowered.com/app/582010/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "mmo",
+        "single-player",
+        "co-op",
+        "open-world",
+        "difficult",
+        "exploration",
+        "jrpg",
+        "soulslike",
+        "fantasy",
+        "drugs-and-alcohol",
+        "violence",
+        "esrb-t",
+        "pegi-16"
+      ]
     },
     {
       "slug": "monster-hunter-wilds",
@@ -1511,7 +2652,19 @@
       "summary": "Hunt monsters across the Forbidden Lands as they shift between storms, scarcity and plenty.",
       "links": {
         "steam": "https://store.steampowered.com/app/2246340/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "co-op",
+        "online-multiplayer",
+        "open-world",
+        "soulslike",
+        "fantasy",
+        "violence",
+        "esrb-t",
+        "pegi-16"
+      ]
     },
     {
       "slug": "resident-evil-4-2023",
@@ -1527,7 +2680,20 @@
       "summary": "Leon Kennedy searches rural Spain for the president's kidnapped daughter, in a reimagining of the 2005 classic.",
       "links": {
         "steam": "https://store.steampowered.com/app/2050650/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "virtual-reality",
+        "single-player",
+        "survival",
+        "story-rich",
+        "horror",
+        "dark",
+        "realistic",
+        "strong-language",
+        "violence",
+        "pegi-18"
+      ]
     },
     {
       "slug": "resident-evil-2-2019",
@@ -1543,7 +2709,21 @@
       "summary": "Leon and Claire try to survive the night Raccoon City falls, rebuilt from the ground up.",
       "links": {
         "steam": "https://store.steampowered.com/app/883710/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "survival",
+        "story-rich",
+        "difficult",
+        "horror",
+        "dark",
+        "blood-and-gore",
+        "strong-language",
+        "intense-violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "resident-evil-village",
@@ -1559,7 +2739,20 @@
       "summary": "Ethan Winters searches a snowbound village and its castle for his kidnapped daughter.",
       "links": {
         "steam": "https://store.steampowered.com/app/1196590/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "virtual-reality",
+        "single-player",
+        "survival",
+        "story-rich",
+        "open-world",
+        "horror",
+        "dark",
+        "strong-language",
+        "violence",
+        "pegi-18"
+      ]
     },
     {
       "slug": "devil-may-cry-5",
@@ -1575,7 +2768,22 @@
       "summary": "Stylish, combo-heavy demon hunting with three very different playable hunters.",
       "links": {
         "steam": "https://store.steampowered.com/app/601150/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "co-op",
+        "online-multiplayer",
+        "story-rich",
+        "difficult",
+        "stylized",
+        "anime",
+        "sexual-content",
+        "strong-language",
+        "violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "street-fighter-6",
@@ -1591,7 +2799,19 @@
       "summary": "The fighting game series returns with modern controls, a world tour mode and a street-art look.",
       "links": {
         "steam": "https://store.steampowered.com/app/1364780/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "pvp",
+        "split-screen",
+        "online-multiplayer",
+        "open-world",
+        "3d",
+        "drugs-and-alcohol",
+        "violence",
+        "esrb-t",
+        "pegi-12"
+      ]
     },
     {
       "slug": "tekken-8",
@@ -1607,7 +2827,18 @@
       "summary": "The Mishima feud reaches a new chapter in a 3D fighter built around aggressive Heat attacks.",
       "links": {
         "steam": "https://store.steampowered.com/app/1778820/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "pvp",
+        "split-screen",
+        "online-multiplayer",
+        "difficult",
+        "anime",
+        "violence",
+        "esrb-t",
+        "pegi-16"
+      ]
     },
     {
       "slug": "final-fantasy-xiv-online",
@@ -1623,7 +2854,26 @@
       "summary": "A reborn online Final Fantasy with a long, celebrated story told across its expansions.",
       "links": {
         "steam": "https://store.steampowered.com/app/39210/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "mmo",
+        "single-player",
+        "co-op",
+        "pvp",
+        "online-multiplayer",
+        "jrpg",
+        "story-rich",
+        "open-world",
+        "crafting",
+        "exploration",
+        "fantasy",
+        "sexual-content",
+        "drugs-and-alcohol",
+        "violence",
+        "esrb-t",
+        "pegi-16"
+      ]
     },
     {
       "slug": "final-fantasy-xvi",
@@ -1639,7 +2889,23 @@
       "summary": "Clive Rosfield seeks revenge in a darker, action-driven Final Fantasy where summons clash like titans.",
       "links": {
         "steam": "https://store.steampowered.com/app/2515020/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "story-rich",
+        "jrpg",
+        "open-world",
+        "fantasy",
+        "emotional",
+        "3d",
+        "blood-and-gore",
+        "sexual-content",
+        "strong-language",
+        "violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "nier-automata",
@@ -1655,7 +2921,22 @@
       "summary": "Androids fight machines for a humanity that has left Earth, in a story that rewards playing it again.",
       "links": {
         "steam": "https://store.steampowered.com/app/524220/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "story-rich",
+        "open-world",
+        "jrpg",
+        "bullet-hell",
+        "post-apocalyptic",
+        "sci-fi",
+        "anime",
+        "sexual-content",
+        "strong-language",
+        "violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "dragon-quest-xi-s",
@@ -1671,7 +2952,26 @@
       "summary": "A reincarnated hero branded the Darkspawn gathers allies to save the world of Erdrea.",
       "links": {
         "steam": "https://store.steampowered.com/app/1295510/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "jrpg",
+        "turn-based",
+        "story-rich",
+        "open-world",
+        "crafting",
+        "funny",
+        "fantasy",
+        "3d",
+        "2d",
+        "anime",
+        "cartoon",
+        "drugs-and-alcohol",
+        "fantasy-violence",
+        "esrb-t",
+        "pegi-12"
+      ]
     },
     {
       "slug": "yakuza-0",
@@ -1687,7 +2987,22 @@
       "summary": "Kiryu and Majima get tangled in a 1988 land dispute across Tokyo and Osaka, with endless side stories.",
       "links": {
         "steam": "https://store.steampowered.com/app/638970/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "story-rich",
+        "open-world",
+        "jrpg",
+        "funny",
+        "anime",
+        "sexual-content",
+        "strong-language",
+        "drugs-and-alcohol",
+        "intense-violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "like-a-dragon-infinite-wealth",
@@ -1703,7 +3018,20 @@
       "summary": "Ichiban Kasuga heads to Hawaii in a turn-based RPG full of heart and absurd side content.",
       "links": {
         "steam": "https://store.steampowered.com/app/2072450/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "jrpg",
+        "turn-based",
+        "story-rich",
+        "funny",
+        "emotional",
+        "sexual-content",
+        "strong-language",
+        "intense-violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "persona-3-reload",
@@ -1719,7 +3047,23 @@
       "summary": "Students fight Shadows in a hidden hour after midnight, in a full remake of Persona 3.",
       "links": {
         "steam": "https://store.steampowered.com/app/2161700/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "jrpg",
+        "turn-based",
+        "story-rich",
+        "choices-matter",
+        "emotional",
+        "dark",
+        "mystery",
+        "anime",
+        "sexual-content",
+        "strong-language",
+        "violence",
+        "esrb-m",
+        "pegi-16"
+      ]
     },
     {
       "slug": "metaphor-refantazio",
@@ -1735,7 +3079,21 @@
       "summary": "A fantasy election for the throne, fought with archetypes and turn-based battles, from the Persona team.",
       "links": {
         "steam": "https://store.steampowered.com/app/2679460/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "turn-based",
+        "jrpg",
+        "story-rich",
+        "fantasy",
+        "anime",
+        "3d",
+        "drugs-and-alcohol",
+        "violence",
+        "esrb-t",
+        "pegi-16"
+      ]
     },
     {
       "slug": "octopath-traveler",
@@ -1751,7 +3109,23 @@
       "summary": "Eight travellers and eight stories in an HD-2D world of pixel art under modern lighting.",
       "links": {
         "steam": "https://store.steampowered.com/app/921570/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "jrpg",
+        "turn-based",
+        "story-rich",
+        "open-world",
+        "choices-matter",
+        "sandbox",
+        "fantasy",
+        "pixel-art",
+        "anime",
+        "drugs-and-alcohol",
+        "fantasy-violence",
+        "esrb-t",
+        "pegi-12"
+      ]
     },
     {
       "slug": "ori-and-the-blind-forest",
@@ -1767,7 +3141,20 @@
       "summary": "A small guardian spirit tries to restore a dying forest in a hand-painted action platformer.",
       "links": {
         "steam": "https://store.steampowered.com/app/387290/"
-      }
+      },
+      "tags": [
+        "side-view",
+        "single-player",
+        "metroidvania",
+        "story-rich",
+        "difficult",
+        "open-world",
+        "fantasy",
+        "2d",
+        "fantasy-violence",
+        "esrb-e",
+        "pegi-7"
+      ]
     },
     {
       "slug": "ori-and-the-will-of-the-wisps",
@@ -1783,7 +3170,22 @@
       "summary": "Ori searches for a lost friend across a beautiful, hostile forest in a moving Metroidvania.",
       "links": {
         "steam": "https://store.steampowered.com/app/1057090/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "metroidvania",
+        "story-rich",
+        "exploration",
+        "difficult",
+        "open-world",
+        "soulslike",
+        "emotional",
+        "fantasy",
+        "2d",
+        "fantasy-violence",
+        "esrb-e",
+        "pegi-7"
+      ]
     },
     {
       "slug": "hi-fi-rush",
@@ -1799,7 +3201,19 @@
       "summary": "A would-be rock star with a music player in his chest fights a robot corporation to the beat.",
       "links": {
         "steam": "https://store.steampowered.com/app/1817230/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "funny",
+        "cyberpunk",
+        "cartoon",
+        "stylized",
+        "anime",
+        "fantasy-violence",
+        "esrb-t",
+        "pegi-12"
+      ]
     },
     {
       "slug": "forza-horizon-5",
@@ -1815,7 +3229,21 @@
       "summary": "An open-world driving festival across Mexico's deserts, jungles and cities.",
       "links": {
         "steam": "https://store.steampowered.com/app/1551360/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "virtual-reality",
+        "single-player",
+        "co-op",
+        "pvp",
+        "online-multiplayer",
+        "open-world",
+        "exploration",
+        "realistic",
+        "no-violence",
+        "esrb-e",
+        "pegi-3"
+      ]
     },
     {
       "slug": "halo-the-master-chief-collection",
@@ -1831,7 +3259,20 @@
       "summary": "Master Chief's story from Halo: Combat Evolved to Halo 4, collected and remastered.",
       "links": {
         "steam": "https://store.steampowered.com/app/976730/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "single-player",
+        "co-op",
+        "pvp",
+        "online-multiplayer",
+        "story-rich",
+        "sci-fi",
+        "horror",
+        "blood-and-gore",
+        "violence",
+        "esrb-m"
+      ]
     },
     {
       "slug": "halo-infinite",
@@ -1847,7 +3288,18 @@
       "summary": "Master Chief returns to a shattered Halo ring in the series' first open-world campaign.",
       "links": {
         "steam": "https://store.steampowered.com/app/1240440/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "pvp",
+        "online-multiplayer",
+        "open-world",
+        "story-rich",
+        "sci-fi",
+        "violence",
+        "esrb-t",
+        "pegi-16"
+      ]
     },
     {
       "slug": "age-of-empires-ii-definitive-edition",
@@ -1863,7 +3315,20 @@
       "summary": "The classic medieval real-time strategy game, remastered with new civilizations and campaigns.",
       "links": {
         "steam": "https://store.steampowered.com/app/813780/"
-      }
+      },
+      "tags": [
+        "isometric",
+        "single-player",
+        "co-op",
+        "pvp",
+        "online-multiplayer",
+        "base-building",
+        "historical",
+        "2d",
+        "violence",
+        "esrb-t",
+        "pegi-12"
+      ]
     },
     {
       "slug": "sid-meiers-civilization-vi",
@@ -1879,7 +3344,20 @@
       "summary": "Build an empire to stand the test of time, one more turn at a time.",
       "links": {
         "steam": "https://store.steampowered.com/app/289070/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "pvp",
+        "split-screen",
+        "online-multiplayer",
+        "turn-based",
+        "base-building",
+        "historical",
+        "drugs-and-alcohol",
+        "violence",
+        "esrb-e10",
+        "pegi-12"
+      ]
     },
     {
       "slug": "stellaris",
@@ -1895,7 +3373,8 @@
       "summary": "Guide a spacefaring species from its first ships to a galactic empire.",
       "links": {
         "steam": "https://store.steampowered.com/app/281990/"
-      }
+      },
+      "tags": ["single-player", "exploration", "sandbox", "sci-fi", "violence", "pegi-7"]
     },
     {
       "slug": "crusader-kings-iii",
@@ -1911,7 +3390,20 @@
       "summary": "A medieval dynasty simulator where marriages, plots and heirs matter as much as armies.",
       "links": {
         "steam": "https://store.steampowered.com/app/1158310/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "pvp",
+        "online-multiplayer",
+        "life-sim",
+        "sandbox",
+        "choices-matter",
+        "historical",
+        "strong-language",
+        "sexual-content",
+        "violence",
+        "pegi-12"
+      ]
     },
     {
       "slug": "xcom-2",
@@ -1927,7 +3419,18 @@
       "summary": "Twenty years after the aliens won, a resistance fights back in tense turn-based tactics.",
       "links": {
         "steam": "https://store.steampowered.com/app/268500/"
-      }
+      },
+      "tags": [
+        "isometric",
+        "top-down",
+        "single-player",
+        "turn-based",
+        "sci-fi",
+        "post-apocalyptic",
+        "violence",
+        "esrb-t",
+        "pegi-16"
+      ]
     },
     {
       "slug": "frostpunk",
@@ -1943,7 +3446,21 @@
       "summary": "Keep a city alive around a coal generator in a frozen world, and decide what its people must give up.",
       "links": {
         "steam": "https://store.steampowered.com/app/323190/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "base-building",
+        "survival",
+        "choices-matter",
+        "difficult",
+        "post-apocalyptic",
+        "dark",
+        "sexual-content",
+        "strong-language",
+        "violence",
+        "esrb-m",
+        "pegi-16"
+      ]
     },
     {
       "slug": "factorio",
@@ -1959,7 +3476,19 @@
       "summary": "Build and optimise ever-growing automated factories on an alien planet.",
       "links": {
         "steam": "https://store.steampowered.com/app/427520/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "co-op",
+        "online-multiplayer",
+        "base-building",
+        "sandbox",
+        "crafting",
+        "survival",
+        "open-world",
+        "2d",
+        "pixel-art"
+      ]
     },
     {
       "slug": "rimworld",
@@ -1975,7 +3504,17 @@
       "summary": "Colonists struggle on a frontier world in stories shaped by an AI storyteller.",
       "links": {
         "steam": "https://store.steampowered.com/app/294100/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "base-building",
+        "survival",
+        "sandbox",
+        "story-rich",
+        "open-world",
+        "sci-fi",
+        "2d"
+      ]
     },
     {
       "slug": "cities-skylines",
@@ -1991,7 +3530,17 @@
       "summary": "Plan, zone and untangle the traffic of a city that grows into a metropolis.",
       "links": {
         "steam": "https://store.steampowered.com/app/255710/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "base-building",
+        "sandbox",
+        "funny",
+        "realistic",
+        "no-violence",
+        "esrb-e",
+        "pegi-3"
+      ]
     },
     {
       "slug": "satisfactory",
@@ -2007,7 +3556,20 @@
       "summary": "Build sprawling factories across a lush alien planet in first person, alone or with friends.",
       "links": {
         "steam": "https://store.steampowered.com/app/526870/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "single-player",
+        "co-op",
+        "online-multiplayer",
+        "base-building",
+        "open-world",
+        "crafting",
+        "sandbox",
+        "exploration",
+        "survival",
+        "sci-fi"
+      ]
     },
     {
       "slug": "kerbal-space-program",
@@ -2023,7 +3585,19 @@
       "summary": "Design rockets for a space program run by small green Kerbals, and learn orbital mechanics by crashing.",
       "links": {
         "steam": "https://store.steampowered.com/app/220200/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "sandbox",
+        "base-building",
+        "open-world",
+        "exploration",
+        "difficult",
+        "sci-fi",
+        "funny",
+        "no-violence",
+        "esrb-e"
+      ]
     },
     {
       "slug": "the-stanley-parable-ultra-deluxe",
@@ -2039,7 +3613,23 @@
       "summary": "An office worker follows — or ignores — the narrator's story, in an expanded take on the 2013 game.",
       "links": {
         "steam": "https://store.steampowered.com/app/1703340/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "single-player",
+        "choices-matter",
+        "walking-sim",
+        "exploration",
+        "story-rich",
+        "funny",
+        "horror",
+        "mystery",
+        "emotional",
+        "3d",
+        "drugs-and-alcohol",
+        "violence",
+        "esrb-t"
+      ]
     },
     {
       "slug": "firewatch",
@@ -2055,7 +3645,18 @@
       "summary": "A fire lookout in the Wyoming wilderness talks to his supervisor by radio as something strange unfolds.",
       "links": {
         "steam": "https://store.steampowered.com/app/383870/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "single-player",
+        "story-rich",
+        "walking-sim",
+        "exploration",
+        "open-world",
+        "mystery",
+        "horror",
+        "funny"
+      ]
     },
     {
       "slug": "what-remains-of-edith-finch",
@@ -2071,7 +3672,23 @@
       "summary": "Explore a strange family home and the short, strange stories of how each Finch died.",
       "links": {
         "steam": "https://store.steampowered.com/app/501300/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "single-player",
+        "story-rich",
+        "walking-sim",
+        "exploration",
+        "mystery",
+        "horror",
+        "dark",
+        "emotional",
+        "lovecraftian",
+        "drugs-and-alcohol",
+        "violence",
+        "esrb-t",
+        "pegi-16"
+      ]
     },
     {
       "slug": "gris",
@@ -2087,7 +3704,19 @@
       "summary": "A young woman moves through her grief in a watercolour world that regains colour as she heals.",
       "links": {
         "steam": "https://store.steampowered.com/app/683320/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "story-rich",
+        "exploration",
+        "walking-sim",
+        "cozy",
+        "hand-drawn",
+        "2d",
+        "anime",
+        "no-violence",
+        "esrb-e"
+      ]
     },
     {
       "slug": "journey",
@@ -2103,7 +3732,19 @@
       "summary": "Cross a vast desert toward a distant mountain beside a stranger you can only reach through song.",
       "links": {
         "steam": "https://store.steampowered.com/app/638230/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "co-op",
+        "online-multiplayer",
+        "exploration",
+        "walking-sim",
+        "story-rich",
+        "cozy",
+        "mystery",
+        "stylized",
+        "3d"
+      ]
     },
     {
       "slug": "limbo",
@@ -2119,7 +3760,8 @@
       "summary": "A boy searches a dark, black-and-white world for his sister.",
       "links": {
         "steam": "https://store.steampowered.com/app/48000/"
-      }
+      },
+      "tags": ["side-view", "single-player", "difficult", "dark", "horror", "2d", "minimalist"]
     },
     {
       "slug": "cult-of-the-lamb",
@@ -2135,7 +3777,17 @@
       "summary": "A possessed lamb builds a devoted cult between roguelike crusades.",
       "links": {
         "steam": "https://store.steampowered.com/app/1313140/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "co-op",
+        "split-screen",
+        "base-building",
+        "roguelike",
+        "funny",
+        "fantasy",
+        "2d"
+      ]
     },
     {
       "slug": "sea-of-stars",
@@ -2151,7 +3803,25 @@
       "summary": "Two Children of the Solstice fight a sinister alchemist in a turn-based RPG inspired by 90s classics.",
       "links": {
         "steam": "https://store.steampowered.com/app/1244090/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "co-op",
+        "split-screen",
+        "jrpg",
+        "turn-based",
+        "story-rich",
+        "exploration",
+        "fantasy",
+        "funny",
+        "emotional",
+        "pixel-art",
+        "2d",
+        "retro",
+        "fantasy-violence",
+        "esrb-e10",
+        "pegi-7"
+      ]
     },
     {
       "slug": "chained-echoes",
@@ -2167,7 +3837,20 @@
       "summary": "A 16-bit style RPG about a war-torn continent, with mechs, airships and a big story.",
       "links": {
         "steam": "https://store.steampowered.com/app/1229240/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "turn-based",
+        "jrpg",
+        "story-rich",
+        "exploration",
+        "open-world",
+        "fantasy",
+        "pixel-art",
+        "2d",
+        "retro",
+        "anime"
+      ]
     },
     {
       "slug": "pizza-tower",
@@ -2183,7 +3866,19 @@
       "summary": "A frantic, cartoon platformer where a pizza chef runs up a tower to save his restaurant.",
       "links": {
         "steam": "https://store.steampowered.com/app/2231450/"
-      }
+      },
+      "tags": [
+        "side-view",
+        "single-player",
+        "co-op",
+        "split-screen",
+        "difficult",
+        "funny",
+        "cartoon",
+        "pixel-art",
+        "2d",
+        "retro"
+      ]
     },
     {
       "slug": "animal-well",
@@ -2199,7 +3894,20 @@
       "summary": "Explore a dense, mysterious world whose secrets go much deeper than they first appear.",
       "links": {
         "steam": "https://store.steampowered.com/app/813230/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "metroidvania",
+        "exploration",
+        "horror",
+        "mystery",
+        "cozy",
+        "pixel-art",
+        "2d",
+        "retro",
+        "violence",
+        "pegi-7"
+      ]
     },
     {
       "slug": "dave-the-diver",
@@ -2215,7 +3923,19 @@
       "summary": "Dive by day for fish to serve at a sushi bar by night, and follow a surprisingly big story.",
       "links": {
         "steam": "https://store.steampowered.com/app/1868140/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "exploration",
+        "life-sim",
+        "story-rich",
+        "roguelike",
+        "crafting",
+        "cozy",
+        "funny",
+        "pixel-art",
+        "2d"
+      ]
     },
     {
       "slug": "unpacking",
@@ -2231,7 +3951,8 @@
       "summary": "Unpack a person's belongings across the moves of their life, and learn who they are from what they keep.",
       "links": {
         "steam": "https://store.steampowered.com/app/1135690/"
-      }
+      },
+      "tags": ["isometric", "single-player", "story-rich", "life-sim", "cozy", "pixel-art", "2d"]
     },
     {
       "slug": "a-short-hike",
@@ -2247,7 +3968,19 @@
       "summary": "Hike, climb and glide across a small island park to reach its peak and get phone reception.",
       "links": {
         "steam": "https://store.steampowered.com/app/1055540/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "exploration",
+        "open-world",
+        "walking-sim",
+        "cozy",
+        "funny",
+        "pixel-art",
+        "no-violence",
+        "esrb-e",
+        "pegi-3"
+      ]
     },
     {
       "slug": "night-in-the-woods",
@@ -2263,7 +3996,20 @@
       "summary": "Mae drops out of college and returns to her fading hometown, where something is wrong in the woods.",
       "links": {
         "steam": "https://store.steampowered.com/app/481510/"
-      }
+      },
+      "tags": [
+        "side-view",
+        "single-player",
+        "story-rich",
+        "exploration",
+        "choices-matter",
+        "funny",
+        "horror",
+        "mystery",
+        "stylized",
+        "2d",
+        "hand-drawn"
+      ]
     },
     {
       "slug": "oxenfree",
@@ -2279,7 +4025,23 @@
       "summary": "Teenagers open a ghostly rift on an island during an overnight party.",
       "links": {
         "steam": "https://store.steampowered.com/app/388880/"
-      }
+      },
+      "tags": [
+        "side-view",
+        "single-player",
+        "story-rich",
+        "choices-matter",
+        "walking-sim",
+        "mystery",
+        "horror",
+        "lovecraftian",
+        "2d",
+        "drugs-and-alcohol",
+        "sexual-content",
+        "violence",
+        "esrb-t",
+        "pegi-12"
+      ]
     },
     {
       "slug": "inscryption",
@@ -2295,7 +4057,19 @@
       "summary": "A card game played in a dark cabin against a stranger — and it is not what it seems.",
       "links": {
         "steam": "https://store.steampowered.com/app/1092790/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "single-player",
+        "deckbuilder",
+        "story-rich",
+        "roguelike",
+        "horror",
+        "dark",
+        "3d",
+        "2d",
+        "pixel-art"
+      ]
     },
     {
       "slug": "papers-please",
@@ -2311,7 +4085,16 @@
       "summary": "Check documents at the border of a fictional Eastern Bloc country, and decide who gets through.",
       "links": {
         "steam": "https://store.steampowered.com/app/239030/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "choices-matter",
+        "story-rich",
+        "difficult",
+        "pixel-art",
+        "retro",
+        "2d"
+      ]
     },
     {
       "slug": "spiritfarer",
@@ -2327,7 +4110,23 @@
       "summary": "Captain a ferry for spirits, care for them, and help them let go.",
       "links": {
         "steam": "https://store.steampowered.com/app/972660/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "co-op",
+        "story-rich",
+        "base-building",
+        "exploration",
+        "crafting",
+        "life-sim",
+        "emotional",
+        "cozy",
+        "funny",
+        "hand-drawn",
+        "cartoon",
+        "sexual-content",
+        "pegi-12"
+      ]
     },
     {
       "slug": "hellblade-senuas-sacrifice",
@@ -2343,7 +4142,24 @@
       "summary": "A Pict warrior journeys into a Norse underworld while battling psychosis.",
       "links": {
         "steam": "https://store.steampowered.com/app/414340/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "story-rich",
+        "walking-sim",
+        "mythology",
+        "dark",
+        "horror",
+        "fantasy",
+        "realistic",
+        "blood-and-gore",
+        "sexual-content",
+        "strong-language",
+        "intense-violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "control",
@@ -2359,7 +4175,21 @@
       "summary": "Jesse Faden becomes Director of a secret agency whose headquarters is a shifting, haunted building.",
       "links": {
         "steam": "https://store.steampowered.com/app/870780/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "story-rich",
+        "metroidvania",
+        "open-world",
+        "difficult",
+        "horror",
+        "sci-fi",
+        "strong-language",
+        "violence",
+        "esrb-m",
+        "pegi-16"
+      ]
     },
     {
       "slug": "dragon-age-inquisition",
@@ -2375,7 +4205,23 @@
       "summary": "The Inquisitor gathers allies to close a tear in the sky and restore order to Thedas.",
       "links": {
         "steam": "https://store.steampowered.com/app/1222690/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "co-op",
+        "online-multiplayer",
+        "open-world",
+        "choices-matter",
+        "story-rich",
+        "fantasy",
+        "sexual-content",
+        "strong-language",
+        "intense-violence",
+        "esrb-m",
+        "pegi-18",
+        "goty-2014"
+      ]
     },
     {
       "slug": "star-wars-jedi-fallen-order",
@@ -2391,7 +4237,21 @@
       "summary": "A Jedi who survived Order 66 hides from the Empire and rebuilds his connection to the Force.",
       "links": {
         "steam": "https://store.steampowered.com/app/1172380/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "soulslike",
+        "open-world",
+        "story-rich",
+        "exploration",
+        "metroidvania",
+        "sci-fi",
+        "fantasy",
+        "violence",
+        "esrb-t",
+        "pegi-16"
+      ]
     },
     {
       "slug": "marvels-spider-man",
@@ -2407,7 +4267,21 @@
       "summary": "Peter Parker balances his own life with protecting New York in an open-world superhero game.",
       "links": {
         "steam": "https://store.steampowered.com/app/1817070/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "open-world",
+        "story-rich",
+        "exploration",
+        "stealth",
+        "funny",
+        "sci-fi",
+        "drugs-and-alcohol",
+        "violence",
+        "esrb-t",
+        "pegi-16"
+      ]
     },
     {
       "slug": "horizon-zero-dawn",
@@ -2423,7 +4297,22 @@
       "summary": "Aloy, an outcast hunter, explores a far-future world ruled by machine creatures.",
       "links": {
         "steam": "https://store.steampowered.com/app/1151640/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "open-world",
+        "story-rich",
+        "exploration",
+        "stealth",
+        "post-apocalyptic",
+        "sci-fi",
+        "drugs-and-alcohol",
+        "sexual-content",
+        "violence",
+        "esrb-t",
+        "pegi-16"
+      ]
     },
     {
       "slug": "ghost-of-tsushima",
@@ -2439,7 +4328,25 @@
       "summary": "A samurai defends his island from the 1274 Mongol invasion and becomes a legend doing it.",
       "links": {
         "steam": "https://store.steampowered.com/app/2215430/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "co-op",
+        "pvp",
+        "online-multiplayer",
+        "open-world",
+        "story-rich",
+        "stealth",
+        "soulslike",
+        "exploration",
+        "historical",
+        "blood-and-gore",
+        "sexual-content",
+        "intense-violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "the-last-of-us-part-i",
@@ -2455,7 +4362,23 @@
       "summary": "Joel and Ellie cross a ruined United States, in a remake of Naughty Dog's 2013 game.",
       "links": {
         "steam": "https://store.steampowered.com/app/1888930/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "story-rich",
+        "survival",
+        "post-apocalyptic",
+        "horror",
+        "emotional",
+        "blood-and-gore",
+        "sexual-content",
+        "strong-language",
+        "drugs-and-alcohol",
+        "intense-violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "uncharted-legacy-of-thieves-collection",
@@ -2471,7 +4394,19 @@
       "summary": "Nathan Drake's last adventure and Chloe's Lost Legacy, remastered together.",
       "links": {
         "steam": "https://store.steampowered.com/app/1659420/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "story-rich",
+        "exploration",
+        "stealth",
+        "funny",
+        "drugs-and-alcohol",
+        "violence",
+        "esrb-t",
+        "pegi-16"
+      ]
     },
     {
       "slug": "returnal",
@@ -2487,7 +4422,22 @@
       "summary": "A pilot stranded on a hostile planet is caught in a time loop, in a fast, punishing roguelike shooter.",
       "links": {
         "steam": "https://store.steampowered.com/app/1649240/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "co-op",
+        "online-multiplayer",
+        "bullet-hell",
+        "roguelike",
+        "difficult",
+        "sci-fi",
+        "horror",
+        "lovecraftian",
+        "violence",
+        "esrb-t",
+        "pegi-16"
+      ]
     },
     {
       "slug": "helldivers-2",
@@ -2503,7 +4453,21 @@
       "summary": "Spread managed democracy across the galaxy in a chaotic four-player co-op shooter.",
       "links": {
         "steam": "https://store.steampowered.com/app/553850/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "co-op",
+        "online-multiplayer",
+        "difficult",
+        "open-world",
+        "sci-fi",
+        "funny",
+        "horror",
+        "blood-and-gore",
+        "intense-violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "armored-core-vi-fires-of-rubicon",
@@ -2519,7 +4483,22 @@
       "summary": "Build a mech and take mercenary jobs on a burning planet, in FromSoftware's return to Armored Core.",
       "links": {
         "steam": "https://store.steampowered.com/app/1888160/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "pvp",
+        "online-multiplayer",
+        "soulslike",
+        "difficult",
+        "sci-fi",
+        "post-apocalyptic",
+        "3d",
+        "drugs-and-alcohol",
+        "violence",
+        "esrb-t",
+        "pegi-12"
+      ]
     },
     {
       "slug": "dark-souls-iii",
@@ -2535,7 +4514,21 @@
       "summary": "A last journey through a dying world as the fire fades, in the final Dark Souls.",
       "links": {
         "steam": "https://store.steampowered.com/app/374320/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "co-op",
+        "soulslike",
+        "difficult",
+        "exploration",
+        "story-rich",
+        "open-world",
+        "fantasy",
+        "violence",
+        "esrb-m",
+        "pegi-16"
+      ]
     },
     {
       "slug": "lies-of-p",
@@ -2551,7 +4544,22 @@
       "summary": "A puppet searches a corrupted Belle Époque city for Geppetto, in a dark retelling of Pinocchio.",
       "links": {
         "steam": "https://store.steampowered.com/app/1627720/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "soulslike",
+        "story-rich",
+        "exploration",
+        "difficult",
+        "choices-matter",
+        "fantasy",
+        "dark",
+        "3d",
+        "violence",
+        "esrb-m",
+        "pegi-16"
+      ]
     },
     {
       "slug": "black-myth-wukong",
@@ -2567,7 +4575,23 @@
       "summary": "The Destined One follows the legend of the Monkey King through a mythic China.",
       "links": {
         "steam": "https://store.steampowered.com/app/2358720/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "soulslike",
+        "story-rich",
+        "difficult",
+        "open-world",
+        "mythology",
+        "fantasy",
+        "3d",
+        "blood-and-gore",
+        "sexual-content",
+        "violence",
+        "esrb-t",
+        "pegi-16"
+      ]
     },
     {
       "slug": "palworld",
@@ -2583,7 +4607,20 @@
       "summary": "Catch creatures called Pals, battle with them and put them to work in an open-world survival game.",
       "links": {
         "steam": "https://store.steampowered.com/app/1623730/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "co-op",
+        "online-multiplayer",
+        "open-world",
+        "survival",
+        "crafting",
+        "base-building",
+        "sandbox",
+        "exploration",
+        "anime"
+      ]
     },
     {
       "slug": "divinity-original-sin-2",
@@ -2599,7 +4636,27 @@
       "summary": "Sourcerers seek divinity in a turn-based RPG with deep systems and full co-op.",
       "links": {
         "steam": "https://store.steampowered.com/app/435150/"
-      }
+      },
+      "tags": [
+        "isometric",
+        "single-player",
+        "co-op",
+        "pvp",
+        "split-screen",
+        "online-multiplayer",
+        "turn-based",
+        "story-rich",
+        "crpg",
+        "exploration",
+        "choices-matter",
+        "fantasy",
+        "funny",
+        "blood-and-gore",
+        "sexual-content",
+        "violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "pillars-of-eternity",
@@ -2615,7 +4672,22 @@
       "summary": "A party-based RPG in the Baldur's Gate tradition, about souls and children born without them.",
       "links": {
         "steam": "https://store.steampowered.com/app/291650/"
-      }
+      },
+      "tags": [
+        "isometric",
+        "single-player",
+        "story-rich",
+        "crpg",
+        "open-world",
+        "exploration",
+        "choices-matter",
+        "fantasy",
+        "sexual-content",
+        "strong-language",
+        "violence",
+        "esrb-m",
+        "pegi-16"
+      ]
     },
     {
       "slug": "deaths-door",
@@ -2631,7 +4703,21 @@
       "summary": "A crow who reaps souls for a living has one stolen, and follows it through a door to forgotten lands.",
       "links": {
         "steam": "https://store.steampowered.com/app/894020/"
-      }
+      },
+      "tags": [
+        "isometric",
+        "single-player",
+        "soulslike",
+        "exploration",
+        "metroidvania",
+        "fantasy",
+        "cartoon",
+        "3d",
+        "drugs-and-alcohol",
+        "fantasy-violence",
+        "esrb-t",
+        "pegi-12"
+      ]
     },
     {
       "slug": "hyper-light-drifter",
@@ -2647,7 +4733,24 @@
       "summary": "A drifter with a mysterious illness explores a beautiful ruined world in fast, precise combat.",
       "links": {
         "steam": "https://store.steampowered.com/app/257850/"
-      }
+      },
+      "tags": [
+        "top-down",
+        "single-player",
+        "co-op",
+        "pvp",
+        "difficult",
+        "exploration",
+        "metroidvania",
+        "soulslike",
+        "post-apocalyptic",
+        "fantasy",
+        "sci-fi",
+        "pixel-art",
+        "2d",
+        "violence",
+        "esrb-t"
+      ]
     },
     {
       "slug": "shovel-knight",
@@ -2663,7 +4766,26 @@
       "summary": "A knight armed with a shovel sets out to save his partner, in a lovingly made 8-bit-style platformer.",
       "links": {
         "steam": "https://store.steampowered.com/app/250760/"
-      }
+      },
+      "tags": [
+        "side-view",
+        "single-player",
+        "co-op",
+        "pvp",
+        "split-screen",
+        "difficult",
+        "metroidvania",
+        "fantasy",
+        "historical",
+        "funny",
+        "pixel-art",
+        "retro",
+        "2d",
+        "drugs-and-alcohol",
+        "fantasy-violence",
+        "esrb-e",
+        "pegi-7"
+      ]
     },
     {
       "slug": "deltarune",
@@ -2679,7 +4801,21 @@
       "summary": "From the creator of Undertale: a story told in chapters, in a world of darkness beneath a small town.",
       "links": {
         "steam": "https://store.steampowered.com/app/1671210/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "story-rich",
+        "bullet-hell",
+        "jrpg",
+        "funny",
+        "emotional",
+        "fantasy",
+        "mystery",
+        "dark",
+        "pixel-art",
+        "2d",
+        "retro"
+      ]
     },
     {
       "slug": "oneshot",
@@ -2695,7 +4831,18 @@
       "summary": "Guide a child named Niko through a dying world to restore its sun, in a game that knows it is a game.",
       "links": {
         "steam": "https://store.steampowered.com/app/420530/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "story-rich",
+        "choices-matter",
+        "exploration",
+        "horror",
+        "emotional",
+        "pixel-art",
+        "2d",
+        "anime"
+      ]
     },
     {
       "slug": "to-the-moon",
@@ -2711,7 +4858,17 @@
       "summary": "Two doctors travel through a dying man's memories to grant his last wish.",
       "links": {
         "steam": "https://store.steampowered.com/app/206440/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "story-rich",
+        "walking-sim",
+        "emotional",
+        "funny",
+        "pixel-art",
+        "2d",
+        "retro"
+      ]
     },
     {
       "slug": "stray",
@@ -2727,7 +4884,21 @@
       "summary": "A stray cat, lost in a walled city of robots, must find its way back to the surface.",
       "links": {
         "steam": "https://store.steampowered.com/app/1332010/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "single-player",
+        "exploration",
+        "open-world",
+        "stealth",
+        "cyberpunk",
+        "horror",
+        "sci-fi",
+        "mystery",
+        "fantasy-violence",
+        "esrb-e10",
+        "pegi-12"
+      ]
     },
     {
       "slug": "kingdom-come-deliverance-ii",
@@ -2743,7 +4914,24 @@
       "summary": "Henry of Skalitz returns to 15th-century Bohemia in a demanding, historically grounded RPG.",
       "links": {
         "steam": "https://store.steampowered.com/app/1771300/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "single-player",
+        "open-world",
+        "story-rich",
+        "choices-matter",
+        "historical",
+        "realistic",
+        "3d",
+        "blood-and-gore",
+        "sexual-content",
+        "strong-language",
+        "drugs-and-alcohol",
+        "intense-violence",
+        "esrb-m",
+        "pegi-18"
+      ]
     },
     {
       "slug": "split-fiction",
@@ -2759,7 +4947,22 @@
       "summary": "Two writers trapped in their own stories must work together across science fiction and fantasy worlds.",
       "links": {
         "steam": "https://store.steampowered.com/app/2001120/"
-      }
+      },
+      "tags": [
+        "third-person",
+        "co-op",
+        "split-screen",
+        "online-multiplayer",
+        "story-rich",
+        "fantasy",
+        "sci-fi",
+        "horror",
+        "funny",
+        "blood-and-gore",
+        "violence",
+        "esrb-t",
+        "pegi-16"
+      ]
     },
     {
       "slug": "blue-prince",
@@ -2775,7 +4978,17 @@
       "summary": "Draft rooms to build a shifting mansion, and search it for the rumoured 46th room.",
       "links": {
         "steam": "https://store.steampowered.com/app/1569580/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "single-player",
+        "exploration",
+        "roguelike",
+        "story-rich",
+        "mystery",
+        "3d",
+        "stylized"
+      ]
     },
     {
       "slug": "dredge",
@@ -2791,7 +5004,19 @@
       "summary": "A fisherman sails a remote archipelago where the catch — and the fog — hide something sinister.",
       "links": {
         "steam": "https://store.steampowered.com/app/1562430/"
-      }
+      },
+      "tags": [
+        "single-player",
+        "exploration",
+        "open-world",
+        "survival",
+        "story-rich",
+        "lovecraftian",
+        "mystery",
+        "horror",
+        "stylized",
+        "3d"
+      ]
     },
     {
       "slug": "neon-white",
@@ -2807,7 +5032,18 @@
       "summary": "A speedrunning shooter where every card is both a gun and a movement ability.",
       "links": {
         "steam": "https://store.steampowered.com/app/1533420/"
-      }
+      },
+      "tags": [
+        "first-person",
+        "single-player",
+        "story-rich",
+        "anime",
+        "stylized",
+        "3d",
+        "fantasy-violence",
+        "esrb-t",
+        "pegi-12"
+      ]
     }
   ]
 }

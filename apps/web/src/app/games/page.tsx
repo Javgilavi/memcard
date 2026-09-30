@@ -1,17 +1,34 @@
-import { BROWSE_SORTS, type BrowseSort, browseGames, listBrowseFilters } from "@memcard/core";
+import {
+  BROWSE_SORTS,
+  type BrowseSort,
+  browseGames,
+  genreStyle,
+  listBrowseFilters,
+} from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BrowseGrid } from "@/components/game/browse-grid";
-import { PlatformSelect } from "@/components/game/platform-select";
+import { FilterSelect } from "@/components/game/filter-select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TabNav } from "@/components/ui/tab-nav";
-import { PageTransition, TabContent } from "@/components/ui/transitions";
+import { PageTransition, TAB_TRANSITION } from "@/components/ui/transitions";
 import { type MessageKey, t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("browse.title") };
 
-type Search = { sort?: string; genre?: string; platform?: string };
+type Search = { sort?: string; genre?: string; platform?: string; tag?: string };
+
+const LABEL_GROUPS: { category: string; title: MessageKey }[] = [
+  { category: "award", title: "labels.award" },
+  { category: "perspective", title: "labels.perspective" },
+  { category: "players", title: "labels.players" },
+  { category: "style", title: "labels.style" },
+  { category: "setting", title: "labels.setting" },
+  { category: "look", title: "labels.look" },
+  { category: "content", title: "labels.content" },
+  { category: "rating", title: "labels.rating" },
+];
 
 const SORT_LABELS: Record<BrowseSort, MessageKey> = {
   popular: "browse.sort.popular",
@@ -40,12 +57,24 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
   const db = getDb();
   const [filters, first] = await Promise.all([
     listBrowseFilters(db),
-    browseGames(db, { sort, genre: search.genre, platform: search.platform, limit: 30 }),
+    browseGames(db, {
+      sort,
+      genre: search.genre,
+      platform: search.platform,
+      tag: search.tag,
+      limit: 30,
+    }),
   ]);
   const query = Object.fromEntries(
-    Object.entries({ sort, genre: search.genre, platform: search.platform }).filter(([, v]) => v),
+    Object.entries({
+      sort,
+      genre: search.genre,
+      platform: search.platform,
+      tag: search.tag,
+    }).filter(([, v]) => v),
   ) as Record<string, string>;
   const activeGenre = filters.genres.find((g) => g.slug === search.genre);
+  const activeLabel = filters.tags.find((l) => l.slug === search.tag);
 
   return (
     <PageTransition>
@@ -58,17 +87,56 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
                 ? t("browse.subtitleGenre", { genre: activeGenre.name })
                 : t("browse.subtitle")}
             </p>
+            {activeLabel ? (
+              <Link
+                href={browseHref(search, { tag: undefined })}
+                scroll={false}
+                transitionTypes={TAB_TRANSITION}
+                className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-ink bg-surface px-3 py-0.5 text-sm"
+                aria-label={t("browse.clearLabel", { label: activeLabel.name })}
+              >
+                {activeLabel.name} <span aria-hidden="true">×</span>
+              </Link>
+            ) : null}
           </div>
-          <PlatformSelect
-            platforms={filters.platforms}
-            current={search.platform ?? ""}
-            hrefs={Object.fromEntries(
-              [{ slug: "" }, ...filters.platforms].map((p) => [
-                p.slug,
-                browseHref(search, { platform: p.slug || undefined }),
-              ]),
-            )}
-          />
+          <div className="flex flex-wrap gap-3">
+            <FilterSelect
+              label={t("browse.platform")}
+              allLabel={t("browse.allPlatforms")}
+              current={search.platform ?? ""}
+              groups={[
+                {
+                  options: filters.platforms.map((p) => ({
+                    value: p.slug,
+                    label: `${p.name} (${p.count})`,
+                  })),
+                },
+              ]}
+              hrefs={Object.fromEntries(
+                [{ slug: "" }, ...filters.platforms].map((p) => [
+                  p.slug,
+                  browseHref(search, { platform: p.slug || undefined }),
+                ]),
+              )}
+            />
+            <FilterSelect
+              label={t("browse.label")}
+              allLabel={t("browse.allLabels")}
+              current={search.tag ?? ""}
+              groups={LABEL_GROUPS.map((g) => ({
+                label: t(g.title),
+                options: filters.tags
+                  .filter((l) => l.category === g.category)
+                  .map((l) => ({ value: l.slug, label: `${l.name} (${l.count})` })),
+              })).filter((g) => g.options.length > 0)}
+              hrefs={Object.fromEntries(
+                [{ slug: "" }, ...filters.tags].map((l) => [
+                  l.slug,
+                  browseHref(search, { tag: l.slug || undefined }),
+                ]),
+              )}
+            />
+          </div>
         </header>
 
         <TabNav
@@ -94,6 +162,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
                     <Link
                       href={browseHref(search, { genre: genre.slug || undefined })}
                       scroll={false}
+                      transitionTypes={TAB_TRANSITION}
                       aria-current={active ? "page" : undefined}
                       className={`inline-block rounded-full border px-3 py-1 text-sm transition ${
                         active
@@ -101,6 +170,13 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
                           : "border-line bg-surface/80 text-ink-muted hover:border-ink-muted hover:text-ink"
                       }`}
                     >
+                      {genre.slug ? (
+                        <span
+                          aria-hidden="true"
+                          className="mr-1.5 inline-block size-2 rounded-full align-middle"
+                          style={{ background: genreStyle(genre.slug).frame }}
+                        />
+                      ) : null}
                       {genre.name}
                       {genre.count ? (
                         <span className="ml-1.5 font-mono text-[10px] opacity-70">
@@ -114,15 +190,11 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
             )}
           </ul>
         </nav>
-
-        <TabContent contentKey={JSON.stringify(query)}>
-          {first.games.length === 0 ? (
-            <EmptyState title={t("browse.emptyTitle")} body={t("browse.emptyBody")} />
-          ) : (
-            // Keyed by the filters so changing them starts a fresh list.
-            <BrowseGrid key={JSON.stringify(query)} first={first} query={query} />
-          )}
-        </TabContent>
+        {first.games.length === 0 ? (
+          <EmptyState title={t("browse.emptyTitle")} body={t("browse.emptyBody")} />
+        ) : (
+          <BrowseGrid first={first} query={query} />
+        )}
       </div>
     </PageTransition>
   );

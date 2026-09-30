@@ -10,6 +10,7 @@ import {
   SeedProvider,
   storeKindForUrl,
   syncCatalogue,
+  tagRef,
 } from "../src/index.ts";
 
 const db = createTestDb();
@@ -81,5 +82,29 @@ describe("IGDB websites", () => {
       ],
     });
     expect(game.links.map((l) => l.kind)).toEqual(["steam", "gog"]);
+  });
+});
+
+describe("labels and main genre", () => {
+  it("imports labels and the main genre from the seed", async () => {
+    const { gameTags, genres, tags } = await import("@memcard/db/schema");
+    await syncCatalogue(db, new SeedProvider());
+    const [elden] = await db.select().from(games).where(eq(games.slug, "elden-ring"));
+    const [genre] = await db.select().from(genres).where(eq(genres.id, elden!.primaryGenreId!));
+    expect(genre?.slug).toBe("role-playing-rpg");
+    const labels = await db
+      .select({ slug: tags.slug })
+      .from(gameTags)
+      .innerJoin(tags, eq(tags.id, gameTags.tagId))
+      .where(eq(gameTags.gameId, elden!.id));
+    expect(labels.map((l) => l.slug)).toEqual(
+      expect.arrayContaining(["third-person", "soulslike", "esrb-m", "pegi-16", "goty-2022"]),
+    );
+  });
+
+  it("knows every label the seed uses", () => {
+    for (const game of SEED_GAMES) {
+      for (const t of game.tags) expect(tagRef(t.slug), `${game.slug}: ${t.slug}`).not.toBeNull();
+    }
   });
 });

@@ -28,10 +28,7 @@ export function ReviewCard({
       <div className="min-w-0 flex-1">
         <header className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           {showGame && review.game ? (
-            <Link
-              href={`/games/${review.game.slug}`}
-              className="font-display font-bold hover:text-signal-text"
-            >
+            <Link href={`/games/${review.game.slug}`} className="font-game hover:text-signal-text">
               {review.game.title}
             </Link>
           ) : null}

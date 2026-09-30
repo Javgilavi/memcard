@@ -1,5 +1,14 @@
 import type { DbOrTx } from "@memcard/db";
-import { gameGenres, gamePlatforms, gameStats, games, genres, platforms } from "@memcard/db/schema";
+import {
+  gameGenres,
+  gamePlatforms,
+  gameStats,
+  games,
+  gameTags,
+  genres,
+  platforms,
+  tags,
+} from "@memcard/db/schema";
 import {
   and,
   asc,
@@ -27,6 +36,8 @@ export type BrowseSort = (typeof BROWSE_SORTS)[number];
 export const browseInputSchema = z.object({
   platform: z.string().max(50).optional(),
   genre: z.string().max(50).optional(),
+  /** A label slug, e.g. "open-world" or "goty-2017". */
+  tag: z.string().max(50).optional(),
   sort: z.enum(BROWSE_SORTS).default("popular"),
   offset: z.number().int().min(0).max(10_000).default(0),
   limit: z.number().int().min(1).max(60).default(30),
@@ -39,7 +50,7 @@ export type BrowseInput = z.input<typeof browseInputSchema>;
  * offset of the next page, or null at the end.
  */
 export async function browseGames(db: DbOrTx, input: BrowseInput = {}) {
-  const { platform, genre, sort, offset, limit } = parse(browseInputSchema, input);
+  const { platform, genre, tag, sort, offset, limit } = parse(browseInputSchema, input);
   const filters = [listed];
   if (platform) {
     filters.push(
@@ -51,6 +62,12 @@ export async function browseGames(db: DbOrTx, input: BrowseInput = {}) {
     filters.push(
       sql`exists (select 1 from ${gameGenres} gg join ${genres} g on g.id = gg.genre_id
                   where gg.game_id = ${games.id} and g.slug = ${genre})`,
+    );
+  }
+  if (tag) {
+    filters.push(
+      sql`exists (select 1 from ${gameTags} gt join ${tags} t on t.id = gt.tag_id
+                  where gt.game_id = ${games.id} and t.slug = ${tag})`,
     );
   }
   const order = {
@@ -75,9 +92,9 @@ export async function browseGames(db: DbOrTx, input: BrowseInput = {}) {
   };
 }
 
-/** Platforms and genres that have at least one listed game, for browse filters. */
+/** Platforms, genres and labels that have at least one listed game, for browse filters. */
 export async function listBrowseFilters(db: DbOrTx) {
-  const [platformRows, genreRows] = await Promise.all([
+  const [platformRows, genreRows, tagRows] = await Promise.all([
     db
       .select({ slug: platforms.slug, name: platforms.name, count: count() })
       .from(platforms)
@@ -92,8 +109,15 @@ export async function listBrowseFilters(db: DbOrTx) {
       .innerJoin(games, and(eq(games.id, gameGenres.gameId), listed))
       .groupBy(genres.id)
       .orderBy(desc(count()), asc(genres.name)),
+    db
+      .select({ slug: tags.slug, name: tags.name, category: tags.category, count: count() })
+      .from(tags)
+      .innerJoin(gameTags, eq(gameTags.tagId, tags.id))
+      .innerJoin(games, and(eq(games.id, gameTags.gameId), listed))
+      .groupBy(tags.id)
+      .orderBy(asc(tags.category), asc(tags.name)),
   ]);
-  return { platforms: platformRows, genres: genreRows };
+  return { platforms: platformRows, genres: genreRows, tags: tagRows };
 }
 
 /** Most logged on our site, then provider popularity for games nobody has logged yet. */

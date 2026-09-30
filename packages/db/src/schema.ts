@@ -124,6 +124,8 @@ export const games = pgTable(
     firstReleasedOn: date("first_released_on"),
     kind: gameKind("kind").notNull().default("main"),
     parentGameId: uuid("parent_game_id"),
+    /** The genre that best describes the game; decides its card colour. */
+    primaryGenreId: uuid("primary_genre_id").references(() => genres.id, { onDelete: "set null" }),
     /** Provider popularity signal, used only to order search and browse results. */
     popularity: real("popularity").notNull().default(0),
     ...timestamps,
@@ -221,6 +223,43 @@ export const gameLinks = pgTable(
     url: text("url").notNull(),
   },
   (t) => [primaryKey({ columns: [t.gameId, t.kind] })],
+);
+
+/** How a label groups on the game page and in filters. */
+export const tagCategory = pgEnum("tag_category", [
+  "perspective",
+  "players",
+  "style",
+  "setting",
+  "look",
+  "content",
+  "rating",
+  "award",
+]);
+
+/** Labels beyond genre: perspective, player modes, style, setting, age rating, awards… */
+export const tags = pgTable(
+  "tags",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slug: text("slug").notNull().unique(),
+    name: text("name").notNull(),
+    category: tagCategory("category").notNull(),
+  },
+  (t) => [index("tags_category_idx").on(t.category)],
+);
+
+export const gameTags = pgTable(
+  "game_tags",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    tagId: uuid("tag_id")
+      .notNull()
+      .references(() => tags.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.gameId, t.tagId] }), index("game_tags_tag_idx").on(t.tagId)],
 );
 
 export const companyRole = pgEnum("company_role", ["developer", "publisher"]);

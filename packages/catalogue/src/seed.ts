@@ -1,6 +1,7 @@
 import { z } from "zod";
 import data from "../seed/games.json" with { type: "json" };
-import type { CatalogueGame, GameProvider, NamedRef, StoreKind } from "./types.ts";
+import { tagRef } from "./tags.ts";
+import type { CatalogueGame, GameProvider, NamedRef, StoreKind, TagRef } from "./types.ts";
 
 /**
  * A hand-curated catalogue so the app works locally and in CI without IGDB
@@ -21,6 +22,8 @@ const seedGameSchema = z.object({
   publishers: z.array(z.string()),
   summary: z.string(),
   links: z.object({ steam: z.url().optional(), epic: z.url().optional() }),
+  /** Label slugs from src/tags.ts, e.g. "first-person", "esrb-m", "goty-2017". */
+  tags: z.array(z.string()).default([]),
 });
 
 const seedFileSchema = z
@@ -43,6 +46,9 @@ const seedFileSchema = z
       }
       for (const g of game.genres) {
         if (!file.genres[g]) issue(i, `${game.slug}: unknown genre "${g}"`);
+      }
+      for (const t of game.tags) {
+        if (!tagRef(t)) issue(i, `${game.slug}: unknown label "${t}" (add it to src/tags.ts)`);
       }
       if (game.parent && !slugs.has(game.parent)) {
         issue(i, `${game.slug}: unknown parent "${game.parent}"`);
@@ -80,6 +86,9 @@ function loadSeed(): CatalogueGame[] {
     popularity: g.popularity,
     platforms: g.platforms.map((key) => lookup(file.platforms, key)),
     genres: g.genres.map((key) => lookup(file.genres, key)),
+    // The first genre listed is the one that describes the game best.
+    primaryGenre: g.genres[0] ? lookup(file.genres, g.genres[0]).slug : null,
+    tags: g.tags.map((slug) => tagRef(slug) as TagRef),
     developers: g.developers.map(companyRef),
     publishers: g.publishers.map(companyRef),
     links: Object.entries(g.links).flatMap(([kind, url]) =>

@@ -57,6 +57,8 @@
   --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  /* Game titles: a pixel face that echoes the memory-card and the invader. */
+  --font-game: var(--font-pixelify), var(--font-bricolage), ui-sans-serif, sans-serif;
   --radius-sm: 4px;
   --radius-md: 6px;
 }
@@ -120,6 +122,15 @@
   clip-path: polygon(0 0, calc(100% - var(--notch)) 0, 100% var(--notch), 100% 100%, 0 100%);
 }
 
+/* The same cut corner on cover art inside a card, slightly smaller than the frame's. */
+@utility notch-art {
+  clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 0 100%);
+}
+
+@utility notch-art-sm {
+  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%);
+}
+
 @utility prose-review {
   font-size: 1.0625rem;
   line-height: 1.65;
@@ -167,6 +178,61 @@
     opacity: 1;
     transform: none;
   }
+}
+
+/*
+ * Game of the Year winners: a holographic foil frame. The colours drift
+ * slowly and a light sheen sweeps across, brighter on hover.
+ */
+@keyframes holo-drift {
+  to {
+    background-position: 200% 50%;
+  }
+}
+@keyframes holo-sheen {
+  0%,
+  55% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+.holo {
+  background:
+    linear-gradient(
+      115deg,
+      #f6d365 0%,
+      #fda085 14%,
+      #f7a6d7 28%,
+      #b8a3ff 42%,
+      #8fe3ff 56%,
+      #9ef5c1 70%,
+      #f6d365 84%,
+      #fda085 100%
+    )
+    0% 50% / 200% 200%;
+  animation: holo-drift 8s linear infinite;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5);
+  overflow: hidden;
+}
+.holo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  mix-blend-mode: soft-light;
+  animation: holo-sheen 4.5s ease-in-out infinite;
+  pointer-events: none;
+}
+.game-card:hover .holo::after {
+  animation-duration: 1.6s;
+}
+
+/* Items fade in when they first appear; ones that stay across a filter change don't. */
+.appear > * {
+  animation: vt-fade-in 240ms ease-out both;
 }
 
 /* Lists and grids fade up in sequence when they first appear. Set --i per item. */
@@ -281,30 +347,40 @@ dialog[open]::backdrop {
     filter: blur(2px);
   }
 }
-/* Pages: the old one leaves quickly, the new one rises in. */
+/* The page background and header never animate; only content does. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+/* Pages: the old one fades out, the new one rises in gently. */
 @keyframes vt-fade-out {
   to {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-in {
+  from {
     opacity: 0;
   }
 }
 @keyframes vt-rise-in {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
 }
 ::view-transition-old(.page) {
-  animation: vt-fade-out 120ms ease-in both;
+  animation: vt-fade-out 160ms ease-out both;
 }
 ::view-transition-new(.page) {
-  animation: vt-rise-in 280ms var(--ease-out) 60ms both;
+  animation: vt-rise-in 320ms var(--ease-out) 80ms both;
 }
-/* Switching tabs within a page: a plain crossfade. */
-::view-transition-old(.tab-content) {
-  animation: vt-fade-out 120ms ease-in both;
+/* Tabs and filters: a calm crossfade, opacity only. */
+::view-transition-old(.tab-fade) {
+  animation: vt-fade-out 180ms ease-out both;
 }
-::view-transition-new(.tab-content) {
-  animation: vt-rise-in 220ms var(--ease-out) both;
+::view-transition-new(.tab-fade) {
+  animation: vt-fade-in 260ms ease-out 60ms both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -324,5 +400,8 @@ dialog[open]::backdrop {
   .game-card:hover,
   .game-card:focus-within {
     transform: none;
+  }
+  .holo::after {
+    display: none;
   }
 }

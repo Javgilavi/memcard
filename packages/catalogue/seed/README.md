@@ -21,7 +21,8 @@ development, CI, demos). `src/seed.ts` loads it and validates it with a schema, 
      "developers": ["Mobius Digital"],
      "publishers": ["Annapurna Interactive"],
      "summary": "One or two sentences, in our own words.",
-     "links": { "steam": "https://store.steampowered.com/app/753640/" }
+     "links": { "steam": "https://store.steampowered.com/app/753640/" },
+     "tags": ["first-person", "single-player", "exploration", "mystery", "sci-fi", "3d", "esrb-e10", "pegi-7"]
    }
    ```
 
@@ -30,6 +31,12 @@ development, CI, demos). `src/seed.ts` loads it and validates it with a schema, 
    - `kind`: `main`, `dlc`, `expansion`, `remake`, `remaster`, `port`, `bundle` or `other`.
      Remakes and remasters can point `parent` at the original's slug.
    - `platforms` / `genres`: keys defined at the top of the file. Add a new key there first if needed.
+     **The first genre is the game's main genre** and decides its card colour.
+   - `tags`: labels from the vocabulary in `src/tags.ts` — perspective, players, style, setting,
+     look, content (violence etc.), age rating (`esrb-*`, `pegi-*`) and awards (`goty-<year>` for The
+     Game Awards' Game of the Year). Unknown labels fail the schema check. For Steam games we
+     derived them from Steam's user tags, player modes and official ESRB/PEGI data; only add an
+     age rating you can verify.
    - `popularity`: 0–100, used only for ordering. For Steam games we used
      `20 × log10(Steam review count)`, capped at 100.
    - `summary`: write it yourself; don't copy store descriptions.
