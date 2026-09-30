@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8">
+<!doctype html><html lang="en"><head><meta charset="utf-8">
 <!--
   Source for docs/assets/banner.webp (the README banner). Open at 1280x640 and screenshot at 2x,
   e.g. with Playwright: page.setViewportSize({width:1280,height:640}); deviceScaleFactor 2.
@@ -15,24 +15,24 @@ body{width:1280px;height:640px;overflow:hidden;background:#f4efe6;font-family:In
 .left{position:absolute;left:72px;top:92px;width:560px}
 .brand{display:flex;align-items:center;gap:18px}
 .brand svg{height:78px}
-.word{font-family:"Bricolage Grotesque";font-weight:800;font-size:84px;letter-spacing:-4px;line-height:1}
-.tag{margin-top:34px;font-family:"JetBrains Mono";font-size:15px;letter-spacing:3px;color:#b8361f;text-transform:uppercase}
-h1{margin-top:12px;font-family:"Bricolage Grotesque";font-weight:800;font-size:50px;line-height:1.02;letter-spacing:-1.5px}
+.word{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:84px;letter-spacing:-4px;line-height:1}
+.tag{margin-top:34px;font-family:"JetBrains Mono",monospace;font-size:15px;letter-spacing:3px;color:#b8361f;text-transform:uppercase}
+h1{margin-top:12px;font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:50px;line-height:1.02;letter-spacing:-1.5px}
 p{margin-top:18px;font-size:20px;line-height:1.5;color:#6b665d;max-width:500px}
 .pill{position:absolute;left:72px;bottom:64px;display:flex;gap:10px}
-.pill span{font-family:"JetBrains Mono";font-size:14px;padding:8px 12px;border-radius:4px;border:1.5px solid #1b1a17}
+.pill span{font-family:"JetBrains Mono",monospace;font-size:14px;padding:8px 12px;border-radius:4px;border:1.5px solid #1b1a17}
 .pill .hot{background:#e5482d;border-color:#e5482d;color:#fffbf4}
 .fan{position:absolute;left:640px;top:118px;width:620px;height:420px}
 .card{position:absolute;width:176px;padding:8px 8px 0;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%);filter:drop-shadow(0 18px 24px rgba(27,26,23,.28))}
 .card img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:3px}
-.label{display:flex;justify-content:space-between;align-items:baseline;padding:8px 2px 9px;font-family:"Bricolage Grotesque";font-weight:700;font-size:15px;gap:6px}
+.label{display:flex;justify-content:space-between;align-items:baseline;padding:8px 2px 9px;font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:15px;gap:6px}
 .label span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.yr{font-family:"JetBrains Mono";font-weight:500;font-size:11px;opacity:.75}
+.yr{font-family:"JetBrains Mono",monospace;font-weight:500;font-size:11px;opacity:.75}
 .strip{position:absolute;left:0;right:0;bottom:0;height:10px;background:linear-gradient(90deg,#e5482d 0 25%,#1f7a74 25% 50%,#1b1a17 50% 75%,#e0a100 75%)}
 </style></head><body><div class="bg"></div>
 <div class="left">
  <div class="brand">
-  <svg viewBox="0 0 100 112"><path d="M8 0 H74 L100 26 V104 a8 8 0 0 1 -8 8 H8 a8 8 0 0 1 -8 -8 V8 a8 8 0 0 1 8 -8 Z" fill="#e5482d"/>
+  <svg viewBox="0 0 100 112" aria-hidden="true"><path d="M8 0 H74 L100 26 V104 a8 8 0 0 1 -8 8 H8 a8 8 0 0 1 -8 -8 V8 a8 8 0 0 1 8 -8 Z" fill="#e5482d"/>
   <rect x="14" y="16" width="50" height="22" rx="3" fill="#f4efe6"/><g fill="#f4efe6"><rect x="14" y="80" width="12" height="16"/><rect x="30" y="80" width="12" height="16"/><rect x="46" y="80" width="12" height="16"/><rect x="62" y="80" width="12" height="16"/><rect x="78" y="80" width="6" height="16"/></g>
   <rect x="78.75" y="80.75" width="10.5" height="14.5" fill="none" stroke="#f4efe6" stroke-width="1.5"/></svg>
   <div class="word">memcard</div>
@@ -43,12 +43,12 @@ p{margin-top:18px;font-size:20px;line-height:1.5;color:#6b665d;max-width:500px}
 </div>
 <div class="pill"><span class="hot">Early prototype</span><span>v0.1</span><span>Private preview</span></div>
 <div class="fan"><div class="card" style="left:0px;top:42.0px;transform:rotate(-18.0deg);z-index:4;background:#1f7a74;color:#fffbf4">
-      <img src="../apps/web/public/covers/hollow-knight.webp"><div class="label"><span>Hollow Knight</span><span class="yr">2017</span></div></div><div class="card" style="left:72px;top:28.0px;transform:rotate(-12.0deg);z-index:6;background:#e0a100;color:#1b1a17">
-      <img src="../apps/web/public/covers/outer-wilds.webp"><div class="label"><span>Outer Wilds</span><span class="yr">2019</span></div></div><div class="card" style="left:144px;top:14.0px;transform:rotate(-6.0deg);z-index:8;background:#e5482d;color:#fffbf4">
-      <img src="../apps/web/public/covers/hades.webp"><div class="label"><span>Hades</span><span class="yr">2020</span></div></div><div class="card" style="left:216px;top:0.0px;transform:rotate(0.0deg);z-index:10;background:#1b1a17;color:#fffbf4">
-      <img src="../apps/web/public/covers/celeste.webp"><div class="label"><span>Celeste</span><span class="yr">2018</span></div></div><div class="card" style="left:288px;top:14.0px;transform:rotate(6.0deg);z-index:8;background:#e0a100;color:#1b1a17">
-      <img src="../apps/web/public/covers/disco-elysium.webp"><div class="label"><span>Disco Elysium</span><span class="yr">2019</span></div></div><div class="card" style="left:360px;top:28.0px;transform:rotate(12.0deg);z-index:6;background:#1f7a74;color:#fffbf4">
-      <img src="../apps/web/public/covers/balatro.webp"><div class="label"><span>Balatro</span><span class="yr">2024</span></div></div><div class="card" style="left:432px;top:42.0px;transform:rotate(18.0deg);z-index:4;background:#e5482d;color:#fffbf4">
-      <img src="../apps/web/public/covers/elden-ring.webp"><div class="label"><span>Elden Ring</span><span class="yr">2022</span></div></div></div>
+      <img src="../apps/web/public/covers/hollow-knight.webp" alt=""><div class="label"><span>Hollow Knight</span><span class="yr">2017</span></div></div><div class="card" style="left:72px;top:28.0px;transform:rotate(-12.0deg);z-index:6;background:#e0a100;color:#1b1a17">
+      <img src="../apps/web/public/covers/outer-wilds.webp" alt=""><div class="label"><span>Outer Wilds</span><span class="yr">2019</span></div></div><div class="card" style="left:144px;top:14.0px;transform:rotate(-6.0deg);z-index:8;background:#e5482d;color:#fffbf4">
+      <img src="../apps/web/public/covers/hades.webp" alt=""><div class="label"><span>Hades</span><span class="yr">2020</span></div></div><div class="card" style="left:216px;top:0.0px;transform:rotate(0.0deg);z-index:10;background:#1b1a17;color:#fffbf4">
+      <img src="../apps/web/public/covers/celeste.webp" alt=""><div class="label"><span>Celeste</span><span class="yr">2018</span></div></div><div class="card" style="left:288px;top:14.0px;transform:rotate(6.0deg);z-index:8;background:#e0a100;color:#1b1a17">
+      <img src="../apps/web/public/covers/disco-elysium.webp" alt=""><div class="label"><span>Disco Elysium</span><span class="yr">2019</span></div></div><div class="card" style="left:360px;top:28.0px;transform:rotate(12.0deg);z-index:6;background:#1f7a74;color:#fffbf4">
+      <img src="../apps/web/public/covers/balatro.webp" alt=""><div class="label"><span>Balatro</span><span class="yr">2024</span></div></div><div class="card" style="left:432px;top:42.0px;transform:rotate(18.0deg);z-index:4;background:#e5482d;color:#fffbf4">
+      <img src="../apps/web/public/covers/elden-ring.webp" alt=""><div class="label"><span>Elden Ring</span><span class="yr">2022</span></div></div></div>
 <div class="strip"></div>
 </body></html>
