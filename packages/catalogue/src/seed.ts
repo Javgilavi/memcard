@@ -2,8 +2,9 @@ import type { CatalogueGame, GameKind, GameProvider, NamedRef } from "./types.ts
 
 /**
  * A small hand-written catalogue so the app works locally and in CI without
- * IGDB credentials. Summaries are our own. Covers are left empty on purpose:
- * the app draws a generated cover instead.
+ * IGDB credentials. Summaries are our own. Covers are official publisher art
+ * stored in apps/web/public/covers (sources listed in its README); an IGDB
+ * import replaces them with IGDB's covers.
  */
 
 const P = {
@@ -550,7 +551,7 @@ export const SEED_GAMES: CatalogueGame[] = ROWS.map(
     slug,
     title,
     summary,
-    coverUrl: null,
+    coverUrl: `/covers/${slug}.webp`,
     firstReleasedOn: released,
     kind: extra?.kind ?? "main",
     parentExternalId: extra?.parent ?? null,

@@ -29,25 +29,30 @@ function hash(text: string) {
 }
 
 /**
- * Game cover at its native ratio, with the notched corner. Games without art
- * get a generated cover: title set in the display face on a brand colour.
+ * Game cover with the notched corner. In lists and grids every cover sits in
+ * the same 3:4 frame so rows line up; `native` shows the whole artwork at its
+ * own ratio (the game page). Games without art get a generated cover: the
+ * title set in the display face on a brand colour.
  */
 export function Cover({
   game,
   size = "md",
   link = true,
+  native = false,
 }: {
   game: CoverGame;
   size?: keyof typeof sizes;
   link?: boolean;
+  native?: boolean;
 }) {
   const inner = game.coverUrl ? (
-    // biome-ignore lint/performance/noImgElement: provider CDN images are already sized
+    // biome-ignore lint/performance/noImgElement: covers are pre-sized WebP or provider CDN images
     <img
       src={game.coverUrl}
       alt={game.title}
       loading="lazy"
-      className="block h-auto w-full bg-line"
+      decoding="async"
+      className={`block w-full bg-line ${native ? "h-auto" : "aspect-[3/4] object-cover"}`}
     />
   ) : (
     <div

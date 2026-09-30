@@ -9,7 +9,7 @@ import { buttonClass } from "./ui";
 export async function Header() {
   const viewer = await getViewer();
   return (
-    <header className="border-b border-line bg-paper">
+    <header className="sticky top-0 z-20 border-b border-line bg-paper/80 backdrop-blur-md">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3">
         <Link href="/" aria-label={t("brand.name")} className="shrink-0">
           <Logo />

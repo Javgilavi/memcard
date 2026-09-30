@@ -12,6 +12,10 @@
   --teal: #1f7a74;
   --amber: #e0a100;
   --on-signal: #fffbf4;
+  --glow-warm: rgb(229 72 45 / 0.09);
+  --glow-cool: rgb(31 122 116 / 0.08);
+  --dot: rgb(27 26 23 / 0.07);
+  --grain-opacity: 0.35;
   --notch: 14px;
   color-scheme: light;
 }
@@ -28,6 +32,10 @@
     --teal: #4fb8b0;
     --amber: #f2be3a;
     --on-signal: #151412;
+    --glow-warm: rgb(255 106 77 / 0.08);
+    --glow-cool: rgb(79 184 176 / 0.07);
+    --dot: rgb(241 236 226 / 0.05);
+    --grain-opacity: 0.5;
     color-scheme: dark;
   }
 }
@@ -51,11 +59,40 @@
 }
 
 @layer base {
-  body {
+  html {
     background: var(--paper);
+  }
+  body {
     color: var(--ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    isolation: isolate;
+  }
+  /*
+   * Page backdrop: two soft glows in the brand colours over a faint dot grid,
+   * like the printed grid of a game manual. Fixed, so it stays put while scrolling.
+   */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(70rem 40rem at 0% -10%, var(--glow-warm), transparent 65%),
+      radial-gradient(60rem 45rem at 110% 30%, var(--glow-cool), transparent 60%),
+      radial-gradient(circle at 1px 1px, var(--dot) 1px, transparent 0) 0 0 / 22px 22px;
+    mask-image: linear-gradient(to bottom, black, black 60%, rgb(0 0 0 / 0.55));
+  }
+  /* A light paper grain on top, barely visible. */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: var(--grain-opacity);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.09 0 0 0 0 0.08 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
   h1,
   h2,

@@ -53,7 +53,9 @@ export default async function GamePage({ params }: Props) {
   return (
     <div className="grid gap-8 md:grid-cols-[12rem_1fr]">
       <aside className="space-y-4">
-        <Cover game={game} size="fill" link={false} />
+        <div className="mx-auto w-36 sm:w-44 md:w-full">
+          <Cover game={game} size="fill" link={false} native />
+        </div>
         {viewer ? (
           <div className="space-y-4 border border-line bg-surface p-4">
             <LogSaveDialog
