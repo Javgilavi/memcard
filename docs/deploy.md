@@ -21,8 +21,8 @@ Everything below works from a phone browser. It takes about ten minutes.
    | `BETTER_AUTH_SECRET` | A long random string, 32+ characters. Any password generator works. Keep it secret and never change it, or everyone is signed out. |
    | `SITE_PASSWORD` | Optional. A password the whole site asks for, so only you (and whoever you tell) can get in while it's a test. |
 
-5. Press **Deploy**. This first build works but the site can't load data yet: there's no
-   database. That's the next step.
+5. Press **Deploy**. **This first build fails with "No database connected"**: that's expected,
+   because the site can't build until it has a database. The next step adds it.
 
 ## 2. Add the database
 
@@ -74,7 +74,7 @@ Add these under **Settings → Environment Variables**, then redeploy:
 
 | What you see | What to do |
 |---|---|
-| Error page on every route | The database isn't connected. Do step 2, then redeploy. |
-| Build log says "No DATABASE_URL yet" | Same: connect Neon for the **Production** environment and redeploy. |
+| Build log says "No database connected" | Do step 2: connect Neon for all environments, then redeploy. |
+| Error page on every route | The database is connected but the tables are missing: redeploy production. |
 | Sign-in fails on a preview address | Sign in on the production address instead; previews share its accounts. |
 | Asked for the password again and again | The password is wrong; the user name can be anything. |
