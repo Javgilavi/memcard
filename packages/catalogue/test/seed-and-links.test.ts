@@ -100,7 +100,7 @@ describe("labels and main genre", () => {
       .innerJoin(tags, eq(tags.id, gameTags.tagId))
       .where(eq(gameTags.gameId, elden!.id));
     expect(labels.map((l) => l.slug)).toEqual(
-      expect.arrayContaining(["third-person", "soulslike", "esrb-m", "pegi-16", "goty-2022"]),
+      expect.arrayContaining(["third-person", "soulslike", "esrb-m", "pegi-16", "goty"]),
     );
   });
 

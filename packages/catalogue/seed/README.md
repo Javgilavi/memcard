@@ -37,8 +37,8 @@ development, CI, demos). `src/seed.ts` loads it and validates it with a schema, 
    - `platforms` / `genres`: keys defined at the top of the file. Add a new key there first if needed.
      **The first genre is the game's main genre** and decides its card colour.
    - `tags`: labels from the vocabulary in `src/tags.ts` — perspective, players, style, setting,
-     look, content (violence etc.), age rating (`esrb-*`, `pegi-*`) and awards (`goty-<year>` for The
-     Game Awards' Game of the Year). Unknown labels fail the schema check. For Steam games we
+     look, content (violence etc.), age rating (`esrb-*`, `pegi-*`) and awards (`goty` for The Game
+     Awards' Game of the Year; older `goty-<year>` slugs are folded into it). Unknown labels fail the schema check. For Steam games we
      derived them from Steam's user tags, player modes and official ESRB/PEGI data; only add an
      age rating you can verify.
    - `popularity`: 0–100, used only for ordering. For Steam games we used

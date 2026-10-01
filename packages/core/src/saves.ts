@@ -2,7 +2,7 @@ import type { DbOrTx } from "@memcard/db";
 import { games, platforms, playSessions, reviews, saves, users } from "@memcard/db/schema";
 import { and, asc, desc, eq, lt, sql } from "drizzle-orm";
 import { forbidden, notFound } from "./errors.ts";
-import { gotyYear, primaryGenreSlug } from "./games.ts";
+import { isGoty, primaryGenreSlug } from "./games.ts";
 import { setStatus } from "./library.ts";
 import { recomputeGameStats } from "./stats.ts";
 import {
@@ -110,7 +110,7 @@ const saveListColumns = {
     coverUrl: games.coverUrl,
     firstReleasedOn: games.firstReleasedOn,
     primaryGenre: primaryGenreSlug,
-    gotyYear,
+    goty: isGoty,
   },
   platform: platforms.name,
   review: { body: reviews.body, hasSpoilers: reviews.hasSpoilers },
@@ -237,7 +237,7 @@ export async function listRecentReviews(db: DbOrTx, limit = 10) {
         title: games.title,
         coverUrl: games.coverUrl,
         primaryGenre: primaryGenreSlug,
-        gotyYear,
+        goty: isGoty,
       },
     })
     .from(reviews)

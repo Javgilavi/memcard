@@ -17,18 +17,24 @@ import { asc, desc, eq, getTableColumns, ilike, inArray, or, sql } from "drizzle
 export type GameSummary = Pick<
   typeof games.$inferSelect,
   "id" | "slug" | "title" | "coverUrl" | "firstReleasedOn"
-> & { steamUrl: string | null; primaryGenre: string | null; gotyYear: number | null };
+> & { steamUrl: string | null; primaryGenre: string | null; goty: boolean };
 
 /** The game's main genre slug (decides its card colour). */
 export const primaryGenreSlug = sql<
   string | null
 >`(select slug from genres where genres.id = ${games.primaryGenreId})`;
 
-/** The year it won Game of the Year, if it did (its card gets the holographic frame). */
-export const gotyYear = sql<number | null>`(
-  select substring(t.slug from 6)::int from game_tags gt join tags t on t.id = gt.tag_id
-  where gt.game_id = ${games.id} and t.category = 'award' and t.slug like 'goty-%'
-  order by t.slug limit 1)`;
+/**
+ * The outer game's id, always table-qualified. In a query without joins
+ * Drizzle renders `${games.id}` as a bare "id", which inside a subquery binds
+ * to the subquery's own table (here tags.id) and silently matches nothing.
+ */
+const outerGameId = sql.raw('"games"."id"');
+
+/** Whether it won Game of the Year (its card gets the holographic frame). */
+export const isGoty = sql<boolean>`exists(
+  select 1 from game_tags gt join tags t on t.id = gt.tag_id
+  where gt.game_id = ${outerGameId} and t.slug = 'goty')`;
 
 /** Columns every game card needs. Shared by all listing queries. */
 export const summaryColumns = {
@@ -40,9 +46,9 @@ export const summaryColumns = {
   // One primary-key lookup per row; cheap, and saves a join in every listing.
   steamUrl: sql<
     string | null
-  >`(select url from game_links where game_id = ${games.id} and kind = 'steam')`,
+  >`(select url from game_links where game_id = ${outerGameId} and kind = 'steam')`,
   primaryGenre: primaryGenreSlug,
-  gotyYear,
+  goty: isGoty,
 };
 
 /**
@@ -131,7 +137,7 @@ export async function getGameBySlug(db: DbOrTx, slug: string) {
     links,
     tags: tagRows,
     primaryGenre: genreRows.find((g) => g.id === row.primaryGenreId)?.slug ?? null,
-    gotyYear: gotyYearFrom(tagRows),
+    goty: tagRows.some((tag) => tag.slug === "goty"),
   };
 }
 
@@ -149,10 +155,4 @@ export async function listPlatformsForGame(db: DbOrTx, gameId: string) {
     .innerJoin(platforms, eq(platforms.id, gamePlatforms.platformId))
     .where(eq(gamePlatforms.gameId, gameId))
     .orderBy(asc(platforms.name));
-}
-
-/** Reads the award year from a game's labels ("goty-2017" → 2017). */
-export function gotyYearFrom(labels: { slug: string; category: string }[]): number | null {
-  const award = labels.find((t) => t.category === "award" && t.slug.startsWith("goty-"));
-  return award ? Number(award.slug.slice(5)) : null;
 }

@@ -36,7 +36,7 @@ export type BrowseSort = (typeof BROWSE_SORTS)[number];
 export const browseInputSchema = z.object({
   platform: z.string().max(50).optional(),
   genre: z.string().max(50).optional(),
-  /** A label slug, e.g. "open-world" or "goty-2017". */
+  /** A label slug, e.g. "open-world" or "goty". */
   tag: z.string().max(50).optional(),
   sort: z.enum(BROWSE_SORTS).default("popular"),
   offset: z.number().int().min(0).max(10_000).default(0),
