@@ -56,12 +56,15 @@ A component goes in the folder of the thing it shows, not the page that uses it.
   `messages/en.json`. Keys are type-checked.
 - **Design tokens, not raw colours.** Use `bg-paper`, `text-ink-muted`, `bg-signal` and so on
   (defined in `app/globals.css`). The brand rules are in [docs/09](docs/09-brand-design.md).
-- **Motion is short and optional.** Page and tab transitions use React's `<ViewTransition>` via
-  `components/ui/transitions.tsx`; every animation turns off under `prefers-reduced-motion`.
-  A game's cover morphs into its page only when `morph` is set on its card — set it only where a
-  game appears once on the page (transition names must be unique). Links that switch a tab or
-  filter in place pass `transitionTypes={TAB_TRANSITION}`, and grids that change in place must stay
-  mounted (stable keys, no `key` on the grid) — remounting makes every shared cover fly around.
+- **Motion is short and optional.** Navigation feedback is the thin progress bar
+  (`layout/navigation-progress.tsx`). Pages fade in (`components/ui/transitions.tsx`) — the old page
+  is hidden at once rather than crossfaded, which looked like a glitch. Only the card you click
+  morphs into the game page (`game/morph-link.tsx` names it on click); never name every card, or
+  all shared covers fly between pages at once. Links that switch a tab or filter in place pass
+  `transitionTypes={TAB_TRANSITION}`, and grids that change in place stay mounted (stable keys).
+  Every animation turns off under `prefers-reduced-motion`.
+- **Images go through `next/image`** with a `sizes` that matches how big they're shown; pass
+  `eager` for cards visible on first paint. This cut cover downloads by ~90%.
 - **Accessible by default.** Real buttons and links, labels on inputs, `aria-*` where state
   isn't visible, never colour alone. Charts have a table view.
 - **Comments explain why**, not what. Keep them short.

@@ -69,9 +69,9 @@ export function BrowseGrid({ first, query }: { first: Page; query: Record<string
   return (
     <div>
       <ul className="appear grid grid-cols-2 gap-4 min-[420px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
-        {games.map((game) => (
+        {games.map((game, i) => (
           <li key={game.id}>
-            <GameCard game={game} size="fill" morph />
+            <GameCard game={game} size="fill" eager={i < 12} />
           </li>
         ))}
       </ul>

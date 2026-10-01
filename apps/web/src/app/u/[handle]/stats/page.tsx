@@ -41,7 +41,7 @@ export default async function StatsPage({ params }: Props) {
           <EmptyState title={t("stats.emptyTitle")} body={t("stats.emptyBody")} />
         ) : (
           <>
-            <dl className="stagger grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <StatTile
                 label={t("stats.games")}
                 value={totals.games}

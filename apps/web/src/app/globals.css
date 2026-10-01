@@ -235,18 +235,6 @@
   animation: vt-fade-in 240ms ease-out both;
 }
 
-/* Lists and grids fade up in sequence when they first appear. Set --i per item. */
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-.stagger > * {
-  animation: rise 420ms var(--ease-out) both;
-  animation-delay: calc(min(var(--i, 0), 12) * 35ms);
-}
-
 /* Dialogs: bottom sheet on phones, popover on larger screens. */
 dialog {
   opacity: 0;
@@ -338,6 +326,8 @@ dialog[open]::backdrop {
 ::view-transition-group(.cover-morph) {
   animation-duration: 380ms;
   animation-timing-function: var(--ease-out);
+  /* Above the page layer: otherwise the new page's frame hides the moving cover. */
+  z-index: 50;
 }
 ::view-transition-image-pair(.cover-morph) {
   animation-name: via-blur;
@@ -363,24 +353,47 @@ dialog[open]::backdrop {
     opacity: 0;
   }
 }
-@keyframes vt-rise-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-::view-transition-old(.page) {
-  animation: vt-fade-out 160ms ease-out both;
+/*
+ * The old page leaves at once and the new one fades in quickly. Crossfading
+ * both (old fading out while new fades in) showed two pages on top of each
+ * other, which read as a glitch.
+ */
+::view-transition-old(.page),
+::view-transition-old(.tab-fade) {
+  animation: none;
+  opacity: 0;
 }
 ::view-transition-new(.page) {
-  animation: vt-rise-in 320ms var(--ease-out) 80ms both;
-}
-/* Tabs and filters: a calm crossfade, opacity only. */
-::view-transition-old(.tab-fade) {
-  animation: vt-fade-out 180ms ease-out both;
+  animation: vt-fade-in 180ms ease-out both;
 }
 ::view-transition-new(.tab-fade) {
-  animation: vt-fade-in 260ms ease-out 60ms both;
+  animation: vt-fade-in 140ms ease-out both;
+}
+
+/* Navigation progress: a thin bar that runs while the next page loads. */
+@keyframes nav-run {
+  from {
+    transform: scaleX(0.05);
+  }
+  to {
+    transform: scaleX(0.85);
+  }
+}
+@keyframes nav-done {
+  from {
+    transform: scaleX(0.85);
+    opacity: 1;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+.nav-progress-run {
+  animation: nav-run 2.5s cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+.nav-progress-done {
+  animation: nav-done 350ms ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {

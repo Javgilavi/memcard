@@ -3,7 +3,6 @@ import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { CSSProperties } from "react";
 import { GameCard } from "@/components/game/game-card";
 import { DiaryList } from "@/components/profile/diary-list";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -54,12 +53,12 @@ export default async function ProfilePage({ params }: Props) {
               body={isMe ? t("profile.slotsEmptyMine") : undefined}
             />
           ) : (
-            <ol className="stagger grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-6">
+            <ol className="grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-6">
               {slots.map((slot, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: slots are fixed positions
-                <li key={i} style={{ "--i": i } as CSSProperties}>
+                <li key={i}>
                   {slot ? (
-                    <GameCard game={slot} size="fill" morph />
+                    <GameCard game={slot} size="fill" eager />
                   ) : (
                     <div className="notch aspect-[3/4] border-2 border-dashed border-line" />
                   )}

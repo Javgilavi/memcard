@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import { EmptyState } from "../ui/empty-state";
 import { Avatar } from "./avatar";
 
@@ -15,9 +14,9 @@ interface Person {
 export function PeopleList({ people, emptyTitle }: { people: Person[]; emptyTitle: string }) {
   if (people.length === 0) return <EmptyState title={emptyTitle} />;
   return (
-    <ul className="stagger grid gap-3 sm:grid-cols-2">
-      {people.map((person, i) => (
-        <li key={person.id} style={{ "--i": i } as CSSProperties}>
+    <ul className="grid gap-3 sm:grid-cols-2">
+      {people.map((person, _i) => (
+        <li key={person.id}>
           <Link
             href={`/u/${person.handle}`}
             className="flex items-center gap-3 border border-line bg-surface/80 p-3 transition hover:-translate-y-0.5 hover:border-ink-muted/50"

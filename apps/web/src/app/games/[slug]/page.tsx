@@ -10,9 +10,10 @@ import {
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { type CSSProperties, cache } from "react";
+import { cache } from "react";
 import { GameCard, GameCover } from "@/components/game/game-card";
 import { GameLabels } from "@/components/game/game-labels";
 import { GameRow } from "@/components/game/game-row";
@@ -71,11 +72,13 @@ export default async function GamePage({ params }: Props) {
               // Full-bleed and fading out downwards, so the wash has no hard edges.
               className="pointer-events-none absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 overflow-hidden [mask-image:linear-gradient(to_bottom,black_55%,transparent)]"
             >
-              {/* biome-ignore lint/performance/noImgElement: decorative blurred backdrop */}
-              <img
+              {/* A tiny version is enough: it is blurred heavily anyway. */}
+              <Image
                 src={game.coverUrl}
                 alt=""
-                className="size-full scale-125 object-cover opacity-35 blur-3xl saturate-150"
+                fill
+                sizes="64px"
+                className="scale-125 object-cover opacity-35 blur-3xl saturate-150"
               />
               <div className="absolute inset-0 bg-paper/55" />
             </div>
@@ -185,9 +188,9 @@ export default async function GamePage({ params }: Props) {
               {reviews.length === 0 ? (
                 <EmptyState title={t("game.noReviewsTitle")} body={t("game.noReviews")} />
               ) : (
-                <ul className="stagger space-y-4">
-                  {reviews.map((r, i) => (
-                    <li key={r.saveId} style={{ "--i": i } as CSSProperties}>
+                <ul className="space-y-4">
+                  {reviews.map((r, _i) => (
+                    <li key={r.saveId}>
                       <ReviewCard review={r} />
                     </li>
                   ))}
@@ -261,8 +264,8 @@ export default async function GamePage({ params }: Props) {
 
         {game.related.length > 0 ? (
           <GameRow title={t("game.related")}>
-            {game.related.map((g, i) => (
-              <li key={g.id} className="snap-start" style={{ "--i": i } as CSSProperties}>
+            {game.related.map((g, _i) => (
+              <li key={g.id} className="snap-start">
                 <GameCard game={g} />
               </li>
             ))}
@@ -271,8 +274,8 @@ export default async function GamePage({ params }: Props) {
 
         {similar.length > 0 ? (
           <GameRow title={t("game.similar")}>
-            {similar.map((g, i) => (
-              <li key={g.id} className="snap-start" style={{ "--i": i } as CSSProperties}>
+            {similar.map((g, _i) => (
+              <li key={g.id} className="snap-start">
                 <GameCard game={g} />
               </li>
             ))}

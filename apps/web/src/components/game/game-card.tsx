@@ -1,7 +1,8 @@
 import { genreStyle } from "@memcard/core/genres";
-import Link from "next/link";
-import { type CSSProperties, type ReactNode, ViewTransition } from "react";
+import Image from "next/image";
+import { type CSSProperties, ViewTransition } from "react";
 import { t } from "@/lib/i18n";
+import { MorphLink } from "./morph-link";
 
 export interface CardGame {
   slug: string;
@@ -34,27 +35,46 @@ export const coverTransitionName = (slug: string) => `cover-${slug}`;
  * The cover art in a thin black border, cut with the same diagonal corner as
  * the card around it.
  */
+/** Rendered widths for `sizes`, so the browser downloads a cover close to the size shown. */
+const CARD_SIZES = "(min-width: 1024px) 170px, (min-width: 640px) 22vw, 45vw";
+
 function Artwork({
   game,
   native = false,
   small = false,
+  eager = false,
 }: {
   game: CardGame;
   native?: boolean;
   small?: boolean;
+  eager?: boolean;
 }) {
   return (
     <div className={`bg-[#0d0c0b] ${small ? "notch-art-sm p-px" : "notch-art p-[2px]"}`}>
-      <div className={`overflow-hidden ${small ? "notch-art-sm" : "notch-art"}`}>
+      <div className={`overflow-hidden bg-[#0d0c0b] ${small ? "notch-art-sm" : "notch-art"}`}>
         {game.coverUrl ? (
-          // biome-ignore lint/performance/noImgElement: covers are pre-sized WebP files or provider CDN images
-          <img
-            src={game.coverUrl}
-            alt={game.title}
-            loading="lazy"
-            decoding="async"
-            className={`block w-full bg-line ${native ? "h-auto" : "aspect-[3/4] object-cover"}`}
-          />
+          native ? (
+            <Image
+              src={game.coverUrl}
+              alt={game.title}
+              width={600}
+              height={900}
+              sizes="(min-width: 768px) 208px, 192px"
+              priority
+              className="block h-auto w-full"
+            />
+          ) : (
+            <div className="relative aspect-[3/4] w-full">
+              <Image
+                src={game.coverUrl}
+                alt={game.title}
+                fill
+                sizes={small ? "56px" : CARD_SIZES}
+                loading={eager ? "eager" : "lazy"}
+                className="object-cover"
+              />
+            </div>
+          )
         ) : (
           // No art yet: the title set large.
           <div
@@ -70,23 +90,6 @@ function Artwork({
   );
 }
 
-function Morph({
-  slug,
-  enabled,
-  children,
-}: {
-  slug: string;
-  enabled: boolean;
-  children: ReactNode;
-}) {
-  if (!enabled) return <>{children}</>;
-  return (
-    <ViewTransition name={coverTransitionName(slug)} share="cover-morph" default="none">
-      {children}
-    </ViewTransition>
-  );
-}
-
 /** "RPG · 2022", or "★ GOTY 2022 · RPG" for award winners. */
 function metaLine(game: CardGame, genre: string) {
   const year = game.firstReleasedOn?.slice(0, 4);
@@ -99,24 +102,21 @@ const widths = { sm: "w-14", md: "w-32 sm:w-36", fill: "w-full" } as const;
 /**
  * A game as a memory card: a thick frame in its genre's colour (foil for Game
  * of the Year winners), the cover art inset with the same notch, and a label
- * with title, genre and year. `morph` names the art for the view transition
- * into the game page; only set it where the game appears once on the page.
+ * with title, genre and year. Clicking it morphs the card into the game
+ * page's cover (see MorphLink). Pass `eager` for cards visible on first paint.
  */
 export function GameCard({
   game,
   size = "md",
   link = true,
-  morph = false,
   showStore = true,
-  index,
+  eager = false,
 }: {
   game: CardGame;
   size?: keyof typeof widths;
   link?: boolean;
-  morph?: boolean;
   showStore?: boolean;
-  /** Position in a list, used to stagger the entrance animation. */
-  index?: number;
+  eager?: boolean;
 }) {
   const frame = frameFor(game);
   const small = size === "sm";
@@ -125,9 +125,7 @@ export function GameCard({
       className={`relative ${frame.className} ${small ? "notch-sm p-[3px]" : "notch p-[7px] pb-0"}`}
       style={frame.style}
     >
-      <Morph slug={game.slug} enabled={morph}>
-        <Artwork game={game} small={small} />
-      </Morph>
+      <Artwork game={game} small={small} eager={eager} />
       {small ? null : (
         <div className="px-0.5 pt-2 pb-2">
           <span className="block truncate font-game text-[15px] leading-tight">{game.title}</span>
@@ -140,14 +138,15 @@ export function GameCard({
   );
 
   return (
-    <div
-      className={`game-card relative shrink-0 ${widths[size]}`}
-      style={index === undefined ? undefined : ({ "--i": index } as CSSProperties)}
-    >
+    <div className={`game-card relative shrink-0 ${widths[size]}`}>
       {link ? (
-        <Link href={`/games/${game.slug}`} className="block rounded-sm" title={game.title}>
+        <MorphLink
+          href={`/games/${game.slug}`}
+          name={coverTransitionName(game.slug)}
+          title={game.title}
+        >
           {body}
-        </Link>
+        </MorphLink>
       ) : (
         body
       )}
@@ -171,19 +170,24 @@ export function GameCover({ game }: { game: CardGame }) {
   const frame = frameFor(game);
   return (
     <div className={`notch relative p-2.5 ${frame.className}`} style={frame.style}>
-      <Morph slug={game.slug} enabled>
-        <Artwork game={game} native />
-      </Morph>
+      <ViewTransition name={coverTransitionName(game.slug)} share="cover-morph" default="none">
+        <div>
+          <Artwork game={game} native />
+        </div>
+      </ViewTransition>
     </div>
   );
 }
 
-export function GameGrid({ games, morph = false }: { games: CardGame[]; morph?: boolean }) {
+/** The first rows load immediately; the rest lazily as you scroll. */
+const EAGER_CARDS = 12;
+
+export function GameGrid({ games }: { games: CardGame[] }) {
   return (
     <ul className="appear grid grid-cols-2 gap-4 min-[420px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
-      {games.map((g) => (
+      {games.map((g, i) => (
         <li key={g.slug}>
-          <GameCard game={g} size="fill" morph={morph} />
+          <GameCard game={g} size="fill" eager={i < EAGER_CARDS} />
         </li>
       ))}
     </ul>

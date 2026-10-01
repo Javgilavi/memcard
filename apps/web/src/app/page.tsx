@@ -9,7 +9,6 @@ import {
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import { GameCard } from "@/components/game/game-card";
 import { GameRow } from "@/components/game/game-row";
 import { ActivityCard } from "@/components/save/activity-card";
@@ -20,24 +19,14 @@ import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
 
-/** A row of cards. `morph` only on the first row, so each game name is unique on the page. */
-function CardRow({
-  title,
-  games,
-  href,
-  morph = false,
-}: {
-  title: string;
-  games: GameSummary[];
-  href?: string;
-  morph?: boolean;
-}) {
+/** A titled, scrollable row of cards; the first few load immediately. */
+function CardRow({ title, games, href }: { title: string; games: GameSummary[]; href?: string }) {
   if (games.length === 0) return null;
   return (
     <GameRow title={title} href={href}>
       {games.map((game, i) => (
-        <li key={game.id} className="snap-start" style={{ "--i": i } as CSSProperties}>
-          <GameCard game={game} morph={morph} />
+        <li key={game.id} className="snap-start">
+          <GameCard game={game} eager={i < 7} />
         </li>
       ))}
     </GameRow>
@@ -71,14 +60,14 @@ function Hero({ covers }: { covers: GameSummary[] }) {
           {covers.slice(0, 5).map((game, i) => (
             <div
               key={game.id}
-              className="stagger absolute top-0"
+              className="absolute top-0"
               style={{
                 left: `${i * 4.6}rem`,
                 transform: `rotate(${(i - 2) * 5}deg) translateY(${Math.abs(i - 2) * 10}px)`,
                 zIndex: 5 - Math.abs(i - 2),
               }}
             >
-              <div style={{ "--i": i } as CSSProperties}>
+              <div>
                 <GameCard game={game} link={false} showStore={false} />
               </div>
             </div>
@@ -118,9 +107,9 @@ export default async function HomePage() {
                 }
               />
             ) : (
-              <ul className="stagger flex gap-4 overflow-x-auto pb-2">
-                {playing.map((g, i) => (
-                  <li key={g.id} style={{ "--i": i } as CSSProperties}>
+              <ul className="flex gap-4 overflow-x-auto pb-2">
+                {playing.map((g, _i) => (
+                  <li key={g.id}>
                     <GameCard game={g} />
                   </li>
                 ))}
@@ -150,9 +139,9 @@ export default async function HomePage() {
             {feed.length === 0 ? (
               <p className="text-ink-muted">{t("feed.empty")}</p>
             ) : (
-              <ul className="stagger grid gap-4 md:grid-cols-2">
-                {feed.map((item, i) => (
-                  <li key={item.saveId} style={{ "--i": i } as CSSProperties}>
+              <ul className="grid gap-4 md:grid-cols-2">
+                {feed.map((item, _i) => (
+                  <li key={item.saveId}>
                     <ActivityCard item={item} />
                   </li>
                 ))}
@@ -161,16 +150,16 @@ export default async function HomePage() {
           </section>
         ) : null}
 
-        <CardRow title={t("home.popular")} games={popular} href="/games" morph />
+        <CardRow title={t("home.popular")} games={popular} href="/games" />
         <CardRow title={t("home.newReleases")} games={fresh} href="/games?sort=newest" />
         <CardRow title={t("home.topRated")} games={topRated} href="/games?sort=rating" />
 
         {reviews.length > 0 ? (
           <section>
             <SectionTitle>{t("home.recentReviews")}</SectionTitle>
-            <ul className="stagger grid gap-4 md:grid-cols-2">
-              {reviews.map((r, i) => (
-                <li key={r.saveId} style={{ "--i": i } as CSSProperties}>
+            <ul className="grid gap-4 md:grid-cols-2">
+              {reviews.map((r, _i) => (
+                <li key={r.saveId}>
                   <ReviewCard review={r} showGame />
                 </li>
               ))}

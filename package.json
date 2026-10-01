@@ -20,7 +20,8 @@
     "catalogue:import": "pnpm --filter @memcard/worker catalogue:import",
     "e2e": "pnpm --filter @memcard/web e2e",
     "bootstrap": "pnpm db:up && pnpm db:migrate && pnpm db:migrate:test && pnpm db:seed",
-    "db:migrate:test": "pnpm --filter @memcard/db migrate:test"
+    "db:migrate:test": "pnpm --filter @memcard/db migrate:test",
+    "preview": "turbo run build --filter=@memcard/web && pnpm --filter @memcard/web start"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",

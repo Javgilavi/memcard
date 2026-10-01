@@ -62,7 +62,7 @@ export default async function QueuePage({ params, searchParams }: Props) {
         {games.length === 0 ? (
           <EmptyState title={t("queue.empty")} body={t("queue.emptyHint")} />
         ) : (
-          <GameGrid games={games} morph />
+          <GameGrid games={games} />
         )}
       </div>
     </PageTransition>

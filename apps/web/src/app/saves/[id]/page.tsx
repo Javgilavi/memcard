@@ -41,7 +41,7 @@ export default async function SavePage({ params }: Props) {
     <PageTransition>
       <article className="space-y-8">
         <header className="flex gap-5">
-          <GameCard game={save.game} morph />
+          <GameCard game={save.game} eager />
           <div className="min-w-0 space-y-2">
             <p className="text-sm text-ink-muted">
               <Link
@@ -106,7 +106,7 @@ export default async function SavePage({ params }: Props) {
           {save.sessions.length === 0 ? (
             <EmptyState title={t("save.noSessionsTitle")} body={t("save.noSessions")} />
           ) : (
-            <ol className="stagger relative space-y-4 border-l border-line pl-6">
+            <ol className="relative space-y-4 border-l border-line pl-6">
               {save.sessions.map((s) => (
                 <li key={s.id} className="relative">
                   <span

@@ -36,7 +36,7 @@ export default async function SearchPage({
             }
           />
         ) : (
-          <GameGrid games={games} morph />
+          <GameGrid games={games} />
         )}
       </div>
     </PageTransition>
