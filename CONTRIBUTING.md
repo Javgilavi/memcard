@@ -99,7 +99,11 @@ pnpm format && pnpm lint && pnpm typecheck && pnpm test
 pnpm build && pnpm e2e
 ```
 
-CI runs the same steps. Keep pull requests small and focused; the other person reviews and merges.
+CI runs the same steps, plus a migrations-match-schema check; `pnpm e2e` includes the accessibility
+audit and speed budgets. Keep pull requests small and focused; the other person reviews and merges.
+
+Using Claude Code? `CLAUDE.md` has the short rules, and `.claude/agents/` has a `code-reviewer`,
+`release-checker`, `catalogue-curator` and `integration-doctor` you can ask for by name.
 
 ## Adding games to the seed catalogue
 

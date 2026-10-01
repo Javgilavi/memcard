@@ -252,7 +252,8 @@ To try the social side on one computer, create a second account in a private bro
 ## How we work
 
 - `main` is always deployable. Work happens on short branches and merges through pull requests
-  reviewed by the other person. CI runs lint, types, tests, a build and browser tests on every PR.
+  reviewed by the other person. CI runs lint, types, tests, a build, browser tests, an accessibility audit and speed budgets on
+  every PR; a nightly run checks the live Steam sources and dependency security.
 - Decisions that change the plan go into the relevant document in the same pull request.
 - The banner is generated from [`design/banner.html`](design/banner.html).
 

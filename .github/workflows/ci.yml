@@ -43,6 +43,15 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
 
+      - name: Migrations match the schema
+        run: |
+          pnpm db:generate
+          if [ -n "$(git status --porcelain packages/db/drizzle)" ]; then
+            echo "::error::schema.ts changed without a migration. Run pnpm db:generate and commit packages/db/drizzle."
+            git status --porcelain packages/db/drizzle
+            exit 1
+          fi
+
       - name: Prepare databases
         run: |
           PGPASSWORD=memcard psql -h localhost -p 5433 -U memcard -c "create database memcard_test"
@@ -55,7 +64,7 @@ jobs:
 
       - name: Install Playwright browser
         run: pnpm --filter @memcard/web exec playwright install --with-deps chromium
-      - name: End-to-end tests
+      - name: End-to-end tests (flows, accessibility, speed budgets)
         run: pnpm e2e
       - uses: actions/upload-artifact@v4
         if: failure()

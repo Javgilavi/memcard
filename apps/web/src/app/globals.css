@@ -7,7 +7,7 @@
   --ink: #1b1a17;
   --ink-muted: #6b665d;
   --line: #ddd5c7;
-  --signal: #e5482d;
+  --signal: #cf3c22; /* 4.7:1 with --on-signal */
   --signal-text: #b8361f;
   --teal: #1f7a74;
   --amber: #e0a100;

@@ -1,0 +1,51 @@
+# memcard — notes for Claude Code
+
+A social game diary (Letterboxd for games). Read `CONTRIBUTING.md` first; it is the source of truth
+for structure and conventions. This file is the short version plus the traps.
+
+## Setup and commands
+
+Node 22 via nvm (`source ~/.nvm/nvm.sh && nvm use` in every new shell), pnpm 10, Docker for Postgres.
+
+| | |
+|---|---|
+| `pnpm bootstrap` | Postgres up, migrate dev + test databases, seed 169 curated games |
+| `pnpm dev` | Web app on :3000 |
+| `pnpm lint` / `pnpm format` | Biome. **Run before every commit** — CI fails on lint |
+| `pnpm typecheck` / `pnpm test` | Vitest against the real `memcard_test` database |
+| `pnpm e2e` | Playwright: flows, axe accessibility, speed budgets (builds needed: `pnpm build` first) |
+| `pnpm db:generate` | After changing `packages/db/src/schema.ts` — commit the migration |
+| `pnpm catalogue:discover` | Live Steam/SteamSpy discovery |
+
+## Rules
+
+- **Business logic lives in `packages/core`.** Pages, server actions, API routes and the worker call it.
+  Client components import only the pure entries `@memcard/core/{ratings,avatars,stores,genres}` or
+  `import type`.
+- Every core function gets a test in `packages/core/test` against the real test database.
+- External services (Steam, Riot, IGDB) are wrapped in `packages/catalogue` or `packages/integrations`
+  and tested with a fake `fetch` — tests never touch the network.
+- User-facing text goes through `t()` and `apps/web/src/messages/en.json`.
+- Secrets only in `.env` (gitignored). Users' API keys are stored encrypted (`encryptSecret`).
+- Never scrape sites without an API meant for it (Epic, PlayStation, Xbox, Backloggd). See `docs/10-risks-legal.md`.
+- Imports never overwrite what a user chose: statuses, ratings, reviews.
+- Catalogue trust order: curated seed > IGDB > Steam. Dedupe by store link, then title + year.
+
+## Traps we already fell into
+
+- **Motion:** only the clicked card gets a view-transition name (`MorphLink`). Grids that change in
+  place stay mounted with stable keys; remounting makes every cover fly. No `loading.tsx` on routes
+  that morph.
+- **Turbo caches tests** unless `cache: false` — it is off for `test`; keep it that way.
+- Biome reformats files: re-read before scripted string replacements, and verify they applied.
+- `next start` keeps serving an old build: rebuild before `pnpm e2e`, and stop stray servers by PID
+  (`ss -ltnp`), never with `pkill -f` patterns.
+- Contrast: text on genre frames and on `bg-signal` must stay ≥ 4.5:1 (tested). Don't fade text with
+  `opacity-*`; use `text-ink-muted`.
+
+## Agents
+
+`.claude/agents/` has focused helpers: `code-reviewer` (before a PR), `catalogue-curator`
+(game data quality), `release-checker` (before merging to main), `integration-doctor` (Steam/Riot
+sync problems). The GitHub workflow `claude-review.yml` runs the reviewer on every PR when the
+`ANTHROPIC_API_KEY` secret is set; `@claude` in a comment runs `claude.yml`.

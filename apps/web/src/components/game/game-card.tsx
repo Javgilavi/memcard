@@ -129,7 +129,7 @@ export function GameCard({
       {small ? null : (
         <div className="px-0.5 pt-2 pb-2">
           <span className="block truncate font-game text-[15px] leading-tight">{game.title}</span>
-          <span className="mt-0.5 block truncate font-mono text-[10px] tracking-tight opacity-80">
+          <span className="mt-0.5 block truncate font-mono text-[10px] tracking-tight">
             {metaLine(game, frame.genre)}
           </span>
         </div>
@@ -155,7 +155,7 @@ export function GameCard({
           href={game.steamUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="store-chip absolute top-3.5 left-3.5 rounded-sm bg-ink/85 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-paper backdrop-blur-sm hover:bg-ink"
+          className="store-chip absolute top-3.5 left-3.5 inline-flex min-h-6 min-w-6 items-center justify-center rounded-sm bg-ink/85 px-1.5 font-mono text-[10px] font-semibold text-paper backdrop-blur-sm hover:bg-ink"
           aria-label={t("store.openOn", { store: "Steam", title: game.title })}
         >
           Steam ↗

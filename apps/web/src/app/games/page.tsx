@@ -179,7 +179,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
                       ) : null}
                       {genre.name}
                       {genre.count ? (
-                        <span className="ml-1.5 font-mono text-[10px] opacity-70">
+                        <span className="ml-1.5 font-mono text-[10px] text-ink-muted">
                           {genre.count}
                         </span>
                       ) : null}

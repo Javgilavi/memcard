@@ -1,0 +1,46 @@
+name: Claude review
+
+# Optional AI review on every pull request, using the project's agents
+# (.claude/agents). Does nothing until an ANTHROPIC_API_KEY repository secret
+# is added: Settings → Secrets and variables → Actions.
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  id-token: write
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Is a key configured?
+        id: key
+        env:
+          KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: echo "present=$([ -n "$KEY" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        if: steps.key.outputs.present == 'true'
+        with:
+          fetch-depth: 0
+      - uses: anthropics/claude-code-action@v1
+        if: steps.key.outputs.present == 'true'
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          use_sticky_comment: true
+          prompt: |
+            Review pull request #${{ github.event.pull_request.number }} in ${{ github.repository }}.
+            Follow CLAUDE.md and the checklist in .claude/agents/code-reviewer.md.
+            Only report problems you can point to in the diff, most serious first; say
+            plainly if you found none. Do not push commits.
+          claude_args: |
+            --max-turns 15
+            --model claude-sonnet-5-5

@@ -68,7 +68,7 @@ Light by default. Every competitor defaults to dark; a warm paper-like page with
 | `ink` | `#1B1A17` | `#F1ECE2` | Text |
 | `ink-muted` | `#6B665D` | `#A39D92` | Secondary text |
 | `line` | `#DDD5C7` | `#34312C` | Borders, dividers |
-| `signal` | `#E5482D` | `#FF6A4D` | Primary accent: actions, filled rating blocks, the logo |
+| `signal` | `#CF3C22` | `#FF6A4D` | Primary accent: actions, filled rating blocks, the logo (light value deepened from #E5482D so button text passes WCAG AA, 4.7:1) |
 | `signal-text` | `#B8361F` | `#FF8A70` | Accent when used as small text or links |
 | `teal` | `#1F7A74` | `#4FB8B0` | Secondary accent: "playing" status, links in long text |
 | `amber` | `#E0A100` | `#F2BE3A` | Highlights, badges |
