@@ -1,0 +1,80 @@
+# Put memcard online (free)
+
+A test deployment you can open from any phone or computer, at no cost:
+
+- **Vercel** (Hobby plan) runs the website. Every push to `main` updates it.
+- **Neon** (free plan) is the Postgres database. You create it from inside Vercel.
+
+Everything below works from a phone browser. It takes about ten minutes.
+
+## 1. Create the Vercel project
+
+1. Go to [vercel.com/signup](https://vercel.com/signup) and sign up with GitHub (Hobby plan).
+2. **Add New → Project**, then **Import** `Javgilavi/memcard`. If it isn't listed, choose
+   **Adjust GitHub App permissions** and give Vercel access to the repository.
+3. Under **Root Directory**, choose `apps/web`. Vercel reads `apps/web/vercel.json` for the rest
+   (framework, build command); leave the other settings as they are.
+4. Open **Environment Variables** and add:
+
+   | Name | Value |
+   |---|---|
+   | `BETTER_AUTH_SECRET` | A long random string, 32+ characters. Any password generator works. Keep it secret and never change it, or everyone is signed out. |
+   | `SITE_PASSWORD` | Optional. A password the whole site asks for, so only you (and whoever you tell) can get in while it's a test. |
+
+5. Press **Deploy**. This first build works but the site can't load data yet: there's no
+   database. That's the next step.
+
+## 2. Add the database
+
+1. In the project, open **Storage → Create Database → Neon**, pick the **Free** plan and the
+   region closest to you (match the region Vercel runs your functions in, under
+   **Settings → Functions**).
+2. **Connect** it to the project for all environments. Vercel adds `DATABASE_URL` and
+   `DATABASE_URL_UNPOOLED` for you.
+3. Go to **Deployments**, open the menu on the latest one, and choose **Redeploy**.
+
+This build creates the tables and loads the 169-game catalogue. Every later production deploy
+runs any new migrations the same way (`scripts/vercel-build.sh`).
+
+## 3. Use it
+
+Open the address Vercel shows, like `https://memcard-xxxx.vercel.app`. If you set
+`SITE_PASSWORD`, the browser asks for a user name and password: type anything as the user name
+and the site password as the password. Then sign up as usual.
+
+On a phone, use **Add to Home Screen** in the browser's share menu to open it like an app.
+
+## How it behaves
+
+- **Updates:** merging into `main` redeploys production. Other branches and pull requests get
+  their own preview address that shares the production database. Previews never run migrations,
+  so a branch that changes the schema only works on its preview after it's merged.
+- **Avatars** are stored in the database on Vercel (`MEDIA_STORE=database`), because Vercel's disk
+  is wiped between requests.
+- **Sleeping database:** Neon pauses after a few idle minutes. The first page after a pause takes
+  a second or two longer.
+- **Free limits:** the Vercel Hobby plan is for non-commercial use. Neon's free plan has 0.5 GB of
+  storage, far more than a test needs.
+- **Not running yet:** the scheduled worker (`apps/worker`), so Steam and League syncs only run
+  when someone connects an account. Sign-in emails don't exist yet either (B13).
+
+## Optional settings
+
+Add these under **Settings → Environment Variables**, then redeploy:
+
+| Name | What it turns on |
+|---|---|
+| `STEAM_API_KEY` | Reading Steam libraries after "Sign in through Steam". |
+| `RIOT_API_KEY` | League of Legends match history. Development keys expire every 24 hours. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Sign in with Google. Use `https://<your address>/api/auth/callback/google` as the redirect URL. |
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Sign in with Discord, with the same pattern of redirect URL. |
+| `BETTER_AUTH_URL` | Only with your own domain. Without it, the site uses Vercel's production address. |
+
+## If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| Error page on every route | The database isn't connected. Do step 2, then redeploy. |
+| Build log says "No DATABASE_URL yet" | Same: connect Neon for the **Production** environment and redeploy. |
+| Sign-in fails on a preview address | Sign in on the production address instead; previews share its accounts. |
+| Asked for the password again and again | The password is wrong; the user name can be anything. |

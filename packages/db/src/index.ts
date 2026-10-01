@@ -5,7 +5,12 @@ import * as schema from "./schema.ts";
 export { schema };
 
 export function createDb(url: string, options: { max?: number } = {}) {
-  const client = postgres(url, { max: options.max ?? 10, onnotice: () => {} });
+  const client = postgres(url, {
+    max: options.max ?? 10,
+    onnotice: () => {},
+    // Transaction-mode poolers (Neon's "-pooler" host) can't keep named prepared statements.
+    prepare: !url.includes("-pooler."),
+  });
   const db = drizzle(client, { schema, casing: "snake_case" });
   return Object.assign(db, { close: () => client.end() });
 }

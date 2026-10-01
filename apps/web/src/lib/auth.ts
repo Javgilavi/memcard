@@ -6,6 +6,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { configuredSiteUrl, previewOrigins } from "./integrations";
 
 const env = process.env;
 
@@ -21,6 +22,8 @@ const socialProviders = {
 export const enabledSocialProviders = Object.keys(socialProviders) as ("google" | "discord")[];
 
 export const auth = betterAuth({
+  baseURL: configuredSiteUrl(),
+  trustedOrigins: previewOrigins(),
   database: drizzleAdapter(getDb(), {
     provider: "pg",
     schema: {

@@ -2,6 +2,8 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { deleteMediaFile, getMediaFile, putMediaFile } from "@memcard/core";
+import { getDb } from "@memcard/db";
 import sharp from "sharp";
 
 /**
@@ -48,14 +50,36 @@ class LocalMediaStore implements MediaStore {
   }
 }
 
-const repoRoot = path.resolve(
-  process.cwd(),
-  process.cwd().endsWith(path.join("apps", "web")) ? "../.." : ".",
-);
+/** Keeps files in Postgres, for hosts whose disk is wiped between requests (Vercel). */
+class DatabaseMediaStore implements MediaStore {
+  async put(key: string, data: Buffer) {
+    if (!SAFE_KEY.test(key)) throw new Error(`Invalid media key: ${key}`);
+    await putMediaFile(getDb(), key, data);
+  }
 
-export const media: MediaStore = new LocalMediaStore(
-  process.env.MEDIA_DIR ?? path.join(repoRoot, ".data", "media"),
-);
+  async get(key: string) {
+    return SAFE_KEY.test(key) ? getMediaFile(getDb(), key) : null;
+  }
+
+  async delete(key: string) {
+    if (SAFE_KEY.test(key)) await deleteMediaFile(getDb(), key);
+  }
+}
+
+/** `MEDIA_STORE=database` or `disk`; defaults to the database on Vercel, the disk elsewhere. */
+function createMediaStore(): MediaStore {
+  const kind = process.env.MEDIA_STORE || (process.env.VERCEL ? "database" : "disk");
+  if (kind === "database") return new DatabaseMediaStore();
+  // turbopackIgnore: a path built from cwd would make the build trace the whole repo into the server bundle.
+  const cwd = process.cwd();
+  const repoRoot = path.resolve(
+    /* turbopackIgnore: true */ cwd,
+    cwd.endsWith(path.join("apps", "web")) ? "../.." : ".",
+  );
+  return new LocalMediaStore(process.env.MEDIA_DIR || path.join(repoRoot, ".data", "media"));
+}
+
+export const media: MediaStore = createMediaStore();
 
 export const MAX_AVATAR_BYTES = 4 * 1024 * 1024;
 const AVATAR_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"]);
