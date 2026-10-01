@@ -1,0 +1,64 @@
+name: Nightly
+
+# Things that can break without anyone pushing: Steam's public endpoints
+# changing shape, new vulnerabilities in dependencies, flaky tests.
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+env:
+  DATABASE_URL: postgres://memcard:memcard@localhost:5433/memcard
+  TEST_DATABASE_URL: postgres://memcard:memcard@localhost:5433/memcard_test
+  BETTER_AUTH_SECRET: ci-only-secret-not-used-anywhere-else-000000
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  live-sources:
+    name: Live game sources still work
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: memcard
+          POSTGRES_PASSWORD: memcard
+          POSTGRES_DB: memcard
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U memcard"
+          --health-interval 2s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:migrate && pnpm db:seed
+      - name: Discover games from Steam and SteamSpy (live)
+        run: pnpm catalogue:discover --pages 1
+      - name: Discovery added games with covers and labels
+        run: |
+          count() { PGPASSWORD=memcard psql -h localhost -p 5433 -U memcard -d memcard -tAc "$1"; }
+          steam=$(count "select count(*) from game_external_ids where provider = 'steam'")
+          covers=$(count "select count(*) from games g join game_external_ids e on e.game_id = g.id where e.provider = 'steam' and g.cover_url is not null")
+          tagged=$(count "select count(distinct game_id) from game_tags")
+          echo "Steam games: $steam, with covers: $covers, tagged games: $tagged"
+          if [ "$steam" -lt 300 ] || [ "$covers" -lt 300 ]; then
+            echo "::error::Steam discovery returned too few games — an endpoint may have changed. See packages/catalogue/src/steam."
+            exit 1
+          fi
+
+  audit:
+    name: Dependency vulnerabilities
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm audit --prod --audit-level high

@@ -1,0 +1,35 @@
+import { existsSync } from "node:fs";
+import type { NextConfig } from "next";
+
+// One .env at the repo root serves every app.
+const rootEnv = new URL("../../.env", import.meta.url);
+if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
+
+const nextConfig: NextConfig = {
+  transpilePackages: [
+    "@memcard/core",
+    "@memcard/db",
+    "@memcard/catalogue",
+    "@memcard/integrations",
+  ],
+  poweredByHeader: false,
+  images: {
+    // Covers are resized per card size and served as WebP; remote art
+    // comes from the providers the catalogue imports from.
+    // WebP only: AVIF is ~5x slower to encode and the sources are WebP already.
+    formats: ["image/webp"],
+    imageSizes: [56, 112, 160, 240, 320, 480],
+    remotePatterns: [
+      { protocol: "https", hostname: "shared.akamai.steamstatic.com" },
+      { protocol: "https", hostname: "cdn.akamai.steamstatic.com" },
+      { protocol: "https", hostname: "images.igdb.com" },
+    ],
+    minimumCacheTTL: 60 * 60 * 24 * 30,
+  },
+  experimental: {
+    // Avatar uploads are capped at 4 MB in lib/media.ts; this leaves room for form overhead.
+    serverActions: { bodySizeLimit: "5mb" },
+  },
+};
+
+export default nextConfig;

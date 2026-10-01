@@ -1,0 +1,195 @@
+import { genreStyle } from "@memcard/core/genres";
+import Image from "next/image";
+import { type CSSProperties, ViewTransition } from "react";
+import { t } from "@/lib/i18n";
+import { MorphLink } from "./morph-link";
+
+export interface CardGame {
+  slug: string;
+  title: string;
+  coverUrl: string | null;
+  firstReleasedOn?: string | null;
+  steamUrl?: string | null;
+  /** Main genre slug; decides the frame colour. */
+  primaryGenre?: string | null;
+  /** Set for Game of the Year winners; they get the holographic frame. */
+  gotyYear?: number | null;
+}
+
+/** Frame and text colour for a game: its genre's colour, or foil for award winners. */
+export function frameFor(game: Pick<CardGame, "primaryGenre" | "gotyYear">) {
+  const style = genreStyle(game.primaryGenre);
+  return game.gotyYear
+    ? { className: "holo", style: { color: "#1b1a17" } as CSSProperties, genre: style.short }
+    : {
+        className: "",
+        style: { background: style.frame, color: style.onFrame } as CSSProperties,
+        genre: style.short,
+      };
+}
+
+/** Shared name for the cover morph between a card and its game page. */
+export const coverTransitionName = (slug: string) => `cover-${slug}`;
+
+/**
+ * The cover art in a thin black border, cut with the same diagonal corner as
+ * the card around it.
+ */
+/** Rendered widths for `sizes`, so the browser downloads a cover close to the size shown. */
+const CARD_SIZES = "(min-width: 1024px) 170px, (min-width: 640px) 22vw, 45vw";
+
+function Artwork({
+  game,
+  native = false,
+  small = false,
+  eager = false,
+}: {
+  game: CardGame;
+  native?: boolean;
+  small?: boolean;
+  eager?: boolean;
+}) {
+  return (
+    <div className={`bg-[#0d0c0b] ${small ? "notch-art-sm p-px" : "notch-art p-[2px]"}`}>
+      <div className={`overflow-hidden bg-[#0d0c0b] ${small ? "notch-art-sm" : "notch-art"}`}>
+        {game.coverUrl ? (
+          native ? (
+            <Image
+              src={game.coverUrl}
+              alt={game.title}
+              width={600}
+              height={900}
+              sizes="(min-width: 768px) 208px, 192px"
+              priority
+              className="block h-auto w-full"
+            />
+          ) : (
+            <div className="relative aspect-[3/4] w-full">
+              <Image
+                src={game.coverUrl}
+                alt={game.title}
+                fill
+                sizes={small ? "56px" : CARD_SIZES}
+                loading={eager ? "eager" : "lazy"}
+                className="object-cover"
+              />
+            </div>
+          )
+        ) : (
+          // No art yet: the title set large.
+          <div
+            role="img"
+            aria-label={game.title}
+            className="flex aspect-[3/4] w-full items-end bg-ink p-2 text-paper"
+          >
+            <span className="font-game text-sm leading-tight">{game.title}</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** "RPG · 2022", or "★ GOTY 2022 · RPG" for award winners. */
+function metaLine(game: CardGame, genre: string) {
+  const year = game.firstReleasedOn?.slice(0, 4);
+  if (game.gotyYear) return [`★ GOTY ${game.gotyYear}`, genre].filter(Boolean).join(" · ");
+  return [genre, year].filter(Boolean).join(" · ");
+}
+
+const widths = { sm: "w-14", md: "w-32 sm:w-36", fill: "w-full" } as const;
+
+/**
+ * A game as a memory card: a thick frame in its genre's colour (foil for Game
+ * of the Year winners), the cover art inset with the same notch, and a label
+ * with title, genre and year. Clicking it morphs the card into the game
+ * page's cover (see MorphLink). Pass `eager` for cards visible on first paint.
+ */
+export function GameCard({
+  game,
+  size = "md",
+  link = true,
+  showStore = true,
+  eager = false,
+}: {
+  game: CardGame;
+  size?: keyof typeof widths;
+  link?: boolean;
+  showStore?: boolean;
+  eager?: boolean;
+}) {
+  const frame = frameFor(game);
+  const small = size === "sm";
+  const body = (
+    <div
+      className={`relative ${frame.className} ${small ? "notch-sm p-[3px]" : "notch p-[7px] pb-0"}`}
+      style={frame.style}
+    >
+      <Artwork game={game} small={small} eager={eager} />
+      {small ? null : (
+        <div className="px-0.5 pt-2 pb-2">
+          <span className="block truncate font-game text-[15px] leading-tight">{game.title}</span>
+          <span className="mt-0.5 block truncate font-mono text-[10px] tracking-tight">
+            {metaLine(game, frame.genre)}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div className={`game-card relative shrink-0 ${widths[size]}`}>
+      {link ? (
+        <MorphLink
+          href={`/games/${game.slug}`}
+          name={coverTransitionName(game.slug)}
+          title={game.title}
+        >
+          {body}
+        </MorphLink>
+      ) : (
+        body
+      )}
+      {showStore && !small && game.steamUrl ? (
+        <a
+          href={game.steamUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="store-chip absolute top-3.5 left-3.5 inline-flex min-h-6 min-w-6 items-center justify-center rounded-sm bg-ink/85 px-1.5 font-mono text-[10px] font-semibold text-paper backdrop-blur-sm hover:bg-ink"
+          aria-label={t("store.openOn", { store: "Steam", title: game.title })}
+        >
+          Steam ↗
+        </a>
+      ) : null}
+    </div>
+  );
+}
+
+/** The large cover on a game page: same frame, artwork at its native ratio, morph target. */
+export function GameCover({ game }: { game: CardGame }) {
+  const frame = frameFor(game);
+  return (
+    <div className={`notch relative p-2.5 ${frame.className}`} style={frame.style}>
+      <ViewTransition name={coverTransitionName(game.slug)} share="cover-morph" default="none">
+        <div>
+          <Artwork game={game} native />
+        </div>
+      </ViewTransition>
+    </div>
+  );
+}
+
+/** The first rows load immediately; the rest lazily as you scroll. */
+const EAGER_CARDS = 12;
+
+export function GameGrid({ games }: { games: CardGame[] }) {
+  return (
+    <ul className="appear grid grid-cols-2 gap-4 min-[420px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+      {games.map((g, i) => (
+        <li key={g.slug}>
+          <GameCard game={g} size="fill" eager={i < EAGER_CARDS} />
+        </li>
+      ))}
+    </ul>
+  );
+}

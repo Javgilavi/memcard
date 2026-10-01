@@ -65,7 +65,9 @@ flowchart LR
     PR --> SM[Smoke test]
 ```
 
-- **On every pull request:** lint, typecheck, unit tests, a build, and a preview deployment.
+- **On every pull request** (`.github/workflows/ci.yml`): lint, typecheck, a check that migrations match the schema, unit and database tests, a build, and browser tests — user flows, an axe accessibility audit (WCAG 2.2 AA, light and dark) and speed budgets (server < 800 ms, largest paint < 2.5 s, JS < 650 KB, images < 250 KB). A preview deployment comes with hosting.
+- **Also on pull requests:** CodeQL security analysis (`codeql.yml`; results are kept as a downloadable report because the Security tab needs paid GitHub Code Security on private repos), and an optional Claude review (`claude-review.yml`) that follows `.claude/agents/code-reviewer.md` once an `ANTHROPIC_API_KEY` secret is added. Mention `@claude` in a comment to ask it something (`claude.yml`).
+- **Nightly** (`nightly.yml`): live Steam/SteamSpy discovery into a fresh database (catches Steam changing its endpoints) and a dependency vulnerability audit. **Weekly:** Dependabot opens grouped update PRs (`.github/dependabot.yml`).
 - **On merge to `main`:** database migrations, then production deploy, then an automated smoke test (home page, a game page, sign-in).
 - **Migrations are forward-only and backward-compatible.** Add a column in one release, use it in the next, remove the old one in a third. This allows rollback without data loss.
 - **Rollback:** redeploy the previous build — one click on Vercel, one command with Kamal.
@@ -77,7 +79,10 @@ flowchart LR
 |------|------|----------------|
 | Unit | Vitest | `packages/core` rules: permissions, rating maths, feed queries |
 | Integration | Vitest + a real Postgres in Docker | Database queries and migrations |
-| End-to-end | Playwright | Five flows: sign up, search, log a game, write a review, follow a user |
+| End-to-end | Playwright | User flows (sign up, search, log, review, follow, queue, avatars, browse, connected accounts) on phone and desktop |
+| Accessibility | Playwright + axe-core | WCAG 2.2 A/AA rules on key pages, light and dark; genre colour contrast is also unit-tested |
+| Performance | Playwright | Speed budgets per page (`e2e/performance.spec.ts`) |
+| Live sources | Nightly workflow | Steam discovery still returns games with covers |
 
 Aim for thorough tests on `core` and a handful of end-to-end flows. Do not chase a coverage number.
 

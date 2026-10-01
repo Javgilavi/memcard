@@ -1,0 +1,32 @@
+{
+  "name": "memcard",
+  "private": true,
+  "packageManager": "pnpm@10.34.6",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test --concurrency=1",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "db:up": "docker compose up -d --wait postgres",
+    "db:down": "docker compose down",
+    "db:generate": "pnpm --filter @memcard/db generate",
+    "db:migrate": "pnpm --filter @memcard/db migrate",
+    "db:seed": "pnpm --filter @memcard/worker catalogue:import --seed",
+    "catalogue:import": "pnpm --filter @memcard/worker catalogue:import",
+    "e2e": "pnpm --filter @memcard/web e2e",
+    "bootstrap": "pnpm db:up && pnpm db:migrate && pnpm db:migrate:test && pnpm db:seed",
+    "db:migrate:test": "pnpm --filter @memcard/db migrate:test",
+    "preview": "turbo run build --filter=@memcard/web && pnpm --filter @memcard/web start",
+    "catalogue:discover": "pnpm --filter @memcard/worker catalogue:discover"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.15",
+    "turbo": "2.11.5",
+    "typescript": "5.9.3"
+  }
+}

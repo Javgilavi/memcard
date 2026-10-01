@@ -1,0 +1,24 @@
+{
+  "name": "@memcard/integrations",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@memcard/catalogue": "workspace:*",
+    "@memcard/core": "workspace:*",
+    "@memcard/db": "workspace:*",
+    "drizzle-orm": "0.45.3"
+  },
+  "devDependencies": {
+    "@memcard/config": "workspace:*",
+    "@types/node": "^22.20.4",
+    "vitest": "^5.0.3"
+  }
+}

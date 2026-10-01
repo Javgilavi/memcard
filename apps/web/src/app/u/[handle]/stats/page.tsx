@@ -1,0 +1,97 @@
+import { formatAverage, formatBlocks, getUserStats } from "@memcard/core";
+import { getDb } from "@memcard/db";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { BarList, ColumnChart, StatTile } from "@/components/profile/stat-charts";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageTransition } from "@/components/ui/transitions";
+import { t } from "@/lib/i18n";
+import { loadProfile } from "../load";
+
+type Props = { params: Promise<{ handle: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const profile = await loadProfile((await params).handle);
+  return profile ? { title: t("stats.title", { name: profile.name }) } : {};
+}
+
+/** Fills gaps so a year with no games shows as an empty column rather than disappearing. */
+function continuousYears(rows: { year: number; count: number }[]) {
+  if (rows.length === 0) return [];
+  const first = rows[0]?.year ?? 0;
+  const last = rows.at(-1)?.year ?? first;
+  return Array.from({ length: last - first + 1 }, (_, i) => {
+    const year = first + i;
+    return { label: String(year), value: rows.find((r) => r.year === year)?.count ?? 0 };
+  });
+}
+
+export default async function StatsPage({ params }: Props) {
+  const profile = await loadProfile((await params).handle);
+  if (!profile) notFound();
+  const stats = await getUserStats(getDb(), profile.id);
+  const { totals } = stats;
+  const hours = Math.round(totals.minutes / 6) / 10;
+
+  return (
+    <PageTransition>
+      <div className="space-y-6">
+        <h2 className="sr-only">{t("stats.title", { name: profile.name })}</h2>
+        {totals.saves === 0 ? (
+          <EmptyState title={t("stats.emptyTitle")} body={t("stats.emptyBody")} />
+        ) : (
+          <>
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <StatTile
+                label={t("stats.games")}
+                value={totals.games}
+                hint={t("stats.savesHint", { count: totals.saves })}
+              />
+              <StatTile label={t("stats.finished")} value={totals.finished} />
+              <StatTile
+                label={t("stats.hours")}
+                value={hours}
+                hint={t("stats.sessionsHint", { count: totals.sessions })}
+              />
+              <StatTile
+                label={t("stats.average")}
+                value={formatAverage(totals.ratingAvg) ?? "–"}
+                hint={t("stats.ratedHint", { count: totals.rated })}
+              />
+            </dl>
+            <div className="grid gap-4 md:grid-cols-2">
+              <ColumnChart
+                title={t("stats.byYear")}
+                unit={t("stats.unitGames")}
+                data={continuousYears(stats.byYear)}
+              />
+              <ColumnChart
+                title={t("stats.ratings")}
+                unit={t("stats.unitRatings")}
+                data={stats.histogram.map((value, i) => ({
+                  label: formatBlocks(i + 1),
+                  detail: t("stats.blocks", { blocks: formatBlocks(i + 1) }),
+                  value,
+                }))}
+              />
+              {stats.byGenre.length > 0 ? (
+                <BarList
+                  title={t("stats.byGenre")}
+                  unit={t("stats.unitGames")}
+                  data={stats.byGenre.map((g) => ({ label: g.name, value: g.count }))}
+                />
+              ) : null}
+              {stats.byPlatform.length > 0 ? (
+                <BarList
+                  title={t("stats.byPlatform")}
+                  unit={t("stats.unitGames")}
+                  data={stats.byPlatform.map((p) => ({ label: p.name, value: p.count }))}
+                />
+              ) : null}
+            </div>
+          </>
+        )}
+      </div>
+    </PageTransition>
+  );
+}

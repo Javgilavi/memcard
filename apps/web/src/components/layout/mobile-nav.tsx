@@ -1,0 +1,111 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+import { t } from "@/lib/i18n";
+
+const icon = (d: ReactNode) => (
+  <svg
+    viewBox="0 0 24 24"
+    className="size-6"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    {d}
+  </svg>
+);
+
+const ICONS = {
+  home: icon(<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />),
+  browse: icon(
+    <>
+      <rect x="3" y="3" width="7" height="9" rx="1" />
+      <rect x="14" y="3" width="7" height="9" rx="1" />
+      <rect x="3" y="15" width="7" height="6" rx="1" />
+      <rect x="14" y="15" width="7" height="6" rx="1" />
+    </>,
+  ),
+  diary: icon(
+    <>
+      <path d="M6 3h11l3 3v15H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+      <path d="M8 9h8M8 13h8M8 17h5" />
+    </>,
+  ),
+  profile: icon(
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
+    </>,
+  ),
+};
+
+/** Bottom tab bar on phones: the four places you go most, within thumb reach. */
+export function MobileNav({ handle }: { handle: string | null }) {
+  const pathname = usePathname();
+  const items = [
+    { href: "/", label: t("nav.home"), icon: ICONS.home, active: pathname === "/" },
+    {
+      href: "/games",
+      label: t("nav.browse"),
+      icon: ICONS.browse,
+      active: pathname.startsWith("/games"),
+    },
+    ...(handle
+      ? [
+          {
+            href: `/u/${handle}/diary`,
+            label: t("nav.diary"),
+            icon: ICONS.diary,
+            active: pathname.startsWith(`/u/${handle}/diary`),
+          },
+          {
+            href: `/u/${handle}`,
+            label: t("nav.profile"),
+            icon: ICONS.profile,
+            active:
+              pathname.startsWith(`/u/${handle}`) && !pathname.startsWith(`/u/${handle}/diary`),
+          },
+        ]
+      : [
+          {
+            href: "/sign-in",
+            label: t("nav.signIn"),
+            icon: ICONS.profile,
+            active: pathname === "/sign-in",
+          },
+        ]),
+  ];
+  return (
+    <nav
+      aria-label={t("nav.main")}
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden"
+      style={{ viewTransitionName: "mobile-nav" }}
+    >
+      <ul className="grid" style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}>
+        {items.map((item) => (
+          <li key={item.href}>
+            <Link
+              href={item.href}
+              aria-current={item.active ? "page" : undefined}
+              className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold transition-colors ${
+                item.active ? "text-signal-text" : "text-ink-muted"
+              }`}
+            >
+              <span
+                className={`transition-transform duration-200 ${item.active ? "-translate-y-0.5" : ""}`}
+              >
+                {item.icon}
+              </span>
+              {item.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}

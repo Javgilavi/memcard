@@ -1,0 +1,172 @@
+import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  addSession,
+  CoreError,
+  deleteSave,
+  deleteSession,
+  getGameBySlug,
+  getSave,
+  getStatus,
+  listByStatus,
+  listDiary,
+  logSave,
+  setStatus,
+  updateSave,
+} from "../src/index.ts";
+
+const db = createTestDb();
+afterAll(() => db.close());
+beforeEach(() => resetDb(db));
+
+async function expectCoreError(promise: Promise<unknown>, code: CoreError["code"]) {
+  const error = await promise.then(
+    () => null,
+    (e: unknown) => e,
+  );
+  expect(error).toBeInstanceOf(CoreError);
+  expect((error as CoreError).code).toBe(code);
+}
+
+describe("logSave", () => {
+  it("creates the save, review and status, and updates game stats", async () => {
+    const user = await insertUser(db);
+    const game = await insertGame(db);
+
+    const { id } = await logSave(db, user.id, {
+      gameId: game.id,
+      rating: 9,
+      finishedOn: "2026-01-10",
+      review: { body: "Loved it", hasSpoilers: true },
+    });
+
+    const save = await getSave(db, id);
+    expect(save?.rating).toBe(9);
+    expect(save?.review).toEqual({ body: "Loved it", hasSpoilers: true });
+    expect(await getStatus(db, user.id, game.id)).toBe("finished");
+
+    const detail = await getGameBySlug(db, game.slug);
+    expect(detail?.stats?.ratingCount).toBe(1);
+    expect(detail?.stats?.ratingAvg).toBe(9);
+    expect(detail?.stats?.histogram[8]).toBe(1);
+    expect(detail?.stats?.reviewCount).toBe(1);
+  });
+
+  it("rejects a finish date before the start date", async () => {
+    const user = await insertUser(db);
+    const game = await insertGame(db);
+    await expectCoreError(
+      logSave(db, user.id, { gameId: game.id, startedOn: "2026-02-01", finishedOn: "2026-01-01" }),
+      "invalid",
+    );
+  });
+
+  it("rejects ratings outside 1–10", async () => {
+    const user = await insertUser(db);
+    const game = await insertGame(db);
+    await expectCoreError(logSave(db, user.id, { gameId: game.id, rating: 11 }), "invalid");
+  });
+
+  it("rejects an unknown game", async () => {
+    const user = await insertUser(db);
+    await expectCoreError(
+      logSave(db, user.id, { gameId: "00000000-0000-4000-8000-000000000000" }),
+      "not_found",
+    );
+  });
+});
+
+describe("updateSave and deleteSave", () => {
+  it("only lets the owner change a save", async () => {
+    const owner = await insertUser(db);
+    const other = await insertUser(db);
+    const game = await insertGame(db);
+    const { id } = await logSave(db, owner.id, { gameId: game.id, rating: 6 });
+
+    await expectCoreError(updateSave(db, other.id, id, { rating: 2 }), "forbidden");
+    await expectCoreError(deleteSave(db, other.id, id), "forbidden");
+
+    await updateSave(db, owner.id, id, { rating: 10, review: { body: "Grew on me" } });
+    expect((await getSave(db, id))?.rating).toBe(10);
+    expect((await getSave(db, id))?.review?.body).toBe("Grew on me");
+  });
+
+  it("removes the review when review is null and keeps it when omitted", async () => {
+    const user = await insertUser(db);
+    const game = await insertGame(db);
+    const { id } = await logSave(db, user.id, { gameId: game.id, review: { body: "Hmm" } });
+
+    await updateSave(db, user.id, id, { rating: 4 });
+    expect((await getSave(db, id))?.review?.body).toBe("Hmm");
+
+    await updateSave(db, user.id, id, { review: null });
+    expect((await getSave(db, id))?.review).toBeNull();
+  });
+
+  it("validates merged dates against the stored ones", async () => {
+    const user = await insertUser(db);
+    const game = await insertGame(db);
+    const { id } = await logSave(db, user.id, { gameId: game.id, startedOn: "2026-03-01" });
+    await expectCoreError(updateSave(db, user.id, id, { finishedOn: "2026-02-01" }), "invalid");
+  });
+
+  it("recomputes stats after delete", async () => {
+    const user = await insertUser(db);
+    const game = await insertGame(db);
+    const { id } = await logSave(db, user.id, { gameId: game.id, rating: 8 });
+    await deleteSave(db, user.id, id);
+    const detail = await getGameBySlug(db, game.slug);
+    expect(detail?.stats?.ratingCount).toBe(0);
+    expect(detail?.stats?.ratingAvg).toBeNull();
+  });
+});
+
+describe("sessions", () => {
+  it("adds and removes sessions for the owner only", async () => {
+    const owner = await insertUser(db);
+    const other = await insertUser(db);
+    const game = await insertGame(db);
+    const { id } = await logSave(db, owner.id, { gameId: game.id, status: "playing" });
+
+    const session = await addSession(db, owner.id, id, {
+      playedOn: "2026-03-02",
+      minutes: 90,
+      note: "Reached the second dungeon",
+    });
+    await expectCoreError(addSession(db, other.id, id, { playedOn: "2026-03-02" }), "forbidden");
+    expect((await getSave(db, id))?.sessions).toHaveLength(1);
+
+    await expectCoreError(deleteSession(db, other.id, session!.id), "forbidden");
+    await deleteSession(db, owner.id, session!.id);
+    expect((await getSave(db, id))?.sessions).toHaveLength(0);
+  });
+});
+
+describe("library and diary", () => {
+  it("lists the queue and clears a status", async () => {
+    const user = await insertUser(db);
+    const a = await insertGame(db, { title: "Alpha" });
+    const b = await insertGame(db, { title: "Beta" });
+    await setStatus(db, user.id, a.id, "queued");
+    await setStatus(db, user.id, b.id, "queued");
+
+    const byTitle = await listByStatus(db, user.id, "queued", { sort: "title" });
+    expect(byTitle.map((g) => g.title)).toEqual(["Alpha", "Beta"]);
+
+    await setStatus(db, user.id, a.id, null);
+    expect(await listByStatus(db, user.id, "queued")).toHaveLength(1);
+  });
+
+  it("orders the diary by when the play happened", async () => {
+    const user = await insertUser(db);
+    const game = await insertGame(db);
+    await logSave(db, user.id, { gameId: game.id, finishedOn: "2025-05-01" });
+    await logSave(db, user.id, { gameId: game.id, finishedOn: "2026-01-01", isReplay: true });
+
+    const diary = await listDiary(db, user.id);
+    expect(diary.map((d) => d.day)).toEqual(["2026-01-01", "2025-05-01"]);
+
+    const older = await listDiary(db, user.id, { before: "2026-01-01" });
+    expect(older).toHaveLength(1);
+  });
+});

@@ -96,6 +96,8 @@ memcard/
 └── design/
 ```
 
+**Status in v0.1:** `packages/ui` does not exist yet; design tokens live in `apps/web/src/app/globals.css` and components in `apps/web/src/components`. It gets extracted when the mobile app needs to share them. `packages/catalogue` also ships a hand-curated seed catalogue (`seed/games.json`, 168 games with Steam links) so the app runs without IGDB credentials.
+
 **The rule that matters:** `apps/*` never talk to the database directly. They call functions in `packages/core` such as `logSave(user, input)` or `getFeed(user, cursor)`. Permissions, validation and side effects live there, once.
 
 ## Data model
@@ -142,6 +144,21 @@ erDiagram
 - **Status and playthrough are separate.** `library_entries` holds "I am playing this"; `saves` holds each playthrough with dates and a rating. This is what allows replays and the diary, and it is awkward to retrofit later.
 - **The feed is computed on read.** "Activities by people I follow, newest first" is one indexed query. It is simple and fast enough until a user follows thousands of accounts. We switch to pre-computed feeds only if measurements say so.
 - **Counters are denormalised.** Like counts and rating averages are stored, not counted per request.
+
+### Added in v0.1
+
+| Area | Where | Notes |
+|------|-------|-------|
+| Store links | `game_links` table, `core/stores.ts` | Only exact, verified pages are stored (Steam for the seed; IGDB's website list, classified by host, for imports). Epic, PlayStation, Xbox and Nintendo *searches* are derived at render time from the game's platforms and clearly labelled as searches. |
+| Follows and feed | `follows` table, `core/follows.ts`, `core/feed.ts` | The feed is "recent saves by people I follow" — one indexed query, no activities table yet. |
+| Avatars | `users.image`, `core/avatars.ts`, `web/lib/media.ts` | Either `preset:<id>` (12 built-in pixel sprites) or an uploaded picture. Uploads are re-encoded to 256×256 WebP (strips metadata) and stored through a `MediaStore` interface: local disk now (`MEDIA_DIR`), Cloudflare R2 later without touching pages. Core only accepts those two forms. |
+| Browse | `core/browse.ts`, `/games`, `/api/v1/games` | Offset-paged, filterable by genre and platform. The first page renders on the server; later pages load from the API as you scroll. |
+| Stats | `core/stats.ts` → `getUserStats` | Aggregated on read from saves and sessions. |
+| Labels | `tags` + `game_tags` tables, `catalogue/src/tags.ts`, `core/browse.ts` | A fixed vocabulary of ~85 labels in eight categories (perspective, players, style, setting, look, content, age rating, award). Seed labels were derived from Steam user tags, player modes and official ESRB/PEGI data; IGDB perspectives/modes/themes map onto the same vocabulary. Browse filters by label. |
+| Automatic discovery | `catalogue/src/steam/*`, worker job `catalogue-discover` (03:00 UTC) | Finds games without curation: Steam's most-played chart, store front-page lists and SteamSpy's catalogue (sorted by owners), then one batch call to Steam's store API per 100 games for details, art, tags, player modes and ESRB/PEGI. Quality rules: real games only, released, with art, ≥200 reviews and ≥70% positive unless on a Steam-wide chart; adult-only content excluded. Imports never duplicate: games are matched by exact store page, then by title + release year, and sources have a trust order (curated seed > IGDB > Steam), so discovery never overwrites curated details. |
+| Genre colours | `games.primary_genre_id`, `core/genres.ts` | The first genre listed is the main one; it picks the card frame colour. Award winners (label `goty-<year>`) get the foil frame instead. |
+| Connected accounts | `connected_accounts`, `playtime_snapshots`, `play_sessions.source`; `packages/integrations`; `core/playtime.ts`; worker job `accounts-sync` (every 6 h) | **Steam:** "Sign in through Steam" (OpenID 2.0, verified back with Steam; a one-time state cookie ties the reply to the browser) gives the SteamID64 — no password, no token. `IPlayerService/GetOwnedGames` gives total minutes and last-played per game: the first sync is a baseline (status + save per played game, hours in stats), and every later increase becomes a dated session (spread over previous days if > 24 h). Games we don't know are imported through the Steam discovery provider. Private profiles: Steam only shares them with the owner's own Web API key, which the user can paste; it's stored AES-256-GCM encrypted with a key derived from `BETTER_AUTH_SECRET`. **Riot:** Riot ID → PUUID (account-v1), then match-v5 for League of Legends, grouped into one session per day with matches, wins and champions. Imports never overwrite a status the user chose (except resuming a queued/paused game), never touch ratings or reviews, and re-syncs are idempotent (`play_sessions.external_key`). **Epic:** no official API for libraries or playtime; unofficial ones break its terms, so it's explained, not built. Steam reviews have no read API either. |
+| Motion | `web/components/ui/transitions.tsx`, `globals.css` | React `<ViewTransition>`: a page fade, a calm fade for tab-type navigations (tagged with `transitionTypes={["tab"]}`), a navigation progress bar, and a cover that morphs from the clicked card (named on click) into the game page. Grids that change in place stay mounted with stable keys — remounting them makes every shared cover "fly". No `loading.tsx` on those routes, because a Suspense fallback would stop the morph pairing. All motion is off under `prefers-reduced-motion`. |
 
 ## Game catalogue
 

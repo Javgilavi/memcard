@@ -1,0 +1,245 @@
+import { SeedProvider, SteamStoreClient, syncCatalogue } from "@memcard/catalogue";
+import {
+  connectAccount,
+  getStatus,
+  listConnectedAccounts,
+  listDiary,
+  setAccountApiKey,
+} from "@memcard/core";
+import { games } from "@memcard/db/schema";
+import { createTestDb, insertUser, resetDb } from "@memcard/db/testing";
+import { eq } from "drizzle-orm";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  decryptSecret,
+  encryptSecret,
+  parseRiotId,
+  steamLoginUrl,
+  syncRiotAccount,
+  syncSteamAccount,
+  verifySteamLogin,
+} from "../src/index.ts";
+
+const db = createTestDb();
+afterAll(() => db.close());
+beforeEach(() => resetDb(db));
+
+const SECRET = "test-secret-at-least-16-chars";
+const json = (body: unknown) => Response.json(body);
+
+describe("secrets", () => {
+  it("round-trips and rejects tampering", () => {
+    const sealed = encryptSecret("ABCDEF123456", SECRET);
+    expect(sealed).not.toContain("ABCDEF");
+    expect(decryptSecret(sealed, SECRET)).toBe("ABCDEF123456");
+    const [iv, tag, data] = sealed.split(".");
+    const tampered = [iv, tag, Buffer.from("x").toString("base64") + data].join(".");
+    expect(() => decryptSecret(tampered, SECRET)).toThrow();
+    expect(() => decryptSecret(sealed, "another-secret-of-16-chars")).toThrow();
+  });
+});
+
+describe("Steam sign-in", () => {
+  const returnTo = "http://localhost:3000/api/connect/steam/callback";
+  const valid = () =>
+    new URLSearchParams({
+      "openid.ns": "http://specs.openid.net/auth/2.0",
+      "openid.mode": "id_res",
+      "openid.op_endpoint": "https://steamcommunity.com/openid/login",
+      "openid.claimed_id": "https://steamcommunity.com/openid/id/76561198000000001",
+      "openid.identity": "https://steamcommunity.com/openid/id/76561198000000001",
+      "openid.return_to": `${returnTo}?state=abc`,
+      "openid.response_nonce": "2026-10-01T10:00:00Zabc",
+      "openid.sig": "sig",
+    });
+
+  it("builds the Steam login URL", () => {
+    const url = new URL(steamLoginUrl(`${returnTo}?state=abc`, "http://localhost:3000"));
+    expect(url.origin + url.pathname).toBe("https://steamcommunity.com/openid/login");
+    expect(url.searchParams.get("openid.mode")).toBe("checkid_setup");
+  });
+
+  it("accepts a response Steam confirms, and asks Steam to confirm it", async () => {
+    let posted = "";
+    const fetchFn = (async (_url: string, init?: RequestInit) => {
+      posted = String(init?.body);
+      return new Response("ns:http://specs.openid.net/auth/2.0\nis_valid:true\n");
+    }) as typeof fetch;
+    expect(await verifySteamLogin(valid(), returnTo, fetchFn)).toBe("76561198000000001");
+    expect(posted).toContain("openid.mode=check_authentication");
+  });
+
+  it("rejects what Steam doesn't confirm, foreign endpoints and mismatched returns", async () => {
+    const no = (async () => new Response("is_valid:false\n")) as unknown as typeof fetch;
+    const yes = (async () => new Response("is_valid:true\n")) as unknown as typeof fetch;
+    expect(await verifySteamLogin(valid(), returnTo, no)).toBeNull();
+    const evil = valid();
+    evil.set("openid.op_endpoint", "https://evil.example/openid/login");
+    expect(await verifySteamLogin(evil, returnTo, yes)).toBeNull();
+    const elsewhere = valid();
+    elsewhere.set("openid.return_to", "https://evil.example/callback");
+    expect(await verifySteamLogin(elsewhere, returnTo, yes)).toBeNull();
+    const swapped = valid();
+    swapped.set("openid.identity", "https://steamcommunity.com/openid/id/76561198000000002");
+    expect(await verifySteamLogin(swapped, returnTo, yes)).toBeNull();
+  });
+});
+
+describe("Steam sync", () => {
+  /** A fake Steam: Web API for the library, store API for unknown games. */
+  function fakeSteam(owned: unknown) {
+    const fetchFn = (async (input: string | URL) => {
+      const url = String(input);
+      if (url.includes("GetOwnedGames")) return json(owned);
+      if (url.includes("populartags")) return json([{ tagid: 1, name: "Roguelike" }]);
+      if (url.includes("GetItems")) {
+        return json({
+          response: {
+            store_items: [
+              {
+                appid: 999,
+                item_type: 0,
+                success: 1,
+                visible: true,
+                name: "Brand New Game",
+                tags: [{ tagid: 1, weight: 10 }],
+                assets: {
+                  asset_url_format: `steam/apps/999/${"$"}{FILENAME}`,
+                  library_capsule: "c.jpg",
+                },
+                release: { steam_release_date: 1_700_000_000 },
+              },
+            ],
+          },
+        });
+      }
+      return new Response("nope", { status: 404 });
+    }) as typeof fetch;
+    return {
+      fetchFn,
+      storeClient: new SteamStoreClient({ fetch: fetchFn, sleep: async () => {}, intervalMs: 0 }),
+    };
+  }
+
+  it("imports played games, adds unknown ones to the catalogue, and sets statuses", async () => {
+    await syncCatalogue(db, new SeedProvider());
+    const user = await insertUser(db);
+    await connectAccount(db, user.id, {
+      provider: "steam",
+      externalId: "76561198000000001",
+      displayName: "ana",
+    });
+    const recently = Math.floor(Date.now() / 1000) - 3600;
+    const { fetchFn, storeClient } = fakeSteam({
+      response: {
+        games: [
+          { appid: 1145360, playtime_forever: 2400, rtime_last_played: recently }, // Hades, in the seed
+          { appid: 999, playtime_forever: 60, rtime_last_played: 1_600_000_000 }, // unknown → imported
+          { appid: 620, playtime_forever: 0 }, // owned, never played → ignored
+        ],
+      },
+    });
+    const outcome = await syncSteamAccount(db, user.id, {
+      steamApiKey: "k",
+      secret: SECRET,
+      fetch: fetchFn,
+      storeClient,
+    });
+    expect(outcome).toMatchObject({ status: "ok", games: 2 });
+
+    const [hades] = await db.select().from(games).where(eq(games.slug, "hades"));
+    const [added] = await db.select().from(games).where(eq(games.title, "Brand New Game"));
+    expect(added).toBeDefined();
+    expect(await getStatus(db, user.id, hades!.id)).toBe("playing");
+    expect(await getStatus(db, user.id, added!.id)).toBe("paused");
+    expect((await listDiary(db, user.id)).map((d) => d.game.title).sort()).toEqual([
+      "Brand New Game",
+      "Hades",
+    ]);
+    expect((await listConnectedAccounts(db, user.id))[0]).toMatchObject({ status: "ok" });
+  });
+
+  it("reports a private library, and uses the user's own key when given", async () => {
+    await syncCatalogue(db, new SeedProvider());
+    const user = await insertUser(db);
+    await connectAccount(db, user.id, {
+      provider: "steam",
+      externalId: "76561198000000001",
+      displayName: "ana",
+    });
+    let usedKey = "";
+    const fetchFn = (async (input: string | URL) => {
+      usedKey = new URL(String(input)).searchParams.get("key") ?? "";
+      return json({ response: {} });
+    }) as typeof fetch;
+    expect(
+      await syncSteamAccount(db, user.id, { steamApiKey: "site", secret: SECRET, fetch: fetchFn }),
+    ).toEqual({
+      status: "private",
+    });
+    expect(usedKey).toBe("site");
+    await setAccountApiKey(db, user.id, "steam", encryptSecret("PERSONAL", SECRET));
+    await syncSteamAccount(db, user.id, { steamApiKey: "site", secret: SECRET, fetch: fetchFn });
+    expect(usedKey).toBe("PERSONAL");
+  });
+});
+
+describe("Riot sync", () => {
+  it("parses Riot IDs", () => {
+    expect(parseRiotId("Faker#KR1")).toEqual({ gameName: "Faker", tagLine: "KR1" });
+    expect(parseRiotId("no tag")).toBeNull();
+  });
+
+  it("turns recent matches into daily League of Legends sessions", async () => {
+    await syncCatalogue(db, new SeedProvider());
+    const user = await insertUser(db);
+    await connectAccount(db, user.id, {
+      provider: "riot",
+      externalId: "puuid-1",
+      displayName: "Ana#EUW",
+      region: "europe",
+    });
+    const start = Date.now() - 86_400_000;
+    const fetchFn = (async (input: string | URL) => {
+      const url = String(input);
+      if (url.includes("/ids")) return json(["EUW_1", "EUW_2"]);
+      const id = url.split("/").pop();
+      return json({
+        info: {
+          gameStartTimestamp: start + (id === "EUW_2" ? 3_600_000 : 0),
+          gameCreation: start,
+          gameDuration: 1800,
+          participants: [
+            {
+              puuid: "puuid-1",
+              win: id === "EUW_1",
+              championName: id === "EUW_1" ? "Jinx" : "Ahri",
+            },
+          ],
+        },
+      });
+    }) as typeof fetch;
+    const outcome = await syncRiotAccount(db, user.id, {
+      riotApiKey: "RGAPI-x",
+      secret: SECRET,
+      fetch: fetchFn,
+    });
+    expect(outcome).toMatchObject({ status: "ok", minutes: 60 });
+    const diary = await listDiary(db, user.id);
+    expect(diary.map((d) => d.game.title)).toEqual(["League of Legends"]);
+  });
+
+  it("reports a missing key as an error on the account", async () => {
+    const user = await insertUser(db);
+    await connectAccount(db, user.id, {
+      provider: "riot",
+      externalId: "p",
+      displayName: "x#1",
+      region: "europe",
+    });
+    expect(await syncRiotAccount(db, user.id, { secret: SECRET })).toMatchObject({
+      status: "error",
+    });
+    expect((await listConnectedAccounts(db, user.id))[0]).toMatchObject({ status: "error" });
+  });
+});

@@ -1,0 +1,64 @@
+import { expect, type Page, test } from "@playwright/test";
+
+/**
+ * Speed budgets. Local numbers (Oct 2026): server responds in 30–90 ms, the
+ * largest paint lands under 250 ms, ~520 KB of JavaScript (uncompressed).
+ * Limits leave room for slower CI machines but catch real regressions: a
+ * slow query, a heavy dependency in the client bundle, an unoptimised image.
+ */
+const BUDGET = {
+  serverMs: 800,
+  largestPaintMs: 2500,
+  scriptKB: 650,
+  imageKB: 250,
+};
+
+async function measure(page: Page, path: string) {
+  await page.goto(path); // warm the server's caches first
+  const scripts: number[] = [];
+  const images: { url: string; kb: number }[] = [];
+  const pending: Promise<void>[] = [];
+  page.on("response", (response) => {
+    const type = response.request().resourceType();
+    if (type !== "script" && type !== "image") return;
+    pending.push(
+      response
+        .body()
+        .then((body) => {
+          if (type === "script") scripts.push(body.length);
+          else images.push({ url: response.url(), kb: body.length / 1024 });
+        })
+        .catch(() => {}),
+    );
+  });
+  await page.goto(path, { waitUntil: "load" });
+  const [serverMs, largestPaintMs] = await page.evaluate(async () => {
+    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
+    const lcp = await new Promise<number>((resolve) => {
+      new PerformanceObserver((list) => {
+        const entries = list.getEntries();
+        resolve(entries[entries.length - 1]?.startTime ?? 0);
+      }).observe({ type: "largest-contentful-paint", buffered: true });
+      setTimeout(() => resolve(0), 3000);
+    });
+    return [nav.responseStart - nav.requestStart, lcp];
+  });
+  await Promise.all(pending);
+  page.removeAllListeners("response");
+  return { serverMs, largestPaintMs, scriptKB: scripts.reduce((a, b) => a + b, 0) / 1024, images };
+}
+
+for (const path of ["/", "/games", "/games/hades", "/search?q=zelda"]) {
+  test(`${path} stays within the speed budget`, async ({ page }) => {
+    const m = await measure(page, path);
+    const report = `${path}: server ${Math.round(m.serverMs)} ms, paint ${Math.round(m.largestPaintMs)} ms, JS ${Math.round(m.scriptKB)} KB`;
+    test.info().annotations.push({ type: "perf", description: report });
+    expect(m.serverMs, report).toBeLessThan(BUDGET.serverMs);
+    expect(m.largestPaintMs, report).toBeLessThan(BUDGET.largestPaintMs);
+    expect(m.scriptKB, report).toBeLessThan(BUDGET.scriptKB);
+    const heavy = m.images
+      .filter((i) => i.kb > BUDGET.imageKB)
+      .map((i) => `${i.url} ${Math.round(i.kb)} KB`);
+    expect(heavy, `images over ${BUDGET.imageKB} KB`).toEqual([]);
+  });
+}

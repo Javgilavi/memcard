@@ -1,0 +1,242 @@
+import { gameGenres, gameLinks, gamePlatforms, genres, platforms } from "@memcard/db/schema";
+import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  addSession,
+  browseGames,
+  CoreError,
+  follow,
+  getFollowCounts,
+  getGameBySlug,
+  getUserStats,
+  isFollowing,
+  listBrowseFilters,
+  listFeed,
+  listSimilarGames,
+  logSave,
+  presetImage,
+  setAvatar,
+  storeLinksFor,
+  unfollow,
+} from "../src/index.ts";
+
+const db = createTestDb();
+afterAll(() => db.close());
+beforeEach(() => resetDb(db));
+
+async function tag(gameId: string, genreSlug: string, platformSlug?: string) {
+  const [genre] = await db
+    .insert(genres)
+    .values({ slug: genreSlug, name: genreSlug })
+    .onConflictDoUpdate({ target: genres.slug, set: { name: genreSlug } })
+    .returning();
+  await db.insert(gameGenres).values({ gameId, genreId: genre!.id });
+  if (platformSlug) {
+    const [platform] = await db
+      .insert(platforms)
+      .values({ slug: platformSlug, name: platformSlug })
+      .onConflictDoUpdate({ target: platforms.slug, set: { name: platformSlug } })
+      .returning();
+    await db.insert(gamePlatforms).values({ gameId, platformId: platform!.id });
+  }
+}
+
+describe("browseGames", () => {
+  it("filters by genre and platform, and pages with nextOffset", async () => {
+    const a = await insertGame(db, { title: "A", popularity: 30, firstReleasedOn: "2020-01-01" });
+    const b = await insertGame(db, { title: "B", popularity: 20, firstReleasedOn: "2022-01-01" });
+    const c = await insertGame(db, { title: "C", popularity: 10, firstReleasedOn: "2021-01-01" });
+    await insertGame(db, { title: "DLC", kind: "dlc", popularity: 99 });
+    await tag(a.id, "rpg", "switch");
+    await tag(b.id, "rpg", "win");
+    await tag(c.id, "puzzle", "switch");
+
+    const first = await browseGames(db, { limit: 2 });
+    expect(first.games.map((g) => g.title)).toEqual(["A", "B"]);
+    expect(first.nextOffset).toBe(2);
+    const second = await browseGames(db, { limit: 2, offset: 2 });
+    expect(second.games.map((g) => g.title)).toEqual(["C"]);
+    expect(second.nextOffset).toBeNull();
+
+    expect((await browseGames(db, { genre: "rpg" })).games.map((g) => g.title)).toEqual(["A", "B"]);
+    expect(
+      (await browseGames(db, { platform: "switch", sort: "newest" })).games.map((g) => g.title),
+    ).toEqual(["C", "A"]);
+
+    const filters = await listBrowseFilters(db);
+    expect(filters.genres.map((g) => [g.slug, g.count])).toEqual([
+      ["rpg", 2],
+      ["puzzle", 1],
+    ]);
+  });
+
+  it("rejects unknown sorts", async () => {
+    await expect(browseGames(db, { sort: "random" as never })).rejects.toBeInstanceOf(CoreError);
+  });
+});
+
+describe("similar games and store links", () => {
+  it("ranks by shared genres and leaves out the game itself", async () => {
+    const base = await insertGame(db, { title: "Base" });
+    const close = await insertGame(db, { title: "Close", popularity: 1 });
+    const far = await insertGame(db, { title: "Far", popularity: 50 });
+    await insertGame(db, { title: "Unrelated" });
+    for (const g of ["rpg", "indie"]) await tag(base.id, g);
+    for (const g of ["rpg", "indie"]) await tag(close.id, g);
+    await tag(far.id, "rpg");
+
+    const similar = await listSimilarGames(db, base.id);
+    expect(similar.map((g) => g.title)).toEqual(["Close", "Far"]);
+  });
+
+  it("uses exact links first and adds platform-matched searches", async () => {
+    const game = await insertGame(db, { title: "Hades" });
+    await tag(game.id, "rpg", "win");
+    await tag(game.id, "action", "switch");
+    await db.insert(gameLinks).values({
+      gameId: game.id,
+      kind: "steam",
+      url: "https://store.steampowered.com/app/1145360/",
+    });
+    const detail = await getGameBySlug(db, game.slug);
+    const links = storeLinksFor(detail!);
+    expect(links.map((l) => [l.store, l.exact])).toEqual([
+      ["steam", true],
+      ["epic", false],
+      ["nintendo", false],
+    ]);
+    expect(links[1]?.url).toContain("q=Hades");
+  });
+});
+
+describe("follows and feed", () => {
+  it("follows, counts, unfollows, and refuses self-follows", async () => {
+    const ana = await insertUser(db);
+    const ben = await insertUser(db);
+    await follow(db, ana.id, ben.id);
+    await follow(db, ana.id, ben.id); // idempotent
+    expect(await isFollowing(db, ana.id, ben.id)).toBe(true);
+    expect(await getFollowCounts(db, ben.id)).toEqual({ followers: 1, following: 0 });
+    await expect(follow(db, ana.id, ana.id)).rejects.toMatchObject({ code: "invalid" });
+    await unfollow(db, ana.id, ben.id);
+    expect(await isFollowing(db, ana.id, ben.id)).toBe(false);
+  });
+
+  it("shows saves from followed people only, newest first", async () => {
+    const me = await insertUser(db);
+    const friend = await insertUser(db);
+    const stranger = await insertUser(db);
+    const game = await insertGame(db);
+    await follow(db, me.id, friend.id);
+    await logSave(db, friend.id, { gameId: game.id, rating: 8, review: { body: "Great" } });
+    await logSave(db, stranger.id, { gameId: game.id, rating: 2 });
+    await logSave(db, friend.id, { gameId: game.id, rating: 6, isReplay: true });
+
+    const feed = await listFeed(db, me.id);
+    expect(feed.map((f) => [f.author.id, f.rating])).toEqual([
+      [friend.id, 6],
+      [friend.id, 8],
+    ]);
+    expect(feed[1]?.review?.body).toBe("Great");
+    expect(await listFeed(db, me.id, { before: feed[0]!.createdAt })).toHaveLength(1);
+  });
+});
+
+describe("avatars", () => {
+  it("accepts presets, stored uploads and null, and nothing else", async () => {
+    const user = await insertUser(db);
+    await setAvatar(db, user.id, presetImage("slime"));
+    await setAvatar(db, user.id, "/media/avatars/abc-123.webp");
+    await setAvatar(db, user.id, null);
+    await expect(setAvatar(db, user.id, presetImage("nope"))).rejects.toMatchObject({
+      code: "invalid",
+    });
+    await expect(setAvatar(db, user.id, "https://evil.example/x.png")).rejects.toMatchObject({
+      code: "invalid",
+    });
+    await expect(setAvatar(db, user.id, "/media/avatars/../../x.webp")).rejects.toMatchObject({
+      code: "invalid",
+    });
+  });
+});
+
+describe("getUserStats", () => {
+  it("totals saves, hours and ratings, and groups by year and genre", async () => {
+    const user = await insertUser(db);
+    const a = await insertGame(db);
+    const b = await insertGame(db);
+    await tag(a.id, "rpg");
+    await tag(b.id, "rpg");
+    await tag(b.id, "indie");
+    const s1 = await logSave(db, user.id, { gameId: a.id, finishedOn: "2024-05-01", rating: 8 });
+    await logSave(db, user.id, { gameId: b.id, finishedOn: "2025-02-01", rating: 10 });
+    await addSession(db, user.id, s1.id, { playedOn: "2024-04-30", minutes: 90 });
+
+    const stats = await getUserStats(db, user.id);
+    expect(stats.totals).toMatchObject({
+      saves: 2,
+      games: 2,
+      finished: 2,
+      rated: 2,
+      ratingAvg: 9,
+      minutes: 90,
+    });
+    expect(stats.byYear).toEqual([
+      { year: 2024, count: 1 },
+      { year: 2025, count: 1 },
+    ]);
+    expect(stats.byGenre[0]).toEqual({ name: "rpg", count: 2 });
+    expect(stats.histogram[7]).toBe(1);
+    expect(stats.histogram[9]).toBe(1);
+  });
+});
+
+describe("genre colours and awards on cards", () => {
+  it("returns the main genre and award year, and filters by label", async () => {
+    const { tags, gameTags, games: gamesTable } = await import("@memcard/db/schema");
+    const { eq } = await import("drizzle-orm");
+    const winner = await insertGame(db, { title: "Winner", popularity: 10 });
+    const other = await insertGame(db, { title: "Other", popularity: 5 });
+    await tag(winner.id, "role-playing-rpg");
+    const [rpg] = await db.select().from(genres).where(eq(genres.slug, "role-playing-rpg"));
+    await db
+      .update(gamesTable)
+      .set({ primaryGenreId: rpg!.id })
+      .where(eq(gamesTable.id, winner.id));
+    const [goty] = await db
+      .insert(tags)
+      .values({ slug: "goty-2022", name: "Game of the Year 2022", category: "award" })
+      .returning();
+    const [fp] = await db
+      .insert(tags)
+      .values({ slug: "first-person", name: "First-person", category: "perspective" })
+      .returning();
+    await db.insert(gameTags).values([
+      { gameId: winner.id, tagId: goty!.id },
+      { gameId: other.id, tagId: fp!.id },
+    ]);
+
+    const all = await browseGames(db);
+    expect(all.games.find((g) => g.title === "Winner")).toMatchObject({
+      primaryGenre: "role-playing-rpg",
+      gotyYear: 2022,
+    });
+    expect(all.games.find((g) => g.title === "Other")).toMatchObject({
+      primaryGenre: null,
+      gotyYear: null,
+    });
+
+    expect((await browseGames(db, { tag: "first-person" })).games.map((g) => g.title)).toEqual([
+      "Other",
+    ]);
+    const filters = await listBrowseFilters(db);
+    expect(filters.tags.map((t) => [t.slug, t.category, t.count])).toEqual([
+      ["first-person", "perspective", 1],
+      ["goty-2022", "award", 1],
+    ]);
+
+    const detail = await getGameBySlug(db, winner.slug);
+    expect(detail).toMatchObject({ primaryGenre: "role-playing-rpg", gotyYear: 2022 });
+    expect(detail?.tags.map((t) => t.slug)).toEqual(["goty-2022"]);
+  });
+});

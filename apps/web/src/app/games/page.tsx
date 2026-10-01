@@ -1,0 +1,201 @@
+import {
+  BROWSE_SORTS,
+  type BrowseSort,
+  browseGames,
+  genreStyle,
+  listBrowseFilters,
+} from "@memcard/core";
+import { getDb } from "@memcard/db";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { BrowseGrid } from "@/components/game/browse-grid";
+import { FilterSelect } from "@/components/game/filter-select";
+import { EmptyState } from "@/components/ui/empty-state";
+import { TabNav } from "@/components/ui/tab-nav";
+import { PageTransition, TAB_TRANSITION } from "@/components/ui/transitions";
+import { type MessageKey, t } from "@/lib/i18n";
+
+export const metadata: Metadata = { title: t("browse.title") };
+
+type Search = { sort?: string; genre?: string; platform?: string; tag?: string };
+
+const LABEL_GROUPS: { category: string; title: MessageKey }[] = [
+  { category: "award", title: "labels.award" },
+  { category: "perspective", title: "labels.perspective" },
+  { category: "players", title: "labels.players" },
+  { category: "style", title: "labels.style" },
+  { category: "setting", title: "labels.setting" },
+  { category: "look", title: "labels.look" },
+  { category: "content", title: "labels.content" },
+  { category: "rating", title: "labels.rating" },
+];
+
+const SORT_LABELS: Record<BrowseSort, MessageKey> = {
+  popular: "browse.sort.popular",
+  newest: "browse.sort.newest",
+  oldest: "browse.sort.oldest",
+  rating: "browse.sort.rating",
+  title: "browse.sort.title",
+};
+
+/** Builds a browse URL, keeping the other filters. */
+function browseHref(current: Search, next: Search) {
+  const merged = { ...current, ...next };
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(merged)) {
+    if (value && !(key === "sort" && value === "popular")) params.set(key, value);
+  }
+  const qs = params.toString();
+  return qs ? `/games?${qs}` : "/games";
+}
+
+export default async function BrowsePage({ searchParams }: { searchParams: Promise<Search> }) {
+  const search = await searchParams;
+  const sort = (BROWSE_SORTS as readonly string[]).includes(search.sort ?? "")
+    ? (search.sort as BrowseSort)
+    : "popular";
+  const db = getDb();
+  const [filters, first] = await Promise.all([
+    listBrowseFilters(db),
+    browseGames(db, {
+      sort,
+      genre: search.genre,
+      platform: search.platform,
+      tag: search.tag,
+      limit: 30,
+    }),
+  ]);
+  const query = Object.fromEntries(
+    Object.entries({
+      sort,
+      genre: search.genre,
+      platform: search.platform,
+      tag: search.tag,
+    }).filter(([, v]) => v),
+  ) as Record<string, string>;
+  const activeGenre = filters.genres.find((g) => g.slug === search.genre);
+  const activeLabel = filters.tags.find((l) => l.slug === search.tag);
+
+  return (
+    <PageTransition>
+      <div className="space-y-6">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-4xl font-bold">{t("browse.title")}</h1>
+            <p className="mt-1 text-ink-muted">
+              {activeGenre
+                ? t("browse.subtitleGenre", { genre: activeGenre.name })
+                : t("browse.subtitle")}
+            </p>
+            {activeLabel ? (
+              <Link
+                href={browseHref(search, { tag: undefined })}
+                scroll={false}
+                transitionTypes={TAB_TRANSITION}
+                className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-ink bg-surface px-3 py-0.5 text-sm"
+                aria-label={t("browse.clearLabel", { label: activeLabel.name })}
+              >
+                {activeLabel.name} <span aria-hidden="true">×</span>
+              </Link>
+            ) : null}
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <FilterSelect
+              label={t("browse.platform")}
+              allLabel={t("browse.allPlatforms")}
+              current={search.platform ?? ""}
+              groups={[
+                {
+                  options: filters.platforms.map((p) => ({
+                    value: p.slug,
+                    label: `${p.name} (${p.count})`,
+                  })),
+                },
+              ]}
+              hrefs={Object.fromEntries(
+                [{ slug: "" }, ...filters.platforms].map((p) => [
+                  p.slug,
+                  browseHref(search, { platform: p.slug || undefined }),
+                ]),
+              )}
+            />
+            <FilterSelect
+              label={t("browse.label")}
+              allLabel={t("browse.allLabels")}
+              current={search.tag ?? ""}
+              groups={LABEL_GROUPS.map((g) => ({
+                label: t(g.title),
+                options: filters.tags
+                  .filter((l) => l.category === g.category)
+                  .map((l) => ({ value: l.slug, label: `${l.name} (${l.count})` })),
+              })).filter((g) => g.options.length > 0)}
+              hrefs={Object.fromEntries(
+                [{ slug: "" }, ...filters.tags].map((l) => [
+                  l.slug,
+                  browseHref(search, { tag: l.slug || undefined }),
+                ]),
+              )}
+            />
+          </div>
+        </header>
+
+        <TabNav
+          label={t("browse.sortLabel")}
+          variant="pill"
+          items={BROWSE_SORTS.map((s) => ({
+            href: browseHref(search, { sort: s }),
+            label: t(SORT_LABELS[s]),
+            active: s === sort,
+          }))}
+        />
+
+        <nav
+          aria-label={t("browse.genres")}
+          className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]"
+        >
+          <ul className="flex w-max gap-2 pb-1">
+            {[{ slug: "", name: t("browse.allGenres"), count: 0 }, ...filters.genres].map(
+              (genre) => {
+                const active = (search.genre ?? "") === genre.slug;
+                return (
+                  <li key={genre.slug || "all"}>
+                    <Link
+                      href={browseHref(search, { genre: genre.slug || undefined })}
+                      scroll={false}
+                      transitionTypes={TAB_TRANSITION}
+                      aria-current={active ? "page" : undefined}
+                      className={`inline-block rounded-full border px-3 py-1 text-sm transition ${
+                        active
+                          ? "border-signal bg-signal text-on-signal"
+                          : "border-line bg-surface/80 text-ink-muted hover:border-ink-muted hover:text-ink"
+                      }`}
+                    >
+                      {genre.slug ? (
+                        <span
+                          aria-hidden="true"
+                          className="mr-1.5 inline-block size-2 rounded-full align-middle"
+                          style={{ background: genreStyle(genre.slug).frame }}
+                        />
+                      ) : null}
+                      {genre.name}
+                      {genre.count ? (
+                        <span className="ml-1.5 font-mono text-[10px] text-ink-muted">
+                          {genre.count}
+                        </span>
+                      ) : null}
+                    </Link>
+                  </li>
+                );
+              },
+            )}
+          </ul>
+        </nav>
+        {first.games.length === 0 ? (
+          <EmptyState title={t("browse.emptyTitle")} body={t("browse.emptyBody")} />
+        ) : (
+          <BrowseGrid first={first} query={query} />
+        )}
+      </div>
+    </PageTransition>
+  );
+}

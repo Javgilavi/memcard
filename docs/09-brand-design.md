@@ -68,7 +68,7 @@ Light by default. Every competitor defaults to dark; a warm paper-like page with
 | `ink` | `#1B1A17` | `#F1ECE2` | Text |
 | `ink-muted` | `#6B665D` | `#A39D92` | Secondary text |
 | `line` | `#DDD5C7` | `#34312C` | Borders, dividers |
-| `signal` | `#E5482D` | `#FF6A4D` | Primary accent: actions, filled rating blocks, the logo |
+| `signal` | `#CF3C22` | `#FF6A4D` | Primary accent: actions, filled rating blocks, the logo (light value deepened from #E5482D so button text passes WCAG AA, 4.7:1) |
 | `signal-text` | `#B8361F` | `#FF8A70` | Accent when used as small text or links |
 | `teal` | `#1F7A74` | `#4FB8B0` | Secondary accent: "playing" status, links in long text |
 | `amber` | `#E0A100` | `#F2BE3A` | Highlights, badges |
@@ -95,7 +95,25 @@ Reviews are set like an article: 17–18 px, about 65 characters per line, gener
 - **Blocks, not stars.** Ratings are five squares, each fillable in halves. Square, filled with `signal`.
 - **Radius:** small (4–6 px) on other corners. Nothing pill-shaped except tags.
 - **Borders over shadows.** Flat surfaces separated by 1 px lines, like printed material.
-- **Covers at their native ratio**, never cropped to a uniform poster shape. Game cover art varies by era and platform, and that variety is part of the charm.
+- **Game cards are memory cards.** Each cover sits inside a thick frame coloured by the game's **main genre** (RPG purple, Adventure green, Shooter gunmetal, Platformer blue, Strategy navy, Action crimson, Simulation ochre, Puzzle teal…; every frame/text pair passes WCAG AA). The art inside is cut with the same diagonal corner and has a thin black border. The label strip carries the title in **Pixelify Sans** — a pixel face that echoes the memory-card save screen and the invader — and a mono line with genre and year, so genre is never colour alone. Genre chips on Browse carry the same colour dot and act as the legend.
+- **Game of the Year winners** (The Game Awards) get a holographic foil frame that slowly shifts colour with a light sheen, a "★ GOTY <year>" line, and a foil badge on their page. The motion stops under reduced-motion.
+- **Avatars** are notched squares too. **Everyone starts as the invader**; they can pick another sprite from the built-in set or upload a picture.
+- **Backdrop:** the page is not flat. Two soft glows in the accent colours, a faint dot grid like a game manual's printed grid, and a light paper grain. Subtle enough that content always wins.
+
+## Motion
+
+Short, functional, and never required to understand anything. All of it turns off under `prefers-reduced-motion`.
+
+| Moment | Motion |
+|--------|--------|
+| Opening a game | The cover morphs from its card into the game page (view transition). |
+| Changing page | The old page fades out quickly; the new one rises in 10 px. The header stays still. |
+| Switching tabs or filters | The indicator slides; cards that stay put don't move, new ones fade in. No card ever flies across the grid. |
+| Hovering a card | It lifts 4 px with a slight tilt and a soft shadow; the art zooms a touch. |
+| Lists appearing | Items rise in sequence, 35 ms apart, capped at 12. |
+| Rating | Each block "writes" with a small pop as it fills. |
+| Dialogs | Bottom sheet slides up on phones; pops in on larger screens. |
+| Confirmations | A toast slides up from the bottom and leaves after three seconds. |
 
 ## Layout
 
