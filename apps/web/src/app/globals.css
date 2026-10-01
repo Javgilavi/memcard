@@ -311,15 +311,22 @@ dialog[open]::backdrop {
 ::view-transition {
   pointer-events: none;
 }
-/* The header stays put while content moves. */
-::view-transition-group(site-header) {
+/*
+ * The header and the phone tab bar stay put, on top, while content moves.
+ * Without this the incoming page is drawn over them and they flash away.
+ * Only the live new state is shown, so their own tab animations keep playing.
+ */
+::view-transition-group(site-header),
+::view-transition-group(mobile-nav) {
   animation: none;
   z-index: 100;
 }
-::view-transition-old(site-header) {
+::view-transition-old(site-header),
+::view-transition-old(mobile-nav) {
   display: none;
 }
-::view-transition-new(site-header) {
+::view-transition-new(site-header),
+::view-transition-new(mobile-nav) {
   animation: none;
 }
 /* A cover morphing from its card into the game page. */
@@ -388,17 +395,58 @@ dialog[open]::backdrop {
 }
 
 /*
- * Tab indicator (header tabs and the phone tab bar): one bar that glides from
- * the old tab to the new one the moment a tab is clicked.
+ * Tab underline (header tabs and the phone tab bar). Its two edges are
+ * separate animatable properties, so it can stretch: the edge facing the new
+ * tab leaps ahead, the other follows a beat later, and it settles there.
  */
-.tab-indicator {
-  will-change: transform;
+@property --tab-l {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0px;
 }
-.tab-indicator-glide {
+@property --tab-r {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0px;
+}
+.tab-underline {
+  left: var(--tab-l);
+  width: calc(var(--tab-r) - var(--tab-l));
+  transition: opacity 160ms ease;
+}
+.tab-underline-right {
   transition:
-    transform 320ms var(--ease-out),
-    width 320ms var(--ease-out),
+    --tab-r 220ms var(--ease-out),
+    --tab-l 420ms var(--ease-out) 60ms,
     opacity 160ms ease;
+}
+.tab-underline-left {
+  transition:
+    --tab-l 220ms var(--ease-out),
+    --tab-r 420ms var(--ease-out) 60ms,
+    opacity 160ms ease;
+}
+
+/* The soft pill that follows the pointer across header tabs. */
+.tab-hover {
+  transition: opacity 180ms ease;
+}
+.tab-hover-glide {
+  transition:
+    transform 240ms var(--ease-out),
+    width 240ms var(--ease-out),
+    opacity 180ms ease;
+}
+
+/* Phone tab bar: the chosen icon gives one small pop. */
+@keyframes tab-icon-pop {
+  40% {
+    transform: translateY(-2px) scale(1.12);
+  }
+}
+.tab-icon-pop {
+  display: inline-block;
+  animation: tab-icon-pop 360ms var(--ease-out);
 }
 
 /* Slow navigations only: a short segment drifting along the header's bottom edge. */

@@ -58,10 +58,11 @@ A component goes in the folder of the thing it shows, not the page that uses it.
   `messages/en.json`. Keys are type-checked.
 - **Design tokens, not raw colours.** Use `bg-paper`, `text-ink-muted`, `bg-signal` and so on
   (defined in `app/globals.css`). The brand rules are in [docs/09](docs/09-brand-design.md).
-- **Motion is short and optional.** Header and phone tabs share one gliding indicator that moves
-  on click (`layout/header-tabs.tsx`, `layout/use-active-tab.ts`); slow pages (> 300 ms) add a
+- **Motion is short and optional.** Header and phone tabs share one elastic underline (two animatable
+  edges, `--tab-l`/`--tab-r`) that moves on click (`layout/header-tabs.tsx`, `layout/use-active-tab.ts`); slow pages (> 300 ms) add a
   quiet loading line inside the header (`layout/navigation-progress.tsx`), which must stay inside
-  the header or page transitions cover it. Pages fade in (`components/ui/transitions.tsx`) — the old page
+  the header or page transitions cover it. Anything fixed on screen (header, phone tab bar) needs a
+  `view-transition-name` *and* a pinned rule in `globals.css`, or the incoming page is drawn over it. Pages fade in (`components/ui/transitions.tsx`) — the old page
   is hidden at once rather than crossfaded, which looked like a glitch. Only the card you click
   morphs into the game page (`game/morph-link.tsx` names it on click); never name every card, or
   all shared covers fly between pages at once. Links that switch a tab or filter in place pass

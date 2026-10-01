@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { t } from "@/lib/i18n";
 import { useActiveTab } from "./use-active-tab";
 
@@ -81,21 +81,36 @@ export function MobileNav({ handle }: { handle: string | null }) {
   ];
   const { active, onNavigate } = useActiveTab(items);
   const index = items.findIndex((item) => item.href === active);
+  // Same elastic bar as the header: lead edge first, trailing edge catches up.
+  const lastIndex = useRef(index);
+  const [direction, setDirection] = useState<"right" | "left" | "none">("none");
+  useLayoutEffect(() => {
+    const from = lastIndex.current;
+    setDirection(
+      from < 0 || index < 0 || from === index ? "none" : from < index ? "right" : "left",
+    );
+    lastIndex.current = index;
+  }, [index]);
+  const slot = 100 / items.length;
+  const inset = slot * 0.32;
+
   return (
     <nav
       aria-label={t("nav.main")}
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden"
       style={{ viewTransitionName: "mobile-nav" }}
     >
-      {/* One bar that glides to the tapped tab. */}
+      {/* One bar that stretches to the tapped tab. */}
       <span
         aria-hidden="true"
-        className="tab-indicator tab-indicator-glide pointer-events-none absolute top-0 left-0 h-0.5 rounded-full bg-signal"
-        style={{
-          width: `${100 / items.length}%`,
-          transform: `translateX(${Math.max(index, 0) * 100}%) scaleX(0.4)`,
-          opacity: index < 0 ? 0 : 1,
-        }}
+        className={`tab-underline pointer-events-none absolute top-0 h-0.5 rounded-full bg-signal tab-underline-${direction}`}
+        style={
+          {
+            "--tab-l": `${Math.max(index, 0) * slot + inset}%`,
+            "--tab-r": `${(Math.max(index, 0) + 1) * slot - inset}%`,
+            opacity: index < 0 ? 0 : 1,
+          } as React.CSSProperties
+        }
       />
       <ul className="grid" style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}>
         {items.map((item) => (
@@ -108,7 +123,13 @@ export function MobileNav({ handle }: { handle: string | null }) {
                 item.href === active ? "text-signal-text" : "text-ink-muted"
               }`}
             >
-              {item.icon}
+              {/* Keyed on the active tab so the pop replays each time it's chosen. */}
+              <span
+                key={item.href === active ? "on" : "off"}
+                className={item.href === active ? "tab-icon-pop" : undefined}
+              >
+                {item.icon}
+              </span>
               {item.label}
             </Link>
           </li>

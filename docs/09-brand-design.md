@@ -108,7 +108,7 @@ Short, functional, and never required to understand anything. All of it turns of
 |--------|--------|
 | Opening a game | The cover morphs from its card into the game page (view transition). |
 | Changing page | The old page fades out quickly; the new one fades in. The header stays still. |
-| Header and phone tabs | One red indicator glides (320 ms) from the old tab to the new one the moment it's clicked. Nothing else in the header moves. |
+| Header and phone tabs | An elastic red underline: on click, its edge facing the new tab leaps ahead (220 ms) and the other edge catches up (420 ms), so it stretches over and settles. A soft grey pill follows the pointer across header tabs; the chosen phone icon gives one small pop. The header and phone bar never fade or move during page changes. |
 | Slow pages | Only if a page takes over 300 ms: a short segment drifts along the header's bottom edge until it arrives. Fast pages show nothing. |
 | Rows that don't fit | ‹ › buttons appear on the side with more to see, and that edge fades out. Phones swipe. |
 | Switching tabs or filters | The indicator slides; cards that stay put don't move, new ones fade in. No card ever flies across the grid. |
