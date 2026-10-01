@@ -35,7 +35,7 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 - [x] F2 · Next.js app with Tailwind and translation files wired up — S · `UI`
 - [x] F3 · Local development: Docker Compose for Postgres, seed script, README setup steps — S · `DATA`
 - [x] F4 · CI on pull requests: lint, typecheck, test, build — S · `DATA`
-- [ ] F5 · Production and preview deployments; domain and Cloudflare — M · `DATA` — *v0.1: not started; needs hosting accounts. The app builds and runs with `pnpm build && pnpm start`.*
+- [ ] F5 · Production and preview deployments; domain and Cloudflare — M · `DATA` — *Free test deployment ready: Vercel + Neon, guide in [deploy.md](deploy.md). Domain and Cloudflare still to do.*
 - [x] F6 · Drizzle schema v1: users, games, platforms, genres, companies — M · `DATA`
 - [x] F7 · Register Twitch developer app; IGDB client with rate limiting and retries — S · `DATA`
 - [x] F8 · Bulk catalogue import job — M · `DATA` — *v0.1: `pnpm catalogue:import`; untested against the live IGDB API (no credentials yet).*

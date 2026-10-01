@@ -146,6 +146,11 @@ Open **http://localhost:3000**. Stop it with `Ctrl + C`. Next time, `pnpm dev` i
 
 </details>
 
+### Put it online
+
+To open memcard from your phone or any computer, deploy it for free on Vercel with a Neon
+database. The step-by-step guide is [docs/deploy.md](docs/deploy.md).
+
 ## How to use it
 
 1. **Create an account** — "Create account" top right. Pick a display name and a handle (your

@@ -1,0 +1,36 @@
+import { timingSafeEqual } from "node:crypto";
+import { type NextRequest, NextResponse } from "next/server";
+
+/**
+ * Optional site-wide password for test deployments (SITE_PASSWORD). The
+ * browser asks once and remembers it; any user name works. Unset, the site
+ * is open. This only hides the site: every action still checks its user.
+ */
+export function proxy(request: NextRequest) {
+  const password = process.env.SITE_PASSWORD;
+  if (!password) return NextResponse.next();
+
+  const header = request.headers.get("authorization") ?? "";
+  if (header.startsWith("Basic ")) {
+    const decoded = Buffer.from(header.slice(6), "base64").toString("utf8");
+    const given = decoded.slice(decoded.indexOf(":") + 1);
+    if (sameSecret(given, password)) return NextResponse.next();
+  }
+  return new NextResponse("Password required", {
+    status: 401,
+    headers: { "WWW-Authenticate": 'Basic realm="memcard", charset="UTF-8"' },
+  });
+}
+
+/** Compares in constant time once the lengths match (only the length can leak). */
+function sameSecret(given: string, expected: string) {
+  const a = Buffer.from(given);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export const config = {
+  // Build assets, resized images and the bundled cover art stay public, so
+  // image optimisation (which fetches covers without the password) keeps working.
+  matcher: ["/((?!_next/static|_next/image|covers/|favicon.ico|icon|apple-icon).*)"],
+};

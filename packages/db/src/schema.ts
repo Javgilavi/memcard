@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  customType,
   date,
   index,
   integer,
@@ -475,3 +476,15 @@ export const playtimeSnapshots = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.provider, t.externalGameId] })],
 );
+
+// ---------------------------------------------------------------------------
+// Uploaded files (avatars) when the host has no lasting disk, such as Vercel.
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
+
+/** Files kept in the database by the media store. Keys match `/media/<key>` URLs. */
+export const mediaFiles = pgTable("media_files", {
+  key: text("key").primaryKey(),
+  data: bytea("data").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

@@ -1,25 +1,39 @@
+# Dependency update PRs, kept to a handful a month: everything is checked
+# monthly and grouped, so each ecosystem opens at most one or two PRs.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 5
+      interval: monthly
+    open-pull-requests-limit: 2
     groups:
-      # One PR for routine minor/patch bumps; majors arrive one by one.
+      # Routine updates in one PR; breaking (major) updates in a second one.
       minor-and-patch:
         update-types: [minor, patch]
+      major:
+        update-types: [major]
     labels: [dependencies]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      # All workflow actions in one PR; they edit neighbouring lines, so separate PRs conflict.
+      actions:
+        patterns: ["*"]
     labels: [dependencies]
 
   - package-ecosystem: docker-compose
     directory: /
     schedule:
       interval: monthly
+    open-pull-requests-limit: 1
+    ignore:
+      # A new Postgres major can't open the old data volume, and CI pins its own version.
+      # Upgrade local, CI and Neon together by hand.
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
     labels: [dependencies]
