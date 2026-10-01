@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { t } from "@/lib/i18n";
+import { useActiveTab } from "./use-active-tab";
 
 const icon = (d: ReactNode) => (
   <svg
@@ -46,14 +46,13 @@ const ICONS = {
 
 /** Bottom tab bar on phones: the four places you go most, within thumb reach. */
 export function MobileNav({ handle }: { handle: string | null }) {
-  const pathname = usePathname();
   const items = [
-    { href: "/", label: t("nav.home"), icon: ICONS.home, active: pathname === "/" },
+    { href: "/", label: t("nav.home"), icon: ICONS.home, match: (p: string) => p === "/" },
     {
       href: "/games",
       label: t("nav.browse"),
       icon: ICONS.browse,
-      active: pathname.startsWith("/games"),
+      match: (p: string) => p.startsWith("/games"),
     },
     ...(handle
       ? [
@@ -61,14 +60,14 @@ export function MobileNav({ handle }: { handle: string | null }) {
             href: `/u/${handle}/diary`,
             label: t("nav.diary"),
             icon: ICONS.diary,
-            active: pathname.startsWith(`/u/${handle}/diary`),
+            match: (p: string) => p.startsWith(`/u/${handle}/diary`),
           },
           {
             href: `/u/${handle}`,
             label: t("nav.profile"),
             icon: ICONS.profile,
-            active:
-              pathname.startsWith(`/u/${handle}`) && !pathname.startsWith(`/u/${handle}/diary`),
+            match: (p: string) =>
+              p.startsWith(`/u/${handle}`) && !p.startsWith(`/u/${handle}/diary`),
           },
         ]
       : [
@@ -76,31 +75,40 @@ export function MobileNav({ handle }: { handle: string | null }) {
             href: "/sign-in",
             label: t("nav.signIn"),
             icon: ICONS.profile,
-            active: pathname === "/sign-in",
+            match: (p: string) => p === "/sign-in",
           },
         ]),
   ];
+  const { active, onNavigate } = useActiveTab(items);
+  const index = items.findIndex((item) => item.href === active);
   return (
     <nav
       aria-label={t("nav.main")}
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden"
       style={{ viewTransitionName: "mobile-nav" }}
     >
+      {/* One bar that glides to the tapped tab. */}
+      <span
+        aria-hidden="true"
+        className="tab-indicator tab-indicator-glide pointer-events-none absolute top-0 left-0 h-0.5 rounded-full bg-signal"
+        style={{
+          width: `${100 / items.length}%`,
+          transform: `translateX(${Math.max(index, 0) * 100}%) scaleX(0.4)`,
+          opacity: index < 0 ? 0 : 1,
+        }}
+      />
       <ul className="grid" style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}>
         {items.map((item) => (
           <li key={item.href}>
             <Link
               href={item.href}
-              aria-current={item.active ? "page" : undefined}
-              className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold transition-colors ${
-                item.active ? "text-signal-text" : "text-ink-muted"
+              aria-current={item.href === active ? "page" : undefined}
+              onClick={(event) => onNavigate(event, item.href)}
+              className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold transition-colors duration-200 ${
+                item.href === active ? "text-signal-text" : "text-ink-muted"
               }`}
             >
-              <span
-                className={`transition-transform duration-200 ${item.active ? "-translate-y-0.5" : ""}`}
-              >
-                {item.icon}
-              </span>
+              {item.icon}
               {item.label}
             </Link>
           </li>
