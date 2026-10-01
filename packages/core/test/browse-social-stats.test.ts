@@ -71,6 +71,38 @@ describe("browseGames", () => {
     ]);
   });
 
+  it("lists games with art first, keeps unreleased games out of Newest, and has Coming soon", async () => {
+    const art = (slug: string) => `/covers/${slug}.webp`;
+    await insertGame(db, { title: "Bare Famous", popularity: 60, firstReleasedOn: "2015-01-01" });
+    await insertGame(db, {
+      title: "Art Modest",
+      popularity: 5,
+      coverUrl: art("m"),
+      firstReleasedOn: "2014-01-01",
+    });
+    await insertGame(db, {
+      title: "Soon",
+      popularity: 1,
+      coverUrl: art("s"),
+      firstReleasedOn: "2999-02-01",
+    });
+    await insertGame(db, { title: "Sooner", popularity: 1, firstReleasedOn: "2999-01-01" });
+
+    const popular = (await browseGames(db)).games.map((g) => g.title);
+    expect(popular.slice(0, 2)).toEqual(["Art Modest", "Soon"]);
+    expect(popular.at(-1)).toBe("Sooner");
+
+    expect((await browseGames(db, { sort: "newest" })).games.map((g) => g.title)).toEqual([
+      "Art Modest",
+      "Bare Famous",
+    ]);
+    // Coming soon: art first, then by date.
+    expect((await browseGames(db, { sort: "upcoming" })).games.map((g) => g.title)).toEqual([
+      "Soon",
+      "Sooner",
+    ]);
+  });
+
   it("rejects unknown sorts", async () => {
     await expect(browseGames(db, { sort: "random" as never })).rejects.toBeInstanceOf(CoreError);
   });

@@ -39,6 +39,7 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 - [x] F6 · Drizzle schema v1: users, games, platforms, genres, companies — M · `DATA`
 - [x] F7 · Register Twitch developer app; IGDB client with rate limiting and retries — S · `DATA`
 - [x] F8 · Bulk catalogue import job — M · `DATA` — *v0.1: `pnpm catalogue:import`; untested against the live IGDB API (no credentials yet).*
+- [x] F8b · Every known game from Wikidata (~175k, weekly) with Steam art, batched importer, Coming soon — M · `DATA` — *See [11](11-game-data-sources.md).*
 - [x] F9 · Nightly incremental sync job and worker deployment — M · `DATA` — *v0.1: worker schedules it at 03:30 UTC; skips itself without IGDB credentials.*
 - [x] F10 · Design tokens: colour, type, spacing, radius, the notch motif — M · `UI`
 - [x] F11 · Base components: button, input, dialog, card, cover, rating blocks — L · `UI`

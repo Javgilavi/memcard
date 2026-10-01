@@ -228,7 +228,8 @@
       "newest": "Newest",
       "oldest": "Oldest",
       "rating": "Top rated",
-      "title": "A–Z"
+      "title": "A–Z",
+      "upcoming": "Coming soon"
     },
     "label": "Label",
     "allLabels": "All labels",

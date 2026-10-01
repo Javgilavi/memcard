@@ -70,3 +70,13 @@ test("genre chips scroll with arrows when they don't fit", async ({ page, isMobi
   await right.click();
   await expect(left).toHaveCSS("opacity", "1");
 });
+
+test("Browse has a Coming soon tab for announced games", async ({ page }) => {
+  await page.goto("/games");
+  await page.getByRole("link", { name: "Coming soon" }).click();
+  await expect(page).toHaveURL(/sort=upcoming/);
+  await expect(page.getByRole("link", { name: "Coming soon" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+});

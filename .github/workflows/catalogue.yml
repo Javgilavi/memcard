@@ -1,0 +1,57 @@
+name: Catalogue
+
+# Keeps the deployed site's game catalogue current without a worker server:
+# every Sunday the full Wikidata refresh (~175,000 games, new announcements),
+# every day cover art from Steam for games still missing it.
+# Does nothing until a CATALOGUE_DATABASE_URL secret is added (Settings →
+# Secrets and variables → Actions): the production database's direct
+# (unpooled) connection string, e.g. Neon's DATABASE_URL_UNPOOLED.
+on:
+  schedule:
+    - cron: "0 5 * * 0" # Sunday: Wikidata + covers
+    - cron: "0 5 * * 1-6" # other days: covers
+  workflow_dispatch:
+    inputs:
+      wikidata:
+        description: "Run the full Wikidata import"
+        type: boolean
+        default: true
+      covers:
+        description: "How many games to add cover art for"
+        type: number
+        default: 30000
+
+concurrency:
+  group: catalogue
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DATABASE_URL: ${{ secrets.CATALOGUE_DATABASE_URL }}
+    steps:
+      - name: Is a database configured?
+        id: db
+        run: echo "present=$([ -n "$DATABASE_URL" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        if: steps.db.outputs.present == 'true'
+      - uses: pnpm/action-setup@v6
+        if: steps.db.outputs.present == 'true'
+      - uses: actions/setup-node@v7
+        if: steps.db.outputs.present == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: steps.db.outputs.present == 'true'
+        run: pnpm install --frozen-lockfile
+      - name: Full Wikidata import
+        if: >-
+          steps.db.outputs.present == 'true' &&
+          ((github.event_name == 'schedule' && github.event.schedule == '0 5 * * 0') ||
+           (github.event_name == 'workflow_dispatch' && inputs.wikidata))
+        run: pnpm catalogue:wikidata
+      - name: Cover art from Steam
+        if: steps.db.outputs.present == 'true'
+        run: pnpm catalogue:covers --limit ${{ inputs.covers || 30000 }}

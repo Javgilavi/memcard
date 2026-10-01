@@ -8,7 +8,9 @@
     "start": "tsx --env-file-if-exists=../../.env src/index.ts",
     "catalogue:import": "tsx --env-file-if-exists=../../.env src/import.ts",
     "typecheck": "tsc",
-    "catalogue:discover": "tsx --env-file-if-exists=../../.env src/discover.ts"
+    "catalogue:discover": "tsx --env-file-if-exists=../../.env src/discover.ts",
+    "catalogue:wikidata": "tsx --env-file-if-exists=../../.env src/wikidata.ts",
+    "catalogue:covers": "tsx --env-file-if-exists=../../.env src/covers.ts"
   },
   "dependencies": {
     "@memcard/catalogue": "workspace:*",

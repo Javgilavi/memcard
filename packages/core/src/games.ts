@@ -12,7 +12,7 @@ import {
   platforms,
   tags,
 } from "@memcard/db/schema";
-import { asc, desc, eq, getTableColumns, ilike, inArray, or, sql } from "drizzle-orm";
+import { asc, desc, eq, getTableColumns, inArray, or, sql } from "drizzle-orm";
 
 export type GameSummary = Pick<
   typeof games.$inferSelect,
@@ -85,17 +85,21 @@ export async function searchGames(db: DbOrTx, query: string, limit = 10): Promis
   if (q.length === 0) return [];
   const escaped = q.replace(/[\\%_]/g, (c) => `\\${c}`);
   const lowerTitle = sql`lower(${games.title})`;
-  return db
-    .select(summaryColumns)
-    .from(games)
-    .where(or(ilike(games.title, `%${escaped}%`), sql`${lowerTitle} % ${q}`))
-    .orderBy(
-      desc(sql`${lowerTitle} = ${q}`),
-      desc(sql`${lowerTitle} like ${`${escaped}%`}`),
-      desc(sql`similarity(${lowerTitle}, ${q})`),
-      desc(games.popularity),
-    )
-    .limit(Math.min(Math.max(limit, 1), 50));
+  return (
+    db
+      .select(summaryColumns)
+      .from(games)
+      // lower(title) like … (not ilike) so both conditions use the trigram index on
+      // lower(title); with ilike Postgres reads every game (300 ms at 170k games).
+      .where(or(sql`${lowerTitle} like ${`%${escaped}%`}`, sql`${lowerTitle} % ${q}`))
+      .orderBy(
+        desc(sql`${lowerTitle} = ${q}`),
+        desc(sql`${lowerTitle} like ${`${escaped}%`}`),
+        desc(sql`similarity(${lowerTitle}, ${q})`),
+        desc(games.popularity),
+      )
+      .limit(Math.min(Math.max(limit, 1), 50))
+  );
 }
 
 export async function getGameBySlug(db: DbOrTx, slug: string) {

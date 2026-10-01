@@ -22,7 +22,9 @@
     "bootstrap": "pnpm db:up && pnpm db:migrate && pnpm db:migrate:test && pnpm db:seed",
     "db:migrate:test": "pnpm --filter @memcard/db migrate:test",
     "preview": "turbo run build --filter=@memcard/web && pnpm --filter @memcard/web start",
-    "catalogue:discover": "pnpm --filter @memcard/worker catalogue:discover"
+    "catalogue:discover": "pnpm --filter @memcard/worker catalogue:discover",
+    "catalogue:wikidata": "pnpm --filter @memcard/worker catalogue:wikidata",
+    "catalogue:covers": "pnpm --filter @memcard/worker catalogue:covers"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",

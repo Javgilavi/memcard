@@ -162,15 +162,22 @@ erDiagram
 
 ## Game catalogue
 
-We do not build a game database. We mirror one.
+We do not build a game database. We mirror public ones. The full comparison of sources is in
+[11](11-game-data-sources.md).
 
-- **Source:** IGDB (owned by Twitch/Amazon). Accessed with a Twitch developer account. Reported limit of 4 requests per second.
-- **How:** an initial bulk import, then a nightly job that pulls changed records, plus webhooks if available. Covers are served from IGDB's image CDN by URL.
-- **At request time:** never. Every page reads our Postgres copy.
-- **Behind an interface.** `packages/catalogue` defines a `GameProvider` interface; IGDB is one implementation. If terms change, we can add RAWG (free under 100K monthly users, requires attribution and a link, forbids cloning RAWG itself) or another source without touching the rest of the code.
-- **Our own IDs.** We keep a mapping table from our game ID to each provider's ID, so a change of provider does not break user data or URLs.
-
-**Open point:** IGDB's terms for *commercial* use could not be confirmed from the documentation during this research (the page blocked automated access, and third-party summaries disagree). From memory, the API is free for non-commercial use and commercial use requires contacting IGDB. **We must get this in writing before the paid tier.** See [10](10-risks-legal.md).
+- **Sources, by trust:** the curated seed, IGDB (when Twitch keys exist), Steam (charts daily, plus
+  art for everything else), and Wikidata for completeness: every known video game, ~175,000, CC0.
+- **How:** `packages/catalogue` defines a `GameProvider` interface; each source is one
+  implementation and `storeGames` merges them in batches (a fixed number of statements per page of
+  500, so a full import takes ~3 minutes even remotely). Duplicates are matched by store page, then
+  title + year; a more trusted source keeps its description; platforms accumulate.
+- **Kept current:** the worker runs Wikidata weekly, Steam discovery daily and cover art daily. On a
+  host without a worker, the `Catalogue` GitHub workflow does the same against the production
+  database.
+- **At request time:** never. Every page reads our Postgres copy. Browse orders games with art
+  first; search uses the trigram index on `lower(title)` (~15 ms at 175k games).
+- **Our own IDs.** A mapping table from our game ID to each provider's ID, so a change of provider
+  does not break user data or URLs.
 
 ## API
 

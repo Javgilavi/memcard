@@ -42,10 +42,11 @@ With memcard you can:
   *Sync now*) turns new playtime into dated diary sessions. Private Steam profile? Add your own
   Steam Web API key. Connect a Riot ID and your League matches become daily sessions ("3 matches · 2
   wins · Jinx, Ahri"). Epic Games has no API for this yet, so it isn't supported.
-- **Browse ~900 games — and growing on its own.** Every night the app discovers new and popular
-  games from Steam's charts and SteamSpy's catalogue (no manual curation), on top of 168
-  hand-curated ones. Browse by genre, platform or label, with endless scrolling, and jump straight to
-  each game's Steam page (or a search on Epic, PlayStation, Xbox and Nintendo stores).
+- **Every video game, past and announced — about 175,000.** The catalogue comes from Wikidata
+  (public domain), refreshed weekly, with cover art, summaries and labels filled in from Steam;
+  168 hand-curated games and Steam's charts sit on top. Browse by genre, platform or label (games
+  with art first, plus a *Coming soon* tab), and jump to each game's Steam page (or a search on
+  Epic, PlayStation, Xbox and Nintendo stores).
 - **See what a game is before you play it:** every game carries labels — perspective (first- or
   third-person…), players (co-op, PvP…), style (open world, soulslike, roguelike…), setting, look,
   content (violence, language…), official ESRB/PEGI age ratings, and Game of the Year awards.
@@ -120,7 +121,9 @@ Then create the database and load the games:
 
 ```bash
 pnpm bootstrap             # starts Postgres in Docker, creates the tables, imports 168 curated games
-pnpm catalogue:discover    # optional: adds ~700 more popular games from Steam (about 15 seconds)
+pnpm catalogue:discover    # optional: ~700 popular games from Steam's charts (about 15 seconds)
+pnpm catalogue:wikidata    # optional: every known video game, ~175,000 (about 3 minutes)
+pnpm catalogue:covers      # then: cover art from Steam (~20 minutes for all; --limit 5000 to try)
 ```
 
 ### 3. Start it
@@ -197,6 +200,8 @@ To try the social side on one computer, create a second account in a private bro
 | `pnpm db:generate` | New migration after editing `packages/db/src/schema.ts` |
 | `pnpm db:migrate` / `pnpm db:seed` | Apply migrations / reload the seed catalogue |
 | `pnpm catalogue:discover` | Discover popular games on Steam and import them (no API key; also runs nightly in the worker) |
+| `pnpm catalogue:wikidata` | Import every video game in Wikidata (~175,000; no key; weekly in the worker) |
+| `pnpm catalogue:covers` | Cover art, summaries and labels from Steam for games without art (`--limit N`) |
 | `pnpm catalogue:import` | Import from IGDB when `TWITCH_CLIENT_ID`/`SECRET` are set, else the seed |
 | `pnpm preview` | Production build + start: much faster than `pnpm dev` for trying the app |
 
@@ -244,6 +249,7 @@ To try the social side on one computer, create a second account in a private bro
 | 08 | [AI and MCP](docs/08-ai-and-mcp.md) | LLM features and an MCP server |
 | 09 | [Brand and design](docs/09-brand-design.md) | Name, logo, colours, type, motion |
 | 10 | [Risks and legal](docs/10-risks-legal.md) | What can kill it, and what the law requires |
+| 11 | [Game data sources](docs/11-game-data-sources.md) | Where every game comes from: Wikidata, IGDB, Steam, RAWG compared |
 
 ### Still to decide together
 

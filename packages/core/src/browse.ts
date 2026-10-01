@@ -38,7 +38,7 @@ import { parse } from "./validation.ts";
 const LISTED_KINDS = ["main", "remake", "remaster", "port", "bundle", "other"] as const;
 const listed = inArray(games.kind, [...LISTED_KINDS]);
 
-export const BROWSE_SORTS = ["popular", "newest", "oldest", "rating", "title"] as const;
+export const BROWSE_SORTS = ["popular", "newest", "upcoming", "oldest", "rating", "title"] as const;
 export type BrowseSort = (typeof BROWSE_SORTS)[number];
 
 export const browseInputSchema = z.object({
@@ -79,20 +79,27 @@ export async function browseGames(db: DbOrTx, input: BrowseInput = {}) {
                   where gt.game_id = ${outerGameId} and ${matches})`,
     );
   }
+  // "Newest" is what's out; "Coming soon" is announced, soonest first.
+  if (sort === "newest") filters.push(sql`${games.firstReleasedOn} <= current_date`);
+  if (sort === "upcoming") filters.push(sql`${games.firstReleasedOn} > current_date`);
   const order = {
     popular: [desc(sql`coalesce(${gameStats.saveCount}, 0)`), desc(games.popularity)],
-    newest: [sql`${games.firstReleasedOn} desc nulls last`],
-    oldest: [sql`${games.firstReleasedOn} asc nulls last`],
+    newest: [sql`${games.firstReleasedOn} desc nulls last`, desc(games.popularity)],
+    upcoming: [asc(games.firstReleasedOn), desc(games.popularity)],
+    oldest: [sql`${games.firstReleasedOn} asc nulls last`, desc(games.popularity)],
     rating: [sql`${gameStats.ratingAvg} desc nulls last`, desc(games.popularity)],
     title: [asc(games.title)],
   }[sort];
+  // Games with cover art first in every list. The catalogue includes every
+  // known game (Wikidata); those still waiting for art follow after.
+  const artFirst = sql`(${games.coverUrl} is null)`;
 
   const rows = await db
     .select(summaryColumns)
     .from(games)
     .leftJoin(gameStats, eq(gameStats.gameId, games.id))
     .where(and(...filters))
-    .orderBy(...order, asc(games.id))
+    .orderBy(artFirst, ...order, asc(games.id))
     .limit(limit + 1)
     .offset(offset);
   return {
