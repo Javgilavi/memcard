@@ -1,5 +1,9 @@
 name: CodeQL
 
+# Security scan. Uploading results to GitHub's Security tab needs GitHub Code
+# Security on private repositories, so the job keeps the report as an artifact
+# and fails on any finding instead. If the repo goes public (or gets Code
+# Security), remove `upload: never` and the check step.
 on:
   pull_request:
   push:
@@ -8,6 +12,7 @@ on:
     - cron: "0 6 * * 1"
 
 permissions:
+  actions: read
   contents: read
   security-events: write
 
@@ -21,5 +26,20 @@ jobs:
       - uses: github/codeql-action/init@v3
         with:
           languages: javascript-typescript
-          queries: security-and-quality
+          queries: security-extended
       - uses: github/codeql-action/analyze@v3
+        with:
+          upload: never
+          output: codeql-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: codeql-results
+          path: codeql-results
+          retention-days: 14
+      - name: Fail on findings
+        run: |
+          findings=$(jq '[.runs[].results[]] | length' codeql-results/*.sarif)
+          jq -r '.runs[].results[] | "\(.ruleId): \(.message.text | split("\n")[0]) — \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine)"' codeql-results/*.sarif
+          echo "CodeQL findings: $findings"
+          [ "$findings" -eq 0 ]
