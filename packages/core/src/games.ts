@@ -29,12 +29,37 @@ export const primaryGenreSlug = sql<
  * Drizzle renders `${games.id}` as a bare "id", which inside a subquery binds
  * to the subquery's own table (here tags.id) and silently matches nothing.
  */
-const outerGameId = sql.raw('"games"."id"');
+export const outerGameId = sql.raw('"games"."id"');
+
+/**
+ * The award label. Databases migrated before 0007 still hold one label per
+ * year ("goty-2017"); they count as the same label everywhere, so the site
+ * looks right whether or not that migration has run yet (Vercel previews
+ * share the production database but never migrate it).
+ */
+export const GOTY_TAG = { slug: "goty", name: "Game of the Year", category: "award" } as const;
+const YEARLY_GOTY = /^goty-\d{4}$/;
+export const isGotySlug = (slug: string) => slug === GOTY_TAG.slug || YEARLY_GOTY.test(slug);
+/** SQL condition on a tags alias `t`. */
+export const gotyTagCondition = sql.raw(`(t.slug = 'goty' or t.slug ~ '^goty-[0-9]{4}$')`);
+
+/** Folds yearly award labels into the one label, keeping each label once. */
+export function foldGotyTags<T extends { slug: string; name: string; category: string }>(
+  rows: T[],
+): T[] {
+  let seen = false;
+  return rows.flatMap((row) => {
+    if (!isGotySlug(row.slug)) return [row];
+    if (seen) return [];
+    seen = true;
+    return [{ ...row, ...GOTY_TAG }];
+  });
+}
 
 /** Whether it won Game of the Year (its card gets the holographic frame). */
 export const isGoty = sql<boolean>`exists(
   select 1 from game_tags gt join tags t on t.id = gt.tag_id
-  where gt.game_id = ${outerGameId} and t.slug = 'goty')`;
+  where gt.game_id = ${outerGameId} and ${gotyTagCondition})`;
 
 /** Columns every game card needs. Shared by all listing queries. */
 export const summaryColumns = {
@@ -135,9 +160,9 @@ export async function getGameBySlug(db: DbOrTx, slug: string) {
     publishers: companyRows.filter((c) => c.role === "publisher").map((c) => c.name),
     related: related.filter((g) => g.id !== row.id),
     links,
-    tags: tagRows,
+    tags: foldGotyTags(tagRows),
     primaryGenre: genreRows.find((g) => g.id === row.primaryGenreId)?.slug ?? null,
-    goty: tagRows.some((tag) => tag.slug === "goty"),
+    goty: tagRows.some((tag) => isGotySlug(tag.slug)),
   };
 }
 
