@@ -43,3 +43,13 @@ test("games carry labels, award winners are marked, and labels filter Browse", a
   await page.getByRole("link", { name: "Remove filter Soulslike" }).click();
   await expect(page).not.toHaveURL(/tag=/);
 });
+
+test("Browse has a Coming soon tab for announced games", async ({ page }) => {
+  await page.goto("/games");
+  await page.getByRole("link", { name: "Coming soon" }).click();
+  await expect(page).toHaveURL(/sort=upcoming/);
+  await expect(page.getByRole("link", { name: "Coming soon" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+});

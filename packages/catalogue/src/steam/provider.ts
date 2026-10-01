@@ -31,6 +31,14 @@ const ADULT_DESCRIPTORS = new Set([3, 4]);
 /** Player tags that mark adult content even when the store descriptor is missing. */
 const ADULT_TAGS = new Set(["Sexual Content", "Nudity", "NSFW", "Hentai"]);
 
+/** A visible, non-adult game (not DLC, video or software) with cover art. */
+export function isSuitableSteamItem(item: SteamItem, tagNames?: string[]) {
+  if (item.item_type !== 0 || item.visible === false) return false;
+  if ((item.content_descriptorids ?? []).some((id) => ADULT_DESCRIPTORS.has(id))) return false;
+  if (tagNames?.some((name) => ADULT_TAGS.has(name))) return false;
+  return Boolean(item.assets?.library_capsule || item.assets?.library_capsule_2x);
+}
+
 function slugify(text: string) {
   return text
     .toLowerCase()
@@ -42,7 +50,7 @@ function slugify(text: string) {
 const ref = (name: string): NamedRef => ({ slug: slugify(name), name });
 
 /** An item's user tags as names, most voted first. */
-function tagNamesOf(item: SteamItem, tagNames: Map<number, string>): string[] {
+export function tagNamesOf(item: SteamItem, tagNames: Map<number, string>): string[] {
   return (item.tags ?? [])
     .slice()
     .sort((a, b) => b.weight - a.weight)
@@ -96,11 +104,8 @@ export class SteamProvider implements GameProvider {
 
   /** Whether a store item is a real, reasonably popular, non-adult game with art. */
   accepts(item: SteamItem, charted: boolean, tagNames?: string[]): boolean {
-    if (item.item_type !== 0 || item.visible === false) return false;
     if (item.release?.is_coming_soon) return false;
-    if ((item.content_descriptorids ?? []).some((id) => ADULT_DESCRIPTORS.has(id))) return false;
-    if (tagNames?.some((name) => ADULT_TAGS.has(name))) return false;
-    if (!item.assets?.library_capsule && !item.assets?.library_capsule_2x) return false;
+    if (!isSuitableSteamItem(item, tagNames)) return false;
     const reviews = item.reviews?.summary_filtered;
     if (charted) return true;
     return (

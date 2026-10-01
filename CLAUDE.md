@@ -16,6 +16,7 @@ Node 22 via nvm (`source ~/.nvm/nvm.sh && nvm use` in every new shell), pnpm 10,
 | `pnpm e2e` | Playwright: flows, axe accessibility, speed budgets (builds needed: `pnpm build` first) |
 | `pnpm db:generate` | After changing `packages/db/src/schema.ts` — commit the migration |
 | `pnpm catalogue:discover` | Live Steam/SteamSpy discovery |
+| `pnpm catalogue:wikidata` / `catalogue:covers` | Every game from Wikidata (~175k, 3 min), then Steam art |
 
 ## Rules
 
@@ -29,7 +30,9 @@ Node 22 via nvm (`source ~/.nvm/nvm.sh && nvm use` in every new shell), pnpm 10,
 - Secrets only in `.env` (gitignored). Users' API keys are stored encrypted (`encryptSecret`).
 - Never scrape sites without an API meant for it (Epic, PlayStation, Xbox, Backloggd). See `docs/10-risks-legal.md`.
 - Imports never overwrite what a user chose: statuses, ratings, reviews.
-- Catalogue trust order: curated seed > IGDB > Steam. Dedupe by store link, then title + year.
+- Catalogue trust order: curated seed > IGDB > Steam > Wikidata. Dedupe by store link, then title +
+  year. Platforms accumulate across sources. `storeGames` is batched — keep it a fixed number of
+  statements per page (bulk imports run against a remote database). See `docs/11`.
 
 ## Traps we already fell into
 
