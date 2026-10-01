@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { timingSafeEqual } from "node:crypto";
 import { type NextRequest, NextResponse } from "next/server";
 
 /**
@@ -22,10 +22,11 @@ export function proxy(request: NextRequest) {
   });
 }
 
-/** Compares in constant time; hashing first makes the lengths equal. */
-function sameSecret(a: string, b: string) {
-  const hash = (s: string) => createHash("sha256").update(s).digest();
-  return timingSafeEqual(hash(a), hash(b));
+/** Compares in constant time once the lengths match (only the length can leak). */
+function sameSecret(given: string, expected: string) {
+  const a = Buffer.from(given);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 export const config = {
