@@ -1,7 +1,7 @@
 # Local development database. Tests use the memcard_test database on the same server.
 services:
   postgres:
-    image: postgres:17-alpine
+    image: postgres:18-alpine
     environment:
       POSTGRES_USER: memcard
       POSTGRES_PASSWORD: memcard
