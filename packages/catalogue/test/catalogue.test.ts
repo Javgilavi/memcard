@@ -64,9 +64,9 @@ describe("IgdbProvider", () => {
     const calls: string[] = [];
     let gamesCalls = 0;
     const fakeFetch = (async (url: string | URL, init?: RequestInit) => {
-      const u = String(url);
-      calls.push(u.startsWith("https://id.twitch.tv") ? "token" : `games:${init?.body}`);
-      if (u.startsWith("https://id.twitch.tv")) {
+      const isToken = new URL(String(url)).host === "id.twitch.tv";
+      calls.push(isToken ? "token" : `games:${init?.body}`);
+      if (isToken) {
         return Response.json({ access_token: "t", expires_in: 3600 });
       }
       gamesCalls++;

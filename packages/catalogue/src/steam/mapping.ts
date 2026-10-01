@@ -246,15 +246,19 @@ export function pegiLabel(rating: string | undefined): string | null {
 
 /** Drops legal suffixes and trademark signs so the same studio isn't listed twice. */
 export function cleanCompany(name: string): string {
-  return name
-    .replace(/[®™]/g, "")
-    .trim()
-    .replace(
-      /,?\s+(Inc\.?|Co\., ?Ltd\.?|Ltd\.?|LTD\.?|LLC|Corp\.?|Corporation|GmbH|S\.A\.|Limited)$/i,
-      "",
-    )
-    .trim()
-    .replace(/,$/, "");
+  return (
+    name
+      .replace(/[®™]/g, "")
+      // Collapse whitespace first so the suffix match below can't backtrack over long runs of spaces.
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(
+        /,? (Inc\.?|Co\., ?Ltd\.?|Ltd\.?|LTD\.?|LLC|Corp\.?|Corporation|GmbH|S\.A\.|Limited)$/i,
+        "",
+      )
+      .trim()
+      .replace(/,$/, "")
+  );
 }
 
 /** Store titles carry trademark signs and shouting; keep the name, lose the marks. */
