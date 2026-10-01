@@ -21,7 +21,9 @@ const coversDir = fileURLToPath(new URL("../../../apps/web/public/covers/", impo
 
 describe("seed catalogue", () => {
   it("has a cover file for every game", () => {
-    const missing = SEED_GAMES.filter((g) => !existsSync(`${coversDir}${g.slug}.webp`));
+    const missing = SEED_GAMES.filter(
+      (g) => g.coverUrl && !existsSync(`${coversDir}${g.slug}.webp`),
+    );
     expect(missing.map((g) => g.slug)).toEqual([]);
   });
 

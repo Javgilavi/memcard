@@ -1,0 +1,102 @@
+"use server";
+
+import {
+  type AccountProvider,
+  connectAccount,
+  disconnectAccount,
+  isCoreError,
+  setAccountApiKey,
+} from "@memcard/core";
+import { getDb } from "@memcard/db";
+import {
+  encryptSecret,
+  parseRiotId,
+  RIOT_REGIONS,
+  RiotApi,
+  type RiotRegion,
+  type SyncOutcome,
+  syncRiotAccount,
+  syncSteamAccount,
+} from "@memcard/integrations";
+import { revalidatePath } from "next/cache";
+import { type FormState, formString } from "@/lib/actions";
+import { t } from "@/lib/i18n";
+import { syncConfig } from "@/lib/integrations";
+import { requireViewer } from "@/lib/session";
+
+function describe(outcome: SyncOutcome): FormState {
+  if (outcome.status === "ok") {
+    return {
+      ok: true,
+      message: t("connections.synced", { games: outcome.games, minutes: outcome.minutes }),
+    };
+  }
+  if (outcome.status === "private") return { ok: false, message: t("connections.private") };
+  return { ok: false, message: outcome.error };
+}
+
+async function sync(userId: string, provider: AccountProvider) {
+  const config = syncConfig();
+  const outcome =
+    provider === "steam"
+      ? await syncSteamAccount(getDb(), userId, config)
+      : await syncRiotAccount(getDb(), userId, config);
+  revalidatePath("/", "layout");
+  return describe(outcome);
+}
+
+export async function syncAccountAction(provider: AccountProvider): Promise<FormState> {
+  const viewer = await requireViewer("/settings");
+  return sync(viewer.id, provider);
+}
+
+export async function disconnectAccountAction(provider: AccountProvider): Promise<FormState> {
+  const viewer = await requireViewer("/settings");
+  await disconnectAccount(getDb(), viewer.id, provider);
+  revalidatePath("/settings");
+  return { ok: true, message: t("connections.disconnected") };
+}
+
+/** A personal Steam Web API key: 32 hexadecimal characters. Lets us read a private library. */
+export async function saveSteamKeyAction(_state: FormState, data: FormData): Promise<FormState> {
+  const viewer = await requireViewer("/settings");
+  const key = formString(data, "apiKey")?.toUpperCase() ?? "";
+  if (!/^[0-9A-F]{32}$/.test(key)) return { ok: false, message: t("connections.badKey") };
+  await setAccountApiKey(getDb(), viewer.id, "steam", encryptSecret(key, syncConfig().secret));
+  return sync(viewer.id, "steam");
+}
+
+export async function removeSteamKeyAction(): Promise<FormState> {
+  const viewer = await requireViewer("/settings");
+  await setAccountApiKey(getDb(), viewer.id, "steam", null);
+  revalidatePath("/settings");
+  return { ok: true, message: t("connections.keyRemoved") };
+}
+
+export async function connectRiotAction(_state: FormState, data: FormData): Promise<FormState> {
+  const viewer = await requireViewer("/settings");
+  const config = syncConfig();
+  if (!config.riotApiKey) return { ok: false, message: t("connections.riotUnavailable") };
+  const riotId = parseRiotId(formString(data, "riotId") ?? "");
+  const region = formString(data, "region") as RiotRegion | undefined;
+  if (!riotId) return { ok: false, message: t("connections.badRiotId") };
+  if (!region || !RIOT_REGIONS.includes(region))
+    return { ok: false, message: t("connections.badRegion") };
+  try {
+    const account = await new RiotApi(config.riotApiKey).accountByRiotId(
+      region,
+      riotId.gameName,
+      riotId.tagLine,
+    );
+    await connectAccount(getDb(), viewer.id, {
+      provider: "riot",
+      externalId: account.puuid,
+      displayName: `${account.gameName}#${account.tagLine}`,
+      region,
+    });
+  } catch (error) {
+    if (isCoreError(error)) return { ok: false, message: error.message };
+    return { ok: false, message: error instanceof Error ? error.message : t("errors.generic") };
+  }
+  return sync(viewer.id, "riot");
+}

@@ -5044,6 +5044,31 @@
         "esrb-t",
         "pegi-12"
       ]
+    },
+    {
+      "slug": "league-of-legends",
+      "title": "League of Legends",
+      "released": "2009-10-27",
+      "kind": "main",
+      "parent": null,
+      "popularity": 95,
+      "platforms": ["pc", "mac"],
+      "genres": ["strategy"],
+      "developers": ["Riot Games"],
+      "publishers": ["Riot Games"],
+      "summary": "Two teams of five champions battle across three lanes to destroy the enemy Nexus, one of the most played games in the world.",
+      "links": {},
+      "cover": false,
+      "tags": [
+        "top-down",
+        "online-multiplayer",
+        "pvp",
+        "fantasy",
+        "3d",
+        "fantasy-violence",
+        "esrb-t",
+        "pegi-12"
+      ]
     }
   ]
 }

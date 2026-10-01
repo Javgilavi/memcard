@@ -1,0 +1,284 @@
+"use client";
+
+import type { ConnectedAccountView } from "@memcard/core"; // type-only: erased at build
+import { type ReactNode, useActionState, useEffect, useId, useTransition } from "react";
+import type { FormState } from "@/lib/actions";
+import { formatRelative } from "@/lib/format";
+import { t } from "@/lib/i18n";
+import { buttonClass, Input, Select } from "../ui/primitives";
+import { SubmitButton } from "../ui/submit-button";
+import { useToast } from "../ui/toast";
+
+type Provider = "steam" | "riot";
+
+interface Actions {
+  sync: (provider: Provider) => Promise<FormState>;
+  disconnect: (provider: Provider) => Promise<FormState>;
+  saveSteamKey: (state: FormState, data: FormData) => Promise<FormState>;
+  removeSteamKey: () => Promise<FormState>;
+  connectRiot: (state: FormState, data: FormData) => Promise<FormState>;
+}
+
+function Card({
+  title,
+  badge,
+  children,
+}: {
+  title: string;
+  badge?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="space-y-3 border border-line bg-surface/80 p-4">
+      <header className="flex items-center justify-between gap-3">
+        <h3 className="font-display text-lg font-bold">{title}</h3>
+        {badge}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+function StatusBadge({ account }: { account: ConnectedAccountView }) {
+  const tone =
+    account.status === "ok"
+      ? "bg-teal text-paper"
+      : account.status === "private"
+        ? "bg-amber text-[#1b1a17]"
+        : "bg-signal text-on-signal";
+  return (
+    <span className={`rounded-full px-2 py-0.5 font-mono text-[11px] ${tone}`}>
+      {t(`connections.status.${account.status}`)}
+    </span>
+  );
+}
+
+function useResultToast(state: FormState) {
+  const toast = useToast();
+  useEffect(() => {
+    if (state?.message) toast(state.message, state.ok ? "success" : "error");
+  }, [state, toast]);
+}
+
+/** Linked account summary with "Sync now" and "Disconnect". */
+function Linked({
+  account,
+  provider,
+  actions,
+}: {
+  account: ConnectedAccountView;
+  provider: Provider;
+  actions: Actions;
+}) {
+  const toast = useToast();
+  const [pending, start] = useTransition();
+  const run = (fn: () => Promise<FormState>) =>
+    start(async () => {
+      const result = await fn();
+      if (result?.message) toast(result.message, result.ok ? "success" : "error");
+    });
+  return (
+    <div className="space-y-2">
+      <p className="flex flex-wrap items-center gap-2 text-sm">
+        {account.avatarUrl ? (
+          // biome-ignore lint/performance/noImgElement: small remote avatar from the provider
+          <img
+            src={account.avatarUrl}
+            alt=""
+            width={28}
+            height={28}
+            className="notch-sm rounded-[3px]"
+          />
+        ) : null}
+        <strong>{account.displayName}</strong>
+        <span className="text-ink-muted">
+          {account.lastSyncedAt
+            ? t("connections.lastSynced", { when: formatRelative(new Date(account.lastSyncedAt)) })
+            : ""}
+        </span>
+      </p>
+      {account.status !== "ok" && account.lastError ? (
+        <p className="text-sm text-signal-text">{account.lastError}</p>
+      ) : null}
+      {account.status === "private" ? (
+        <p className="text-sm text-ink-muted">{t("connections.privateHelp")}</p>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => run(() => actions.sync(provider))}
+          className={buttonClass("secondary", "px-3 py-1.5")}
+        >
+          {pending ? t("connections.syncing") : t("connections.syncNow")}
+        </button>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => run(() => actions.disconnect(provider))}
+          className={buttonClass("danger", "px-3 py-1.5")}
+        >
+          {t("connections.disconnect")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function SteamKeyForm({ account, actions }: { account: ConnectedAccountView; actions: Actions }) {
+  const [state, formAction] = useActionState(actions.saveSteamKey, null);
+  const [, start] = useTransition();
+  const keyId = useId();
+  const toast = useToast();
+  useResultToast(state);
+  return (
+    <details className="text-sm" open={account.status === "private"}>
+      <summary className="cursor-pointer font-semibold">{t("connections.ownKeyTitle")}</summary>
+      <p className="mt-2 text-ink-muted">
+        {t("connections.ownKeyHelp")}{" "}
+        <a
+          href="https://steamcommunity.com/dev/apikey"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-signal-text underline"
+        >
+          steamcommunity.com/dev/apikey
+        </a>
+      </p>
+      <form action={formAction} className="mt-2 flex flex-wrap items-end gap-2">
+        <div className="min-w-64 flex-1">
+          <label htmlFor={keyId} className="sr-only">
+            {t("connections.ownKeyLabel")}
+          </label>
+          <Input
+            id={keyId}
+            name="apiKey"
+            type="password"
+            autoComplete="off"
+            placeholder={t("connections.ownKeyLabel")}
+            required
+          />
+        </div>
+        <SubmitButton variant="secondary">{t("connections.ownKeySave")}</SubmitButton>
+        {account.hasApiKey ? (
+          <button
+            type="button"
+            className="text-ink-muted underline"
+            onClick={() =>
+              start(async () => {
+                const r = await actions.removeSteamKey();
+                if (r?.message) toast(r.message);
+              })
+            }
+          >
+            {t("connections.ownKeyRemove")}
+          </button>
+        ) : null}
+      </form>
+    </details>
+  );
+}
+
+function RiotConnectForm({ actions }: { actions: Actions }) {
+  const [state, formAction] = useActionState(actions.connectRiot, null);
+  const id = useId();
+  useResultToast(state);
+  return (
+    <form action={formAction} className="flex flex-wrap items-end gap-2">
+      <div className="min-w-48 flex-1">
+        <label htmlFor={`${id}-riot`} className="text-sm font-semibold">
+          {t("connections.riotId")}
+        </label>
+        <Input id={`${id}-riot`} name="riotId" placeholder="Name#TAG" required />
+      </div>
+      <div>
+        <label htmlFor={`${id}-region`} className="text-sm font-semibold">
+          {t("connections.region")}
+        </label>
+        <Select id={`${id}-region`} name="region" defaultValue="europe">
+          <option value="americas">{t("connections.regions.americas")}</option>
+          <option value="europe">{t("connections.regions.europe")}</option>
+          <option value="asia">{t("connections.regions.asia")}</option>
+          <option value="sea">{t("connections.regions.sea")}</option>
+        </Select>
+      </div>
+      <SubmitButton pendingLabel={t("connections.connecting")}>
+        {t("connections.connect")}
+      </SubmitButton>
+    </form>
+  );
+}
+
+export function ConnectedAccounts({
+  accounts,
+  available,
+  steamResult,
+  actions,
+}: {
+  accounts: ConnectedAccountView[];
+  available: { steamSiteKey: boolean; riot: boolean };
+  steamResult: string | null;
+  actions: Actions;
+}) {
+  const toast = useToast();
+  useEffect(() => {
+    if (steamResult) {
+      const ok = steamResult === "connected";
+      toast(
+        t(`connections.steamResult.${steamResult as "connected"}`) || steamResult,
+        ok ? "success" : "error",
+      );
+    }
+  }, [steamResult, toast]);
+  const steam = accounts.find((a) => a.provider === "steam");
+  const riot = accounts.find((a) => a.provider === "riot");
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-ink-muted">{t("connections.intro")}</p>
+
+      <Card title="Steam" badge={steam ? <StatusBadge account={steam} /> : null}>
+        {steam ? (
+          <>
+            <Linked account={steam} provider="steam" actions={actions} />
+            <SteamKeyForm account={steam} actions={actions} />
+          </>
+        ) : (
+          <>
+            <p className="text-sm text-ink-muted">{t("connections.steamHelp")}</p>
+            <a href="/api/connect/steam/start" className={buttonClass("primary")}>
+              {t("connections.steamConnect")}
+            </a>
+            {!available.steamSiteKey ? (
+              <p className="text-xs text-ink-muted">{t("connections.steamNoSiteKey")}</p>
+            ) : null}
+          </>
+        )}
+      </Card>
+
+      <Card title="League of Legends" badge={riot ? <StatusBadge account={riot} /> : null}>
+        {riot ? (
+          <Linked account={riot} provider="riot" actions={actions} />
+        ) : available.riot ? (
+          <>
+            <p className="text-sm text-ink-muted">{t("connections.riotHelp")}</p>
+            <RiotConnectForm actions={actions} />
+          </>
+        ) : (
+          <p className="text-sm text-ink-muted">{t("connections.riotUnavailable")}</p>
+        )}
+      </Card>
+
+      <Card
+        title="Epic Games"
+        badge={
+          <span className="font-mono text-[11px] text-ink-muted">
+            {t("connections.notAvailable")}
+          </span>
+        }
+      >
+        <p className="text-sm text-ink-muted">{t("connections.epicHelp")}</p>
+      </Card>
+    </div>
+  );
+}

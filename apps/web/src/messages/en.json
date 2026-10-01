@@ -110,7 +110,9 @@
     "deleteSession": "Delete session",
     "spoilerHidden": "This review contains spoilers.",
     "showSpoilers": "Show review",
-    "noSessionsTitle": "No sessions yet"
+    "noSessionsTitle": "No sessions yet",
+    "sourceSteam": "Steam",
+    "sourceRiot": "League"
   },
   "diary": {
     "title": "{name}'s diary",
@@ -277,5 +279,56 @@
     "content": "Content",
     "rating": "Age rating",
     "gotyBadge": "★ Game of the Year {year}"
+  },
+  "connections": {
+    "title": "Connected accounts",
+    "intro": "Link your accounts and memcard fills your diary by itself: games you play, how long, and when.",
+    "steamHelp": "Sign in on Steam's own site (we never see your password). We import every game you've played with its total playtime, and from then on each sync adds new play to your diary.",
+    "steamConnect": "Sign in through Steam",
+    "steamNoSiteKey": "This server has no STEAM_API_KEY yet: after signing in, add your own Steam Web API key to sync.",
+    "ownKeyTitle": "Private Steam profile? Use your own Web API key",
+    "ownKeyHelp": "Steam only shares a private library with its owner's key. Create one (any domain name works) and paste it here; it's stored encrypted and used only to read your library:",
+    "ownKeyLabel": "Steam Web API key",
+    "ownKeySave": "Save key & sync",
+    "ownKeyRemove": "Remove my key",
+    "keyRemoved": "Your Steam key was removed.",
+    "badKey": "That doesn't look like a Steam Web API key (32 letters and numbers).",
+    "riotHelp": "Enter your Riot ID. We import your recent League of Legends matches as daily sessions (time played, wins, champions).",
+    "riotId": "Riot ID",
+    "region": "Region",
+    "regions": {
+      "americas": "Americas",
+      "europe": "Europe",
+      "asia": "Asia",
+      "sea": "Southeast Asia"
+    },
+    "connect": "Connect",
+    "connecting": "Connecting…",
+    "riotUnavailable": "League of Legends needs a Riot API key on this server (RIOT_API_KEY).",
+    "badRiotId": "Use your Riot ID with its tag, like Name#EUW.",
+    "badRegion": "Choose your region.",
+    "epicHelp": "Epic Games doesn't offer an API for player libraries or playtime, and the unofficial ways break its terms and can put your account at risk. We'll add Epic as soon as there's an official way.",
+    "notAvailable": "not available yet",
+    "syncNow": "Sync now",
+    "syncing": "Syncing…",
+    "disconnect": "Disconnect",
+    "disconnected": "Disconnected. Games and sessions already imported stay in your diary.",
+    "lastSynced": "synced {when}",
+    "synced": "Synced: {games} games, {minutes} new minutes.",
+    "private": "Your Steam game details are private. Make them public, or use your own Web API key below.",
+    "privateHelp": "Steam → Edit profile → Privacy settings → Game details: Public. Or use your own key below.",
+    "status": {
+      "ok": "connected",
+      "private": "private",
+      "error": "needs attention"
+    },
+    "steamResult": {
+      "connected": "Steam connected and synced.",
+      "private": "Steam connected, but your game details are private.",
+      "error": "Steam connected, but the first sync failed.",
+      "expired": "The Steam sign-in expired. Try again.",
+      "failed": "Steam couldn't confirm the sign-in. Try again.",
+      "taken": "That Steam account is connected to another memcard profile."
+    }
   }
 }

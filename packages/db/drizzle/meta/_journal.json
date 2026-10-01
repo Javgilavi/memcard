@@ -36,6 +36,13 @@
       "when": 1790809444294,
       "tag": "0004_genre_and_tags",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1790813534661,
+      "tag": "0005_connected_accounts",
+      "breakpoints": true
     }
   ]
 }

@@ -14,6 +14,7 @@
     "@memcard/catalogue": "workspace:*",
     "@memcard/core": "workspace:*",
     "@memcard/db": "workspace:*",
+    "@memcard/integrations": "workspace:*",
     "pg-boss": "^12.35.1"
   },
   "devDependencies": {

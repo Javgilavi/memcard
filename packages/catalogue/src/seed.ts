@@ -24,6 +24,8 @@ const seedGameSchema = z.object({
   links: z.object({ steam: z.url().optional(), epic: z.url().optional() }),
   /** Label slugs from src/tags.ts, e.g. "first-person", "esrb-m", "goty-2017". */
   tags: z.array(z.string()).default([]),
+  /** False when we have no cover file yet (the card shows the title instead). */
+  cover: z.boolean().default(true),
 });
 
 const seedFileSchema = z
@@ -79,7 +81,7 @@ function loadSeed(): CatalogueGame[] {
     slug: g.slug,
     title: g.title,
     summary: g.summary,
-    coverUrl: `/covers/${g.slug}.webp`,
+    coverUrl: g.cover ? `/covers/${g.slug}.webp` : null,
     firstReleasedOn: g.released,
     kind: g.kind,
     parentExternalId: g.parent,

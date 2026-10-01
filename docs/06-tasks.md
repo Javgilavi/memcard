@@ -70,7 +70,7 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 - [x] B2 · Feed page with cursor pagination — M · `UI` — *v0.1: on the home page; `listFeed` supports a `before` cursor, the UI shows the latest 6.*
 - [ ] B3 · Likes on reviews — S · `BOTH`
 - [ ] B4 · Shelves: create, reorder, notes, visibility — L · `BOTH`
-- [ ] B5 · Steam link (OpenID) and owned-games import with playtime — L · `DATA`
+- [x] B5 · Steam link (OpenID) and owned-games import with playtime — L · `DATA` — *v0.1: plus playtime-delta sessions every 6 h, private profiles via the user's own key, and League of Legends via the Riot API. Untested against live Steam/Riot until keys are added.*
 - [ ] B6 · Backloggd export and generic CSV import with a preview-and-match step — L · `DATA`
 - [ ] B7 · Import progress interface and unmatched-games resolver — M · `UI`
 - [ ] B8 · Reports, blocking, and the moderation queue — L · `BOTH`

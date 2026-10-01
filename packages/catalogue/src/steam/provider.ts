@@ -99,7 +99,7 @@ export class SteamProvider implements GameProvider {
     if (item.item_type !== 0 || item.visible === false) return false;
     if (item.release?.is_coming_soon) return false;
     if ((item.content_descriptorids ?? []).some((id) => ADULT_DESCRIPTORS.has(id))) return false;
-    if (tagNames && tagNames.some((name) => ADULT_TAGS.has(name))) return false;
+    if (tagNames?.some((name) => ADULT_TAGS.has(name))) return false;
     if (!item.assets?.library_capsule && !item.assets?.library_capsule_2x) return false;
     const reviews = item.reviews?.summary_filtered;
     if (charted) return true;
@@ -134,9 +134,10 @@ export class SteamProvider implements GameProvider {
       slug: slugify(title) || `steam-${item.appid}`,
       title,
       summary: decodeEntities(item.basic_info?.short_description ?? ""),
+      // The 600×900 capsule is larger than any card; the 2x file is sometimes listed but missing.
       coverUrl: steamAssetUrl(
         item,
-        item.assets?.library_capsule_2x ?? item.assets?.library_capsule,
+        item.assets?.library_capsule ?? item.assets?.library_capsule_2x,
       ),
       firstReleasedOn: released ? new Date(released * 1000).toISOString().slice(0, 10) : null,
       kind: "main",

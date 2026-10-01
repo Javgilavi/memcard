@@ -17,10 +17,12 @@ stats) happen there, once, with tests. See [docs/03-architecture.md](docs/03-arc
 ```
 packages/
   db/          schema.ts (tables), drizzle/ (migrations), testing.ts (test helpers)
-  core/src/    one module per area: games, browse, saves, library, profiles, follows,
-               feed, stats, avatars, stores, validation, errors
-  catalogue/   GameProvider interface, IGDB and seed providers, importer (store.ts),
-               seed/games.json + its README
+  core/src/    one module per area: games, browse, saves, library, playtime, profiles,
+               follows, feed, stats, avatars, stores, genres, validation, errors
+  catalogue/   GameProvider interface, IGDB, Steam discovery and seed providers,
+               importer (store.ts), seed/games.json + its README
+  integrations/ players' accounts elsewhere: Steam sign-in (OpenID), Steam Web API,
+               Riot API, secret encryption, and the sync that feeds core/playtime.ts
 apps/
   web/src/
     app/           routes. Each folder: page.tsx, and actions.ts for its server actions

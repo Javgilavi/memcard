@@ -1,0 +1,173 @@
+import { SteamProvider, type SteamStoreClient, storeGames } from "@memcard/catalogue";
+import {
+  applyMatchDays,
+  applyPlaytime,
+  groupMatchesByDay,
+  type PlaytimeEntry,
+  recordSyncResult,
+} from "@memcard/core";
+import type { Db } from "@memcard/db";
+import { connectedAccounts, gameLinks, games } from "@memcard/db/schema";
+import { and, eq, inArray } from "drizzle-orm";
+import { decryptSecret } from "./crypto.ts";
+import { RiotApi, type RiotRegion } from "./riot-api.ts";
+import { SteamWebApi } from "./steam-web-api.ts";
+
+export interface SyncConfig {
+  /** The site's Steam Web API key (reads public libraries). */
+  steamApiKey?: string;
+  /** A Riot developer or production key. */
+  riotApiKey?: string;
+  /** Server secret used to decrypt users' personal API keys. */
+  secret: string;
+  fetch?: typeof fetch;
+  storeClient?: SteamStoreClient;
+}
+
+export type SyncOutcome =
+  | { status: "ok"; games: number; minutes: number }
+  | { status: "private" }
+  | { status: "error"; error: string };
+
+const steamUrl = (appid: number | string) => `https://store.steampowered.com/app/${appid}/`;
+
+async function account(db: Db, userId: string, provider: "steam" | "riot") {
+  const [row] = await db
+    .select()
+    .from(connectedAccounts)
+    .where(and(eq(connectedAccounts.userId, userId), eq(connectedAccounts.provider, provider)));
+  return row ?? null;
+}
+
+/** Our game id for each Steam app id we know. */
+async function gamesBySteamApp(db: Db, appids: number[]) {
+  if (appids.length === 0) return new Map<number, string>();
+  const rows = await db
+    .select({ url: gameLinks.url, gameId: gameLinks.gameId })
+    .from(gameLinks)
+    .where(and(eq(gameLinks.kind, "steam"), inArray(gameLinks.url, appids.map(steamUrl))));
+  return new Map(rows.map((r) => [Number(/\/app\/(\d+)\//.exec(r.url)?.[1]), r.gameId]));
+}
+
+/**
+ * Reads the user's Steam library (total minutes and last played per game),
+ * adds any games we don't have yet to the catalogue, and records new
+ * playtime as diary sessions. Uses the user's own key when they gave one
+ * (works for private profiles), otherwise the site key (public profiles).
+ */
+export async function syncSteamAccount(
+  db: Db,
+  userId: string,
+  config: SyncConfig,
+): Promise<SyncOutcome> {
+  const linked = await account(db, userId, "steam");
+  if (!linked) return { status: "error", error: "Steam isn't connected" };
+  try {
+    const key = linked.encryptedApiKey
+      ? decryptSecret(linked.encryptedApiKey, config.secret)
+      : config.steamApiKey;
+    if (!key)
+      throw new Error("No Steam Web API key: add STEAM_API_KEY, or your own key in Settings");
+    const owned = await new SteamWebApi(key, config.fetch).ownedGames(linked.externalId);
+    if (owned === null) {
+      await recordSyncResult(db, userId, "steam", { status: "private" });
+      return { status: "private" };
+    }
+    const played = owned.filter((g) => g.playtime_forever > 0);
+    let byApp = await gamesBySteamApp(
+      db,
+      played.map((g) => g.appid),
+    );
+    const unknown = played.map((g) => g.appid).filter((id) => !byApp.has(id));
+    if (unknown.length > 0) {
+      const provider = new SteamProvider({ appIds: unknown, client: config.storeClient });
+      for await (const page of provider.fetchGames()) await storeGames(db, provider.name, page);
+      byApp = await gamesBySteamApp(
+        db,
+        played.map((g) => g.appid),
+      );
+    }
+    const entries: PlaytimeEntry[] = played.flatMap((g) => {
+      const gameId = byApp.get(g.appid);
+      if (!gameId) return [];
+      return [
+        {
+          gameId,
+          externalGameId: String(g.appid),
+          minutesTotal: g.playtime_forever,
+          lastPlayedAt: g.rtime_last_played ? new Date(g.rtime_last_played * 1000) : null,
+        },
+      ];
+    });
+    const result = await applyPlaytime(db, userId, "steam", entries);
+    await recordSyncResult(db, userId, "steam", { status: "ok" });
+    return { status: "ok", games: result.tracked, minutes: result.sessionMinutes };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    await recordSyncResult(db, userId, "steam", { status: "error", error: message });
+    return { status: "error", error: message };
+  }
+}
+
+/** The catalogue entry for League of Legends (it isn't sold on Steam). */
+async function leagueOfLegends(db: Db) {
+  const [row] = await db
+    .select({ id: games.id })
+    .from(games)
+    .where(eq(games.slug, "league-of-legends"));
+  return row?.id ?? null;
+}
+
+/** Reads recent League of Legends matches and records them as one session per day. */
+export async function syncRiotAccount(
+  db: Db,
+  userId: string,
+  config: SyncConfig,
+): Promise<SyncOutcome> {
+  const linked = await account(db, userId, "riot");
+  if (!linked) return { status: "error", error: "Riot isn't connected" };
+  try {
+    if (!config.riotApiKey) throw new Error("No Riot API key: add RIOT_API_KEY");
+    const gameId = await leagueOfLegends(db);
+    if (!gameId) throw new Error("League of Legends isn't in the catalogue (run pnpm db:seed)");
+    // Re-read a day before the last sync so a day's session is complete.
+    const since = linked.lastSyncedAt
+      ? new Date(linked.lastSyncedAt.getTime() - 86_400_000)
+      : new Date(Date.now() - 14 * 86_400_000);
+    const matches = await new RiotApi(config.riotApiKey, { fetch: config.fetch }).recentMatches(
+      (linked.region ?? "europe") as RiotRegion,
+      linked.externalId,
+      { since, count: 60 },
+    );
+    const days = groupMatchesByDay(matches);
+    await applyMatchDays(db, userId, gameId, days);
+    await recordSyncResult(db, userId, "riot", { status: "ok" });
+    return {
+      status: "ok",
+      games: matches.length > 0 ? 1 : 0,
+      minutes: Math.round(days.reduce((n, d) => n + d.minutes, 0)),
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    await recordSyncResult(db, userId, "riot", { status: "error", error: message });
+    return { status: "error", error: message };
+  }
+}
+
+/** Syncs every connected account (used by the worker). */
+export async function syncAllAccounts(db: Db, config: SyncConfig) {
+  const all = await db
+    .select({ userId: connectedAccounts.userId, provider: connectedAccounts.provider })
+    .from(connectedAccounts);
+  const results = [];
+  for (const a of all) {
+    results.push({
+      ...a,
+      outcome:
+        a.provider === "steam"
+          ? await syncSteamAccount(db, a.userId, config)
+          : await syncRiotAccount(db, a.userId, config),
+    });
+  }
+  return results;
+}

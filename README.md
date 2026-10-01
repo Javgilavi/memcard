@@ -37,6 +37,11 @@ With memcard you can:
 - **Keep a play diary.** Add dated sessions to a save — "2h, finally beat Margit" — and read your
   history back month by month.
 - **Build your queue.** Tap Queue, Wishlist, Playing… on any game to track what's next.
+- **Connect Steam and League of Legends, and your diary fills itself.** Sign in through Steam and
+  every game you've played arrives with its total hours; from then on, each sync (every 6 hours, or
+  *Sync now*) turns new playtime into dated diary sessions. Private Steam profile? Add your own
+  Steam Web API key. Connect a Riot ID and your League matches become daily sessions ("3 matches · 2
+  wins · Jinx, Ahri"). Epic Games has no API for this yet, so it isn't supported.
 - **Browse ~900 games — and growing on its own.** Every night the app discovers new and popular
   games from Steam's charts and SteamSpy's catalogue (no manual curation), on top of 168
   hand-curated ones. Browse by genre, platform or label, with endless scrolling, and jump straight to
@@ -105,6 +110,12 @@ Open `.env` and replace `change-me` after `BETTER_AUTH_SECRET=` with a random va
 openssl rand -base64 32
 ```
 
+Optional: to connect Steam libraries, add a free Steam Web API key from
+[steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey) as `STEAM_API_KEY=` in `.env`
+(players can also add their own key in Settings). For League of Legends, add a Riot key from
+[developer.riotgames.com](https://developer.riotgames.com) as `RIOT_API_KEY=` (development keys
+expire every 24 hours).
+
 Then create the database and load the games:
 
 ```bash
@@ -149,7 +160,12 @@ Open **http://localhost:3000**. Stop it with `Ctrl + C`. Next time, `pnpm dev` i
    **Playing**…). Your **Queue** tab shows each list.
 6. **Make your profile yours** — in **Settings**, choose a pixel avatar or upload a picture, and pick
    your four **slots**. Your **Stats** tab fills up as you log.
-7. **Follow someone** — open their profile (click their name on any review) and press **Follow**.
+7. **Connect your accounts** — in **Settings → Connected accounts**, press **Sign in through Steam**
+   (you sign in on Steam's own site; memcard never sees your password) or enter your Riot ID. Your
+   played games, hours and sessions are imported, and new play keeps arriving by itself. Imported
+   sessions are marked *Steam* or *League*; your own statuses, ratings and reviews are never
+   overwritten.
+8. **Follow someone** — open their profile (click their name on any review) and press **Follow**.
    Their saves appear under *From people you follow* on your home page.
 
 To try the social side on one computer, create a second account in a private browser window.

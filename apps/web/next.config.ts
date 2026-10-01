@@ -6,7 +6,12 @@ const rootEnv = new URL("../../.env", import.meta.url);
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@memcard/core", "@memcard/db"],
+  transpilePackages: [
+    "@memcard/core",
+    "@memcard/db",
+    "@memcard/catalogue",
+    "@memcard/integrations",
+  ],
   poweredByHeader: false,
   images: {
     // Covers are resized per card size and served as WebP; remote art

@@ -116,6 +116,11 @@ export default async function SavePage({ params }: Props) {
                   <div className="flex items-baseline gap-3">
                     <Mono>{formatDate(s.playedOn, "short")}</Mono>
                     {s.minutes ? <Mono>{formatMinutes(s.minutes)}</Mono> : null}
+                    {s.source !== "manual" ? (
+                      <span className="rounded-full border border-line px-2 font-mono text-[11px] text-ink-muted">
+                        {s.source === "steam" ? t("save.sourceSteam") : t("save.sourceRiot")}
+                      </span>
+                    ) : null}
                     {isOwner ? (
                       <form
                         action={deleteSessionAction.bind(null, s.id, save.id)}

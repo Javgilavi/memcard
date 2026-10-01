@@ -62,6 +62,7 @@ function item(appid: number, overrides: Partial<SteamItem> = {}): SteamItem {
     release: { steam_release_date: 1_600_000_000 },
     assets: {
       asset_url_format: `steam/apps/${appid}/\${FILENAME}`,
+      library_capsule: "abc/library_capsule.jpg",
       library_capsule_2x: "abc/library_capsule_2x.jpg",
     },
     platforms: { windows: true, mac: true },
@@ -120,7 +121,7 @@ describe("SteamProvider", () => {
       summary: "Rock & roll.",
       primaryGenre: "role-playing-rpg",
       coverUrl:
-        "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/10/abc/library_capsule_2x.jpg",
+        "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/10/abc/library_capsule.jpg",
       firstReleasedOn: "2020-09-13",
       links: [{ kind: "steam", url: "https://store.steampowered.com/app/10/" }],
     });

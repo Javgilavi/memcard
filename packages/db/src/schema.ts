@@ -362,10 +362,17 @@ export const playSessions = pgTable(
     playedOn: date("played_on").notNull(),
     minutes: integer("minutes"),
     note: text("note").notNull().default(""),
+    /** Where the session came from: typed by the user, or imported from a connected account. */
+    source: text("source", { enum: ["manual", "steam", "riot"] })
+      .notNull()
+      .default("manual"),
+    /** Stable id for imported sessions (e.g. "steam:2026-10-01") so re-syncs update instead of duplicating. */
+    externalKey: text("external_key"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     index("play_sessions_save_idx").on(t.saveId, t.playedOn),
+    uniqueIndex("play_sessions_external_idx").on(t.saveId, t.externalKey),
     check("play_sessions_minutes_range", sql`${t.minutes} between 1 and 1440`),
   ],
 );
@@ -415,4 +422,56 @@ export const follows = pgTable(
     index("follows_followed_idx").on(t.followedId),
     check("follows_not_self", sql`${t.followerId} <> ${t.followedId}`),
   ],
+);
+
+// ---------------------------------------------------------------------------
+// Connected accounts (Steam, Riot) and what we've imported from them
+// ---------------------------------------------------------------------------
+
+export const accountProvider = pgEnum("account_provider", ["steam", "riot"]);
+
+export const connectedAccounts = pgTable(
+  "connected_accounts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: accountProvider("provider").notNull(),
+    /** SteamID64 or Riot PUUID. */
+    externalId: text("external_id").notNull(),
+    displayName: text("display_name").notNull(),
+    avatarUrl: text("avatar_url"),
+    /** Riot regional routing (americas, europe, asia, sea). */
+    region: text("region"),
+    /** The user's own Steam Web API key, encrypted (lets us read a private library). */
+    encryptedApiKey: text("encrypted_api_key"),
+    status: text("status", { enum: ["ok", "private", "error"] })
+      .notNull()
+      .default("ok"),
+    lastError: text("last_error"),
+    lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("connected_accounts_user_provider").on(t.userId, t.provider),
+    unique("connected_accounts_provider_external").on(t.provider, t.externalId),
+  ],
+);
+
+/** Last known total playtime per game, so each sync can record only what's new. */
+export const playtimeSnapshots = pgTable(
+  "playtime_snapshots",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: accountProvider("provider").notNull(),
+    externalGameId: text("external_game_id").notNull(),
+    gameId: uuid("game_id").references(() => games.id, { onDelete: "set null" }),
+    minutesTotal: integer("minutes_total").notNull(),
+    lastPlayedAt: timestamp("last_played_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.provider, t.externalGameId] })],
 );
