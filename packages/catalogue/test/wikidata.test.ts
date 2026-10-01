@@ -257,11 +257,77 @@ describe("catalogue quality", () => {
     const left = await db.select({ id: gameExternalIds.externalId }).from(gameExternalIds);
     expect(left.map((r) => r.id)).toEqual(["61"]);
 
-    // Adult titles from Wikidata are skipped and stored copies removed.
-    const first = fakeWikidata([row("Q70", "Space Game"), row("Q71", "Hentai Puzzle")]);
-    await syncCatalogue(db, new WikidataProvider({ fetch: first.fetchFn }));
+    // Removed games stay removed: Steam can't bring app 60 back.
+    await syncCatalogue(db, new SteamProvider({ appIds: [60], client: fakeSteam([item(60)], []) }));
+    expect(
+      (await db.select({ id: gameExternalIds.externalId }).from(gameExternalIds)).map((r) => r.id),
+    ).toEqual(["61"]);
+  });
+
+  it("removes stored adult titles from Wikidata, but not games Steam or the seed accepted", async () => {
+    // Stored before the title rule existed (written directly, as an older import would have).
+    const adult = (
+      await (async () => {
+        const pages = [];
+        for await (const p of new WikidataProvider({
+          fetch: fakeWikidata([row("Q71", "Puzzle 71")]).fetchFn,
+        }).fetchGames())
+          pages.push(...p);
+        return pages;
+      })()
+    )[0]!;
+    await storeGames(db, "wikidata", [{ ...adult, title: "Hentai Puzzle" }]);
+    // A Steam game whose Wikidata title happens to trip the rule: Steam ranks higher.
+    await syncCatalogue(db, new SteamProvider({ appIds: [72], client: fakeSteam([item(72)], []) }));
+
+    const { fetchFn } = fakeWikidata([
+      row("Q70", "Space Game"),
+      row("Q71", "Hentai Puzzle"),
+      row("Q72", "Sex Pistols Racing", { steamId: lit("72") }),
+    ]);
+    const result = await syncCatalogue(db, new WikidataProvider({ fetch: fetchFn }));
+    expect(result.pruned).toBe(1);
     const titles = (await db.select({ t: games.title }).from(games)).map((r) => r.t).sort();
-    expect(titles).toEqual(["Game 61", "Space Game"]);
+    expect(titles).toEqual(["Game 72", "Space Game"]);
+
+    // And it isn't re-imported next week.
+    await syncCatalogue(db, new WikidataProvider({ fetch: fetchFn }));
+    expect((await db.select().from(games)).length).toBe(2);
+  });
+
+  it("doesn't remove games the seed vouches for, and detaches editions of removed games", async () => {
+    const { SeedProvider } = await import("../src/index.ts");
+    await syncCatalogue(db, new SeedProvider());
+    const [hades] = await db.select().from(games).where(eq(games.slug, "hades"));
+    const { pruneGames } = await import("../src/index.ts");
+    expect(await pruneGames(db, [hades!.id], "steam", "test")).toBe(0);
+
+    const parent = await syncCatalogue(
+      db,
+      new SteamProvider({ appIds: [90], client: fakeSteam([item(90)], []) }),
+    );
+    expect(parent.created).toBe(1);
+    const [p] = await db
+      .select({ id: games.id })
+      .from(games)
+      .innerJoin(gameExternalIds, eq(gameExternalIds.gameId, games.id))
+      .where(eq(gameExternalIds.externalId, "90"));
+    await db.update(games).set({ parentGameId: p!.id }).where(eq(games.id, hades!.id));
+    expect(await pruneGames(db, [p!.id], "steam", "test")).toBe(1);
+    const [after] = await db.select().from(games).where(eq(games.id, hades!.id));
+    expect(after!.parentGameId).toBeNull();
+  });
+
+  it("only fills gaps: an existing date or summary is never overwritten", async () => {
+    await syncCatalogue(db, new SteamProvider({ appIds: [95], client: fakeSteam([item(95)], []) }));
+    const [before] = await db.select().from(games);
+    const { fetchFn } = fakeWikidata([
+      row("Q95", "Game 95", { steamId: lit("95"), released: lit("1999-01-01T00:00:00Z") }),
+    ]);
+    await syncCatalogue(db, new WikidataProvider({ fetch: fetchFn }));
+    const [after] = await db.select().from(games);
+    expect(after!.firstReleasedOn).toBe(before!.firstReleasedOn);
+    expect(after!.summary).toBe(before!.summary);
   });
 
   it("drops software found while adding cover art", async () => {

@@ -64,6 +64,13 @@
       "when": 1790894772236,
       "tag": "0008_game_genres_genre_index",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1790896120291,
+      "tag": "0009_catalogue_exclusions",
+      "breakpoints": true
     }
   ]
 }

@@ -94,9 +94,10 @@ export async function runSparql(
 
 /**
  * Many adult-only games in Wikidata carry no adult genre, only a telling
- * title. Whole words only, so "Sexy Brutale" or "Essex" stay.
+ * title. Whole words only, so "Sexy Brutale" or "Essex" stay (and no "xxx":
+ * xXx is a 2002 Game Boy Advance game).
  */
-const ADULT_TITLE = /\b(hentai|porn|porno|nsfw|erotic|eroge|sex|nude|nudity|xxx)\b/i;
+const ADULT_TITLE = /\b(hentai|porn|porno|nsfw|erotic|eroge|sex|nude|nudity)\b/i;
 
 const qid = (uri: string) => uri.slice(uri.lastIndexOf("/") + 1);
 const list = (value: string | undefined) =>

@@ -492,3 +492,19 @@ export const mediaFiles = pgTable("media_files", {
   data: bytea("data").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Things removed from the catalogue on purpose (software, adult-only), so the
+ * next import doesn't bring them back. Keyed by source id: "wikidata"/"Q123",
+ * "steam"/"431960" (a Steam app id, matched against store links too).
+ */
+export const catalogueExclusions = pgTable(
+  "catalogue_exclusions",
+  {
+    provider: text("provider").notNull(),
+    externalId: text("external_id").notNull(),
+    reason: text("reason").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.provider, t.externalId] })],
+);

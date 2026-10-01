@@ -70,6 +70,8 @@ export async function enrichFromSteam(
       result.removed += await pruneGames(
         db,
         unsuitable.map((it) => gameByApp.get(it.appid) as string),
+        "steam",
+        "software or adult-only",
       );
     }
     const found = us

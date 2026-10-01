@@ -94,6 +94,10 @@ describe("SteamProvider", () => {
     // Software and tools aren't games.
     expect(provider.accepts(item(1, { type: 6 }), true)).toBe(false);
     expect(provider.accepts(item(1), true, ["Utilities", "Software", "VR"])).toBe(false);
+    // …but a game that merely has the tag further down is still a game.
+    expect(provider.accepts(item(1), true, ["Action", "Shooter", "Indie", "Software"])).toBe(true);
+    // The adult-only descriptor alone is enough.
+    expect(provider.accepts(item(1, { content_descriptorids: [3] }), true, ["Puzzle"])).toBe(false);
   });
 });
 
