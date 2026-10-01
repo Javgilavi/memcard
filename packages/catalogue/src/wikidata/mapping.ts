@@ -115,6 +115,20 @@ export const WIKIDATA_GENRES: Record<string, GenreMapping> = {
   Q27670585: { tags: ["sci-fi"] },
   Q54323360: { tags: ["cyberpunk"] },
   Q115101598: { tags: ["post-apocalyptic"] },
+  Q18759108: { genre: "racing" }, // kart racing
+  Q30607131: { genre: "shooter", tags: ["battle-royale", "online-multiplayer", "pvp"] },
+  Q1189206: { genre: "moba", tags: ["online-multiplayer", "pvp"] }, // multiplayer online battle arena
+  Q1137896: { genre: "strategy" }, // tower defense
+  Q105475134: { genre: "role-playing-rpg", tags: ["soulslike", "difficult"] },
+  Q105098453: { tags: ["roguelike"] }, // roguelite
+  Q85797695: { genre: "card-and-board-game", tags: ["roguelike", "deckbuilder"] },
+  Q122766381: { genre: "card-and-board-game", tags: ["deckbuilder"] },
+  Q142714: { genre: "card-and-board-game" }, // card game
+  Q21030988: { tags: ["survival"] },
+  Q116278106: { tags: ["survival", "sandbox"] },
+  Q25397095: { tags: ["sandbox"] },
+  Q858523: { tags: ["stealth"] },
+  Q111149309: { genre: "simulator", tags: ["life-sim"] }, // farming simulation
 };
 
 /** Adult-only genres: games carrying them are left out, as with Steam discovery. */
@@ -128,18 +142,22 @@ const GENRE_PRIORITY = [
   "music",
   "puzzle",
   "platform",
-  "shooter",
+  "card-and-board-game",
+  "moba",
+  "role-playing-rpg",
   "tactical",
   "real-time-strategy-rts",
   "turn-based-strategy-tbs",
   "hack-and-slash-beat-em-up",
-  "role-playing-rpg",
   "visual-novel",
   "point-and-click",
+  // Below the story genres: open-world and horror games tagged "shooter"
+  // (GTA V, Resident Evil) read as adventures; pure shooters still get it.
+  "adventure",
+  "shooter",
   "strategy",
   "simulator",
   "arcade",
-  "adventure",
 ];
 
 export function primaryGenreOf(genres: string[]): string | null {
@@ -148,6 +166,7 @@ export function primaryGenreOf(genres: string[]): string | null {
 
 /** Display names for genre slugs Wikidata adds beyond Steam's set (IGDB naming). */
 export const EXTRA_GENRE_NAMES: Record<string, string> = {
+  moba: "MOBA",
   sport: "Sport",
   "visual-novel": "Visual Novel",
   "point-and-click": "Point-and-click",

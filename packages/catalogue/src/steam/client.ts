@@ -8,6 +8,8 @@ type Fetch = typeof fetch;
 export interface SteamItem {
   appid: number;
   item_type?: number;
+  /** App type within the store: 0 game, 6 software/application. */
+  type?: number;
   success?: number;
   visible?: boolean;
   name: string;

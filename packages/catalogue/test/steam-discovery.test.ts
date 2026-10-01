@@ -82,7 +82,18 @@ describe("SteamProvider", () => {
     });
     expect(provider.accepts(obscure, false)).toBe(false);
     expect(provider.accepts(obscure, true)).toBe(true); // charted games skip the threshold
-    expect(provider.accepts(item(1), true, ["Anime", "Sexual Content"])).toBe(false);
+    // Adult-only: explicit tags near the top, or frequent sexual content it's tagged for first.
+    expect(provider.accepts(item(1), true, ["Anime", "Hentai"])).toBe(false);
+    const frequent = item(1, { content_descriptorids: [1, 4, 5] });
+    expect(provider.accepts(frequent, true, ["Nudity", "Dating Sim"])).toBe(false);
+    // Mature but mainstream (Rust, Cyberpunk 2077): nudity tagged lower down is fine.
+    const mature = item(1, { content_descriptorids: [1, 2, 5] });
+    expect(provider.accepts(mature, true, ["Survival", "Crafting", "Open World", "Nudity"])).toBe(
+      true,
+    );
+    // Software and tools aren't games.
+    expect(provider.accepts(item(1, { type: 6 }), true)).toBe(false);
+    expect(provider.accepts(item(1), true, ["Utilities", "Software", "VR"])).toBe(false);
   });
 });
 

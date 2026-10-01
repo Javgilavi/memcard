@@ -2,12 +2,19 @@ import type { Db } from "@memcard/db";
 import { gameGenres, gameLinks, games, gameTags, genres } from "@memcard/db/schema";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { SteamStoreClient } from "./steam/client.ts";
-import { isSuitableSteamItem, SteamProvider, tagNamesOf } from "./steam/provider.ts";
-import { upsertRefs, upsertTags } from "./store.ts";
+import {
+  isSuitableSteamItem,
+  isUnsuitableSteamItem,
+  SteamProvider,
+  tagNamesOf,
+} from "./steam/provider.ts";
+import { pruneGames, upsertRefs, upsertTags } from "./store.ts";
 
 export interface EnrichResult {
   checked: number;
   covered: number;
+  /** Games removed because Steam shows they're software or adult-only. */
+  removed: number;
 }
 
 /** Games that have a Steam page but no cover yet, most notable first. */
@@ -40,7 +47,7 @@ export async function enrichFromSteam(
   const provider = new SteamProvider({ client });
   const todo = await gamesMissingCovers(db, options.limit ?? 1_000_000);
   const tagNames = await client.getTagNames();
-  const result: EnrichResult = { checked: 0, covered: 0 };
+  const result: EnrichResult = { checked: 0, covered: 0, removed: 0 };
 
   for (let i = 0; i < todo.length; i += 100) {
     const batch = todo.slice(i, i + 100);
@@ -56,6 +63,15 @@ export async function enrichFromSteam(
       ),
     ]);
     const pegiById = new Map(gb.map((it) => [it.appid, it]));
+    const unsuitable = us.filter(
+      (it) => gameByApp.has(it.appid) && isUnsuitableSteamItem(it, tagNamesOf(it, tagNames)),
+    );
+    if (unsuitable.length > 0) {
+      result.removed += await pruneGames(
+        db,
+        unsuitable.map((it) => gameByApp.get(it.appid) as string),
+      );
+    }
     const found = us
       .filter((it) => gameByApp.has(it.appid) && isSuitableSteamItem(it, tagNamesOf(it, tagNames)))
       .map((it) => ({

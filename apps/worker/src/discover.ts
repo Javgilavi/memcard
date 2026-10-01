@@ -13,6 +13,6 @@ const result = await syncCatalogue(db, new SteamProvider({ steamSpyPages }), {
   onPage: (r) => process.stdout.write(`\r${r.games} games described, ${r.created} new`),
 });
 console.log(
-  `\nDone in ${Math.round((Date.now() - started) / 1000)}s: ${result.games} games, ${result.created} new`,
+  `\nDone in ${Math.round((Date.now() - started) / 1000)}s: ${result.games} games, ${result.created} new, ${result.pruned} removed`,
 );
 await db.close();

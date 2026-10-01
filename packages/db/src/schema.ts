@@ -199,7 +199,11 @@ export const gameGenres = pgTable(
       .notNull()
       .references(() => genres.id, { onDelete: "cascade" }),
   },
-  (t) => [primaryKey({ columns: [t.gameId, t.genreId] })],
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.genreId] }),
+    // "Games in this genre" (similar games, genre filters) at full-catalogue size.
+    index("game_genres_genre_idx").on(t.genreId, t.gameId),
+  ],
 );
 
 export const storeKind = pgEnum("store_kind", [

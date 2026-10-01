@@ -283,6 +283,29 @@ export async function storeGames(db: Db, provider: string, input: CatalogueGame[
         });
     }
 
+    // Games a more trusted source describes keep that description, but gaps
+    // in it (no release date, genre or summary) are filled from this one.
+    const fillable = page.flatMap((g) => {
+      const id = resolved.get(g.externalId);
+      return id && !describes.has(id) ? [{ id, f: fieldsOf(g) }] : [];
+    });
+    for (const part of chunks(fillable, 500)) {
+      const values = sql.join(
+        part.map(
+          ({ id, f }) =>
+            sql`(${id}::uuid, ${f.firstReleasedOn}::date, ${f.primaryGenreId}::uuid, ${f.summary})`,
+        ),
+        sql`, `,
+      );
+      await tx.execute(sql`
+        update ${games} set
+          first_released_on = coalesce(${games.firstReleasedOn}, v.first_released_on),
+          primary_genre_id = coalesce(${games.primaryGenreId}, v.primary_genre_id),
+          summary = case when ${games.summary} = '' then v.summary else ${games.summary} end
+        from (values ${values}) as v(id, first_released_on, primary_genre_id, summary)
+        where ${games.id} = v.id`);
+    }
+
     // Replace the relations of every game this page describes. Platforms only
     // accumulate: Steam knows PC and Mac, Wikidata and IGDB know the consoles,
     // and a game rarely leaves a platform.
@@ -294,12 +317,16 @@ export async function storeGames(db: Db, provider: string, input: CatalogueGame[
       await tx.delete(gameLinks).where(inArray(gameLinks.gameId, part));
       await tx.delete(gameTags).where(inArray(gameTags.gameId, part));
     }
-    const platformRows = described.flatMap(([id, g]) =>
-      g.platforms.flatMap((p) => {
+    // Platforms come from every source that knows the game, including ones a
+    // more trusted source describes (Wikidata lists consoles Steam doesn't).
+    const platformRows = page.flatMap((g) => {
+      const id = resolved.get(g.externalId);
+      if (!id) return [];
+      return g.platforms.flatMap((p) => {
         const platformId = platformIds.get(p.slug);
         return platformId ? [{ gameId: id, platformId }] : [];
-      }),
-    );
+      });
+    });
     const genreRows = described.flatMap(([id, g]) =>
       g.genres.flatMap((x) => {
         const genreId = genreIds.get(x.slug);
@@ -363,6 +390,61 @@ export interface SyncResult {
   games: number;
   created: number;
   linked: number;
+  /** Games removed because the source says they don't belong (software, adult). */
+  pruned: number;
+}
+
+/**
+ * Deletes games that turned out not to belong in the catalogue. Never one that
+ * someone has logged, queued or pinned, or that a curated source (the seed,
+ * IGDB) vouches for. Returns how many were deleted.
+ */
+export async function pruneGames(db: DbOrTx, gameIds: string[]) {
+  let pruned = 0;
+  for (const part of chunks([...new Set(gameIds)])) {
+    const rows = await db
+      .delete(games)
+      .where(
+        and(
+          inArray(games.id, part),
+          sql`not exists (select 1 from saves s where s.game_id = ${games.id})`,
+          sql`not exists (select 1 from library_entries l where l.game_id = ${games.id})`,
+          sql`not exists (select 1 from profile_slots p where p.game_id = ${games.id})`,
+          sql`not exists (select 1 from game_external_ids e
+                          where e.game_id = ${games.id} and e.provider in ('seed', 'igdb'))`,
+        ),
+      )
+      .returning({ id: games.id });
+    pruned += rows.length;
+  }
+  return pruned;
+}
+
+/** Our games for a provider's external ids and/or Steam app ids. */
+export async function gamesFor(
+  db: DbOrTx,
+  provider: string,
+  refs: { externalIds: string[]; steamAppIds: number[] },
+) {
+  const ids: string[] = [];
+  for (const part of chunks(refs.externalIds)) {
+    const rows = await db
+      .select({ id: gameExternalIds.gameId })
+      .from(gameExternalIds)
+      .where(
+        and(eq(gameExternalIds.provider, provider), inArray(gameExternalIds.externalId, part)),
+      );
+    ids.push(...rows.map((r) => r.id));
+  }
+  const urls = refs.steamAppIds.map((id) => `https://store.steampowered.com/app/${id}/`);
+  for (const part of chunks(urls)) {
+    const rows = await db
+      .select({ id: gameLinks.gameId })
+      .from(gameLinks)
+      .where(and(eq(gameLinks.kind, "steam"), inArray(gameLinks.url, part)));
+    ids.push(...rows.map((r) => r.id));
+  }
+  return ids;
 }
 
 /** Pulls games from a provider into our database: a full import, or only changes since a date. */
@@ -371,7 +453,7 @@ export async function syncCatalogue(
   provider: GameProvider,
   options: { updatedSince?: Date; onPage?: (result: SyncResult) => void } = {},
 ): Promise<SyncResult> {
-  const result: SyncResult = { pages: 0, games: 0, created: 0, linked: 0 };
+  const result: SyncResult = { pages: 0, games: 0, created: 0, linked: 0, pruned: 0 };
   for await (const page of provider.fetchGames({ updatedSince: options.updatedSince })) {
     result.created += await storeGames(db, provider.name, page);
     result.pages++;
@@ -379,6 +461,9 @@ export async function syncCatalogue(
     options.onPage?.(result);
   }
   result.linked = await linkParents(db, provider.name);
+  if (provider.unsuitable) {
+    result.pruned = await pruneGames(db, await gamesFor(db, provider.name, provider.unsuitable));
+  }
   return result;
 }
 

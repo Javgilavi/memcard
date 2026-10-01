@@ -3,6 +3,7 @@ import { createTestDb, resetDb } from "@memcard/db/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
+  type CatalogueGame,
   enrichFromSteam,
   popularityFromSitelinks,
   SteamProvider,
@@ -74,7 +75,7 @@ describe("Wikidata provider", () => {
       slug: "big-shooter",
       firstReleasedOn: "2013-09-17",
       coverUrl: null,
-      primaryGenre: "shooter",
+      primaryGenre: "adventure", // story genres outrank "shooter" (GTA V, Resident Evil)
       popularity: popularityFromSitelinks(120),
       links: [{ kind: "steam", url: "https://store.steampowered.com/app/271590/" }],
     });
@@ -84,6 +85,23 @@ describe("Wikidata provider", () => {
     expect(big.developers).toEqual([{ slug: "rockstar-north", name: "Rockstar North" }]);
     expect(big.publishers).toEqual([{ slug: "rockstar-games", name: "Rockstar Games" }]);
     expect(all[2]!.firstReleasedOn).toBeNull(); // implausible dates are dropped
+  });
+
+  it("keeps Shooter for pure shooters and maps kart racing, battle royale and MOBA", async () => {
+    const { fetchFn } = fakeWikidata([
+      row("Q90", "Pure Shooter", { genres: ids("Q185029") }),
+      row("Q91", "Kart Game", { genres: ids("Q18759108") }),
+      row("Q92", "Royale", { genres: ids("Q30607131") }),
+      row("Q93", "Arena", { genres: ids("Q1189206", "Q472055") }),
+    ]);
+    const found: CatalogueGame[] = [];
+    for await (const page of new WikidataProvider({ fetch: fetchFn }).fetchGames())
+      found.push(...page);
+    const by = (title: string) => found.find((g) => g.title === title);
+    expect(by("Pure Shooter")?.primaryGenre).toBe("shooter");
+    expect(by("Kart Game")?.primaryGenre).toBe("racing");
+    expect(by("Royale")?.tags.map((t) => t.slug)).toContain("battle-royale");
+    expect(by("Arena")?.primaryGenre).toBe("moba");
   });
 
   it("ranks notable games first and caps Wikidata popularity below Steam's best", () => {
@@ -149,7 +167,7 @@ describe("cover art from Steam", () => {
     ]);
     await syncCatalogue(db, new WikidataProvider({ fetch: fetchFn }));
     const result = await enrichFromSteam(db, { client: fakeSteam([item(30)], []) });
-    expect(result).toEqual({ checked: 1, covered: 1 });
+    expect(result).toEqual({ checked: 1, covered: 1, removed: 0 });
 
     const [game] = await db.select().from(games).where(eq(games.slug, "wikidata-title"));
     expect(game).toMatchObject({ title: "Wikidata Title", firstReleasedOn: "2020-02-02" });
@@ -171,6 +189,7 @@ describe("cover art from Steam", () => {
     expect(await enrichFromSteam(db, { client: fakeSteam([item(30)], []) })).toEqual({
       checked: 0,
       covered: 0,
+      removed: 0,
     });
   });
 
@@ -185,5 +204,71 @@ describe("cover art from Steam", () => {
       .from(gamePlatforms)
       .innerJoin(platforms, eq(platforms.id, gamePlatforms.platformId));
     expect(rows.map((r) => r.slug).sort()).toEqual(["mac", "switch", "win"]);
+  });
+});
+
+describe("catalogue quality", () => {
+  it("adds Wikidata's platforms and fills gaps on games a trusted source owns", async () => {
+    // Steam owns the game but knows only PC/Mac and has no release date.
+    await syncCatalogue(
+      db,
+      new SteamProvider({ appIds: [50], client: fakeSteam([item(50, { release: {} })], []) }),
+    );
+    const { fetchFn } = fakeWikidata([
+      row("Q50", "Game 50", {
+        steamId: lit("50"),
+        released: lit("2016-02-26T00:00:00Z"),
+        platforms: ids("Q1406", "Q19610114", "Q94"),
+      }),
+    ]);
+    await syncCatalogue(db, new WikidataProvider({ fetch: fetchFn }));
+    const [game] = await db.select().from(games);
+    expect(game!.firstReleasedOn).toBe("2016-02-26");
+    expect(game!.coverUrl).toContain("/steam/apps/50/"); // Steam's description kept
+    const rows = await db
+      .select({ slug: platforms.slug })
+      .from(gamePlatforms)
+      .innerJoin(platforms, eq(platforms.id, gamePlatforms.platformId));
+    expect(rows.map((r) => r.slug).sort()).toEqual(["android", "mac", "switch", "win"]);
+  });
+
+  it("removes software and adult titles, but never games someone uses or the seed vouches for", async () => {
+    // Discovered earlier as if they were games.
+    await syncCatalogue(
+      db,
+      new SteamProvider({ appIds: [60, 61], client: fakeSteam([item(60), item(61)], []) }),
+    );
+    const { insertUser } = await import("@memcard/db/testing");
+    const { libraryEntries } = await import("@memcard/db/schema");
+    const [kept] = await db
+      .select({ id: games.id })
+      .from(games)
+      .innerJoin(gameExternalIds, eq(gameExternalIds.gameId, games.id))
+      .where(eq(gameExternalIds.externalId, "61"));
+    const user = await insertUser(db);
+    await db.insert(libraryEntries).values({ userId: user.id, gameId: kept!.id, status: "queued" });
+
+    // Steam now reports both as software: 60 goes, 61 stays (someone queued it).
+    const software = fakeSteam([item(60, { type: 6 }), item(61, { type: 6 })], []);
+    const provider = new SteamProvider({ appIds: [60, 61], client: software });
+    const result = await syncCatalogue(db, provider);
+    expect(provider.unsuitable.steamAppIds.sort()).toEqual([60, 61]);
+    expect(result.pruned).toBe(1);
+    const left = await db.select({ id: gameExternalIds.externalId }).from(gameExternalIds);
+    expect(left.map((r) => r.id)).toEqual(["61"]);
+
+    // Adult titles from Wikidata are skipped and stored copies removed.
+    const first = fakeWikidata([row("Q70", "Space Game"), row("Q71", "Hentai Puzzle")]);
+    await syncCatalogue(db, new WikidataProvider({ fetch: first.fetchFn }));
+    const titles = (await db.select({ t: games.title }).from(games)).map((r) => r.t).sort();
+    expect(titles).toEqual(["Game 61", "Space Game"]);
+  });
+
+  it("drops software found while adding cover art", async () => {
+    const { fetchFn } = fakeWikidata([row("Q80", "Some Tool", { steamId: lit("80") })]);
+    await syncCatalogue(db, new WikidataProvider({ fetch: fetchFn }));
+    const result = await enrichFromSteam(db, { client: fakeSteam([item(80, { type: 6 })], []) });
+    expect(result).toEqual({ checked: 1, covered: 0, removed: 1 });
+    expect(await db.select().from(games)).toEqual([]);
   });
 });

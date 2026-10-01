@@ -26,16 +26,54 @@ export interface SteamDiscoveryOptions {
   client?: SteamStoreClient;
 }
 
-/** Steam content descriptors for adult-only sexual content and frequent nudity. */
-const ADULT_DESCRIPTORS = new Set([3, 4]);
-/** Player tags that mark adult content even when the store descriptor is missing. */
+/**
+ * Steam content descriptors: 1 some nudity/sexual content, 2 violence/gore,
+ * 3 adult-only sexual content, 4 frequent nudity/sexual content, 5 general
+ * mature. Mainstream mature games (Cyberpunk 2077, Baldur's Gate 3, Witcher 3)
+ * carry 1, 2 and 5 — only 3 marks an adult-only game by itself.
+ */
+const ADULT_ONLY_DESCRIPTOR = 3;
+const FREQUENT_SEXUAL_DESCRIPTOR = 4;
 const ADULT_TAGS = new Set(["Sexual Content", "Nudity", "NSFW", "Hentai"]);
+/** Tags that mark an adult-only game wherever they rank. */
+const EXPLICIT_TAGS = new Set(["NSFW", "Hentai"]);
 
-/** A visible, non-adult game (not DLC, video or software) with cover art. */
+/**
+ * Adult-only, not merely mature: the adult-only descriptor; or frequent
+ * sexual content that is also what players tag it for first; or explicit
+ * tags near the top. Nudity/Sexual Content tags lower down (Rust, Cyberpunk
+ * 2077) don't count.
+ */
+function isAdultOnly(item: SteamItem, tagNames: string[] = []) {
+  const descriptors = item.content_descriptorids ?? [];
+  if (descriptors.includes(ADULT_ONLY_DESCRIPTOR)) return true;
+  if (
+    descriptors.includes(FREQUENT_SEXUAL_DESCRIPTOR) &&
+    tagNames.slice(0, 2).some((name) => ADULT_TAGS.has(name))
+  )
+    return true;
+  return tagNames.slice(0, 5).some((name) => EXPLICIT_TAGS.has(name));
+}
+
+/** Top player tags that mark tools rather than games (Wallpaper Engine, OBS, SteamVR…). */
+const SOFTWARE_TAGS = new Set(["Software", "Utilities"]);
+
+/**
+ * Whether a store item is something memcard shouldn't list at all: software
+ * and tools (store type 6, or "Software"/"Utilities" among its top tags) or
+ * adult-only content. Unlike art or popularity, this doesn't change over time,
+ * so copies already in the catalogue are removed too (see pruneGames).
+ */
+export function isUnsuitableSteamItem(item: SteamItem, tagNames?: string[]) {
+  if (item.type === 6) return true;
+  if (tagNames?.slice(0, 3).some((name) => SOFTWARE_TAGS.has(name))) return true;
+  return isAdultOnly(item, tagNames);
+}
+
+/** A visible game (not DLC, video, software or adult-only) with cover art. */
 export function isSuitableSteamItem(item: SteamItem, tagNames?: string[]) {
   if (item.item_type !== 0 || item.visible === false) return false;
-  if ((item.content_descriptorids ?? []).some((id) => ADULT_DESCRIPTORS.has(id))) return false;
-  if (tagNames?.some((name) => ADULT_TAGS.has(name))) return false;
+  if (isUnsuitableSteamItem(item, tagNames)) return false;
   return Boolean(item.assets?.library_capsule || item.assets?.library_capsule_2x);
 }
 
@@ -66,6 +104,8 @@ export function tagNamesOf(item: SteamItem, tagNames: Map<number, string>): stri
 export class SteamProvider implements GameProvider {
   readonly name = "steam";
   private readonly client: SteamStoreClient;
+  /** Apps seen during the last fetch that memcard shouldn't list (software, adult). */
+  readonly unsuitable = { externalIds: [] as string[], steamAppIds: [] as number[] };
 
   constructor(private readonly options: SteamDiscoveryOptions = {}) {
     this.client = options.client ?? new SteamStoreClient();
@@ -175,6 +215,12 @@ export class SteamProvider implements GameProvider {
         this.client.getItems(batch, "GB"),
       ]);
       const pegiById = new Map(gb.map((it) => [it.appid, it]));
+      for (const it of us) {
+        if (isUnsuitableSteamItem(it, tagNamesOf(it, tagNames))) {
+          this.unsuitable.externalIds.push(String(it.appid));
+          this.unsuitable.steamAppIds.push(it.appid);
+        }
+      }
       const page = us
         .filter((it) => this.accepts(it, charted.has(it.appid), tagNamesOf(it, tagNames)))
         .map((it) => this.toCatalogueGame(it, tagNames, pegiById.get(it.appid)));

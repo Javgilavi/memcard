@@ -111,13 +111,17 @@ describe("browseGames", () => {
 describe("similar games and store links", () => {
   it("ranks by shared genres and leaves out the game itself", async () => {
     const base = await insertGame(db, { title: "Base" });
-    const close = await insertGame(db, { title: "Close", popularity: 1 });
-    const far = await insertGame(db, { title: "Far", popularity: 50 });
-    await insertGame(db, { title: "Unrelated" });
+    const art = { coverUrl: "/covers/x.webp" };
+    const close = await insertGame(db, { title: "Close", popularity: 1, ...art });
+    const far = await insertGame(db, { title: "Far", popularity: 50, ...art });
+    const bare = await insertGame(db, { title: "No art", popularity: 99 });
+    await insertGame(db, { title: "Unrelated", ...art });
     for (const g of ["rpg", "indie"]) await tag(base.id, g);
     for (const g of ["rpg", "indie"]) await tag(close.id, g);
     await tag(far.id, "rpg");
+    await tag(bare.id, "rpg");
 
+    // Suggestions are cards, so only games with art are suggested.
     const similar = await listSimilarGames(db, base.id);
     expect(similar.map((g) => g.title)).toEqual(["Close", "Far"]);
   });
