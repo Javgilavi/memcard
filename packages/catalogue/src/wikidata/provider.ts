@@ -92,6 +92,13 @@ export async function runSparql(
   return body.results.bindings;
 }
 
+/**
+ * Many adult-only games in Wikidata carry no adult genre, only a telling
+ * title. Whole words only, so "Sexy Brutale" or "Essex" stay (and no "xxx":
+ * xXx is a 2002 Game Boy Advance game).
+ */
+const ADULT_TITLE = /\b(hentai|porn|porno|nsfw|erotic|eroge|sex|nude|nudity)\b/i;
+
 const qid = (uri: string) => uri.slice(uri.lastIndexOf("/") + 1);
 const list = (value: string | undefined) =>
   value ? value.split("|").filter(Boolean).map(qid) : [];
@@ -127,6 +134,8 @@ export interface WikidataOptions {
  */
 export class WikidataProvider implements GameProvider {
   readonly name = "wikidata";
+  /** Items skipped as adult-only during the last fetch, for pruning stored copies. */
+  readonly unsuitable = { externalIds: [] as string[], steamAppIds: [] as number[] };
 
   constructor(private readonly options: WikidataOptions = {}) {}
 
@@ -135,7 +144,10 @@ export class WikidataProvider implements GameProvider {
     const title = row.title?.value?.trim();
     if (!id || !title || /^Q\d+$/.test(title)) return null;
     const genreIds = list(row.genres?.value);
-    if (genreIds.some((g) => ADULT_GENRES.has(g))) return null;
+    if (genreIds.some((g) => ADULT_GENRES.has(g)) || ADULT_TITLE.test(title)) {
+      this.unsuitable.externalIds.push(id);
+      return null;
+    }
 
     const genres = [
       ...new Set(

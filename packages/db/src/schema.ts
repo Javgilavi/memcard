@@ -199,7 +199,11 @@ export const gameGenres = pgTable(
       .notNull()
       .references(() => genres.id, { onDelete: "cascade" }),
   },
-  (t) => [primaryKey({ columns: [t.gameId, t.genreId] })],
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.genreId] }),
+    // "Games in this genre" (similar games, genre filters) at full-catalogue size.
+    index("game_genres_genre_idx").on(t.genreId, t.gameId),
+  ],
 );
 
 export const storeKind = pgEnum("store_kind", [
@@ -488,3 +492,19 @@ export const mediaFiles = pgTable("media_files", {
   data: bytea("data").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Things removed from the catalogue on purpose (software, adult-only), so the
+ * next import doesn't bring them back. Keyed by source id: "wikidata"/"Q123",
+ * "steam"/"431960" (a Steam app id, matched against store links too).
+ */
+export const catalogueExclusions = pgTable(
+  "catalogue_exclusions",
+  {
+    provider: text("provider").notNull(),
+    externalId: text("external_id").notNull(),
+    reason: text("reason").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.provider, t.externalId] })],
+);

@@ -4,7 +4,6 @@ import {
   getGameBySlug,
   getStatus,
   listGameReviews,
-  listSimilarGames,
   listUserSavesForGame,
   storeLinksFor,
 } from "@memcard/core";
@@ -25,6 +24,7 @@ import { ReviewCard } from "@/components/save/review-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass, Mono, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
+import { cachedSimilarGames } from "@/lib/catalogue-cache";
 import { formatDate, formatYear } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
@@ -55,7 +55,7 @@ export default async function GamePage({ params }: Props) {
     listGameReviews(db, game.id, 10),
     viewer ? listUserSavesForGame(db, viewer.id, game.id) : Promise.resolve([]),
     viewer ? getStatus(db, viewer.id, game.id) : Promise.resolve(null),
-    listSimilarGames(db, game.id, 12),
+    cachedSimilarGames(game.id),
   ]);
   const stats = game.stats;
   const average = formatAverage(stats?.ratingAvg ?? null);

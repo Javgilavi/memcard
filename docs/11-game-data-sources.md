@@ -39,6 +39,14 @@ flowchart LR
 - **Trust order** when sources overlap: curated seed > IGDB > Steam > Wikidata. Wikidata never
   overwrites a richer description; it only records that it knows the game. Platforms accumulate
   across sources, so a Steam refresh can't erase a game's consoles.
+- **What doesn't belong is removed:** software and tools (Steam store type 6, or
+  "Software"/"Utilities" among the top tags: Wallpaper Engine, OBS) and adult-only games (Steam's
+  adult-only descriptor, explicit top tags, or an explicit Wikidata title). Mature mainstream games
+  (Cyberpunk 2077, Rust, Baldur's Gate 3) stay. A game is only ever deleted if nobody has logged,
+  queued or pinned it and no source more trusted than the one judging it knows it (`pruneGames`);
+  deletions are remembered (`catalogue_exclusions`) so the weekly import doesn't bring them back.
+- **Gaps are filled from every source:** when a more trusted source describes a game, other sources
+  still add platforms (Minecraft: 5 → 16) and fill a missing release date, genre or summary.
 - **Duplicates** are matched by Steam page, then by title + release year. In a full test import
   159 of the 169 curated games and every famous title tried were recognised, not duplicated.
 - **Browse** shows games with art first, keeps unreleased games out of *Newest*, and has a
@@ -50,6 +58,7 @@ flowchart LR
 
 - Wikidata has no cover art and no descriptions. Games not on Steam (console exclusives, very old
   games) stay as title cards until IGDB is connected.
+- Year-only dates in Wikidata (common for announced games) are stored as 1 January of that year.
 - Wikidata's coverage of tiny indie releases is thinner than Steam's or IGDB's; Steam discovery
   still adds popular ones daily.
 - QLever is a research service run by the University of Freiburg. If it's down, the import fails

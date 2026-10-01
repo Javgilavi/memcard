@@ -15,6 +15,6 @@ const result = await enrichFromSteam(db, {
   onBatch: (r) => process.stdout.write(`\r${r.checked} checked, ${r.covered} now have art`),
 });
 console.log(
-  `\nDone in ${Math.round((Date.now() - started) / 1000)}s: ${result.covered} of ${result.checked} games got art.`,
+  `\nDone in ${Math.round((Date.now() - started) / 1000)}s: ${result.covered} of ${result.checked} games got art, ${result.removed} removed (software or adult-only).`,
 );
 await db.close();

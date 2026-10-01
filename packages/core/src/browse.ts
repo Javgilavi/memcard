@@ -186,6 +186,9 @@ export async function listSimilarGames(
       and(
         listed,
         ne(games.id, gameId),
+        // Only games with art: they're shown as cards, and it keeps the
+        // candidate set small at full-catalogue size (~28k of ~175k games).
+        isNotNull(games.coverUrl),
         inArray(gameGenres.genreId, theirGenres),
         // Editions of the same game are shown separately on the game page.
         notInArray(

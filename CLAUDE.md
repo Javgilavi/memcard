@@ -33,6 +33,9 @@ Node 22 via nvm (`source ~/.nvm/nvm.sh && nvm use` in every new shell), pnpm 10,
 - Catalogue trust order: curated seed > IGDB > Steam > Wikidata. Dedupe by store link, then title +
   year. Platforms accumulate across sources. `storeGames` is batched — keep it a fixed number of
   statements per page (bulk imports run against a remote database). See `docs/11`.
+- Removing games: only through `pruneGames` (skips anything a user logged/queued/pinned or a source
+  more trusted than the remover knows; records `catalogue_exclusions` so imports don't re-add it). "Adult" means adult-only (Steam descriptor 3, explicit top tags), never "has a Nudity
+  tag" — that removed Rust and Kingdom Come once.
 
 ## Traps we already fell into
 

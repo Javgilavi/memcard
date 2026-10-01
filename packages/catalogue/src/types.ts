@@ -71,6 +71,11 @@ export interface CatalogueGame {
 /** A source of game data. IGDB is one; the seed catalogue is another. */
 export interface GameProvider {
   readonly name: string;
+  /**
+   * Games the last fetch found that don't belong in the catalogue at all
+   * (software, adult-only). Copies already stored are pruned after a sync.
+   */
+  readonly unsuitable?: { externalIds: string[]; steamAppIds: number[] };
   /** Yields pages of games, optionally only those changed since a date. */
   fetchGames(options?: { updatedSince?: Date }): AsyncIterable<CatalogueGame[]>;
 }
