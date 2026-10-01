@@ -23,7 +23,15 @@ import {
   sql,
 } from "drizzle-orm";
 import { z } from "zod";
-import { type GameSummary, summaryColumns } from "./games.ts";
+import {
+  foldGotyTags,
+  type GameSummary,
+  GOTY_TAG,
+  gotyTagCondition,
+  isGotySlug,
+  outerGameId,
+  summaryColumns,
+} from "./games.ts";
 import { parse } from "./validation.ts";
 
 /** Kinds that stand on their own in lists; DLC and expansions only appear on their parent's page. */
@@ -36,7 +44,7 @@ export type BrowseSort = (typeof BROWSE_SORTS)[number];
 export const browseInputSchema = z.object({
   platform: z.string().max(50).optional(),
   genre: z.string().max(50).optional(),
-  /** A label slug, e.g. "open-world" or "goty-2017". */
+  /** A label slug, e.g. "open-world" or "goty". */
   tag: z.string().max(50).optional(),
   sort: z.enum(BROWSE_SORTS).default("popular"),
   offset: z.number().int().min(0).max(10_000).default(0),
@@ -61,13 +69,14 @@ export async function browseGames(db: DbOrTx, input: BrowseInput = {}) {
   if (genre) {
     filters.push(
       sql`exists (select 1 from ${gameGenres} gg join ${genres} g on g.id = gg.genre_id
-                  where gg.game_id = ${games.id} and g.slug = ${genre})`,
+                  where gg.game_id = ${outerGameId} and g.slug = ${genre})`,
     );
   }
   if (tag) {
+    const matches = tag === GOTY_TAG.slug ? gotyTagCondition : sql`t.slug = ${tag}`;
     filters.push(
       sql`exists (select 1 from ${gameTags} gt join ${tags} t on t.id = gt.tag_id
-                  where gt.game_id = ${games.id} and t.slug = ${tag})`,
+                  where gt.game_id = ${outerGameId} and ${matches})`,
     );
   }
   const order = {
@@ -117,7 +126,12 @@ export async function listBrowseFilters(db: DbOrTx) {
       .groupBy(tags.id)
       .orderBy(asc(tags.category), asc(tags.name)),
   ]);
-  return { platforms: platformRows, genres: genreRows, tags: tagRows };
+  // One award entry however the database stores it, counting each winner once.
+  const gotyCount = tagRows.filter((t) => isGotySlug(t.slug)).reduce((n, t) => n + t.count, 0);
+  const folded = foldGotyTags(tagRows).map((t) =>
+    t.slug === GOTY_TAG.slug ? { ...t, count: gotyCount } : t,
+  );
+  return { platforms: platformRows, genres: genreRows, tags: folded };
 }
 
 /** Most logged on our site, then provider popularity for games nobody has logged yet. */

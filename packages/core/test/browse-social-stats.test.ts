@@ -15,6 +15,7 @@ import {
   listSimilarGames,
   logSave,
   presetImage,
+  searchGames,
   setAvatar,
   storeLinksFor,
   unfollow,
@@ -205,7 +206,7 @@ describe("genre colours and awards on cards", () => {
       .where(eq(gamesTable.id, winner.id));
     const [goty] = await db
       .insert(tags)
-      .values({ slug: "goty-2022", name: "Game of the Year 2022", category: "award" })
+      .values({ slug: "goty", name: "Game of the Year", category: "award" })
       .returning();
     const [fp] = await db
       .insert(tags)
@@ -219,11 +220,11 @@ describe("genre colours and awards on cards", () => {
     const all = await browseGames(db);
     expect(all.games.find((g) => g.title === "Winner")).toMatchObject({
       primaryGenre: "role-playing-rpg",
-      gotyYear: 2022,
+      goty: true,
     });
     expect(all.games.find((g) => g.title === "Other")).toMatchObject({
       primaryGenre: null,
-      gotyYear: null,
+      goty: false,
     });
 
     expect((await browseGames(db, { tag: "first-person" })).games.map((g) => g.title)).toEqual([
@@ -232,11 +233,47 @@ describe("genre colours and awards on cards", () => {
     const filters = await listBrowseFilters(db);
     expect(filters.tags.map((t) => [t.slug, t.category, t.count])).toEqual([
       ["first-person", "perspective", 1],
-      ["goty-2022", "award", 1],
+      ["goty", "award", 1],
     ]);
 
+    // Search has no joins, the case where an unqualified game id once broke the award flag.
+    expect((await searchGames(db, "winner"))[0]).toMatchObject({ title: "Winner", goty: true });
+    expect((await searchGames(db, "other"))[0]).toMatchObject({ title: "Other", goty: false });
+
     const detail = await getGameBySlug(db, winner.slug);
-    expect(detail).toMatchObject({ primaryGenre: "role-playing-rpg", gotyYear: 2022 });
-    expect(detail?.tags.map((t) => t.slug)).toEqual(["goty-2022"]);
+    expect(detail).toMatchObject({ primaryGenre: "role-playing-rpg", goty: true });
+    expect(detail?.tags.map((t) => t.slug)).toEqual(["goty"]);
+  });
+
+  it("treats per-year award labels from before migration 0007 as the one label", async () => {
+    const { tags, gameTags } = await import("@memcard/db/schema");
+    const a = await insertGame(db, { title: "Winner Old", popularity: 3 });
+    const b = await insertGame(db, { title: "Winner New", popularity: 2 });
+    const plain = await insertGame(db, { title: "Plain", popularity: 1 });
+    const yearly = await db
+      .insert(tags)
+      .values([
+        { slug: "goty-2015", name: "Game of the Year 2015", category: "award" },
+        { slug: "goty-2022", name: "Game of the Year 2022", category: "award" },
+      ])
+      .returning();
+    await db.insert(gameTags).values([
+      { gameId: a.id, tagId: yearly[0]!.id },
+      { gameId: b.id, tagId: yearly[1]!.id },
+    ]);
+
+    expect((await searchGames(db, "winner old"))[0]).toMatchObject({ goty: true });
+    expect((await searchGames(db, "plain"))[0]).toMatchObject({ goty: false });
+    expect((await browseGames(db, { tag: "goty" })).games.map((g) => g.title).sort()).toEqual([
+      "Winner New",
+      "Winner Old",
+    ]);
+    expect((await listBrowseFilters(db)).tags).toEqual([
+      { slug: "goty", name: "Game of the Year", category: "award", count: 2 },
+    ]);
+    const detail = await getGameBySlug(db, a.slug);
+    expect(detail).toMatchObject({ goty: true });
+    expect(detail?.tags.map((t) => t.name)).toEqual(["Game of the Year"]);
+    expect(plain).toBeDefined();
   });
 });

@@ -94,12 +94,12 @@ export default async function GamePage({ params }: Props) {
                 <h1 className="font-game text-4xl font-semibold tracking-tight sm:text-5xl">
                   {game.title}
                 </h1>
-                {game.gotyYear ? (
+                {game.goty ? (
                   <Link
-                    href={`/games?tag=goty-${game.gotyYear}`}
+                    href="/games?tag=goty"
                     className="holo relative mt-3 inline-block rounded-full px-3 py-1 text-sm font-semibold text-[#1b1a17]"
                   >
-                    {t("labels.gotyBadge", { year: game.gotyYear })}
+                    {t("labels.gotyBadge")}
                   </Link>
                 ) : null}
                 <p className="mt-2 text-ink-muted">

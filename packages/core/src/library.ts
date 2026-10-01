@@ -2,7 +2,7 @@ import type { DbOrTx } from "@memcard/db";
 import { games, libraryEntries } from "@memcard/db/schema";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { notFound } from "./errors.ts";
-import { gotyYear, primaryGenreSlug } from "./games.ts";
+import { isGoty, primaryGenreSlug } from "./games.ts";
 import { type LibraryStatus, parse, statusSchema } from "./validation.ts";
 
 /** Sets or clears (`null`) the user's current status for a game. */
@@ -61,7 +61,7 @@ export async function listByStatus(
       coverUrl: games.coverUrl,
       firstReleasedOn: games.firstReleasedOn,
       primaryGenre: primaryGenreSlug,
-      gotyYear,
+      goty: isGoty,
       since: libraryEntries.updatedAt,
     })
     .from(libraryEntries)

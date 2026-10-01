@@ -96,7 +96,9 @@ const VOCABULARY: Record<TagCategory, Record<string, string>> = {
     "pegi-16": "PEGI 16",
     "pegi-18": "PEGI 18",
   },
-  award: {},
+  award: {
+    goty: "Game of the Year",
+  },
 };
 
 const BY_SLUG = new Map<string, TagRef>(
@@ -108,16 +110,12 @@ const BY_SLUG = new Map<string, TagRef>(
   ),
 );
 
-/** "goty-2017" → The Game Awards Game of the Year 2017. */
-const GOTY = /^goty-(\d{4})$/;
+/** Older per-year award slugs ("goty-2017") are folded into the one "goty" label. */
+const YEARLY_GOTY = /^goty-\d{4}$/;
 
 /** Resolves a label slug, or null when it isn't in the vocabulary. */
 export function tagRef(slug: string): TagRef | null {
-  const known = BY_SLUG.get(slug);
-  if (known) return known;
-  const goty = GOTY.exec(slug);
-  if (goty) return { slug, name: `Game of the Year ${goty[1]}`, category: "award" };
-  return null;
+  return BY_SLUG.get(YEARLY_GOTY.test(slug) ? "goty" : slug) ?? null;
 }
 
 export const TAG_CATEGORIES = Object.keys(VOCABULARY) as TagCategory[];

@@ -38,7 +38,8 @@
     "placeholder": "Search for a game…",
     "noResults": "No games match “{query}”.",
     "results": "Results for “{query}”",
-    "noResultsHint": "Check the spelling, or browse the catalogue instead."
+    "noResultsHint": "Check the spelling, or browse the catalogue instead.",
+    "gotyHint": "Game of the Year"
   },
   "game": {
     "released": "Released",
@@ -278,7 +279,7 @@
     "look": "Look",
     "content": "Content",
     "rating": "Age rating",
-    "gotyBadge": "★ Game of the Year {year}"
+    "gotyBadge": "★ Game of the Year"
   },
   "connections": {
     "title": "Connected accounts",
@@ -330,5 +331,9 @@
       "failed": "Steam couldn't confirm the sign-in. Try again.",
       "taken": "That Steam account is connected to another memcard profile."
     }
+  },
+  "common": {
+    "scrollLeft": "Scroll left",
+    "scrollRight": "Scroll right"
   }
 }

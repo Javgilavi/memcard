@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { t } from "@/lib/i18n";
+import { MiniCard } from "../game/game-card";
 
 export interface SearchHit {
   id: string;
@@ -10,6 +11,8 @@ export interface SearchHit {
   title: string;
   coverUrl: string | null;
   firstReleasedOn: string | null;
+  primaryGenre: string | null;
+  goty: boolean;
 }
 
 /**
@@ -143,9 +146,17 @@ export function SearchBox({
                 choose(hit);
               }}
               onMouseEnter={() => setActive(i)}
-              className={`flex cursor-pointer items-baseline justify-between gap-3 px-3 py-2 text-sm ${i === active ? "bg-paper" : ""}`}
+              className={`flex cursor-pointer items-center gap-3 px-3 py-1.5 text-sm ${i === active ? "bg-paper" : ""}`}
             >
-              <span className="font-semibold">{hit.title}</span>
+              <MiniCard game={hit} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold">{hit.title}</span>
+                {hit.goty ? (
+                  <span className="block font-mono text-[11px] text-ink-muted">
+                    ★ {t("search.gotyHint")}
+                  </span>
+                ) : null}
+              </span>
               <span className="font-mono text-xs text-ink-muted">
                 {hit.firstReleasedOn?.slice(0, 4)}
               </span>

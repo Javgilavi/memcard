@@ -12,14 +12,14 @@ export interface CardGame {
   steamUrl?: string | null;
   /** Main genre slug; decides the frame colour. */
   primaryGenre?: string | null;
-  /** Set for Game of the Year winners; they get the holographic frame. */
-  gotyYear?: number | null;
+  /** Game of the Year winners get the holographic frame. */
+  goty?: boolean;
 }
 
 /** Frame and text colour for a game: its genre's colour, or foil for award winners. */
-export function frameFor(game: Pick<CardGame, "primaryGenre" | "gotyYear">) {
+export function frameFor(game: Pick<CardGame, "primaryGenre" | "goty">) {
   const style = genreStyle(game.primaryGenre);
-  return game.gotyYear
+  return game.goty
     ? { className: "holo", style: { color: "#1b1a17" } as CSSProperties, genre: style.short }
     : {
         className: "",
@@ -90,10 +90,10 @@ function Artwork({
   );
 }
 
-/** "RPG · 2022", or "★ GOTY 2022 · RPG" for award winners. */
+/** "RPG · 2022", or "★ GOTY · 2022 · RPG" for award winners. */
 function metaLine(game: CardGame, genre: string) {
   const year = game.firstReleasedOn?.slice(0, 4);
-  if (game.gotyYear) return [`★ GOTY ${game.gotyYear}`, genre].filter(Boolean).join(" · ");
+  if (game.goty) return ["★ GOTY", year, genre].filter(Boolean).join(" · ");
   return [genre, year].filter(Boolean).join(" · ");
 }
 
@@ -161,6 +161,20 @@ export function GameCard({
           Steam ↗
         </a>
       ) : null}
+    </div>
+  );
+}
+
+/** A thumbnail-sized card (frame + cover) for menus and lists; no link, no label. */
+export function MiniCard({ game, className = "w-9" }: { game: CardGame; className?: string }) {
+  const frame = frameFor(game);
+  return (
+    <div
+      aria-hidden="true"
+      className={`notch-sm shrink-0 p-[2px] ${frame.className} ${className}`}
+      style={frame.style}
+    >
+      <Artwork game={{ ...game, title: "" }} small />
     </div>
   );
 }

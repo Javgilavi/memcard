@@ -1,17 +1,28 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+
+/** Only slow navigations show the line; fast ones finish before it appears. */
+const SHOW_AFTER_MS = 300;
 
 /**
- * A thin bar at the top of the page while a navigation is in flight, so every
- * click gets instant feedback even when the next page takes a moment.
+ * A quiet loading line along the header's bottom edge, shown only when the
+ * next page takes a moment. Lives inside the header so page transitions
+ * never cover it.
  */
 export function NavigationProgress() {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const [state, setState] = useState<"idle" | "loading" | "done">("idle");
-  const startedAt = useRef<string | null>(null);
+  const url = `${usePathname()}?${useSearchParams().toString()}`;
+  const [startedFrom, setStartedFrom] = useState<string | null>(null);
+  const [visible, setVisible] = useState(false);
+
+  // Arrived: the URL changed since the click. Compare in render, not an effect.
+  const [seenUrl, setSeenUrl] = useState(url);
+  if (seenUrl !== url) {
+    setSeenUrl(url);
+    setStartedFrom(null);
+    setVisible(false);
+  }
 
   // Start on any same-site link click that goes somewhere new.
   useEffect(() => {
@@ -26,33 +37,39 @@ export function NavigationProgress() {
         return;
       const anchor = (event.target as Element | null)?.closest("a");
       if (!anchor || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
-      const url = new URL(anchor.href, location.href);
-      if (url.origin !== location.origin) return;
-      if (url.pathname === location.pathname && url.search === location.search) return;
-      startedAt.current = location.pathname + location.search;
-      setState("loading");
+      const next = new URL(anchor.href, location.href);
+      if (next.origin !== location.origin) return;
+      if (next.pathname === location.pathname && next.search === location.search) return;
+      setStartedFrom(location.pathname + location.search);
     }
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
   }, []);
 
-  // Finish when the URL has changed.
-  const _current = `${pathname}?${searchParams.toString()}`;
   useEffect(() => {
-    if (startedAt.current === null) return;
-    startedAt.current = null;
-    setState("done");
-    const timer = setTimeout(() => setState("idle"), 350);
-    return () => clearTimeout(timer);
-  }, []);
+    if (startedFrom === null) return;
+    const show = setTimeout(() => setVisible(true), SHOW_AFTER_MS);
+    // Never leave it running: a failed or cancelled navigation clears it too.
+    const giveUp = setTimeout(() => {
+      setStartedFrom(null);
+      setVisible(false);
+    }, 10_000);
+    return () => {
+      clearTimeout(show);
+      clearTimeout(giveUp);
+    };
+  }, [startedFrom]);
 
-  if (state === "idle") return null;
   return (
     <div
       aria-hidden="true"
-      className={`nav-progress pointer-events-none fixed inset-x-0 top-0 z-50 h-[3px] origin-left bg-signal ${
-        state === "loading" ? "nav-progress-run" : "nav-progress-done"
+      className={`nav-loading pointer-events-none absolute inset-x-0 -bottom-px h-0.5 overflow-hidden transition-opacity duration-200 ${
+        visible ? "opacity-100" : "opacity-0"
       }`}
-    />
+    >
+      {visible ? (
+        <span className="nav-loading-bar block h-full w-1/4 rounded-full bg-signal" />
+      ) : null}
+    </div>
   );
 }
