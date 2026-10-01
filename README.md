@@ -37,7 +37,9 @@ With memcard you can:
 - **Keep a play diary.** Add dated sessions to a save — "2h, finally beat Margit" — and read your
   history back month by month.
 - **Build your queue.** Tap Queue, Wishlist, Playing… on any game to track what's next.
-- **Browse 168 games** by genre, platform or label, with endless scrolling, and jump straight to
+- **Browse ~900 games — and growing on its own.** Every night the app discovers new and popular
+  games from Steam's charts and SteamSpy's catalogue (no manual curation), on top of 168
+  hand-curated ones. Browse by genre, platform or label, with endless scrolling, and jump straight to
   each game's Steam page (or a search on Epic, PlayStation, Xbox and Nintendo stores).
 - **See what a game is before you play it:** every game carries labels — perspective (first- or
   third-person…), players (co-op, PvP…), style (open world, soulslike, roguelike…), setting, look,
@@ -106,7 +108,8 @@ openssl rand -base64 32
 Then create the database and load the games:
 
 ```bash
-pnpm bootstrap             # starts Postgres in Docker, creates the tables, imports 168 games
+pnpm bootstrap             # starts Postgres in Docker, creates the tables, imports 168 curated games
+pnpm catalogue:discover    # optional: adds ~700 more popular games from Steam (about 15 seconds)
 ```
 
 ### 3. Start it
@@ -172,7 +175,9 @@ To try the social side on one computer, create a second account in a private bro
 | `pnpm build` then `pnpm e2e` | Production build, then browser tests on phone and desktop sizes |
 | `pnpm db:generate` | New migration after editing `packages/db/src/schema.ts` |
 | `pnpm db:migrate` / `pnpm db:seed` | Apply migrations / reload the seed catalogue |
+| `pnpm catalogue:discover` | Discover popular games on Steam and import them (no API key; also runs nightly in the worker) |
 | `pnpm catalogue:import` | Import from IGDB when `TWITCH_CLIENT_ID`/`SECRET` are set, else the seed |
+| `pnpm preview` | Production build + start: much faster than `pnpm dev` for trying the app |
 
 | Path | What lives there |
 |------|------------------|

@@ -23,6 +23,7 @@
 |--------|------------------------|
 | **IGDB / Twitch** | Use under the Twitch Developer Service Agreement. Rate limit reported as 4 requests/second. **Commercial-use terms are unconfirmed** — the official documentation could not be read during this research and secondary sources conflict. Ask IGDB directly and keep the answer. |
 | **Steam Web API** | Free with an API key, about 100,000 calls per day. The key must stay secret. We must not imply endorsement by or affiliation with Valve. A user's library is only readable if their Steam profile is public. |
+| **Steam store data and SteamSpy** (automatic discovery) | Used: Steam's public store endpoints (`IStoreBrowseService/GetItems`, charts, featured lists) and SteamSpy's public API. These need no key but are not formally documented for third parties and can change; we cache everything in our database and never call them at request time. Store descriptions and cover art belong to the publishers — fine for a private prototype; review before public launch, and prefer IGDB (licensed) data where both exist. Do not imply endorsement by Valve. |
 | **RAWG** (fallback) | Free for commercial use under 100,000 monthly users or 500,000 page views; requires attribution with a link on every page using the data; forbids building a RAWG clone. |
 | **PlayStation, Xbox, Nintendo** | No official public APIs for user libraries. Unofficial methods break terms of service and break often. Out of scope. |
 | **Backloggd and others** | We import only files that users export themselves. We do not scrape other sites. |

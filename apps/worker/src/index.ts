@@ -1,6 +1,6 @@
 import { getDb } from "@memcard/db";
 import { PgBoss } from "pg-boss";
-import { catalogueSync, gameStats } from "./jobs.ts";
+import { catalogueDiscover, catalogueSync, gameStats } from "./jobs.ts";
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is not set");
@@ -11,6 +11,7 @@ boss.on("error", (error) => console.error("[worker]", error));
 await boss.start();
 
 const jobs = [
+  { name: "catalogue-discover", cron: "0 3 * * *", run: () => catalogueDiscover(db) },
   { name: "catalogue-sync", cron: "30 3 * * *", run: () => catalogueSync(db) },
   { name: "game-stats", cron: "15 * * * *", run: () => gameStats(db) },
 ];

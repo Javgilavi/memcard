@@ -1,5 +1,9 @@
 # Seed catalogue
 
+Most games now arrive automatically (`pnpm catalogue:discover`, nightly in the worker) — see
+`src/steam/`. Add a game here only to curate it: a curated entry wins over discovered data, so this
+is the place to correct a release date, summary or labels.
+
 `games.json` is the hand-curated catalogue used when IGDB credentials are not set (local
 development, CI, demos). `src/seed.ts` loads it and validates it with a schema, so a typo fails
 `pnpm test` with a clear message rather than importing bad data.

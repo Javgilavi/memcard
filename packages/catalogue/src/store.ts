@@ -31,6 +31,16 @@ async function upsertRefs(
   return new Map(rows.map((r) => [r.slug, r.id]));
 }
 
+/**
+ * Which source wins when several describe the same game: the hand-curated
+ * seed, then IGDB, then Steam auto-discovery. Unknown providers rank last.
+ */
+const TRUST = ["seed", "igdb", "steam"];
+function trustRank(provider: string) {
+  const i = TRUST.indexOf(provider);
+  return i === -1 ? TRUST.length : i;
+}
+
 /** Upserts labels by slug (keeping name and category current) and returns slug → id. */
 async function upsertTags(tx: DbOrTx, refs: TagRef[]) {
   const unique = [...new Map(refs.map((r) => [r.slug, r])).values()];
@@ -94,6 +104,66 @@ export async function storeGames(db: Db, provider: string, page: CatalogueGame[]
         ),
       );
     const known = new Map(existing.map((e) => [e.externalId, e.gameId]));
+
+    // Games this provider hasn't seen may already exist from another source:
+    // match them by their exact store page so they aren't duplicated.
+    const unseenLinks = page
+      .filter((g) => !known.has(g.externalId))
+      .flatMap((g) => g.links.map((l) => l.url));
+    const byLink = new Map<string, string>();
+    if (unseenLinks.length > 0) {
+      const rows = await tx
+        .select({ url: gameLinks.url, gameId: gameLinks.gameId })
+        .from(gameLinks)
+        .where(inArray(gameLinks.url, unseenLinks));
+      for (const r of rows) byLink.set(r.url, r.gameId);
+    }
+    const matched = new Map<string, string>();
+    for (const g of page) {
+      if (known.has(g.externalId)) continue;
+      const hit = g.links.map((l) => byLink.get(l.url)).find(Boolean);
+      if (hit) matched.set(g.externalId, hit);
+    }
+
+    // Second chance: the same title released the same year is the same game
+    // (stores list re-releases, like Skyrim and Skyrim Special Edition, separately).
+    const unmatched = page.filter((g) => !known.has(g.externalId) && !matched.has(g.externalId));
+    if (unmatched.length > 0) {
+      const rows = await tx
+        .select({ id: games.id, title: games.title, released: games.firstReleasedOn })
+        .from(games)
+        .where(
+          inArray(
+            sql`lower(${games.title})`,
+            unmatched.map((g) => g.title.toLowerCase()),
+          ),
+        );
+      for (const g of unmatched) {
+        const year = g.firstReleasedOn?.slice(0, 4);
+        const same = rows.find(
+          (r) =>
+            r.title.toLowerCase() === g.title.toLowerCase() &&
+            year &&
+            r.released?.slice(0, 4) === year,
+        );
+        if (same) matched.set(g.externalId, same.id);
+      }
+    }
+
+    // A game described by a more trusted source keeps that description.
+    const candidateIds = [...known.values(), ...matched.values()];
+    const trustedElsewhere = new Set<string>();
+    if (candidateIds.length > 0) {
+      const owners = await tx
+        .select({ gameId: gameExternalIds.gameId, provider: gameExternalIds.provider })
+        .from(gameExternalIds)
+        .where(inArray(gameExternalIds.gameId, candidateIds));
+      for (const o of owners) {
+        if (o.provider !== provider && trustRank(o.provider) < trustRank(provider)) {
+          trustedElsewhere.add(o.gameId);
+        }
+      }
+    }
     let created = 0;
 
     for (const g of page) {
@@ -106,10 +176,11 @@ export async function storeGames(db: Db, provider: string, page: CatalogueGame[]
         popularity: g.popularity,
         primaryGenreId: (g.primaryGenre && genreIds.get(g.primaryGenre)) || null,
       };
-      let gameId = known.get(g.externalId);
-      if (gameId) {
+      let gameId = known.get(g.externalId) ?? matched.get(g.externalId);
+      const linkOnly = gameId !== undefined && trustedElsewhere.has(gameId);
+      if (gameId && !linkOnly) {
         await tx.update(games).set(fields).where(eq(games.id, gameId));
-      } else {
+      } else if (!gameId) {
         const [row] = await tx
           .insert(games)
           .values({ ...fields, slug: await freeSlug(tx, g.slug) })
@@ -130,6 +201,9 @@ export async function storeGames(db: Db, provider: string, page: CatalogueGame[]
           target: [gameExternalIds.provider, gameExternalIds.externalId],
           set: { parentExternalId: g.parentExternalId, syncedAt: new Date() },
         });
+
+      // Only record that this provider knows the game; keep the trusted description.
+      if (linkOnly) continue;
 
       await tx.delete(gamePlatforms).where(eq(gamePlatforms.gameId, gameId));
       await tx.delete(gameGenres).where(eq(gameGenres.gameId, gameId));

@@ -113,10 +113,12 @@ describe("storing games", () => {
     expect(remake?.parentGameId).toBe(original?.id);
   });
 
-  it("gives a colliding slug from another provider a suffix", async () => {
+  it("gives a different game with a colliding slug a suffix", async () => {
     await syncCatalogue(db, new SeedProvider());
     const [clash] = SEED_GAMES;
-    await storeGames(db, "other", [{ ...clash!, externalId: "x1" }]);
+    // Same URL name, but a different game (other year, no shared store page).
+    const other = { ...clash!, externalId: "x1", firstReleasedOn: "1999-01-01", links: [] };
+    await storeGames(db, "other", [other]);
     const rows = await db
       .select({ slug: games.slug })
       .from(games)

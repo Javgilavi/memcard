@@ -21,7 +21,8 @@
     "e2e": "pnpm --filter @memcard/web e2e",
     "bootstrap": "pnpm db:up && pnpm db:migrate && pnpm db:migrate:test && pnpm db:seed",
     "db:migrate:test": "pnpm --filter @memcard/db migrate:test",
-    "preview": "turbo run build --filter=@memcard/web && pnpm --filter @memcard/web start"
+    "preview": "turbo run build --filter=@memcard/web && pnpm --filter @memcard/web start",
+    "catalogue:discover": "pnpm --filter @memcard/worker catalogue:discover"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
