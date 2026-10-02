@@ -35,11 +35,17 @@ export async function insertUser(db: Db, overrides: Partial<typeof users.$inferI
   return user;
 }
 
+/** A game with cover art, since listings hide games without it. Pass `coverUrl: null` for a bare one. */
 export async function insertGame(db: Db, overrides: Partial<typeof games.$inferInsert> = {}) {
   counter += 1;
   const [game] = await db
     .insert(games)
-    .values({ slug: `game-${counter}`, title: `Game ${counter}`, ...overrides })
+    .values({
+      slug: `game-${counter}`,
+      title: `Game ${counter}`,
+      coverUrl: `/covers/test-${counter}.webp`,
+      ...overrides,
+    })
     .returning();
   if (!game) throw new Error("insertGame failed");
   return game;
