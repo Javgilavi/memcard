@@ -1,10 +1,10 @@
 import "server-only";
-import { isCoreError, resolveNewHandle } from "@memcard/core";
+import { isCoreError, newAccountProfile, resolveNewHandle } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { authAccounts, authSessions, authVerifications, users } from "@memcard/db/schema";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { configuredSiteUrl, previewOrigins } from "./integrations";
 
@@ -48,15 +48,26 @@ export const auth = betterAuth({
   },
   // Per-IP limit on auth endpoints. Turned off only for end-to-end tests, which sign up many users from one IP.
   rateLimit: { enabled: env.AUTH_RATE_LIMIT !== "off", window: 60, max: 30 },
+  hooks: {
+    // Profiles change only through Settings, whose actions validate in core. Better Auth's
+    // own /update-user would let anyone set any handle, name or picture, so it's closed.
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === "/update-user") {
+        throw new APIError("FORBIDDEN", { message: "Change your profile in Settings." });
+      }
+    }),
+  },
   databaseHooks: {
     user: {
       create: {
-        // Every account gets a valid, unique handle: the one asked for, or one derived from the name.
+        // Every account gets a valid, unique handle (the one asked for, or one derived from the
+        // name), a name within the profile limit, and only a picture we allow.
         before: async (user) => {
           const requested = typeof user.handle === "string" ? user.handle : undefined;
           try {
             const handle = await resolveNewHandle(getDb(), requested, user.name || user.email);
-            return { data: { ...user, handle } };
+            const { name, image } = newAccountProfile(user);
+            return { data: { ...user, handle, name, image } };
           } catch (error) {
             if (isCoreError(error)) throw new APIError("BAD_REQUEST", { message: error.message });
             throw error;

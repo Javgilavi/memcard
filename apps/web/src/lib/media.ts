@@ -2,7 +2,13 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { deleteMediaFile, getMediaFile, putMediaFile } from "@memcard/core";
+import {
+  avatarKeyPrefix,
+  deleteMediaFile,
+  getMediaFile,
+  isOwnUploadedAvatar,
+  putMediaFile,
+} from "@memcard/core";
 import { getDb } from "@memcard/db";
 import sharp from "sharp";
 
@@ -104,13 +110,12 @@ export async function storeAvatar(userId: string, file: File): Promise<string> {
   } catch {
     throw new UploadError("That file doesn't look like an image.");
   }
-  const safeUser = userId.replace(/[^a-z0-9_-]/gi, "").slice(0, 40);
-  const key = `avatars/${safeUser}-${randomBytes(6).toString("hex")}.webp`;
+  const key = `avatars/${avatarKeyPrefix(userId)}-${randomBytes(6).toString("hex")}.webp`;
   await media.put(key, data);
   return `/media/${key}`;
 }
 
-/** Deletes a previously uploaded avatar; ignores presets and anything we didn't store. */
-export async function deleteStoredAvatar(url: string | null) {
-  if (url?.startsWith("/media/avatars/")) await media.delete(url.slice("/media/".length));
+/** Deletes an avatar this user uploaded; ignores presets, other people's uploads and anything else. */
+export async function deleteStoredAvatar(userId: string, url: string | null) {
+  if (url && isOwnUploadedAvatar(url, userId)) await media.delete(url.slice("/media/".length));
 }
