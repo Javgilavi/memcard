@@ -1,0 +1,340 @@
+import { gameExternalIds, gamePlatforms, games, platforms } from "@memcard/db/schema";
+import { createTestDb, resetDb } from "@memcard/db/testing";
+import { eq } from "drizzle-orm";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  type CatalogueGame,
+  enrichFromSteam,
+  popularityFromSitelinks,
+  SteamProvider,
+  storeGames,
+  syncCatalogue,
+  WikidataProvider,
+} from "../src/index.ts";
+import { fakeSteam, item } from "./steam-fixtures.ts";
+
+const db = createTestDb();
+afterAll(() => db.close());
+beforeEach(() => resetDb(db));
+
+const WD = "http://www.wikidata.org/entity/";
+const lit = (value: string | number) => ({ value: String(value) });
+const ids = (...qids: string[]) => lit(qids.map((q) => WD + q).join("|"));
+
+/** One row of the games query, as SPARQL JSON returns it. */
+function row(qid: string, title: string, extra: Record<string, { value: string }> = {}) {
+  return { g: lit(WD + qid), title: lit(title), sitelinks: lit(0), ...extra };
+}
+
+/** A fake SPARQL endpoint: the games query and the companies query. */
+function fakeWikidata(rows: unknown[], companies: [string, string][] = []) {
+  let queries = 0;
+  const fetchFn = (async (_url: string, init?: RequestInit) => {
+    queries++;
+    const query = new URLSearchParams(String(init?.body)).get("query") ?? "";
+    const bindings = query.includes("?c ")
+      ? companies.map(([q, label]) => ({ c: lit(WD + q), label: lit(label) }))
+      : rows;
+    return Response.json({ results: { bindings } });
+  }) as typeof fetch;
+  return { fetchFn, queries: () => queries };
+}
+
+describe("Wikidata provider", () => {
+  it("maps platforms, genres, labels, companies and Steam links; skips adult games", async () => {
+    const { fetchFn } = fakeWikidata(
+      [
+        row("Q1", "Big Shooter", {
+          released: lit("2013-09-17T00:00:00Z"),
+          sitelinks: lit(120),
+          steamId: lit("271590"),
+          platforms: ids("Q1406", "Q5014725", "Q999999"),
+          genres: ids("Q185029", "Q23916"),
+          developers: ids("Q50"),
+          publishers: ids("Q51"),
+        }),
+        row("Q2", "Quiet Puzzle", { sitelinks: lit(2), genres: ids("Q54767") }),
+        row("Q3", "Adult Thing", { genres: ids("Q1046788") }),
+        row("Q4", "Q4"), // no real name
+        row("Q5", "Old Thing", { released: lit("1066-01-01T00:00:00Z") }),
+      ],
+      [
+        ["Q50", "Rockstar North Ltd."],
+        ["Q51", "Rockstar Games"],
+      ],
+    );
+    const pages = [];
+    for await (const page of new WikidataProvider({ fetch: fetchFn }).fetchGames())
+      pages.push(page);
+    const all = pages.flat();
+    expect(all.map((g) => g.title)).toEqual(["Big Shooter", "Quiet Puzzle", "Old Thing"]);
+
+    const big = all[0]!;
+    expect(big).toMatchObject({
+      externalId: "Q1",
+      slug: "big-shooter",
+      firstReleasedOn: "2013-09-17",
+      coverUrl: null,
+      primaryGenre: "adventure", // story genres outrank "shooter" (GTA V, Resident Evil)
+      popularity: popularityFromSitelinks(120),
+      links: [{ kind: "steam", url: "https://store.steampowered.com/app/271590/" }],
+    });
+    expect(big.platforms.map((p) => p.slug)).toEqual(["win", "ps4--1"]); // unknown platform ignored
+    expect(big.genres.map((g) => g.slug)).toEqual(["shooter", "adventure"]);
+    expect(big.tags.map((t) => t.slug)).toEqual(["first-person"]);
+    expect(big.developers).toEqual([{ slug: "rockstar-north", name: "Rockstar North" }]);
+    expect(big.publishers).toEqual([{ slug: "rockstar-games", name: "Rockstar Games" }]);
+    expect(all[2]!.firstReleasedOn).toBeNull(); // implausible dates are dropped
+  });
+
+  it("keeps Shooter for pure shooters and maps kart racing, battle royale and MOBA", async () => {
+    const { fetchFn } = fakeWikidata([
+      row("Q90", "Pure Shooter", { genres: ids("Q185029") }),
+      row("Q91", "Kart Game", { genres: ids("Q18759108") }),
+      row("Q92", "Royale", { genres: ids("Q30607131") }),
+      row("Q93", "Arena", { genres: ids("Q1189206", "Q472055") }),
+    ]);
+    const found: CatalogueGame[] = [];
+    for await (const page of new WikidataProvider({ fetch: fetchFn }).fetchGames())
+      found.push(...page);
+    const by = (title: string) => found.find((g) => g.title === title);
+    expect(by("Pure Shooter")?.primaryGenre).toBe("shooter");
+    expect(by("Kart Game")?.primaryGenre).toBe("racing");
+    expect(by("Royale")?.tags.map((t) => t.slug)).toContain("battle-royale");
+    expect(by("Arena")?.primaryGenre).toBe("moba");
+  });
+
+  it("ranks notable games first and caps Wikidata popularity below Steam's best", () => {
+    expect(popularityFromSitelinks(0)).toBe(0);
+    expect(popularityFromSitelinks(1)).toBeLessThan(popularityFromSitelinks(10));
+    expect(popularityFromSitelinks(500)).toBe(60);
+  });
+});
+
+describe("importing Wikidata next to other sources", () => {
+  it("adds unknown games, and never overwrites a richer Steam description", async () => {
+    // Steam already knows app 10, with art.
+    await syncCatalogue(db, new SteamProvider({ appIds: [10], client: fakeSteam([item(10)], []) }));
+    const { fetchFn } = fakeWikidata([
+      row("Q10", "Game 10", {
+        steamId: lit("10"),
+        sitelinks: lit(30),
+        platforms: ids("Q1406", "Q19610114"),
+      }),
+      row("Q11", "Brand New Classic", { released: lit("1991-05-01T00:00:00Z"), sitelinks: lit(9) }),
+      row("Q12", "Announced Sequel", { released: lit("2031-01-01T00:00:00Z") }),
+    ]);
+    const result = await syncCatalogue(db, new WikidataProvider({ fetch: fetchFn }));
+    expect(result).toMatchObject({ games: 3, created: 2 });
+
+    const [steamGame] = await db
+      .select()
+      .from(games)
+      .innerJoin(gameExternalIds, eq(gameExternalIds.gameId, games.id))
+      .where(eq(gameExternalIds.externalId, "Q10"));
+    expect(steamGame!.games.coverUrl).toContain("/steam/apps/10/");
+    expect(steamGame!.games.title).toBe("Game 10");
+    const titles = (await db.select({ t: games.title }).from(games)).map((r) => r.t).sort();
+    expect(titles).toEqual(["Announced Sequel", "Brand New Classic", "Game 10"]);
+  });
+
+  it("allocates free slugs in bulk and tolerates duplicates within a page", async () => {
+    const { fetchFn } = fakeWikidata([
+      row("Q20", "Tetris", { released: lit("1984-06-06T00:00:00Z") }),
+      row("Q21", "Tetris", { released: lit("1989-01-01T00:00:00Z") }),
+      row("Q22", "Tetris", { released: lit("2006-09-12T00:00:00Z") }),
+    ]);
+    const provider = new WikidataProvider({ fetch: fetchFn });
+    const pages = [];
+    for await (const p of provider.fetchGames()) pages.push(p);
+    const [page] = pages;
+    await storeGames(db, "wikidata", [...page!, page![0]!]); // the same entry twice
+    await storeGames(db, "wikidata", page!); // and again: idempotent
+    const slugs = (await db.select({ s: games.slug }).from(games)).map((r) => r.s).sort();
+    expect(slugs).toEqual(["tetris", "tetris-2", "tetris-3"]);
+  });
+});
+
+describe("cover art from Steam", () => {
+  it("adds art, summary, labels and genre, but keeps titles and platforms", async () => {
+    const { fetchFn } = fakeWikidata([
+      row("Q30", "Wikidata Title", {
+        steamId: lit("30"),
+        released: lit("2020-02-02T00:00:00Z"),
+        platforms: ids("Q1406", "Q19610114", "Q5014725"),
+      }),
+      row("Q31", "Not On Steam"),
+    ]);
+    await syncCatalogue(db, new WikidataProvider({ fetch: fetchFn }));
+    const result = await enrichFromSteam(db, { client: fakeSteam([item(30)], []) });
+    expect(result).toEqual({ checked: 1, covered: 1, removed: 0 });
+
+    const [game] = await db.select().from(games).where(eq(games.slug, "wikidata-title"));
+    expect(game).toMatchObject({ title: "Wikidata Title", firstReleasedOn: "2020-02-02" });
+    expect(game!.coverUrl).toContain("/steam/apps/30/");
+    expect(game!.summary).toBe("Rock & roll.");
+    expect(game!.primaryGenreId).not.toBeNull();
+    const platformSlugs = (
+      await db
+        .select({ slug: platforms.slug })
+        .from(gamePlatforms)
+        .innerJoin(platforms, eq(platforms.id, gamePlatforms.platformId))
+        .where(eq(gamePlatforms.gameId, game!.id))
+    )
+      .map((r) => r.slug)
+      .sort();
+    expect(platformSlugs).toEqual(["ps4--1", "switch", "win"]);
+
+    // Nothing left to do on a second run.
+    expect(await enrichFromSteam(db, { client: fakeSteam([item(30)], []) })).toEqual({
+      checked: 0,
+      covered: 0,
+      removed: 0,
+    });
+  });
+
+  it("keeps console platforms when Steam discovery later describes the game", async () => {
+    const { fetchFn } = fakeWikidata([
+      row("Q40", "Game 40", { steamId: lit("40"), platforms: ids("Q1406", "Q19610114") }),
+    ]);
+    await syncCatalogue(db, new WikidataProvider({ fetch: fetchFn }));
+    await syncCatalogue(db, new SteamProvider({ appIds: [40], client: fakeSteam([item(40)], []) }));
+    const rows = await db
+      .select({ slug: platforms.slug })
+      .from(gamePlatforms)
+      .innerJoin(platforms, eq(platforms.id, gamePlatforms.platformId));
+    expect(rows.map((r) => r.slug).sort()).toEqual(["mac", "switch", "win"]);
+  });
+});
+
+describe("catalogue quality", () => {
+  it("adds Wikidata's platforms and fills gaps on games a trusted source owns", async () => {
+    // Steam owns the game but knows only PC/Mac and has no release date.
+    await syncCatalogue(
+      db,
+      new SteamProvider({ appIds: [50], client: fakeSteam([item(50, { release: {} })], []) }),
+    );
+    const { fetchFn } = fakeWikidata([
+      row("Q50", "Game 50", {
+        steamId: lit("50"),
+        released: lit("2016-02-26T00:00:00Z"),
+        platforms: ids("Q1406", "Q19610114", "Q94"),
+      }),
+    ]);
+    await syncCatalogue(db, new WikidataProvider({ fetch: fetchFn }));
+    const [game] = await db.select().from(games);
+    expect(game!.firstReleasedOn).toBe("2016-02-26");
+    expect(game!.coverUrl).toContain("/steam/apps/50/"); // Steam's description kept
+    const rows = await db
+      .select({ slug: platforms.slug })
+      .from(gamePlatforms)
+      .innerJoin(platforms, eq(platforms.id, gamePlatforms.platformId));
+    expect(rows.map((r) => r.slug).sort()).toEqual(["android", "mac", "switch", "win"]);
+  });
+
+  it("removes software and adult titles, but never games someone uses or the seed vouches for", async () => {
+    // Discovered earlier as if they were games.
+    await syncCatalogue(
+      db,
+      new SteamProvider({ appIds: [60, 61], client: fakeSteam([item(60), item(61)], []) }),
+    );
+    const { insertUser } = await import("@memcard/db/testing");
+    const { libraryEntries } = await import("@memcard/db/schema");
+    const [kept] = await db
+      .select({ id: games.id })
+      .from(games)
+      .innerJoin(gameExternalIds, eq(gameExternalIds.gameId, games.id))
+      .where(eq(gameExternalIds.externalId, "61"));
+    const user = await insertUser(db);
+    await db.insert(libraryEntries).values({ userId: user.id, gameId: kept!.id, status: "queued" });
+
+    // Steam now reports both as software: 60 goes, 61 stays (someone queued it).
+    const software = fakeSteam([item(60, { type: 6 }), item(61, { type: 6 })], []);
+    const provider = new SteamProvider({ appIds: [60, 61], client: software });
+    const result = await syncCatalogue(db, provider);
+    expect(provider.unsuitable.steamAppIds.sort()).toEqual([60, 61]);
+    expect(result.pruned).toBe(1);
+    const left = await db.select({ id: gameExternalIds.externalId }).from(gameExternalIds);
+    expect(left.map((r) => r.id)).toEqual(["61"]);
+
+    // Removed games stay removed: Steam can't bring app 60 back.
+    await syncCatalogue(db, new SteamProvider({ appIds: [60], client: fakeSteam([item(60)], []) }));
+    expect(
+      (await db.select({ id: gameExternalIds.externalId }).from(gameExternalIds)).map((r) => r.id),
+    ).toEqual(["61"]);
+  });
+
+  it("removes stored adult titles from Wikidata, but not games Steam or the seed accepted", async () => {
+    // Stored before the title rule existed (written directly, as an older import would have).
+    const adult = (
+      await (async () => {
+        const pages = [];
+        for await (const p of new WikidataProvider({
+          fetch: fakeWikidata([row("Q71", "Puzzle 71")]).fetchFn,
+        }).fetchGames())
+          pages.push(...p);
+        return pages;
+      })()
+    )[0]!;
+    await storeGames(db, "wikidata", [{ ...adult, title: "Hentai Puzzle" }]);
+    // A Steam game whose Wikidata title happens to trip the rule: Steam ranks higher.
+    await syncCatalogue(db, new SteamProvider({ appIds: [72], client: fakeSteam([item(72)], []) }));
+
+    const { fetchFn } = fakeWikidata([
+      row("Q70", "Space Game"),
+      row("Q71", "Hentai Puzzle"),
+      row("Q72", "Sex Pistols Racing", { steamId: lit("72") }),
+    ]);
+    const result = await syncCatalogue(db, new WikidataProvider({ fetch: fetchFn }));
+    expect(result.pruned).toBe(1);
+    const titles = (await db.select({ t: games.title }).from(games)).map((r) => r.t).sort();
+    expect(titles).toEqual(["Game 72", "Space Game"]);
+
+    // And it isn't re-imported next week.
+    await syncCatalogue(db, new WikidataProvider({ fetch: fetchFn }));
+    expect((await db.select().from(games)).length).toBe(2);
+  });
+
+  it("doesn't remove games the seed vouches for, and detaches editions of removed games", async () => {
+    const { SeedProvider } = await import("../src/index.ts");
+    await syncCatalogue(db, new SeedProvider());
+    const [hades] = await db.select().from(games).where(eq(games.slug, "hades"));
+    const { pruneGames } = await import("../src/index.ts");
+    expect(await pruneGames(db, [hades!.id], "steam", "test")).toBe(0);
+
+    const parent = await syncCatalogue(
+      db,
+      new SteamProvider({ appIds: [90], client: fakeSteam([item(90)], []) }),
+    );
+    expect(parent.created).toBe(1);
+    const [p] = await db
+      .select({ id: games.id })
+      .from(games)
+      .innerJoin(gameExternalIds, eq(gameExternalIds.gameId, games.id))
+      .where(eq(gameExternalIds.externalId, "90"));
+    await db.update(games).set({ parentGameId: p!.id }).where(eq(games.id, hades!.id));
+    expect(await pruneGames(db, [p!.id], "steam", "test")).toBe(1);
+    const [after] = await db.select().from(games).where(eq(games.id, hades!.id));
+    expect(after!.parentGameId).toBeNull();
+  });
+
+  it("only fills gaps: an existing date or summary is never overwritten", async () => {
+    await syncCatalogue(db, new SteamProvider({ appIds: [95], client: fakeSteam([item(95)], []) }));
+    const [before] = await db.select().from(games);
+    const { fetchFn } = fakeWikidata([
+      row("Q95", "Game 95", { steamId: lit("95"), released: lit("1999-01-01T00:00:00Z") }),
+    ]);
+    await syncCatalogue(db, new WikidataProvider({ fetch: fetchFn }));
+    const [after] = await db.select().from(games);
+    expect(after!.firstReleasedOn).toBe(before!.firstReleasedOn);
+    expect(after!.summary).toBe(before!.summary);
+  });
+
+  it("drops software found while adding cover art", async () => {
+    const { fetchFn } = fakeWikidata([row("Q80", "Some Tool", { steamId: lit("80") })]);
+    await syncCatalogue(db, new WikidataProvider({ fetch: fetchFn }));
+    const result = await enrichFromSteam(db, { client: fakeSteam([item(80, { type: 6 })], []) });
+    expect(result).toEqual({ checked: 1, covered: 0, removed: 1 });
+    expect(await db.select().from(games)).toEqual([]);
+  });
+});

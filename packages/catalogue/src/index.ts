@@ -1,3 +1,4 @@
+export * from "./enrich.ts";
 export * from "./igdb.ts";
 export * from "./links.ts";
 export * from "./seed.ts";
@@ -7,3 +8,5 @@ export * from "./steam/provider.ts";
 export * from "./store.ts";
 export * from "./tags.ts";
 export * from "./types.ts";
+export * from "./wikidata/mapping.ts";
+export * from "./wikidata/provider.ts";

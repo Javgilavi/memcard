@@ -1,5 +1,6 @@
 import type { Db, DbOrTx } from "@memcard/db";
 import {
+  catalogueExclusions,
   companies,
   gameCompanies,
   gameExternalIds,
@@ -12,11 +13,11 @@ import {
   platforms,
   tags,
 } from "@memcard/db/schema";
-import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { CatalogueGame, GameProvider, NamedRef, TagRef } from "./types.ts";
 
 /** Upserts reference rows by slug and returns slug → id. */
-async function upsertRefs(
+export async function upsertRefs(
   tx: DbOrTx,
   table: typeof platforms | typeof genres | typeof companies,
   refs: (NamedRef & { abbreviation?: string | null })[],
@@ -33,16 +34,17 @@ async function upsertRefs(
 
 /**
  * Which source wins when several describe the same game: the hand-curated
- * seed, then IGDB, then Steam auto-discovery. Unknown providers rank last.
+ * seed, then IGDB, then Steam (art, tags, ratings), then Wikidata (complete
+ * but bare: no art or summaries). Unknown providers rank last.
  */
-const TRUST = ["seed", "igdb", "steam"];
+const TRUST = ["seed", "igdb", "steam", "wikidata"];
 function trustRank(provider: string) {
   const i = TRUST.indexOf(provider);
   return i === -1 ? TRUST.length : i;
 }
 
 /** Upserts labels by slug (keeping name and category current) and returns slug → id. */
-async function upsertTags(tx: DbOrTx, refs: TagRef[]) {
+export async function upsertTags(tx: DbOrTx, refs: TagRef[]) {
   const unique = [...new Map(refs.map((r) => [r.slug, r])).values()];
   if (unique.length === 0) return new Map<string, string>();
   const rows = await tx
@@ -56,21 +58,95 @@ async function upsertTags(tx: DbOrTx, refs: TagRef[]) {
   return new Map(rows.map((r) => [r.slug, r.id]));
 }
 
-async function freeSlug(tx: DbOrTx, slug: string, gameId?: string) {
-  for (let n = 1; ; n++) {
-    const candidate = n === 1 ? slug : `${slug}-${n}`;
-    const [taken] = await tx.select({ id: games.id }).from(games).where(eq(games.slug, candidate));
-    if (!taken || taken.id === gameId) return candidate;
+/** Splits rows into chunks so one statement stays well under Postgres' parameter limit. */
+function chunks<T>(rows: T[], size = 1000): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < rows.length; i += size) out.push(rows.slice(i, i + size));
+  return out;
+}
+
+/**
+ * Free slugs for new games: "hades", else "hades-2", "hades-3"… Looks up every
+ * slug the page could collide with in one query, then allocates in memory.
+ */
+async function allocateSlugs(tx: DbOrTx, wanted: string[]) {
+  const bases = [...new Set(wanted)];
+  const taken = new Set<string>();
+  for (const part of chunks(bases)) {
+    const rows = await tx
+      .select({ slug: games.slug })
+      .from(games)
+      .where(
+        or(
+          inArray(games.slug, part),
+          inArray(sql`substring(${games.slug} from '^(.*)-[0-9]+$')`, part),
+        ),
+      );
+    for (const r of rows) taken.add(r.slug);
   }
+  return wanted.map((base) => {
+    for (let n = 1; ; n++) {
+      const candidate = n === 1 ? base : `${base}-${n}`;
+      if (!taken.has(candidate)) {
+        taken.add(candidate);
+        return candidate;
+      }
+    }
+  });
+}
+
+const steamAppOf = (g: CatalogueGame) =>
+  g.links
+    .flatMap((l) => (l.kind === "steam" ? [/\/app\/(\d+)/.exec(l.url)?.[1]] : []))
+    .find(Boolean);
+
+/** Drops entries removed from the catalogue on purpose (see pruneGames). */
+async function withoutExcluded(tx: DbOrTx, provider: string, page: CatalogueGame[]) {
+  const keys = [
+    ...page.map((g) => ({ provider, externalId: g.externalId })),
+    ...page.flatMap((g) => {
+      const app = steamAppOf(g);
+      return app ? [{ provider: "steam", externalId: app }] : [];
+    }),
+  ];
+  const excluded = new Set<string>();
+  for (const part of chunks(keys)) {
+    const rows = await tx
+      .select({
+        provider: catalogueExclusions.provider,
+        externalId: catalogueExclusions.externalId,
+      })
+      .from(catalogueExclusions)
+      .where(
+        inArray(
+          sql`(${catalogueExclusions.provider} || ':' || ${catalogueExclusions.externalId})`,
+          part.map((k) => `${k.provider}:${k.externalId}`),
+        ),
+      );
+    for (const r of rows) excluded.add(`${r.provider}:${r.externalId}`);
+  }
+  if (excluded.size === 0) return page;
+  return page.filter((g) => {
+    const app = steamAppOf(g);
+    return !excluded.has(`${provider}:${g.externalId}`) && !(app && excluded.has(`steam:${app}`));
+  });
 }
 
 /**
  * Stores one page of provider games under our own ids. Idempotent: running the
  * same page twice changes nothing. Returns how many games were new.
+ *
+ * Works in batches (a dozen statements per page, not per game) so that bulk
+ * imports of hundreds of thousands of games finish in minutes, even against a
+ * remote database.
  */
-export async function storeGames(db: Db, provider: string, page: CatalogueGame[]) {
-  if (page.length === 0) return 0;
+export async function storeGames(db: Db, provider: string, input: CatalogueGame[]) {
+  // A source can list the same game twice in one page; the first entry wins.
+  const unique = [...new Map(input.map((g) => [g.externalId, g])).values()];
+  if (unique.length === 0) return 0;
   return db.transaction(async (tx) => {
+    const page = await withoutExcluded(tx, provider, unique);
+    if (page.length === 0) return 0;
     const platformIds = await upsertRefs(
       tx,
       platforms,
@@ -111,11 +187,11 @@ export async function storeGames(db: Db, provider: string, page: CatalogueGame[]
       .filter((g) => !known.has(g.externalId))
       .flatMap((g) => g.links.map((l) => l.url));
     const byLink = new Map<string, string>();
-    if (unseenLinks.length > 0) {
+    for (const part of chunks(unseenLinks)) {
       const rows = await tx
         .select({ url: gameLinks.url, gameId: gameLinks.gameId })
         .from(gameLinks)
-        .where(inArray(gameLinks.url, unseenLinks));
+        .where(inArray(gameLinks.url, part));
       for (const r of rows) byLink.set(r.url, r.gameId);
     }
     const matched = new Map<string, string>();
@@ -128,122 +204,208 @@ export async function storeGames(db: Db, provider: string, page: CatalogueGame[]
     // Second chance: the same title released the same year is the same game
     // (stores list re-releases, like Skyrim and Skyrim Special Edition, separately).
     const unmatched = page.filter((g) => !known.has(g.externalId) && !matched.has(g.externalId));
-    if (unmatched.length > 0) {
-      const rows = await tx
-        .select({ id: games.id, title: games.title, released: games.firstReleasedOn })
-        .from(games)
-        .where(
-          inArray(
-            sql`lower(${games.title})`,
-            unmatched.map((g) => g.title.toLowerCase()),
-          ),
-        );
-      for (const g of unmatched) {
-        const year = g.firstReleasedOn?.slice(0, 4);
-        const same = rows.find(
-          (r) =>
-            r.title.toLowerCase() === g.title.toLowerCase() &&
-            year &&
-            r.released?.slice(0, 4) === year,
-        );
-        if (same) matched.set(g.externalId, same.id);
-      }
+    const sameTitle: { id: string; title: string; released: string | null }[] = [];
+    for (const part of chunks(unmatched.map((g) => g.title.toLowerCase()))) {
+      sameTitle.push(
+        ...(await tx
+          .select({ id: games.id, title: games.title, released: games.firstReleasedOn })
+          .from(games)
+          .where(inArray(sql`lower(${games.title})`, part))),
+      );
+    }
+    for (const g of unmatched) {
+      const year = g.firstReleasedOn?.slice(0, 4);
+      const same = sameTitle.find(
+        (r) =>
+          r.title.toLowerCase() === g.title.toLowerCase() &&
+          year &&
+          r.released?.slice(0, 4) === year,
+      );
+      if (same) matched.set(g.externalId, same.id);
     }
 
     // A game described by a more trusted source keeps that description.
-    const candidateIds = [...known.values(), ...matched.values()];
+    const candidateIds = [...new Set([...known.values(), ...matched.values()])];
     const trustedElsewhere = new Set<string>();
-    if (candidateIds.length > 0) {
+    for (const part of chunks(candidateIds)) {
       const owners = await tx
         .select({ gameId: gameExternalIds.gameId, provider: gameExternalIds.provider })
         .from(gameExternalIds)
-        .where(inArray(gameExternalIds.gameId, candidateIds));
+        .where(inArray(gameExternalIds.gameId, part));
       for (const o of owners) {
         if (o.provider !== provider && trustRank(o.provider) < trustRank(provider)) {
           trustedElsewhere.add(o.gameId);
         }
       }
     }
-    let created = 0;
 
+    const fieldsOf = (g: CatalogueGame) => ({
+      title: g.title,
+      summary: g.summary,
+      coverUrl: g.coverUrl,
+      firstReleasedOn: g.firstReleasedOn,
+      kind: g.kind,
+      popularity: g.popularity,
+      primaryGenreId: (g.primaryGenre && genreIds.get(g.primaryGenre)) || null,
+    });
+
+    // Decide each game's fate. When several page entries land on one game
+    // (duplicates in the source), the first describes it; the rest only
+    // record that the provider knows it.
+    const describes = new Map<string, CatalogueGame>(); // gameId → description to write
+    const toInsert: CatalogueGame[] = [];
+    const resolved = new Map<string, string>(); // externalId → gameId (filled after insert)
     for (const g of page) {
-      const fields = {
-        title: g.title,
-        summary: g.summary,
-        coverUrl: g.coverUrl,
-        firstReleasedOn: g.firstReleasedOn,
-        kind: g.kind,
-        popularity: g.popularity,
-        primaryGenreId: (g.primaryGenre && genreIds.get(g.primaryGenre)) || null,
-      };
-      let gameId = known.get(g.externalId) ?? matched.get(g.externalId);
-      const linkOnly = gameId !== undefined && trustedElsewhere.has(gameId);
-      if (gameId && !linkOnly) {
-        await tx.update(games).set(fields).where(eq(games.id, gameId));
-      } else if (!gameId) {
-        const [row] = await tx
-          .insert(games)
-          .values({ ...fields, slug: await freeSlug(tx, g.slug) })
-          .returning({ id: games.id });
-        gameId = row?.id;
-        if (!gameId) throw new Error("Game insert returned no row");
-        created++;
+      const gameId = known.get(g.externalId) ?? matched.get(g.externalId);
+      if (!gameId) {
+        toInsert.push(g);
+        continue;
       }
+      resolved.set(g.externalId, gameId);
+      if (!trustedElsewhere.has(gameId) && !describes.has(gameId)) describes.set(gameId, g);
+    }
+
+    const toUpdate = [...describes.entries()];
+    for (const part of chunks(toUpdate, 500)) {
+      const values = sql.join(
+        part.map(([id, g]) => {
+          const f = fieldsOf(g);
+          return sql`(${id}::uuid, ${f.title}, ${f.summary}, ${f.coverUrl}, ${f.firstReleasedOn}::date,
+                      ${f.kind}::game_kind, ${f.popularity}::real, ${f.primaryGenreId}::uuid)`;
+        }),
+        sql`, `,
+      );
+      await tx.execute(sql`
+        update ${games} set
+          title = v.title, summary = v.summary, cover_url = v.cover_url,
+          first_released_on = v.first_released_on, kind = v.kind,
+          popularity = v.popularity, primary_genre_id = v.primary_genre_id
+        from (values ${values}) as v(id, title, summary, cover_url, first_released_on, kind, popularity, primary_genre_id)
+        where ${games.id} = v.id`);
+    }
+
+    const slugs = await allocateSlugs(
+      tx,
+      toInsert.map((g) => g.slug),
+    );
+    for (const part of chunks(
+      toInsert.map((g, i) => ({ g, slug: slugs[i] as string })),
+      500,
+    )) {
+      const rows = await tx
+        .insert(games)
+        .values(part.map(({ g, slug }) => ({ ...fieldsOf(g), slug })))
+        .returning({ id: games.id, slug: games.slug });
+      const idBySlug = new Map(rows.map((r) => [r.slug, r.id]));
+      for (const { g, slug } of part) {
+        const id = idBySlug.get(slug);
+        if (!id) throw new Error("Game insert returned no row");
+        resolved.set(g.externalId, id);
+        describes.set(id, g);
+      }
+    }
+    const created = toInsert.length;
+
+    for (const part of chunks(page, 500)) {
       await tx
         .insert(gameExternalIds)
-        .values({
-          gameId,
-          provider,
-          externalId: g.externalId,
-          parentExternalId: g.parentExternalId,
-        })
+        .values(
+          part.map((g) => ({
+            gameId: resolved.get(g.externalId) as string,
+            provider,
+            externalId: g.externalId,
+            parentExternalId: g.parentExternalId,
+          })),
+        )
         .onConflictDoUpdate({
           target: [gameExternalIds.provider, gameExternalIds.externalId],
-          set: { parentExternalId: g.parentExternalId, syncedAt: new Date() },
+          set: { parentExternalId: sql`excluded.parent_external_id`, syncedAt: new Date() },
         });
+    }
 
-      // Only record that this provider knows the game; keep the trusted description.
-      if (linkOnly) continue;
+    // Games a more trusted source describes keep that description, but gaps
+    // in it (no release date, genre or summary) are filled from this one.
+    const fillable = page.flatMap((g) => {
+      const id = resolved.get(g.externalId);
+      return id && !describes.has(id) ? [{ id, f: fieldsOf(g) }] : [];
+    });
+    for (const part of chunks(fillable, 500)) {
+      const values = sql.join(
+        part.map(
+          ({ id, f }) =>
+            sql`(${id}::uuid, ${f.firstReleasedOn}::date, ${f.primaryGenreId}::uuid, ${f.summary})`,
+        ),
+        sql`, `,
+      );
+      await tx.execute(sql`
+        update ${games} set
+          first_released_on = coalesce(${games.firstReleasedOn}, v.first_released_on),
+          primary_genre_id = coalesce(${games.primaryGenreId}, v.primary_genre_id),
+          summary = case when ${games.summary} = '' then v.summary else ${games.summary} end
+        from (values ${values}) as v(id, first_released_on, primary_genre_id, summary)
+        where ${games.id} = v.id`);
+    }
 
-      await tx.delete(gamePlatforms).where(eq(gamePlatforms.gameId, gameId));
-      await tx.delete(gameGenres).where(eq(gameGenres.gameId, gameId));
-      await tx.delete(gameCompanies).where(eq(gameCompanies.gameId, gameId));
-      await tx.delete(gameLinks).where(eq(gameLinks.gameId, gameId));
-      await tx.delete(gameTags).where(eq(gameTags.gameId, gameId));
-      const id = gameId;
-      const platformRows = g.platforms.flatMap((p) => {
+    // Replace the relations of every game this page describes. Platforms only
+    // accumulate: Steam knows PC and Mac, Wikidata and IGDB know the consoles,
+    // and a game rarely leaves a platform.
+    const described = [...describes.entries()];
+    const ids = described.map(([id]) => id);
+    for (const part of chunks(ids)) {
+      await tx.delete(gameGenres).where(inArray(gameGenres.gameId, part));
+      await tx.delete(gameCompanies).where(inArray(gameCompanies.gameId, part));
+      await tx.delete(gameLinks).where(inArray(gameLinks.gameId, part));
+      await tx.delete(gameTags).where(inArray(gameTags.gameId, part));
+    }
+    // Platforms come from every source that knows the game, including ones a
+    // more trusted source describes (Wikidata lists consoles Steam doesn't).
+    const platformRows = page.flatMap((g) => {
+      const id = resolved.get(g.externalId);
+      if (!id) return [];
+      return g.platforms.flatMap((p) => {
         const platformId = platformIds.get(p.slug);
         return platformId ? [{ gameId: id, platformId }] : [];
       });
-      const genreRows = g.genres.flatMap((x) => {
+    });
+    const genreRows = described.flatMap(([id, g]) =>
+      g.genres.flatMap((x) => {
         const genreId = genreIds.get(x.slug);
         return genreId ? [{ gameId: id, genreId }] : [];
-      });
-      const companyRows = [
+      }),
+    );
+    const companyRows = described.flatMap(([id, g]) =>
+      [
         ...g.developers.map((c) => ({ ref: c, role: "developer" as const })),
         ...g.publishers.map((c) => ({ ref: c, role: "publisher" as const })),
       ].flatMap(({ ref, role }) => {
         const companyId = companyIds.get(ref.slug);
         return companyId ? [{ gameId: id, companyId, role }] : [];
-      });
-      if (platformRows.length)
-        await tx.insert(gamePlatforms).values(platformRows).onConflictDoNothing();
-      if (genreRows.length) await tx.insert(gameGenres).values(genreRows).onConflictDoNothing();
-      if (companyRows.length)
-        await tx.insert(gameCompanies).values(companyRows).onConflictDoNothing();
-      // One link per store; the first wins if a provider lists several.
-      const linkRows = [...new Map(g.links.map((l) => [l.kind, l])).values()].map((l) => ({
+      }),
+    );
+    // One link per store; the first wins if a provider lists several.
+    const linkRows = described.flatMap(([id, g]) =>
+      [...new Map(g.links.map((l) => [l.kind, l])).values()].map((l) => ({
         gameId: id,
         kind: l.kind,
         url: l.url,
-      }));
-      if (linkRows.length) await tx.insert(gameLinks).values(linkRows);
-      const tagRows = g.tags.flatMap((t) => {
+      })),
+    );
+    const tagRows = described.flatMap(([id, g]) =>
+      g.tags.flatMap((t) => {
         const tagId = tagIds.get(t.slug);
         return tagId ? [{ gameId: id, tagId }] : [];
-      });
-      if (tagRows.length) await tx.insert(gameTags).values(tagRows).onConflictDoNothing();
-    }
+      }),
+    );
+    for (const part of chunks(platformRows))
+      await tx.insert(gamePlatforms).values(part).onConflictDoNothing();
+    for (const part of chunks(genreRows))
+      await tx.insert(gameGenres).values(part).onConflictDoNothing();
+    for (const part of chunks(companyRows))
+      await tx.insert(gameCompanies).values(part).onConflictDoNothing();
+    for (const part of chunks(linkRows))
+      await tx.insert(gameLinks).values(part).onConflictDoNothing();
+    for (const part of chunks(tagRows))
+      await tx.insert(gameTags).values(part).onConflictDoNothing();
     return created;
   });
 }
@@ -268,6 +430,98 @@ export interface SyncResult {
   games: number;
   created: number;
   linked: number;
+  /** Games removed because the source says they don't belong (software, adult). */
+  pruned: number;
+}
+
+/**
+ * Deletes games that turned out not to belong in the catalogue (software,
+ * adult-only), as judged by `byProvider`. Never one that someone has logged,
+ * queued or pinned, or that a source more trusted than `byProvider` knows
+ * (Wikidata can't remove what Steam accepted; nothing removes the seed's).
+ * Deleted games are remembered in catalogue_exclusions so imports don't
+ * bring them back. Returns how many were deleted.
+ */
+export async function pruneGames(
+  db: DbOrTx,
+  gameIds: string[],
+  byProvider: string,
+  reason: string,
+) {
+  const trusted = TRUST.filter((p) => trustRank(p) < trustRank(byProvider));
+  let pruned = 0;
+  for (const part of chunks([...new Set(gameIds)])) {
+    await db.transaction(async (tx) => {
+      // What to remember before the rows (and their links) are gone.
+      const doomed = await tx
+        .select({ id: games.id })
+        .from(games)
+        .where(
+          and(
+            inArray(games.id, part),
+            sql`not exists (select 1 from saves s where s.game_id = ${games.id})`,
+            sql`not exists (select 1 from library_entries l where l.game_id = ${games.id})`,
+            sql`not exists (select 1 from profile_slots p where p.game_id = ${games.id})`,
+            trusted.length > 0
+              ? sql`not exists (select 1 from game_external_ids e
+                                where e.game_id = ${games.id} and e.provider in ${trusted})`
+              : sql`true`,
+          ),
+        );
+      const ids = doomed.map((d) => d.id);
+      if (ids.length === 0) return;
+      const externals = await tx
+        .select({ provider: gameExternalIds.provider, externalId: gameExternalIds.externalId })
+        .from(gameExternalIds)
+        .where(inArray(gameExternalIds.gameId, ids));
+      const steamApps = await tx
+        .select({ url: gameLinks.url })
+        .from(gameLinks)
+        .where(and(inArray(gameLinks.gameId, ids), eq(gameLinks.kind, "steam")));
+      const exclusions = [
+        ...externals.filter((e) => e.provider !== "steam"),
+        ...steamApps.flatMap((l) => {
+          const app = /\/app\/(\d+)/.exec(l.url)?.[1];
+          return app ? [{ provider: "steam", externalId: app }] : [];
+        }),
+      ].map((e) => ({ ...e, reason }));
+      if (exclusions.length > 0) {
+        await tx.insert(catalogueExclusions).values(exclusions).onConflictDoNothing();
+      }
+      // parent_game_id has no foreign key: detach editions of deleted games.
+      await tx.update(games).set({ parentGameId: null }).where(inArray(games.parentGameId, ids));
+      await tx.delete(games).where(inArray(games.id, ids));
+      pruned += ids.length;
+    });
+  }
+  return pruned;
+}
+
+/** Our games for a provider's external ids and/or Steam app ids. */
+export async function gamesFor(
+  db: DbOrTx,
+  provider: string,
+  refs: { externalIds: string[]; steamAppIds: number[] },
+) {
+  const ids: string[] = [];
+  for (const part of chunks(refs.externalIds)) {
+    const rows = await db
+      .select({ id: gameExternalIds.gameId })
+      .from(gameExternalIds)
+      .where(
+        and(eq(gameExternalIds.provider, provider), inArray(gameExternalIds.externalId, part)),
+      );
+    ids.push(...rows.map((r) => r.id));
+  }
+  const urls = refs.steamAppIds.map((id) => `https://store.steampowered.com/app/${id}/`);
+  for (const part of chunks(urls)) {
+    const rows = await db
+      .select({ id: gameLinks.gameId })
+      .from(gameLinks)
+      .where(and(eq(gameLinks.kind, "steam"), inArray(gameLinks.url, part)));
+    ids.push(...rows.map((r) => r.id));
+  }
+  return ids;
 }
 
 /** Pulls games from a provider into our database: a full import, or only changes since a date. */
@@ -276,7 +530,7 @@ export async function syncCatalogue(
   provider: GameProvider,
   options: { updatedSince?: Date; onPage?: (result: SyncResult) => void } = {},
 ): Promise<SyncResult> {
-  const result: SyncResult = { pages: 0, games: 0, created: 0, linked: 0 };
+  const result: SyncResult = { pages: 0, games: 0, created: 0, linked: 0, pruned: 0 };
   for await (const page of provider.fetchGames({ updatedSince: options.updatedSince })) {
     result.created += await storeGames(db, provider.name, page);
     result.pages++;
@@ -284,6 +538,14 @@ export async function syncCatalogue(
     options.onPage?.(result);
   }
   result.linked = await linkParents(db, provider.name);
+  if (provider.unsuitable) {
+    result.pruned = await pruneGames(
+      db,
+      await gamesFor(db, provider.name, provider.unsuitable),
+      provider.name,
+      "software or adult-only",
+    );
+  }
   return result;
 }
 

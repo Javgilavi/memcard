@@ -35,6 +35,10 @@ export const GENRE_STYLES: Record<string, GenreStyle> = {
   arcade: { short: "Arcade", frame: "#c2327a", onFrame: PAPER },
   music: { short: "Music", frame: "#8a4fd8", onFrame: PAPER },
   indie: { short: "Indie", frame: "#e9767a", onFrame: INK },
+  sport: { short: "Sport", frame: "#2b6a8e", onFrame: PAPER },
+  "visual-novel": { short: "Visual novel", frame: "#a2416f", onFrame: PAPER },
+  "point-and-click": { short: "Point & click", frame: "#6e5a2c", onFrame: PAPER },
+  moba: { short: "MOBA", frame: "#3b4a8c", onFrame: PAPER },
 };
 
 /** For games with no known genre. */

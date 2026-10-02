@@ -1,18 +1,14 @@
-import {
-  BROWSE_SORTS,
-  type BrowseSort,
-  browseGames,
-  genreStyle,
-  listBrowseFilters,
-} from "@memcard/core";
+import { BROWSE_SORTS, type BrowseSort, browseGames, genreStyle } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BrowseGrid } from "@/components/game/browse-grid";
 import { FilterSelect } from "@/components/game/filter-select";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ScrollRow } from "@/components/ui/scroll-row";
 import { TabNav } from "@/components/ui/tab-nav";
 import { PageTransition, TAB_TRANSITION } from "@/components/ui/transitions";
+import { cachedBrowseFilters } from "@/lib/catalogue-cache";
 import { type MessageKey, t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("browse.title") };
@@ -33,6 +29,7 @@ const LABEL_GROUPS: { category: string; title: MessageKey }[] = [
 const SORT_LABELS: Record<BrowseSort, MessageKey> = {
   popular: "browse.sort.popular",
   newest: "browse.sort.newest",
+  upcoming: "browse.sort.upcoming",
   oldest: "browse.sort.oldest",
   rating: "browse.sort.rating",
   title: "browse.sort.title",
@@ -56,7 +53,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
     : "popular";
   const db = getDb();
   const [filters, first] = await Promise.all([
-    listBrowseFilters(db),
+    cachedBrowseFilters(),
     browseGames(db, {
       sort,
       genre: search.genre,
@@ -149,11 +146,8 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
           }))}
         />
 
-        <nav
-          aria-label={t("browse.genres")}
-          className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]"
-        >
-          <ul className="flex w-max gap-2 pb-1">
+        <ScrollRow label={t("browse.genres")}>
+          <ul className="flex w-max gap-2 py-0.5">
             {[{ slug: "", name: t("browse.allGenres"), count: 0 }, ...filters.genres].map(
               (genre) => {
                 const active = (search.genre ?? "") === genre.slug;
@@ -179,7 +173,9 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
                       ) : null}
                       {genre.name}
                       {genre.count ? (
-                        <span className="ml-1.5 font-mono text-[10px] text-ink-muted">
+                        <span
+                          className={`ml-1.5 font-mono text-[10px] ${active ? "" : "text-ink-muted"}`}
+                        >
                           {genre.count}
                         </span>
                       ) : null}
@@ -189,7 +185,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
               },
             )}
           </ul>
-        </nav>
+        </ScrollRow>
         {first.games.length === 0 ? (
           <EmptyState title={t("browse.emptyTitle")} body={t("browse.emptyBody")} />
         ) : (

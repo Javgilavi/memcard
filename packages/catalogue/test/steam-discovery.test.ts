@@ -7,12 +7,11 @@ import {
   genresFromTags,
   playerLabels,
   SeedProvider,
-  type SteamItem,
   SteamProvider,
-  SteamStoreClient,
   storeGames,
   syncCatalogue,
 } from "../src/index.ts";
+import { fakeSteam, item } from "./steam-fixtures.ts";
 
 const db = createTestDb();
 afterAll(() => db.close());
@@ -38,75 +37,6 @@ describe("Steam mapping", () => {
     ).toEqual(["blood-and-gore", "strong-language", "intense-violence"]);
   });
 });
-
-/** A Steam store item as the batch API returns it. */
-function item(appid: number, overrides: Partial<SteamItem> = {}): SteamItem {
-  return {
-    appid,
-    item_type: 0,
-    success: 1,
-    visible: true,
-    name: `Game™ ${appid}`,
-    tags: [
-      { tagid: 1, weight: 900 },
-      { tagid: 2, weight: 800 },
-      { tagid: 3, weight: 700 },
-    ],
-    categories: { supported_player_categoryids: [2] },
-    reviews: { summary_filtered: { review_count: 50_000, percent_positive: 92 } },
-    basic_info: {
-      short_description: "Rock &amp; roll.",
-      developers: [{ name: "Studio, Inc." }],
-      publishers: [{ name: "Publisher LLC" }],
-    },
-    release: { steam_release_date: 1_600_000_000 },
-    assets: {
-      asset_url_format: `steam/apps/${appid}/\${FILENAME}`,
-      library_capsule: "abc/library_capsule.jpg",
-      library_capsule_2x: "abc/library_capsule_2x.jpg",
-    },
-    platforms: { windows: true, mac: true },
-    game_rating: { rating: "m", descriptors: ["Blood and Gore", "Violence"], agency: 1 },
-    ...overrides,
-  };
-}
-
-function fakeSteam(items: SteamItem[], charts: number[]) {
-  const fetchFn = (async (input: string | URL) => {
-    const url = String(input);
-    const json = (body: unknown) => Response.json(body);
-    if (url.includes("GetMostPlayedGames"))
-      return json({ response: { ranks: charts.map((appid) => ({ appid })) } });
-    if (url.includes("featuredcategories"))
-      return json({ top_sellers: { items: [] }, new_releases: { items: [] } });
-    if (url.includes("steamspy")) return json({});
-    if (url.includes("populartags")) {
-      return json([
-        { tagid: 1, name: "Souls-like" },
-        { tagid: 2, name: "Open World" },
-        { tagid: 3, name: "Third Person" },
-      ]);
-    }
-    if (url.includes("GetItems")) {
-      const input = JSON.parse(decodeURIComponent(url.split("input_json=")[1] ?? "{}"));
-      const ids = new Set(input.ids.map((i: { appid: number }) => i.appid));
-      const pegi = input.context.country_code === "GB";
-      return json({
-        response: {
-          store_items: items
-            .filter((it) => ids.has(it.appid))
-            .map((it) =>
-              pegi
-                ? { ...it, game_rating: { rating: "16", descriptors: ["Violence"], agency: 2 } }
-                : it,
-            ),
-        },
-      });
-    }
-    return new Response("not found", { status: 404 });
-  }) as typeof fetch;
-  return new SteamStoreClient({ fetch: fetchFn, sleep: async () => {}, intervalMs: 0 });
-}
 
 describe("SteamProvider", () => {
   it("discovers charted games and describes them in the catalogue shape", async () => {
@@ -152,7 +82,22 @@ describe("SteamProvider", () => {
     });
     expect(provider.accepts(obscure, false)).toBe(false);
     expect(provider.accepts(obscure, true)).toBe(true); // charted games skip the threshold
-    expect(provider.accepts(item(1), true, ["Anime", "Sexual Content"])).toBe(false);
+    // Adult-only: explicit tags near the top, or frequent sexual content it's tagged for first.
+    expect(provider.accepts(item(1), true, ["Anime", "Hentai"])).toBe(false);
+    const frequent = item(1, { content_descriptorids: [1, 4, 5] });
+    expect(provider.accepts(frequent, true, ["Nudity", "Dating Sim"])).toBe(false);
+    // Mature but mainstream (Rust, Cyberpunk 2077): nudity tagged lower down is fine.
+    const mature = item(1, { content_descriptorids: [1, 2, 5] });
+    expect(provider.accepts(mature, true, ["Survival", "Crafting", "Open World", "Nudity"])).toBe(
+      true,
+    );
+    // Software and tools aren't games.
+    expect(provider.accepts(item(1, { type: 6 }), true)).toBe(false);
+    expect(provider.accepts(item(1), true, ["Utilities", "Software", "VR"])).toBe(false);
+    // …but a game that merely has the tag further down is still a game.
+    expect(provider.accepts(item(1), true, ["Action", "Shooter", "Indie", "Software"])).toBe(true);
+    // The adult-only descriptor alone is enough.
+    expect(provider.accepts(item(1, { content_descriptorids: [3] }), true, ["Puzzle"])).toBe(false);
   });
 });
 

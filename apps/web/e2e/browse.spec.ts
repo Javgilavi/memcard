@@ -31,7 +31,9 @@ test("game pages link to the exact Steam page and search other stores", async ({
 
 test("games carry labels, award winners are marked, and labels filter Browse", async ({ page }) => {
   await page.goto("/games/elden-ring");
-  await expect(page.getByRole("link", { name: "★ Game of the Year 2022" }).first()).toBeVisible();
+  // One award label for every winner; the year is the release date.
+  const award = page.getByRole("link", { name: "★ Game of the Year", exact: true }).first();
+  await expect(award).toBeVisible();
   await expect(page.getByRole("link", { name: "Soulslike" })).toBeVisible();
   await expect(page.getByRole("link", { name: "ESRB Mature 17+" })).toBeVisible();
 
@@ -42,4 +44,39 @@ test("games carry labels, award winners are marked, and labels filter Browse", a
 
   await page.getByRole("link", { name: "Remove filter Soulslike" }).click();
   await expect(page).not.toHaveURL(/tag=/);
+
+  // The award filter lists winners from every year.
+  await page.goto("/games?tag=goty");
+  await expect(page.getByRole("link", { name: /^Elden Ring/ }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /^The Witcher 3/ }).first()).toBeVisible();
+});
+
+test("search suggestions show award winners", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("combobox", { name: "Search games" }).fill("witcher 3");
+  await expect(
+    page.getByRole("option", { name: /The Witcher 3: Wild Hunt.*Game of the Year/ }),
+  ).toBeVisible();
+});
+
+test("genre chips scroll with arrows when they don't fit", async ({ page, isMobile }) => {
+  test.skip(isMobile, "phones scroll the row by swiping");
+  await page.goto("/games");
+  const genres = page.getByRole("navigation", { name: "Genres" });
+  const right = genres.getByRole("button", { name: "Scroll right" });
+  const left = genres.getByRole("button", { name: "Scroll left" });
+  await expect(right).toHaveCSS("opacity", "1");
+  await expect(left).toHaveCSS("opacity", "0");
+  await right.click();
+  await expect(left).toHaveCSS("opacity", "1");
+});
+
+test("Browse has a Coming soon tab for announced games", async ({ page }) => {
+  await page.goto("/games");
+  await page.getByRole("link", { name: "Coming soon" }).click();
+  await expect(page).toHaveURL(/sort=upcoming/);
+  await expect(page.getByRole("link", { name: "Coming soon" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 });

@@ -1,0 +1,1 @@
+CREATE INDEX "game_genres_genre_idx" ON "game_genres" USING btree ("genre_id","game_id");

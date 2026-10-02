@@ -4,7 +4,7 @@ import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { findPreset, UPLOADED_AVATAR_PATTERN } from "./avatars.ts";
 import { CoreError } from "./errors.ts";
-import { gotyYear, primaryGenreSlug } from "./games.ts";
+import { isGoty, primaryGenreSlug } from "./games.ts";
 import {
   handleFromText,
   handleSchema,
@@ -37,7 +37,7 @@ export async function getProfileByHandle(db: DbOrTx, handle: string) {
       coverUrl: games.coverUrl,
       firstReleasedOn: games.firstReleasedOn,
       primaryGenre: primaryGenreSlug,
-      gotyYear,
+      goty: isGoty,
     })
     .from(profileSlots)
     .innerJoin(games, eq(games.id, profileSlots.gameId))

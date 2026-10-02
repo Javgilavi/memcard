@@ -58,6 +58,21 @@ On a phone, use **Add to Home Screen** in the browser's share menu to open it li
 - **Not running yet:** the scheduled worker (`apps/worker`), so Steam and League syncs only run
   when someone connects an account. Sign-in emails don't exist yet either (B13).
 
+## Fill the catalogue with every game (optional)
+
+The first deploy loads the 169 curated games. To add every known video game (~175,000, from
+Wikidata) and keep it current, let GitHub do it on a schedule:
+
+1. In Vercel, open **Storage → your Neon database → .env.local** (or **Settings → Environment
+   Variables**) and copy the value of `DATABASE_URL_UNPOOLED`.
+2. In GitHub, open the repository's **Settings → Secrets and variables → Actions → New repository
+   secret**, name it `CATALOGUE_DATABASE_URL` and paste the value.
+3. Open **Actions → Catalogue → Run workflow**. The first run imports everything (a few minutes)
+   and adds cover art to the 30,000 most notable games; after that it refreshes Wikidata every
+   Sunday and adds more art every day.
+
+The whole catalogue uses about 170 MB of Neon's free 0.5 GB.
+
 ## Optional settings
 
 Add these under **Settings → Environment Variables**, then redeploy:

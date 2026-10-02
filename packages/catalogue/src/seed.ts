@@ -22,7 +22,7 @@ const seedGameSchema = z.object({
   publishers: z.array(z.string()),
   summary: z.string(),
   links: z.object({ steam: z.url().optional(), epic: z.url().optional() }),
-  /** Label slugs from src/tags.ts, e.g. "first-person", "esrb-m", "goty-2017". */
+  /** Label slugs from src/tags.ts, e.g. "first-person", "esrb-m", "goty". */
   tags: z.array(z.string()).default([]),
   /** False when we have no cover file yet (the card shows the title instead). */
   cover: z.boolean().default(true),

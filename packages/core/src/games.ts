@@ -12,23 +12,54 @@ import {
   platforms,
   tags,
 } from "@memcard/db/schema";
-import { asc, desc, eq, getTableColumns, ilike, inArray, or, sql } from "drizzle-orm";
+import { asc, desc, eq, getTableColumns, inArray, or, sql } from "drizzle-orm";
 
 export type GameSummary = Pick<
   typeof games.$inferSelect,
   "id" | "slug" | "title" | "coverUrl" | "firstReleasedOn"
-> & { steamUrl: string | null; primaryGenre: string | null; gotyYear: number | null };
+> & { steamUrl: string | null; primaryGenre: string | null; goty: boolean };
 
 /** The game's main genre slug (decides its card colour). */
 export const primaryGenreSlug = sql<
   string | null
 >`(select slug from genres where genres.id = ${games.primaryGenreId})`;
 
-/** The year it won Game of the Year, if it did (its card gets the holographic frame). */
-export const gotyYear = sql<number | null>`(
-  select substring(t.slug from 6)::int from game_tags gt join tags t on t.id = gt.tag_id
-  where gt.game_id = ${games.id} and t.category = 'award' and t.slug like 'goty-%'
-  order by t.slug limit 1)`;
+/**
+ * The outer game's id, always table-qualified. In a query without joins
+ * Drizzle renders `${games.id}` as a bare "id", which inside a subquery binds
+ * to the subquery's own table (here tags.id) and silently matches nothing.
+ */
+export const outerGameId = sql.raw('"games"."id"');
+
+/**
+ * The award label. Databases migrated before 0007 still hold one label per
+ * year ("goty-2017"); they count as the same label everywhere, so the site
+ * looks right whether or not that migration has run yet (Vercel previews
+ * share the production database but never migrate it).
+ */
+export const GOTY_TAG = { slug: "goty", name: "Game of the Year", category: "award" } as const;
+const YEARLY_GOTY = /^goty-\d{4}$/;
+export const isGotySlug = (slug: string) => slug === GOTY_TAG.slug || YEARLY_GOTY.test(slug);
+/** SQL condition on a tags alias `t`. */
+export const gotyTagCondition = sql.raw(`(t.slug = 'goty' or t.slug ~ '^goty-[0-9]{4}$')`);
+
+/** Folds yearly award labels into the one label, keeping each label once. */
+export function foldGotyTags<T extends { slug: string; name: string; category: string }>(
+  rows: T[],
+): T[] {
+  let seen = false;
+  return rows.flatMap((row) => {
+    if (!isGotySlug(row.slug)) return [row];
+    if (seen) return [];
+    seen = true;
+    return [{ ...row, ...GOTY_TAG }];
+  });
+}
+
+/** Whether it won Game of the Year (its card gets the holographic frame). */
+export const isGoty = sql<boolean>`exists(
+  select 1 from game_tags gt join tags t on t.id = gt.tag_id
+  where gt.game_id = ${outerGameId} and ${gotyTagCondition})`;
 
 /** Columns every game card needs. Shared by all listing queries. */
 export const summaryColumns = {
@@ -40,9 +71,9 @@ export const summaryColumns = {
   // One primary-key lookup per row; cheap, and saves a join in every listing.
   steamUrl: sql<
     string | null
-  >`(select url from game_links where game_id = ${games.id} and kind = 'steam')`,
+  >`(select url from game_links where game_id = ${outerGameId} and kind = 'steam')`,
   primaryGenre: primaryGenreSlug,
-  gotyYear,
+  goty: isGoty,
 };
 
 /**
@@ -54,17 +85,21 @@ export async function searchGames(db: DbOrTx, query: string, limit = 10): Promis
   if (q.length === 0) return [];
   const escaped = q.replace(/[\\%_]/g, (c) => `\\${c}`);
   const lowerTitle = sql`lower(${games.title})`;
-  return db
-    .select(summaryColumns)
-    .from(games)
-    .where(or(ilike(games.title, `%${escaped}%`), sql`${lowerTitle} % ${q}`))
-    .orderBy(
-      desc(sql`${lowerTitle} = ${q}`),
-      desc(sql`${lowerTitle} like ${`${escaped}%`}`),
-      desc(sql`similarity(${lowerTitle}, ${q})`),
-      desc(games.popularity),
-    )
-    .limit(Math.min(Math.max(limit, 1), 50));
+  return (
+    db
+      .select(summaryColumns)
+      .from(games)
+      // lower(title) like … (not ilike) so both conditions use the trigram index on
+      // lower(title); with ilike Postgres reads every game (300 ms at 170k games).
+      .where(or(sql`${lowerTitle} like ${`%${escaped}%`}`, sql`${lowerTitle} % ${q}`))
+      .orderBy(
+        desc(sql`${lowerTitle} = ${q}`),
+        desc(sql`${lowerTitle} like ${`${escaped}%`}`),
+        desc(sql`similarity(${lowerTitle}, ${q})`),
+        desc(games.popularity),
+      )
+      .limit(Math.min(Math.max(limit, 1), 50))
+  );
 }
 
 export async function getGameBySlug(db: DbOrTx, slug: string) {
@@ -129,9 +164,9 @@ export async function getGameBySlug(db: DbOrTx, slug: string) {
     publishers: companyRows.filter((c) => c.role === "publisher").map((c) => c.name),
     related: related.filter((g) => g.id !== row.id),
     links,
-    tags: tagRows,
+    tags: foldGotyTags(tagRows),
     primaryGenre: genreRows.find((g) => g.id === row.primaryGenreId)?.slug ?? null,
-    gotyYear: gotyYearFrom(tagRows),
+    goty: tagRows.some((tag) => isGotySlug(tag.slug)),
   };
 }
 
@@ -149,10 +184,4 @@ export async function listPlatformsForGame(db: DbOrTx, gameId: string) {
     .innerJoin(platforms, eq(platforms.id, gamePlatforms.platformId))
     .where(eq(gamePlatforms.gameId, gameId))
     .orderBy(asc(platforms.name));
-}
-
-/** Reads the award year from a game's labels ("goty-2017" → 2017). */
-export function gotyYearFrom(labels: { slug: string; category: string }[]): number | null {
-  const award = labels.find((t) => t.category === "award" && t.slug.startsWith("goty-"));
-  return award ? Number(award.slug.slice(5)) : null;
 }

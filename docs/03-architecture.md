@@ -156,21 +156,28 @@ erDiagram
 | Stats | `core/stats.ts` → `getUserStats` | Aggregated on read from saves and sessions. |
 | Labels | `tags` + `game_tags` tables, `catalogue/src/tags.ts`, `core/browse.ts` | A fixed vocabulary of ~85 labels in eight categories (perspective, players, style, setting, look, content, age rating, award). Seed labels were derived from Steam user tags, player modes and official ESRB/PEGI data; IGDB perspectives/modes/themes map onto the same vocabulary. Browse filters by label. |
 | Automatic discovery | `catalogue/src/steam/*`, worker job `catalogue-discover` (03:00 UTC) | Finds games without curation: Steam's most-played chart, store front-page lists and SteamSpy's catalogue (sorted by owners), then one batch call to Steam's store API per 100 games for details, art, tags, player modes and ESRB/PEGI. Quality rules: real games only, released, with art, ≥200 reviews and ≥70% positive unless on a Steam-wide chart; adult-only content excluded. Imports never duplicate: games are matched by exact store page, then by title + release year, and sources have a trust order (curated seed > IGDB > Steam), so discovery never overwrites curated details. |
-| Genre colours | `games.primary_genre_id`, `core/genres.ts` | The first genre listed is the main one; it picks the card frame colour. Award winners (label `goty-<year>`) get the foil frame instead. |
+| Genre colours | `games.primary_genre_id`, `core/genres.ts` | The first genre listed is the main one; it picks the card frame colour. Award winners (the single label `goty`, "Game of the Year") get the foil frame instead, everywhere a card or thumbnail appears, including search suggestions. |
 | Connected accounts | `connected_accounts`, `playtime_snapshots`, `play_sessions.source`; `packages/integrations`; `core/playtime.ts`; worker job `accounts-sync` (every 6 h) | **Steam:** "Sign in through Steam" (OpenID 2.0, verified back with Steam; a one-time state cookie ties the reply to the browser) gives the SteamID64 — no password, no token. `IPlayerService/GetOwnedGames` gives total minutes and last-played per game: the first sync is a baseline (status + save per played game, hours in stats), and every later increase becomes a dated session (spread over previous days if > 24 h). Games we don't know are imported through the Steam discovery provider. Private profiles: Steam only shares them with the owner's own Web API key, which the user can paste; it's stored AES-256-GCM encrypted with a key derived from `BETTER_AUTH_SECRET`. **Riot:** Riot ID → PUUID (account-v1), then match-v5 for League of Legends, grouped into one session per day with matches, wins and champions. Imports never overwrite a status the user chose (except resuming a queued/paused game), never touch ratings or reviews, and re-syncs are idempotent (`play_sessions.external_key`). **Epic:** no official API for libraries or playtime; unofficial ones break its terms, so it's explained, not built. Steam reviews have no read API either. |
-| Motion | `web/components/ui/transitions.tsx`, `globals.css` | React `<ViewTransition>`: a page fade, a calm fade for tab-type navigations (tagged with `transitionTypes={["tab"]}`), a navigation progress bar, and a cover that morphs from the clicked card (named on click) into the game page. Grids that change in place stay mounted with stable keys — remounting them makes every shared cover "fly". No `loading.tsx` on those routes, because a Suspense fallback would stop the morph pairing. All motion is off under `prefers-reduced-motion`. |
+| Motion | `web/components/ui/transitions.tsx`, `globals.css` | React `<ViewTransition>`: a page fade, a calm fade for tab-type navigations (tagged with `transitionTypes={["tab"]}`), one indicator that glides between header/phone tabs on click, a loading line in the header only for slow pages, and a cover that morphs from the clicked card (named on click) into the game page. Grids that change in place stay mounted with stable keys — remounting them makes every shared cover "fly". No `loading.tsx` on those routes, because a Suspense fallback would stop the morph pairing. All motion is off under `prefers-reduced-motion`. Card subqueries reference the outer game as `"games"."id"` explicitly: a bare `${games.id}` renders unqualified in join-less queries and binds to the subquery's own table. |
 
 ## Game catalogue
 
-We do not build a game database. We mirror one.
+We do not build a game database. We mirror public ones. The full comparison of sources is in
+[11](11-game-data-sources.md).
 
-- **Source:** IGDB (owned by Twitch/Amazon). Accessed with a Twitch developer account. Reported limit of 4 requests per second.
-- **How:** an initial bulk import, then a nightly job that pulls changed records, plus webhooks if available. Covers are served from IGDB's image CDN by URL.
-- **At request time:** never. Every page reads our Postgres copy.
-- **Behind an interface.** `packages/catalogue` defines a `GameProvider` interface; IGDB is one implementation. If terms change, we can add RAWG (free under 100K monthly users, requires attribution and a link, forbids cloning RAWG itself) or another source without touching the rest of the code.
-- **Our own IDs.** We keep a mapping table from our game ID to each provider's ID, so a change of provider does not break user data or URLs.
-
-**Open point:** IGDB's terms for *commercial* use could not be confirmed from the documentation during this research (the page blocked automated access, and third-party summaries disagree). From memory, the API is free for non-commercial use and commercial use requires contacting IGDB. **We must get this in writing before the paid tier.** See [10](10-risks-legal.md).
+- **Sources, by trust:** the curated seed, IGDB (when Twitch keys exist), Steam (charts daily, plus
+  art for everything else), and Wikidata for completeness: every known video game, ~175,000, CC0.
+- **How:** `packages/catalogue` defines a `GameProvider` interface; each source is one
+  implementation and `storeGames` merges them in batches (a fixed number of statements per page of
+  500, so a full import takes ~3 minutes even remotely). Duplicates are matched by store page, then
+  title + year; a more trusted source keeps its description; platforms accumulate.
+- **Kept current:** the worker runs Wikidata weekly, Steam discovery daily and cover art daily. On a
+  host without a worker, the `Catalogue` GitHub workflow does the same against the production
+  database.
+- **At request time:** never. Every page reads our Postgres copy. Browse orders games with art
+  first; search uses the trigram index on `lower(title)` (~15 ms at 175k games).
+- **Our own IDs.** A mapping table from our game ID to each provider's ID, so a change of provider
+  does not break user data or URLs.
 
 ## API
 

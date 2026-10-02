@@ -1,7 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 
 /**
- * Speed budgets. Local numbers (Oct 2026): server responds in 30–90 ms, the
+ * Speed budgets. Local numbers (Oct 2026): server responds in 30–90 ms on
+ * the 169-game seed and 50–150 ms on the full ~175k-game catalogue, the
  * largest paint lands under 250 ms, ~520 KB of JavaScript (uncompressed).
  * Limits leave room for slower CI machines but catch real regressions: a
  * slow query, a heavy dependency in the client bundle, an unoptimised image.
