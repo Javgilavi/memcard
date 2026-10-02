@@ -1,12 +1,4 @@
-import {
-  type GameSummary,
-  listByStatus,
-  listFeed,
-  listNewReleases,
-  listPopularGames,
-  listRecentReviews,
-  listTopRated,
-} from "@memcard/core";
+import { type GameSummary, listByStatus, listFeed, listRecentReviews } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import Link from "next/link";
 import { GameCard } from "@/components/game/game-card";
@@ -16,6 +8,7 @@ import { ReviewCard } from "@/components/save/review-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
+import { cachedHomeRows } from "@/lib/catalogue-cache";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
 
@@ -81,10 +74,8 @@ function Hero({ covers }: { covers: GameSummary[] }) {
 export default async function HomePage() {
   const db = getDb();
   const viewer = await getViewer();
-  const [popular, fresh, topRated, reviews, playing, feed] = await Promise.all([
-    listPopularGames(db, 18),
-    listNewReleases(db, 18),
-    listTopRated(db, 18),
+  const [{ popular, fresh, topRated }, reviews, playing, feed] = await Promise.all([
+    cachedHomeRows(),
     listRecentReviews(db, 6),
     viewer ? listByStatus(db, viewer.id, "playing", { limit: 12 }) : Promise.resolve([]),
     viewer ? listFeed(db, viewer.id, { limit: 6 }) : Promise.resolve([]),

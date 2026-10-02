@@ -22,27 +22,32 @@ const publicColumns = {
   createdAt: users.createdAt,
 };
 
+/**
+ * A profile and its four slots. Both are looked up by handle at the same time,
+ * so the page waits for one database round trip instead of two.
+ */
 export async function getProfileByHandle(db: DbOrTx, handle: string) {
-  const [user] = await db
-    .select(publicColumns)
-    .from(users)
-    .where(eq(sql`lower(${users.handle})`, handle.toLowerCase()));
+  const byHandle = eq(sql`lower(${users.handle})`, handle.toLowerCase());
+  const [[user], slots] = await Promise.all([
+    db.select(publicColumns).from(users).where(byHandle),
+    db
+      .select({
+        position: profileSlots.position,
+        id: games.id,
+        slug: games.slug,
+        title: games.title,
+        coverUrl: games.coverUrl,
+        firstReleasedOn: games.firstReleasedOn,
+        primaryGenre: primaryGenreSlug,
+        goty: isGoty,
+      })
+      .from(profileSlots)
+      .innerJoin(users, eq(users.id, profileSlots.userId))
+      .innerJoin(games, eq(games.id, profileSlots.gameId))
+      .where(byHandle)
+      .orderBy(asc(profileSlots.position)),
+  ]);
   if (!user) return null;
-  const slots = await db
-    .select({
-      position: profileSlots.position,
-      id: games.id,
-      slug: games.slug,
-      title: games.title,
-      coverUrl: games.coverUrl,
-      firstReleasedOn: games.firstReleasedOn,
-      primaryGenre: primaryGenreSlug,
-      goty: isGoty,
-    })
-    .from(profileSlots)
-    .innerJoin(games, eq(games.id, profileSlots.gameId))
-    .where(eq(profileSlots.userId, user.id))
-    .orderBy(asc(profileSlots.position));
   return { ...user, slots };
 }
 

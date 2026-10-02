@@ -8,6 +8,7 @@ import {
   follow,
   getFollowCounts,
   getGameBySlug,
+  getUserCounts,
   getUserStats,
   isFollowing,
   listBrowseFilters,
@@ -17,6 +18,7 @@ import {
   presetImage,
   searchGames,
   setAvatar,
+  setStatus,
   storeLinksFor,
   unfollow,
 } from "../src/index.ts";
@@ -193,6 +195,29 @@ describe("avatars", () => {
     });
     await expect(setAvatar(db, user.id, "/media/avatars/../../x.webp")).rejects.toMatchObject({
       code: "invalid",
+    });
+  });
+});
+
+describe("getUserCounts", () => {
+  it("counts saves, finishes this year, the queue and reviews in one go", async () => {
+    const user = await insertUser(db);
+    const [a, b, c] = [await insertGame(db), await insertGame(db), await insertGame(db)];
+    const thisYear = `${new Date().getUTCFullYear()}-01-02`;
+    await logSave(db, user.id, { gameId: a.id, finishedOn: thisYear, review: { body: "Great" } });
+    await logSave(db, user.id, { gameId: b.id, finishedOn: "2001-05-05" });
+    await setStatus(db, user.id, c.id, "queued");
+    expect(await getUserCounts(db, user.id)).toEqual({
+      saves: 2,
+      finishedThisYear: 1,
+      queued: 1,
+      reviews: 1,
+    });
+    expect(await getUserCounts(db, "nobody")).toEqual({
+      saves: 0,
+      finishedThisYear: 0,
+      queued: 0,
+      reviews: 0,
     });
   });
 });

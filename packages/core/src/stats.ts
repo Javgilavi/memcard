@@ -8,6 +8,7 @@ import {
   playSessions,
   reviews,
   saves,
+  users,
 } from "@memcard/db/schema";
 import { asc, count, desc, eq, sql } from "drizzle-orm";
 
@@ -54,29 +55,34 @@ export async function recomputeAllGameStats(db: DbOrTx) {
   return rows.length;
 }
 
+/**
+ * A game's current aggregates, or null before anyone logs it. Game pages cache
+ * the rest of the game for a while and read these fresh, so a new rating shows
+ * at once.
+ */
+export async function getGameStats(db: DbOrTx, gameId: string) {
+  const [row] = await db.select().from(gameStats).where(eq(gameStats.gameId, gameId));
+  return row ?? null;
+}
+
+/**
+ * The numbers in a profile's header. One query: every profile page shows them
+ * next to its own data, and each extra query competes for the same connections.
+ */
 export async function getUserCounts(db: DbOrTx, userId: string) {
-  const [savesRow, finishedRow, queuedRow, reviewsRow] = await Promise.all([
-    db.select({ n: count() }).from(saves).where(eq(saves.userId, userId)),
-    db
-      .select({ n: count() })
-      .from(saves)
-      .where(sql`${saves.userId} = ${userId} and ${saves.finishedOn} >= date_trunc('year', now())`),
-    db
-      .select({ n: count() })
-      .from(libraryEntries)
-      .where(sql`${libraryEntries.userId} = ${userId} and ${libraryEntries.status} = 'queued'`),
-    db
-      .select({ n: count() })
-      .from(reviews)
-      .innerJoin(saves, eq(saves.id, reviews.saveId))
-      .where(eq(saves.userId, userId)),
-  ]);
-  return {
-    saves: savesRow[0]?.n ?? 0,
-    finishedThisYear: finishedRow[0]?.n ?? 0,
-    queued: queuedRow[0]?.n ?? 0,
-    reviews: reviewsRow[0]?.n ?? 0,
-  };
+  const [row] = await db
+    .select({
+      saves: sql<number>`(select count(*)::int from ${saves} where ${saves.userId} = ${userId})`,
+      finishedThisYear: sql<number>`(select count(*)::int from ${saves}
+        where ${saves.userId} = ${userId} and ${saves.finishedOn} >= date_trunc('year', now()))`,
+      queued: sql<number>`(select count(*)::int from ${libraryEntries}
+        where ${libraryEntries.userId} = ${userId} and ${libraryEntries.status} = 'queued')`,
+      reviews: sql<number>`(select count(*)::int from ${reviews}
+        join ${saves} on ${saves.id} = ${reviews.saveId} where ${saves.userId} = ${userId})`,
+    })
+    .from(users)
+    .where(eq(users.id, userId));
+  return row ?? { saves: 0, finishedThisYear: 0, queued: 0, reviews: 0 };
 }
 
 /** Everything the personal stats page shows, computed from the user's saves and sessions. */

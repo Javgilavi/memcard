@@ -1,7 +1,7 @@
 import {
   formatAverage,
   genreStyle,
-  getGameBySlug,
+  getGameStats,
   getStatus,
   listGameReviews,
   listUserSavesForGame,
@@ -24,7 +24,7 @@ import { ReviewCard } from "@/components/save/review-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass, Mono, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
-import { cachedSimilarGames } from "@/lib/catalogue-cache";
+import { cachedGame, cachedSimilarGames } from "@/lib/catalogue-cache";
 import { formatDate, formatYear } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
@@ -32,7 +32,7 @@ import { logSaveAction, setStatusAction } from "./actions";
 
 type Props = { params: Promise<{ slug: string }> };
 
-const loadGame = cache((slug: string) => getGameBySlug(getDb(), slug));
+const loadGame = cache((slug: string) => cachedGame(slug));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const game = await loadGame((await params).slug);
@@ -46,18 +46,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function GamePage({ params }: Props) {
   const { slug } = await params;
-  const game = await loadGame(slug);
+  const [game, viewer] = await Promise.all([loadGame(slug), getViewer()]);
   if (!game) notFound();
 
   const db = getDb();
-  const viewer = await getViewer();
-  const [reviews, mySaves, myStatus, similar] = await Promise.all([
+  const [stats, reviews, mySaves, myStatus, similar] = await Promise.all([
+    getGameStats(db, game.id),
     listGameReviews(db, game.id, 10),
     viewer ? listUserSavesForGame(db, viewer.id, game.id) : Promise.resolve([]),
     viewer ? getStatus(db, viewer.id, game.id) : Promise.resolve(null),
     cachedSimilarGames(game.id),
   ]);
-  const stats = game.stats;
   const average = formatAverage(stats?.ratingAvg ?? null);
   const stores = storeLinksFor(game);
 
