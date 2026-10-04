@@ -57,6 +57,8 @@
     "previousGuesses": "Previous guesses",
     "solved": "Solved! You earned {points} points.",
     "failed": "No attempts left.",
+    "levelClear": "Level clear",
+    "gameOver": "Game over",
     "answer": "Answer: {answer}",
     "comeBack": "Come back for the next daily puzzle.",
     "yourGuess": "Your guess",

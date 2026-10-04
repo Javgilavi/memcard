@@ -10,6 +10,7 @@ import { t } from "@/lib/i18n";
 import { requireViewer } from "@/lib/session";
 import { resetDailyProgressAction } from "./actions";
 import { selectedDailyDay } from "./day";
+import "./daily.css";
 
 export const metadata: Metadata = { title: t("daily.title") };
 export const dynamic = "force-dynamic";
@@ -65,7 +66,7 @@ export default async function DailyPage({
           ) : null}
         </header>
 
-        <DailyGame puzzle={puzzle} />
+        <DailyGame key={day} puzzle={puzzle} />
 
         <section className="grid gap-6 sm:grid-cols-2">
           {(

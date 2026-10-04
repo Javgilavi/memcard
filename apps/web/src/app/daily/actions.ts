@@ -10,18 +10,19 @@ import { requireViewer } from "@/lib/session";
 import { selectedDailyDay } from "./day";
 
 export async function submitDailyGuessAction(day: string, guess: string) {
-  if (!dailyAvailable()) return { ok: false, error: "Daily puzzles are unavailable in previews." };
+  if (!dailyAvailable())
+    return { ok: false as const, error: "Daily puzzles are unavailable in previews." };
   const viewer = await requireViewer("/daily");
   if (day !== selectedDailyDay(day))
-    return { ok: false, error: "This puzzle is no longer active." };
+    return { ok: false as const, error: "This puzzle is no longer active." };
   try {
-    await submitDailyGuess(getDb(), viewer.id, day, guess);
+    const outcome = await submitDailyGuess(getDb(), viewer.id, day, guess);
+    revalidatePath("/daily");
+    return { ok: true as const, error: "", ...outcome };
   } catch (error) {
-    if (isCoreError(error)) return { ok: false, error: error.message };
+    if (isCoreError(error)) return { ok: false as const, error: error.message };
     throw error;
   }
-  revalidatePath("/daily");
-  return { ok: true, error: "" };
 }
 
 /** Local testing only. Never accepts a user ID from the browser. */
