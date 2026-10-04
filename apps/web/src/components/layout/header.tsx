@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { dailyAvailable } from "@/lib/daily-availability";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
 import { Avatar } from "../profile/avatar";
@@ -37,6 +38,7 @@ export async function Header() {
                 <HeaderTabs
                   tabs={[
                     { href: "/games", label: t("nav.browse") },
+                    ...(dailyAvailable() ? [{ href: "/daily", label: t("nav.daily") }] : []),
                     { href: `/u/${viewer.handle}/diary`, label: t("nav.diary") },
                     { href: `/u/${viewer.handle}/queue`, label: t("nav.queue") },
                     { href: "/settings", label: t("nav.settings") },
@@ -56,6 +58,7 @@ export async function Header() {
                 <HeaderTabs
                   tabs={[
                     { href: "/games", label: t("nav.browse") },
+                    ...(dailyAvailable() ? [{ href: "/daily", label: t("nav.daily") }] : []),
                     { href: "/sign-in", label: t("nav.signIn"), exact: true },
                   ]}
                 />
@@ -67,7 +70,7 @@ export async function Header() {
           </nav>
         </div>
       </header>
-      <MobileNav handle={viewer?.handle ?? null} />
+      <MobileNav handle={viewer?.handle ?? null} dailyEnabled={dailyAvailable()} />
     </>
   );
 }

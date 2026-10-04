@@ -6,6 +6,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -426,6 +427,43 @@ export const follows = pgTable(
     primaryKey({ columns: [t.followerId, t.followedId] }),
     index("follows_followed_idx").on(t.followedId),
     check("follows_not_self", sql`${t.followerId} <> ${t.followedId}`),
+  ],
+);
+
+// Daily puzzles are published once per UTC date. The answer never leaves the server
+// until a player has finished. "audio" is reserved for a future licensed source.
+export const dailyChallenges = pgTable("daily_challenges", {
+  day: date("day").primaryKey(),
+  kind: text("kind", { enum: ["wordle", "clues", "cover", "audio"] }).notNull(),
+  answer: text("answer").notNull(),
+  aliases: text("aliases").array().notNull().default(sql`ARRAY[]::text[]`),
+  clues: jsonb("clues").$type<string[]>().notNull().default([]),
+  subject: text("subject", { enum: ["word", "game", "character"] }).notNull(),
+  gameId: uuid("game_id").references(() => games.id, { onDelete: "set null" }),
+  coverUrl: text("cover_url"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const dailyProgress = pgTable(
+  "daily_progress",
+  {
+    day: date("day")
+      .notNull()
+      .references(() => dailyChallenges.day),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    guesses: text("guesses").array().notNull().default(sql`ARRAY[]::text[]`),
+    points: integer("points").notNull().default(0),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.day, t.userId] }),
+    index("daily_progress_user_day_idx").on(t.userId, t.day),
+    index("daily_progress_day_points_idx").on(t.day, t.points),
+    check("daily_progress_points_range", sql`${t.points} between 0 and 60`),
+    check("daily_progress_guesses_limit", sql`cardinality(${t.guesses}) <= 6`),
   ],
 );
 

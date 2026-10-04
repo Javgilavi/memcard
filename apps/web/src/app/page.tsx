@@ -16,6 +16,7 @@ import { ReviewCard } from "@/components/save/review-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
+import { dailyAvailable } from "@/lib/daily-availability";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
 
@@ -49,6 +50,11 @@ function Hero({ covers }: { covers: GameSummary[] }) {
           <Link href="/games" className={buttonClass("secondary")}>
             {t("home.heroBrowse")}
           </Link>
+          {dailyAvailable() ? (
+            <Link href="/daily" className={buttonClass("secondary")}>
+              {t("home.dailyCta")}
+            </Link>
+          ) : null}
         </div>
       </div>
       {/* A fanned-out stack of cards, like a memory card's save slots. Decorative. */}
@@ -78,6 +84,23 @@ function Hero({ covers }: { covers: GameSummary[] }) {
   );
 }
 
+function DailyFeature() {
+  return (
+    <section className="notch flex flex-wrap items-center justify-between gap-5 border border-line bg-surface px-6 py-5">
+      <div>
+        <p className="font-mono text-xs uppercase tracking-widest text-signal-text">
+          {t("nav.daily")}
+        </p>
+        <h2 className="mt-1 text-2xl font-bold">{t("home.dailyTitle")}</h2>
+        <p className="mt-1 text-sm text-ink-muted">{t("home.dailyBody")}</p>
+      </div>
+      <Link href="/daily" className={buttonClass("primary")}>
+        {t("home.dailyCta")}
+      </Link>
+    </section>
+  );
+}
+
 export default async function HomePage() {
   const db = getDb();
   const viewer = await getViewer();
@@ -93,6 +116,7 @@ export default async function HomePage() {
   return (
     <PageTransition>
       <div className="space-y-12">
+        {viewer && dailyAvailable() ? <DailyFeature /> : null}
         {viewer ? (
           <section>
             <SectionTitle>{t("home.nowPlaying")}</SectionTitle>
