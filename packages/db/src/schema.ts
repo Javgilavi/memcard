@@ -430,6 +430,175 @@ export const follows = pgTable(
   ],
 );
 
+// ---------------------------------------------------------------------------
+// Community. Threads belong to catalogue games, independently of saves.
+// ---------------------------------------------------------------------------
+
+export const communityKind = pgEnum("community_kind", ["debate", "question", "guide", "discovery"]);
+export const communityTopic = pgEnum("community_topic", [
+  "general",
+  "lore",
+  "tips",
+  "easter_egg",
+  "builds",
+  "achievements",
+]);
+export const communityReportReason = pgEnum("community_report_reason", [
+  "spam",
+  "harassment",
+  "spoiler",
+  "other",
+]);
+
+export const communityThreads = pgTable(
+  "community_threads",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: communityKind("kind").notNull(),
+    topic: communityTopic("topic").notNull().default("general"),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    hasSpoilers: boolean("has_spoilers").notNull().default(false),
+    isLocked: boolean("is_locked").notNull().default(false),
+    isHidden: boolean("is_hidden").notNull().default(false),
+    lastActivityAt: timestamp("last_activity_at", { withTimezone: true }).notNull().defaultNow(),
+    ...timestamps,
+  },
+  (t) => [
+    index("community_threads_game_activity_idx").on(t.gameId, t.isHidden, t.lastActivityAt),
+    index("community_threads_activity_idx").on(t.isHidden, t.lastActivityAt),
+    index("community_threads_author_idx").on(t.authorId, t.createdAt),
+    check("community_threads_title_length", sql`char_length(${t.title}) between 8 and 140`),
+    check("community_threads_body_length", sql`char_length(${t.body}) between 20 and 20000`),
+  ],
+);
+
+export const communityReplies = pgTable(
+  "community_replies",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    threadId: uuid("thread_id")
+      .notNull()
+      .references(() => communityThreads.id, { onDelete: "cascade" }),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    hasSpoilers: boolean("has_spoilers").notNull().default(false),
+    isAccepted: boolean("is_accepted").notNull().default(false),
+    isHidden: boolean("is_hidden").notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [
+    index("community_replies_thread_created_idx").on(t.threadId, t.createdAt),
+    index("community_replies_author_idx").on(t.authorId, t.createdAt),
+    uniqueIndex("community_replies_one_accepted_idx").on(t.threadId).where(sql`${t.isAccepted}`),
+    check("community_replies_body_length", sql`char_length(${t.body}) between 2 and 10000`),
+  ],
+);
+
+export const communityThreadFollows = pgTable(
+  "community_thread_follows",
+  {
+    threadId: uuid("thread_id")
+      .notNull()
+      .references(() => communityThreads.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.threadId, t.userId] }),
+    index("community_follows_user_idx").on(t.userId),
+  ],
+);
+
+export const communityBookmarks = pgTable(
+  "community_bookmarks",
+  {
+    threadId: uuid("thread_id")
+      .notNull()
+      .references(() => communityThreads.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.threadId, t.userId] }),
+    index("community_bookmarks_user_idx").on(t.userId),
+  ],
+);
+
+export const communityHelpful = pgTable(
+  "community_helpful",
+  {
+    threadId: uuid("thread_id")
+      .notNull()
+      .references(() => communityThreads.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.threadId, t.userId] }),
+    index("community_helpful_user_idx").on(t.userId),
+  ],
+);
+
+export const communityNotifications = pgTable(
+  "community_notifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    actorId: text("actor_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    threadId: uuid("thread_id")
+      .notNull()
+      .references(() => communityThreads.id, { onDelete: "cascade" }),
+    replyId: uuid("reply_id").references(() => communityReplies.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["reply", "accepted"] }).notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("community_notifications_user_idx").on(t.userId, t.readAt, t.createdAt),
+    unique("community_notification_once").on(t.userId, t.replyId, t.kind),
+  ],
+);
+
+export const communityReports = pgTable(
+  "community_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    reporterId: text("reporter_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    threadId: uuid("thread_id")
+      .notNull()
+      .references(() => communityThreads.id, { onDelete: "cascade" }),
+    replyId: uuid("reply_id").references(() => communityReplies.id, { onDelete: "cascade" }),
+    reason: communityReportReason("reason").notNull(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("community_reports_open_idx").on(t.resolvedAt, t.createdAt),
+    index("community_reports_thread_idx").on(t.threadId),
+  ],
+);
+
 // Daily puzzles are published once per UTC date. The answer never leaves the server
 // until a player has finished. "audio" is reserved for a future licensed source.
 export const dailyChallenges = pgTable("daily_challenges", {

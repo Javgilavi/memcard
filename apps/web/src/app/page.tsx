@@ -1,6 +1,7 @@
 import {
   type GameSummary,
   listByStatus,
+  listCommunityThreads,
   listFeed,
   listNewReleases,
   listPopularGames,
@@ -9,6 +10,7 @@ import {
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import Link from "next/link";
+import { ThreadCard } from "@/components/community/thread-card";
 import { GameCard } from "@/components/game/game-card";
 import { GameRow } from "@/components/game/game-row";
 import { ActivityCard } from "@/components/save/activity-card";
@@ -16,6 +18,7 @@ import { ReviewCard } from "@/components/save/review-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
+import { communityAvailable } from "@/lib/community-availability";
 import { dailyAvailable } from "@/lib/daily-availability";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
@@ -104,13 +107,14 @@ function DailyFeature() {
 export default async function HomePage() {
   const db = getDb();
   const viewer = await getViewer();
-  const [popular, fresh, topRated, reviews, playing, feed] = await Promise.all([
+  const [popular, fresh, topRated, reviews, playing, feed, discussions] = await Promise.all([
     listPopularGames(db, 18),
     listNewReleases(db, 18),
     listTopRated(db, 18),
     listRecentReviews(db, 6),
     viewer ? listByStatus(db, viewer.id, "playing", { limit: 12 }) : Promise.resolve([]),
     viewer ? listFeed(db, viewer.id, { limit: 6 }) : Promise.resolve([]),
+    communityAvailable() ? listCommunityThreads(db, { limit: 3 }) : Promise.resolve(null),
   ]);
 
   return (
@@ -175,6 +179,35 @@ export default async function HomePage() {
         ) : null}
 
         <CardRow title={t("home.popular")} games={popular} href="/games" />
+        {discussions ? (
+          <section className="community-home-section">
+            <SectionTitle
+              action={
+                <Link
+                  href="/community"
+                  className="text-sm font-semibold text-signal-text hover:underline"
+                >
+                  {t("home.seeAll")} →
+                </Link>
+              }
+            >
+              {t("community.title")}
+            </SectionTitle>
+            {discussions.threads.length ? (
+              <div className="community-thread-list">
+                {discussions.threads.map((thread) => (
+                  <ThreadCard key={thread.id} thread={thread} />
+                ))}
+              </div>
+            ) : (
+              <div className="community-home-prompt">
+                <span aria-hidden="true">✎</span>
+                <p>{t("community.emptyBody")}</p>
+                <Link href="/community">{t("community.newThread")} →</Link>
+              </div>
+            )}
+          </section>
+        ) : null}
         <CardRow title={t("home.newReleases")} games={fresh} href="/games?sort=newest" />
         <CardRow title={t("home.topRated")} games={topRated} href="/games?sort=rating" />
 

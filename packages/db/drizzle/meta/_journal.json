@@ -78,6 +78,13 @@
       "when": 1791137817535,
       "tag": "0010_strong_crusher_hogan",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1791153721083,
+      "tag": "0011_military_omega_red",
+      "breakpoints": true
     }
   ]
 }

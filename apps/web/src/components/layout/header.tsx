@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { communityAvailable } from "@/lib/community-availability";
 import { dailyAvailable } from "@/lib/daily-availability";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
@@ -39,6 +40,9 @@ export async function Header() {
                   tabs={[
                     { href: "/games", label: t("nav.browse") },
                     ...(dailyAvailable() ? [{ href: "/daily", label: t("nav.daily") }] : []),
+                    ...(communityAvailable()
+                      ? [{ href: "/community", label: t("nav.community") }]
+                      : []),
                     { href: `/u/${viewer.handle}/diary`, label: t("nav.diary") },
                     { href: `/u/${viewer.handle}/queue`, label: t("nav.queue") },
                     { href: "/settings", label: t("nav.settings") },
@@ -59,6 +63,9 @@ export async function Header() {
                   tabs={[
                     { href: "/games", label: t("nav.browse") },
                     ...(dailyAvailable() ? [{ href: "/daily", label: t("nav.daily") }] : []),
+                    ...(communityAvailable()
+                      ? [{ href: "/community", label: t("nav.community") }]
+                      : []),
                     { href: "/sign-in", label: t("nav.signIn"), exact: true },
                   ]}
                 />
@@ -70,7 +77,11 @@ export async function Header() {
           </nav>
         </div>
       </header>
-      <MobileNav handle={viewer?.handle ?? null} dailyEnabled={dailyAvailable()} />
+      <MobileNav
+        handle={viewer?.handle ?? null}
+        dailyEnabled={dailyAvailable()}
+        communityEnabled={communityAvailable()}
+      />
     </>
   );
 }
