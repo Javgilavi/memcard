@@ -12,7 +12,7 @@ import {
   platforms,
   tags,
 } from "@memcard/db/schema";
-import { asc, desc, eq, getTableColumns, inArray, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, inArray, isNotNull, or, sql } from "drizzle-orm";
 
 export type GameSummary = Pick<
   typeof games.$inferSelect,
@@ -61,6 +61,14 @@ export const isGoty = sql<boolean>`exists(
   select 1 from game_tags gt join tags t on t.id = gt.tag_id
   where gt.game_id = ${outerGameId} and ${gotyTagCondition})`;
 
+/**
+ * Catalogue listings (browse, search, home rows, suggestions) only show games
+ * with cover art. Most of the catalogue comes from Wikidata, and art comes
+ * from Steam, so games that aren't on Steam have none. A user's own lists
+ * (diary, queue, profile) still show every game they logged.
+ */
+export const hasCover = isNotNull(games.coverUrl);
+
 /** Columns every game card needs. Shared by all listing queries. */
 export const summaryColumns = {
   id: games.id,
@@ -91,7 +99,9 @@ export async function searchGames(db: DbOrTx, query: string, limit = 10): Promis
       .from(games)
       // lower(title) like … (not ilike) so both conditions use the trigram index on
       // lower(title); with ilike Postgres reads every game (300 ms at 170k games).
-      .where(or(sql`${lowerTitle} like ${`%${escaped}%`}`, sql`${lowerTitle} % ${q}`))
+      .where(
+        and(hasCover, or(sql`${lowerTitle} like ${`%${escaped}%`}`, sql`${lowerTitle} % ${q}`)),
+      )
       .orderBy(
         desc(sql`${lowerTitle} = ${q}`),
         desc(sql`${lowerTitle} like ${`${escaped}%`}`),
@@ -135,9 +145,12 @@ export async function getGameBySlug(db: DbOrTx, slug: string) {
       .select({ ...summaryColumns, kind: games.kind })
       .from(games)
       .where(
-        or(
-          row.parentGameId ? eq(games.id, row.parentGameId) : sql`false`,
-          eq(games.parentGameId, row.parentGameId ?? row.id),
+        and(
+          hasCover,
+          or(
+            row.parentGameId ? eq(games.id, row.parentGameId) : sql`false`,
+            eq(games.parentGameId, row.parentGameId ?? row.id),
+          ),
         ),
       )
       .orderBy(asc(games.firstReleasedOn))
