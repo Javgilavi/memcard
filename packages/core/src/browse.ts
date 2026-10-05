@@ -28,6 +28,7 @@ import {
   type GameSummary,
   GOTY_TAG,
   gotyTagCondition,
+  hasCover,
   isGotySlug,
   outerGameId,
   summaryColumns,
@@ -59,7 +60,7 @@ export type BrowseInput = z.input<typeof browseInputSchema>;
  */
 export async function browseGames(db: DbOrTx, input: BrowseInput = {}) {
   const { platform, genre, tag, sort, offset, limit } = parse(browseInputSchema, input);
-  const filters = [listed];
+  const filters = [listed, hasCover];
   if (platform) {
     filters.push(
       sql`exists (select 1 from ${gamePlatforms} gp join ${platforms} p on p.id = gp.platform_id
@@ -90,16 +91,12 @@ export async function browseGames(db: DbOrTx, input: BrowseInput = {}) {
     rating: [sql`${gameStats.ratingAvg} desc nulls last`, desc(games.popularity)],
     title: [asc(games.title)],
   }[sort];
-  // Games with cover art first in every list. The catalogue includes every
-  // known game (Wikidata); those still waiting for art follow after.
-  const artFirst = sql`(${games.coverUrl} is null)`;
-
   const rows = await db
     .select(summaryColumns)
     .from(games)
     .leftJoin(gameStats, eq(gameStats.gameId, games.id))
     .where(and(...filters))
-    .orderBy(artFirst, ...order, asc(games.id))
+    .orderBy(...order, asc(games.id))
     .limit(limit + 1)
     .offset(offset);
   return {
@@ -108,28 +105,28 @@ export async function browseGames(db: DbOrTx, input: BrowseInput = {}) {
   };
 }
 
-/** Platforms, genres and labels that have at least one listed game, for browse filters. */
+/** Platforms, genres and labels with at least one game Browse shows, and how many. */
 export async function listBrowseFilters(db: DbOrTx) {
   const [platformRows, genreRows, tagRows] = await Promise.all([
     db
       .select({ slug: platforms.slug, name: platforms.name, count: count() })
       .from(platforms)
       .innerJoin(gamePlatforms, eq(gamePlatforms.platformId, platforms.id))
-      .innerJoin(games, and(eq(games.id, gamePlatforms.gameId), listed))
+      .innerJoin(games, and(eq(games.id, gamePlatforms.gameId), listed, hasCover))
       .groupBy(platforms.id)
       .orderBy(desc(count()), asc(platforms.name)),
     db
       .select({ slug: genres.slug, name: genres.name, count: count() })
       .from(genres)
       .innerJoin(gameGenres, eq(gameGenres.genreId, genres.id))
-      .innerJoin(games, and(eq(games.id, gameGenres.gameId), listed))
+      .innerJoin(games, and(eq(games.id, gameGenres.gameId), listed, hasCover))
       .groupBy(genres.id)
       .orderBy(desc(count()), asc(genres.name)),
     db
       .select({ slug: tags.slug, name: tags.name, category: tags.category, count: count() })
       .from(tags)
       .innerJoin(gameTags, eq(gameTags.tagId, tags.id))
-      .innerJoin(games, and(eq(games.id, gameTags.gameId), listed))
+      .innerJoin(games, and(eq(games.id, gameTags.gameId), listed, hasCover))
       .groupBy(tags.id)
       .orderBy(asc(tags.category), asc(tags.name)),
   ]);
@@ -151,7 +148,7 @@ export async function listNewReleases(db: DbOrTx, limit = 12): Promise<GameSumma
   return db
     .select(summaryColumns)
     .from(games)
-    .where(and(listed, sql`${games.firstReleasedOn} <= current_date`))
+    .where(and(listed, hasCover, sql`${games.firstReleasedOn} <= current_date`))
     .orderBy(desc(games.firstReleasedOn))
     .limit(limit);
 }
@@ -162,7 +159,9 @@ export async function listTopRated(db: DbOrTx, limit = 12, minRatings = 2): Prom
     .select(summaryColumns)
     .from(games)
     .innerJoin(gameStats, eq(gameStats.gameId, games.id))
-    .where(and(listed, isNotNull(gameStats.ratingAvg), gte(gameStats.ratingCount, minRatings)))
+    .where(
+      and(listed, hasCover, isNotNull(gameStats.ratingAvg), gte(gameStats.ratingCount, minRatings)),
+    )
     .orderBy(desc(gameStats.ratingAvg), desc(gameStats.ratingCount))
     .limit(limit);
 }
@@ -186,9 +185,7 @@ export async function listSimilarGames(
       and(
         listed,
         ne(games.id, gameId),
-        // Only games with art: they're shown as cards, and it keeps the
-        // candidate set small at full-catalogue size (~28k of ~175k games).
-        isNotNull(games.coverUrl),
+        hasCover,
         inArray(gameGenres.genreId, theirGenres),
         // Editions of the same game are shown separately on the game page.
         notInArray(

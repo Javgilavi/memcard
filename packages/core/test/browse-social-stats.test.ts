@@ -14,8 +14,11 @@ import {
   isFollowing,
   isOwnUploadedAvatar,
   listBrowseFilters,
+  listDiary,
   listFeed,
+  listNewReleases,
   listSimilarGames,
+  listTopRated,
   logSave,
   newAccountProfile,
   presetImage,
@@ -76,36 +79,63 @@ describe("browseGames", () => {
     ]);
   });
 
-  it("lists games with art first, keeps unreleased games out of Newest, and has Coming soon", async () => {
-    const art = (slug: string) => `/covers/${slug}.webp`;
-    await insertGame(db, { title: "Bare Famous", popularity: 60, firstReleasedOn: "2015-01-01" });
-    await insertGame(db, {
-      title: "Art Modest",
-      popularity: 5,
-      coverUrl: art("m"),
-      firstReleasedOn: "2014-01-01",
-    });
-    await insertGame(db, {
-      title: "Soon",
-      popularity: 1,
-      coverUrl: art("s"),
-      firstReleasedOn: "2999-02-01",
-    });
+  it("keeps unreleased games out of Newest and has Coming soon, soonest first", async () => {
+    await insertGame(db, { title: "Old", popularity: 60, firstReleasedOn: "2015-01-01" });
+    await insertGame(db, { title: "Older", popularity: 5, firstReleasedOn: "2014-01-01" });
+    await insertGame(db, { title: "Later", popularity: 9, firstReleasedOn: "2999-02-01" });
     await insertGame(db, { title: "Sooner", popularity: 1, firstReleasedOn: "2999-01-01" });
 
-    const popular = (await browseGames(db)).games.map((g) => g.title);
-    expect(popular.slice(0, 2)).toEqual(["Art Modest", "Soon"]);
-    expect(popular.at(-1)).toBe("Sooner");
-
     expect((await browseGames(db, { sort: "newest" })).games.map((g) => g.title)).toEqual([
-      "Art Modest",
-      "Bare Famous",
+      "Old",
+      "Older",
     ]);
-    // Coming soon: art first, then by date.
     expect((await browseGames(db, { sort: "upcoming" })).games.map((g) => g.title)).toEqual([
-      "Soon",
       "Sooner",
+      "Later",
     ]);
+  });
+
+  it("leaves games without cover art out of every catalogue listing", async () => {
+    const rpg = async (gameId: string) => tag(gameId, "rpg", "switch");
+    const art = await insertGame(db, {
+      title: "Quest With Art",
+      popularity: 1,
+      firstReleasedOn: "2020-01-01",
+    });
+    const bare = await insertGame(db, {
+      title: "Quest Without Art",
+      coverUrl: null,
+      popularity: 99,
+      firstReleasedOn: "2021-01-01",
+    });
+    await rpg(art.id);
+    await rpg(bare.id);
+    const user = await insertUser(db);
+    const other = await insertUser(db);
+    for (const u of [user, other]) {
+      await logSave(db, u.id, { gameId: art.id, rating: 8 });
+      await logSave(db, u.id, { gameId: bare.id, rating: 10 });
+    }
+
+    const titles = (list: { title: string }[]) => list.map((g) => g.title);
+    for (const sort of ["popular", "newest", "rating", "title"] as const) {
+      expect(titles((await browseGames(db, { sort })).games)).toEqual(["Quest With Art"]);
+    }
+    expect(titles((await browseGames(db, { genre: "rpg" })).games)).toEqual(["Quest With Art"]);
+    expect(titles(await searchGames(db, "quest"))).toEqual(["Quest With Art"]);
+    expect(titles(await listNewReleases(db))).toEqual(["Quest With Art"]);
+    expect(titles(await listTopRated(db))).toEqual(["Quest With Art"]);
+    // Filter counts match what Browse shows.
+    const filters = await listBrowseFilters(db);
+    expect(filters.genres.find((g) => g.slug === "rpg")?.count).toBe(1);
+    expect(filters.platforms.find((p) => p.slug === "switch")?.count).toBe(1);
+
+    // A user's own diary still shows what they logged, art or not.
+    expect(titles((await listDiary(db, user.id)).map((e) => e.game))).toEqual(
+      expect.arrayContaining(["Quest With Art", "Quest Without Art"]),
+    );
+    // And the game page itself still opens.
+    expect((await getGameBySlug(db, bare.slug))?.title).toBe("Quest Without Art");
   });
 
   it("rejects unknown sorts", async () => {
@@ -119,7 +149,7 @@ describe("similar games and store links", () => {
     const art = { coverUrl: "/covers/x.webp" };
     const close = await insertGame(db, { title: "Close", popularity: 1, ...art });
     const far = await insertGame(db, { title: "Far", popularity: 50, ...art });
-    const bare = await insertGame(db, { title: "No art", popularity: 99 });
+    const bare = await insertGame(db, { title: "No art", coverUrl: null, popularity: 99 });
     await insertGame(db, { title: "Unrelated", ...art });
     for (const g of ["rpg", "indie"]) await tag(base.id, g);
     for (const g of ["rpg", "indie"]) await tag(close.id, g);
