@@ -1,16 +1,17 @@
-import { browseGames, isCoreError } from "@memcard/core";
-import { getDb } from "@memcard/db";
+import { isCoreError } from "@memcard/core";
 import type { NextRequest } from "next/server";
+import { cachedBrowsePage } from "@/lib/catalogue-cache";
 
-/** GET /api/v1/games?sort=popular&genre=indie&platform=switch&offset=30&limit=30 */
+/** GET /api/v1/games?sort=popular&genre=indie&platform=switch&tag=open-world&offset=30&limit=30 */
 export async function GET(request: NextRequest) {
   const q = request.nextUrl.searchParams;
   const number = (key: string) => (q.has(key) ? Number(q.get(key)) : undefined);
   try {
-    const page = await browseGames(getDb(), {
+    const page = await cachedBrowsePage({
       sort: (q.get("sort") ?? undefined) as never,
       genre: q.get("genre") ?? undefined,
       platform: q.get("platform") ?? undefined,
+      tag: q.get("tag") ?? undefined,
       offset: number("offset"),
       limit: number("limit"),
     });

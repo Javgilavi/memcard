@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { type FormState, formString, toFormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
 import { deleteStoredAvatar, storeAvatar, UploadError } from "@/lib/media";
-import { requireViewer } from "@/lib/session";
+import { refreshViewer, requireViewer } from "@/lib/session";
 
 export async function updateProfileAction(_state: FormState, data: FormData): Promise<FormState> {
   const viewer = await requireViewer("/settings");
@@ -17,6 +17,7 @@ export async function updateProfileAction(_state: FormState, data: FormData): Pr
       bio: formString(data, "bio") ?? "",
     }),
   );
+  if (state?.ok) await refreshViewer();
   revalidatePath("/", "layout");
   return state;
 }
@@ -34,6 +35,7 @@ export async function chooseAvatarAction(image: string | null): Promise<FormStat
   const viewer = await requireViewer("/settings");
   const state = await toFormState(() => setAvatar(getDb(), viewer.id, image));
   if (state?.ok && viewer.image !== image) await deleteStoredAvatar(viewer.id, viewer.image);
+  if (state?.ok) await refreshViewer();
   revalidatePath("/", "layout");
   return state;
 }
@@ -53,6 +55,7 @@ export async function uploadAvatarAction(_state: FormState, data: FormData): Pro
   const state = await toFormState(() => setAvatar(getDb(), viewer.id, url));
   if (state?.ok) await deleteStoredAvatar(viewer.id, viewer.image);
   else await deleteStoredAvatar(viewer.id, url);
+  if (state?.ok) await refreshViewer();
   revalidatePath("/", "layout");
   return state;
 }

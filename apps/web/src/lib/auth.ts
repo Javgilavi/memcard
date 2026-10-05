@@ -40,6 +40,13 @@ export const auth = betterAuth({
     requireEmailVerification: false,
   },
   socialProviders,
+  session: {
+    // A signed copy of the session in a cookie, so pages don't ask the database who's signed in
+    // on every request (two round trips each time). After 5 minutes it's checked again, so a
+    // session ended elsewhere stops working within 5 minutes. Settings refreshes it right after
+    // a profile change (refreshViewer in lib/session.ts).
+    cookieCache: { enabled: true, maxAge: 5 * 60 },
+  },
   user: {
     additionalFields: {
       handle: { type: "string", required: false, input: true },

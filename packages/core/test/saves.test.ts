@@ -6,6 +6,7 @@ import {
   deleteSave,
   deleteSession,
   getGameBySlug,
+  getGameStats,
   getSave,
   getStatus,
   listByStatus,
@@ -118,6 +119,18 @@ describe("updateSave and deleteSave", () => {
     const detail = await getGameBySlug(db, game.slug);
     expect(detail?.stats?.ratingCount).toBe(0);
     expect(detail?.stats?.ratingAvg).toBeNull();
+  });
+
+  it("reads a game's current stats on their own, null before anyone logs it", async () => {
+    const user = await insertUser(db);
+    const game = await insertGame(db);
+    expect(await getGameStats(db, game.id)).toBeNull();
+    await logSave(db, user.id, { gameId: game.id, rating: 8 });
+    expect(await getGameStats(db, game.id)).toMatchObject({
+      saveCount: 1,
+      ratingCount: 1,
+      ratingAvg: 8,
+    });
   });
 });
 

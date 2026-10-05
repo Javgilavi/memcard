@@ -58,6 +58,34 @@ On a phone, use **Add to Home Screen** in the browser's share menu to open it li
 - **Not running yet:** the scheduled worker (`apps/worker`), so Steam and League syncs only run
   when someone connects an account. Sign-in emails don't exist yet either (B13).
 
+## Make it fast: put the site next to its database
+
+The biggest speed factor is distance. Every page asks the database a few questions in turn, and
+each question travels from the server running the site to the database and back. Vercel runs the
+site in Washington, D.C. (`iad1`) unless told otherwise; if the Neon database is in Europe, each
+round trip crosses the Atlantic (~80–100 ms) and a page waits for several of them.
+
+1. Find the database's region: **Storage → your Neon database**. It shows a region such as
+   *AWS Europe Central 1 (Frankfurt)* or *AWS US East 1 (N. Virginia)*.
+2. In Vercel open **Settings → Functions → Function Region** and pick the matching one:
+
+   | Neon region | Vercel function region |
+   |---|---|
+   | US East 1 (N. Virginia) / US East 2 (Ohio) | Washington, D.C. `iad1` |
+   | US West 2 (Oregon) | Portland `pdx1` |
+   | Europe Central 1 (Frankfurt) | Frankfurt `fra1` |
+   | Europe West 2 (London) | London `lhr1` |
+   | Asia Pacific Southeast 1 (Singapore) | Singapore `sin1` |
+   | Asia Pacific Southeast 2 (Sydney) | Sydney `syd1` |
+
+3. Redeploy. Choose the region near the database even if you live elsewhere: pages travel to you
+   once, database questions travel many times per page.
+
+The site also does its part: catalogue listings are shared between visitors for a few minutes
+(`apps/web/src/lib/catalogue-cache.ts`), and who's signed in is kept in a signed cookie for 5
+minutes instead of looked up on every page. The first visit after the database has been idle for a
+few minutes is still slower (Neon's free plan pauses it); later ones are quick.
+
 ## Fill the catalogue with every game (optional)
 
 The first deploy loads the 169 curated games. To add every known video game (~175,000, from

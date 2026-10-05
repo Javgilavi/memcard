@@ -1,5 +1,4 @@
-import { BROWSE_SORTS, type BrowseSort, browseGames, genreStyle } from "@memcard/core";
-import { getDb } from "@memcard/db";
+import { BROWSE_SORTS, type BrowseSort, genreStyle } from "@memcard/core";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BrowseGrid } from "@/components/game/browse-grid";
@@ -8,7 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ScrollRow } from "@/components/ui/scroll-row";
 import { TabNav } from "@/components/ui/tab-nav";
 import { PageTransition, TAB_TRANSITION } from "@/components/ui/transitions";
-import { cachedBrowseFilters } from "@/lib/catalogue-cache";
+import { cachedBrowseFilters, cachedBrowsePage } from "@/lib/catalogue-cache";
 import { type MessageKey, t } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: t("browse.title") };
@@ -51,10 +50,9 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
   const sort = (BROWSE_SORTS as readonly string[]).includes(search.sort ?? "")
     ? (search.sort as BrowseSort)
     : "popular";
-  const db = getDb();
   const [filters, first] = await Promise.all([
     cachedBrowseFilters(),
-    browseGames(db, {
+    cachedBrowsePage({
       sort,
       genre: search.genre,
       platform: search.platform,

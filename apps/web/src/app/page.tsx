@@ -3,10 +3,7 @@ import {
   listByStatus,
   listCommunityThreads,
   listFeed,
-  listNewReleases,
-  listPopularGames,
   listRecentReviews,
-  listTopRated,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import Link from "next/link";
@@ -18,6 +15,7 @@ import { ReviewCard } from "@/components/save/review-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
+import { cachedHomeRows } from "@/lib/catalogue-cache";
 import { communityAvailable } from "@/lib/community-availability";
 import { dailyAvailable } from "@/lib/daily-availability";
 import { t } from "@/lib/i18n";
@@ -107,10 +105,8 @@ function DailyFeature() {
 export default async function HomePage() {
   const db = getDb();
   const viewer = await getViewer();
-  const [popular, fresh, topRated, reviews, playing, feed, discussions] = await Promise.all([
-    listPopularGames(db, 18),
-    listNewReleases(db, 18),
-    listTopRated(db, 18),
+  const [{ popular, fresh, topRated }, reviews, playing, feed, discussions] = await Promise.all([
+    cachedHomeRows(),
     listRecentReviews(db, 6),
     viewer ? listByStatus(db, viewer.id, "playing", { limit: 12 }) : Promise.resolve([]),
     viewer ? listFeed(db, viewer.id, { limit: 6 }) : Promise.resolve([]),

@@ -1,6 +1,6 @@
 import type { DbOrTx } from "@memcard/db";
 import { follows, users } from "@memcard/db/schema";
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { CoreError, notFound } from "./errors.ts";
 
 export async function follow(db: DbOrTx, followerId: string, followedId: string) {
@@ -25,11 +25,14 @@ export async function isFollowing(db: DbOrTx, followerId: string, followedId: st
 }
 
 export async function getFollowCounts(db: DbOrTx, userId: string) {
-  const [[followers], [following]] = await Promise.all([
-    db.select({ n: count() }).from(follows).where(eq(follows.followedId, userId)),
-    db.select({ n: count() }).from(follows).where(eq(follows.followerId, userId)),
-  ]);
-  return { followers: followers?.n ?? 0, following: following?.n ?? 0 };
+  const [row] = await db
+    .select({
+      followers: sql<number>`(select count(*)::int from ${follows} where ${follows.followedId} = ${userId})`,
+      following: sql<number>`(select count(*)::int from ${follows} where ${follows.followerId} = ${userId})`,
+    })
+    .from(users)
+    .where(eq(users.id, userId));
+  return row ?? { followers: 0, following: 0 };
 }
 
 const personColumns = {
