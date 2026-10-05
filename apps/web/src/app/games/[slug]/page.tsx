@@ -3,6 +3,7 @@ import {
   genreStyle,
   getGameStats,
   getStatus,
+  listCommunityThreads,
   listGameReviews,
   listUserSavesForGame,
   storeLinksFor,
@@ -13,6 +14,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { ThreadCard } from "@/components/community/thread-card";
 import { GameCard, GameCover } from "@/components/game/game-card";
 import { GameLabels } from "@/components/game/game-labels";
 import { GameRow } from "@/components/game/game-row";
@@ -25,6 +27,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass, Mono, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { cachedGame, cachedSimilarGames } from "@/lib/catalogue-cache";
+import { communityAvailable } from "@/lib/community-availability";
 import { formatDate, formatYear } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
@@ -50,12 +53,15 @@ export default async function GamePage({ params }: Props) {
   if (!game) notFound();
 
   const db = getDb();
-  const [stats, reviews, mySaves, myStatus, similar] = await Promise.all([
+  const [stats, reviews, mySaves, myStatus, similar, community] = await Promise.all([
     getGameStats(db, game.id),
     listGameReviews(db, game.id, 10),
     viewer ? listUserSavesForGame(db, viewer.id, game.id) : Promise.resolve([]),
     viewer ? getStatus(db, viewer.id, game.id) : Promise.resolve(null),
     cachedSimilarGames(game.id),
+    communityAvailable()
+      ? listCommunityThreads(db, { gameId: game.id, limit: 4 })
+      : Promise.resolve(null),
   ]);
   const average = formatAverage(stats?.ratingAvg ?? null);
   const stores = storeLinksFor(game);
@@ -196,6 +202,38 @@ export default async function GamePage({ params }: Props) {
                 </ul>
               )}
             </section>
+
+            {community ? (
+              <section>
+                <SectionTitle
+                  action={
+                    <Link
+                      href={`/community?game=${game.slug}`}
+                      className="text-sm font-semibold text-signal-text hover:underline"
+                    >
+                      {t("community.allGameThreads")} →
+                    </Link>
+                  }
+                >
+                  {t("community.gameThreads")}
+                </SectionTitle>
+                {community.threads.length ? (
+                  <div className="community-thread-list">
+                    {community.threads.map((thread) => (
+                      <ThreadCard key={thread.id} thread={thread} showGame={false} />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="community-game-empty">
+                    <span aria-hidden="true">✦</span>
+                    <p>{t("community.gameThreadsEmpty")}</p>
+                    <Link href={`/community/new?game=${game.slug}`}>
+                      {t("community.newThread")} →
+                    </Link>
+                  </div>
+                )}
+              </section>
+            ) : null}
           </div>
 
           <aside>

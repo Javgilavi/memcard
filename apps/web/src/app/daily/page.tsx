@@ -1,0 +1,104 @@
+import { dailyLeaderboards, getDailyState } from "@memcard/core";
+import { getDb } from "@memcard/db";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { DailyGame } from "@/components/daily/daily-game";
+import { PageTransition } from "@/components/ui/transitions";
+import { dailyAvailable } from "@/lib/daily-availability";
+import { t } from "@/lib/i18n";
+import { requireViewer } from "@/lib/session";
+import { resetDailyProgressAction } from "./actions";
+import { selectedDailyDay } from "./day";
+import "./daily.css";
+
+export const metadata: Metadata = { title: t("daily.title") };
+export const dynamic = "force-dynamic";
+
+function dateHref(day: string, delta: number) {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + delta);
+  return `/daily?date=${date.toISOString().slice(0, 10)}`;
+}
+
+export default async function DailyPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ date?: string }>;
+}) {
+  if (!dailyAvailable()) notFound();
+  const viewer = await requireViewer("/daily");
+  const { date } = await searchParams;
+  const day = selectedDailyDay(date);
+  const db = getDb();
+  const [puzzle, boards] = await Promise.all([
+    getDailyState(db, viewer.id, day),
+    dailyLeaderboards(db, viewer.id, day),
+  ]);
+
+  return (
+    <PageTransition>
+      <div className="mx-auto max-w-2xl space-y-8">
+        <header className="space-y-2">
+          <p className="font-mono text-xs uppercase tracking-widest text-signal-text">
+            {day} · UTC
+          </p>
+          <h1 className="text-4xl font-bold">{t("daily.title")}</h1>
+          <p className="text-ink-muted">{t("daily.intro")}</p>
+          {process.env.NODE_ENV === "development" ? (
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <span className="font-semibold">{t("daily.devDate")}</span>
+              <Link className="text-signal-text underline" href={dateHref(day, -1)}>
+                {t("daily.previous")}
+              </Link>
+              <Link className="text-signal-text underline" href={dateHref(day, 1)}>
+                {t("daily.next")}
+              </Link>
+              <Link className="text-signal-text underline" href="/daily">
+                {t("daily.today")}
+              </Link>
+              <form action={resetDailyProgressAction}>
+                <button type="submit" className="text-signal-text underline">
+                  {t("daily.resetProgress")}
+                </button>
+              </form>
+            </div>
+          ) : null}
+        </header>
+
+        <DailyGame key={day} puzzle={puzzle} />
+
+        <section className="grid gap-6 sm:grid-cols-2">
+          {(
+            [
+              [t("daily.followingBoard"), boards.following],
+              [t("daily.globalBoard"), boards.global],
+            ] as const
+          ).map(([title, rows]) => (
+            <div key={title} className="rounded-xl border border-line bg-surface p-5">
+              <h2 className="mb-1 text-xl font-bold">{title}</h2>
+              <p className="mb-4 text-xs text-ink-muted">{boards.month}</p>
+              {rows.length === 0 ? (
+                <p className="text-sm text-ink-muted">{t("daily.emptyBoard")}</p>
+              ) : (
+                <ol className="space-y-2">
+                  {rows.map((row, index) => (
+                    <li key={row.id} className="flex items-center justify-between gap-2 text-sm">
+                      <Link href={`/u/${row.handle}`} className="truncate hover:underline">
+                        {index + 1}. {row.name}
+                        {row.id === viewer.id ? ` (${t("daily.you")})` : ""}
+                      </Link>
+                      <strong>
+                        {row.points} {t("daily.pointsShort")}
+                      </strong>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          ))}
+        </section>
+      </div>
+    </PageTransition>
+  );
+}

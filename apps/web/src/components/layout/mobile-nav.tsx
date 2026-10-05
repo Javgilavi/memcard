@@ -30,6 +30,18 @@ const ICONS = {
       <rect x="14" y="15" width="7" height="6" rx="1" />
     </>,
   ),
+  daily: icon(
+    <>
+      <rect x="4" y="5" width="16" height="16" rx="2" />
+      <path d="M8 3v4M16 3v4M4 10h16M9 15h6M12 12v6" />
+    </>,
+  ),
+  community: icon(
+    <>
+      <path d="M4 5h16v11H9l-5 4V5z" />
+      <path d="M7.5 9h9M7.5 12h6" />
+    </>,
+  ),
   diary: icon(
     <>
       <path d="M6 3h11l3 3v15H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
@@ -45,7 +57,15 @@ const ICONS = {
 };
 
 /** Bottom tab bar on phones: the four places you go most, within thumb reach. */
-export function MobileNav({ handle }: { handle: string | null }) {
+export function MobileNav({
+  handle,
+  dailyEnabled,
+  communityEnabled,
+}: {
+  handle: string | null;
+  dailyEnabled: boolean;
+  communityEnabled: boolean;
+}) {
   const items = [
     { href: "/", label: t("nav.home"), icon: ICONS.home, match: (p: string) => p === "/" },
     {
@@ -54,6 +74,26 @@ export function MobileNav({ handle }: { handle: string | null }) {
       icon: ICONS.browse,
       match: (p: string) => p.startsWith("/games"),
     },
+    ...(dailyEnabled
+      ? [
+          {
+            href: "/daily",
+            label: t("nav.daily"),
+            icon: ICONS.daily,
+            match: (p: string) => p.startsWith("/daily"),
+          },
+        ]
+      : []),
+    ...(communityEnabled
+      ? [
+          {
+            href: "/community",
+            label: t("nav.communityMobile"),
+            icon: ICONS.community,
+            match: (p: string) => p.startsWith("/community"),
+          },
+        ]
+      : []),
     ...(handle
       ? [
           {

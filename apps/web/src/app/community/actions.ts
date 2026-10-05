@@ -1,0 +1,172 @@
+"use server";
+
+import {
+  acceptCommunityReply,
+  createCommunityReply,
+  createCommunityThread,
+  deleteCommunityReply,
+  deleteCommunityThread,
+  markCommunityNotificationsRead,
+  moderateCommunityReport,
+  reportCommunityContent,
+  toggleCommunityBookmark,
+  toggleCommunityFollow,
+  toggleCommunityHelpful,
+  updateCommunityReply,
+  updateCommunityThread,
+} from "@memcard/core";
+import { getDb } from "@memcard/db";
+import { revalidatePath } from "next/cache";
+import { notFound, redirect } from "next/navigation";
+import { type FormState, formString, toFormState } from "@/lib/actions";
+import { communityAvailable } from "@/lib/community-availability";
+import { requireViewer } from "@/lib/session";
+
+function available() {
+  if (!communityAvailable()) notFound();
+}
+
+function threadFields(data: FormData) {
+  return {
+    kind: formString(data, "kind"),
+    topic: formString(data, "topic") ?? "general",
+    title: formString(data, "title") ?? "",
+    body: formString(data, "body") ?? "",
+    hasSpoilers: data.get("hasSpoilers") === "on",
+  };
+}
+
+export async function createThreadAction(_state: FormState, data: FormData): Promise<FormState> {
+  available();
+  const viewer = await requireViewer("/community/new");
+  let id = "";
+  const state = await toFormState(async () => {
+    const thread = await createCommunityThread(getDb(), viewer.id, {
+      ...threadFields(data),
+      gameId: formString(data, "gameId"),
+    });
+    id = thread.id;
+  });
+  if (!state?.ok) return state;
+  redirect(`/community/${id}`);
+}
+
+export async function updateThreadAction(
+  id: string,
+  _state: FormState,
+  data: FormData,
+): Promise<FormState> {
+  available();
+  const viewer = await requireViewer(`/community/${id}/edit`);
+  const state = await toFormState(() =>
+    updateCommunityThread(getDb(), viewer.id, id, threadFields(data)),
+  );
+  if (!state?.ok) return state;
+  revalidatePath(`/community/${id}`);
+  redirect(`/community/${id}`);
+}
+
+export async function deleteThreadAction(id: string) {
+  available();
+  const viewer = await requireViewer(`/community/${id}`);
+  await deleteCommunityThread(getDb(), viewer.id, id);
+  revalidatePath("/community");
+  redirect("/community");
+}
+
+export async function createReplyAction(
+  threadId: string,
+  _state: FormState,
+  data: FormData,
+): Promise<FormState> {
+  available();
+  const viewer = await requireViewer(`/community/${threadId}`);
+  const state = await toFormState(() =>
+    createCommunityReply(getDb(), viewer.id, threadId, {
+      body: formString(data, "body") ?? "",
+      hasSpoilers: data.get("hasSpoilers") === "on",
+    }),
+  );
+  if (state?.ok) revalidatePath(`/community/${threadId}`);
+  return state;
+}
+
+export async function updateReplyAction(
+  replyId: string,
+  threadId: string,
+  _state: FormState,
+  data: FormData,
+): Promise<FormState> {
+  available();
+  const viewer = await requireViewer(`/community/${threadId}`);
+  const state = await toFormState(() =>
+    updateCommunityReply(getDb(), viewer.id, replyId, {
+      body: formString(data, "body") ?? "",
+      hasSpoilers: data.get("hasSpoilers") === "on",
+    }),
+  );
+  if (state?.ok) revalidatePath(`/community/${threadId}`);
+  return state;
+}
+
+export async function deleteReplyAction(threadId: string, replyId: string) {
+  available();
+  const viewer = await requireViewer(`/community/${threadId}`);
+  await deleteCommunityReply(getDb(), viewer.id, replyId);
+  revalidatePath(`/community/${threadId}`);
+}
+
+export async function toggleFollowAction(threadId: string) {
+  available();
+  const viewer = await requireViewer(`/community/${threadId}`);
+  await toggleCommunityFollow(getDb(), viewer.id, threadId);
+  revalidatePath(`/community/${threadId}`);
+}
+
+export async function toggleBookmarkAction(threadId: string) {
+  available();
+  const viewer = await requireViewer(`/community/${threadId}`);
+  await toggleCommunityBookmark(getDb(), viewer.id, threadId);
+  revalidatePath(`/community/${threadId}`);
+}
+
+export async function toggleHelpfulAction(threadId: string) {
+  available();
+  const viewer = await requireViewer(`/community/${threadId}`);
+  await toggleCommunityHelpful(getDb(), viewer.id, threadId);
+  revalidatePath(`/community/${threadId}`);
+}
+
+export async function acceptReplyAction(threadId: string, replyId: string) {
+  available();
+  const viewer = await requireViewer(`/community/${threadId}`);
+  await acceptCommunityReply(getDb(), viewer.id, threadId, replyId);
+  revalidatePath(`/community/${threadId}`);
+}
+
+export async function reportContentAction(
+  threadId: string,
+  replyId: string | null,
+  data: FormData,
+) {
+  available();
+  const viewer = await requireViewer(`/community/${threadId}`);
+  await reportCommunityContent(getDb(), viewer.id, threadId, replyId, formString(data, "reason"));
+  redirect(`/community/${threadId}?reported=1`);
+}
+
+export async function markNotificationsReadAction() {
+  available();
+  const viewer = await requireViewer("/community/notifications");
+  await markCommunityNotificationsRead(getDb(), viewer.id);
+  revalidatePath("/community/notifications");
+}
+
+export async function moderateReportAction(reportId: string, data: FormData) {
+  available();
+  const viewer = await requireViewer("/community/moderation");
+  const action = formString(data, "decision");
+  if (action !== "dismiss" && action !== "hide" && action !== "lock") notFound();
+  await moderateCommunityReport(getDb(), viewer.id, reportId, action);
+  revalidatePath("/community/moderation");
+}

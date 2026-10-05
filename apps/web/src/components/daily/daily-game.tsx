@@ -1,0 +1,335 @@
+"use client";
+
+import type { getDailyState } from "@memcard/core";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
+import { submitDailyGuessAction } from "@/app/daily/actions";
+import { t } from "@/lib/i18n";
+
+type Puzzle = Awaited<ReturnType<typeof getDailyState>>;
+type Suggestion = { id: string; title: string };
+const coverReveals = [
+  "M17 37C24 11 55 8 72 20c16 11 14 28 6 43-11 21-35 24-53 13C9 65 9 51 17 37Z",
+  "M166 19c22-13 49-7 57 13 8 18-4 39-21 47-19 8-42-4-45-22-3-15-2-29 9-38Z",
+  "M84 111c18-20 46-24 65-11 20 13 19 39 3 57-18 20-50 19-65 3-14-15-17-32-3-49Z",
+  "M4 171c12-25 38-31 57-19 19 11 24 37 9 55-15 19-44 21-60 5-13-13-14-25-6-41Z",
+  "M165 219c23-20 52-14 64 5 13 21 1 50-19 57-24 8-52-9-54-29-1-13 1-25 9-33Z",
+  "M53 277c14-19 42-25 60-11 19 15 18 45 2 63-17 18-46 22-62 7-16-16-17-39 0-59Z",
+];
+const wordPositions = [
+  { id: "first", index: 0 },
+  { id: "second", index: 1 },
+  { id: "third", index: 2 },
+  { id: "fourth", index: 3 },
+  { id: "fifth", index: 4 },
+];
+const attemptSlots = ["attempt-1", "attempt-2", "attempt-3", "attempt-4", "attempt-5", "attempt-6"];
+const celebrationBits = [
+  "spark-1",
+  "spark-2",
+  "spark-3",
+  "spark-4",
+  "spark-5",
+  "spark-6",
+  "spark-7",
+  "spark-8",
+];
+
+export function DailyGame({ puzzle }: { puzzle: Puzzle }) {
+  const router = useRouter();
+  const [guess, setGuess] = useState("");
+  const [error, setError] = useState("");
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [outcomeEffect, setOutcomeEffect] = useState<"win" | "loss" | null>(null);
+  const [pending, startTransition] = useTransition();
+  const gameAnswer =
+    puzzle.kind === "cover" || (puzzle.kind === "clues" && puzzle.subject === "game");
+  const activeAttempt = puzzle.finished ? 6 : Math.min(puzzle.guesses.length + 1, 6);
+
+  useEffect(() => {
+    if (!gameAnswer || puzzle.finished || guess.trim().length < 2) {
+      setSuggestions([]);
+      return;
+    }
+    const controller = new AbortController();
+    const timeout = setTimeout(async () => {
+      try {
+        const response = await fetch(
+          `/api/v1/games/search?q=${encodeURIComponent(guess)}&limit=6`,
+          {
+            signal: controller.signal,
+          },
+        );
+        const data = (await response.json()) as { games: Suggestion[] };
+        setSuggestions(data.games.map((game) => ({ id: game.id, title: game.title })));
+      } catch {
+        if (!controller.signal.aborted) setSuggestions([]);
+      }
+    }, 200);
+    return () => {
+      controller.abort();
+      clearTimeout(timeout);
+    };
+  }, [gameAnswer, guess, puzzle.finished]);
+
+  function submit(value = guess) {
+    if (!value.trim() || pending) return;
+    setError("");
+    startTransition(async () => {
+      const result = await submitDailyGuessAction(puzzle.day, value);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      if (result.finished) setOutcomeEffect(result.solved ? "win" : "loss");
+      setGuess("");
+      setSuggestions([]);
+      router.refresh();
+    });
+  }
+
+  return (
+    <section className="daily-machine" aria-label={t("daily.title")}>
+      <div className="daily-machine-top" aria-hidden="true">
+        <span className="daily-machine-light" />
+        <span className="daily-machine-slits">
+          <i />
+          <i />
+          <i />
+        </span>
+      </div>
+      <div className="daily-machine-content">
+        <div className="daily-heading">
+          <p className="daily-mode-label">
+            {puzzle.kind === "wordle"
+              ? t("daily.word")
+              : puzzle.kind === "clues"
+                ? t("daily.clues")
+                : t("daily.cover")}
+          </p>
+          <span className="daily-challenge-mark" aria-hidden="true">
+            ✦
+          </span>
+        </div>
+        <h2 className="daily-prompt">
+          {puzzle.kind === "wordle"
+            ? t("daily.wordPrompt")
+            : puzzle.kind === "clues"
+              ? puzzle.subject === "character"
+                ? t("daily.characterPrompt")
+                : t("daily.gamePrompt")
+              : t("daily.coverPrompt")}
+        </h2>
+        <p className="daily-attempts">
+          {t("daily.attempts", { used: puzzle.guesses.length, max: 6 })}
+        </p>
+        <div className="daily-progress" aria-hidden="true">
+          {attemptSlots.map((slot, index) => (
+            <span
+              key={slot}
+              className={
+                "daily-progress-segment " +
+                (index < puzzle.guesses.length
+                  ? "is-used"
+                  : index === puzzle.guesses.length && !puzzle.finished
+                    ? "is-current"
+                    : "")
+              }
+            />
+          ))}
+        </div>
+
+        {puzzle.kind === "cover" && puzzle.coverSrc ? (
+          <div className="daily-cover-stage">
+            <div className="daily-cover-aura" aria-hidden="true" />
+            <div className="daily-cover-frame">
+              <Image
+                src={puzzle.coverSrc}
+                alt={t("daily.hiddenCover")}
+                fill
+                sizes="(min-width: 640px) 256px, 224px"
+                className="object-cover"
+                unoptimized
+              />
+              {!puzzle.finished ? (
+                <svg
+                  className="daily-cover-mask"
+                  viewBox="0 0 240 360"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <mask id="daily-cover-reveal">
+                      <rect width="240" height="360" fill="white" />
+                      {coverReveals.slice(0, activeAttempt).map((path) => (
+                        <path key={path} d={path} fill="black" />
+                      ))}
+                    </mask>
+                  </defs>
+                  <rect
+                    width="240"
+                    height="360"
+                    fill="var(--paper)"
+                    mask="url(#daily-cover-reveal)"
+                  />
+                </svg>
+              ) : null}
+              <span className="daily-cover-corner" aria-hidden="true">
+                ?
+              </span>
+            </div>
+            <div className="daily-cover-caption" aria-hidden="true">
+              <span className="daily-caption-line" />
+              <span>0{activeAttempt} / 06</span>
+              <span className="daily-caption-line" />
+            </div>
+          </div>
+        ) : null}
+
+        {puzzle.kind === "clues" ? (
+          <ol className="daily-clues">
+            {puzzle.clues.map((clue, index) => (
+              <li key={clue} className={index === puzzle.clues.length - 1 ? "is-latest" : ""}>
+                <span className="daily-clue-number" aria-hidden="true">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <span className="daily-clue-text">{clue}</span>
+                <span className="daily-clue-star" aria-hidden="true">
+                  ✦
+                </span>
+              </li>
+            ))}
+          </ol>
+        ) : null}
+
+        {puzzle.guesses.length ? (
+          <section className="daily-history" aria-label={t("daily.previousGuesses")}>
+            {puzzle.guesses.map((item, index) => (
+              <div key={item.value} className="daily-history-row">
+                <span className="daily-history-index">{String(index + 1).padStart(2, "0")}</span>
+                {item.marks ? (
+                  <div className="daily-word-tiles">
+                    {wordPositions.map((position) => (
+                      <span
+                        key={position.id}
+                        className={
+                          "daily-word-tile " +
+                          (item.marks?.[position.index] === "correct"
+                            ? "is-correct"
+                            : item.marks?.[position.index] === "present"
+                              ? "is-present"
+                              : "is-absent")
+                        }
+                        role="img"
+                        aria-label={`${item.value[position.index]}: ${item.marks?.[position.index]}`}
+                      >
+                        {item.value[position.index]}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="daily-history-answer">{item.value}</span>
+                )}
+              </div>
+            ))}
+          </section>
+        ) : null}
+
+        {puzzle.finished ? (
+          <div
+            className={`daily-result ${puzzle.solved ? "is-solved" : "is-failed"} ${outcomeEffect ? "is-animated" : ""}`}
+            role="status"
+          >
+            {outcomeEffect === "win" ? (
+              <div className="daily-result-burst" aria-hidden="true">
+                {celebrationBits.map((bit) => (
+                  <span key={bit} />
+                ))}
+              </div>
+            ) : null}
+            <span className="daily-result-badge" aria-hidden="true">
+              {puzzle.solved ? t("daily.levelClear") : t("daily.gameOver")}
+            </span>
+            <span className="daily-result-icon" aria-hidden="true">
+              {puzzle.solved ? "✦" : "×"}
+            </span>
+            <strong className="daily-result-title">
+              {puzzle.solved ? t("daily.solved", { points: puzzle.points }) : t("daily.failed")}
+            </strong>
+            <p className="mt-1 text-sm">{t("daily.answer", { answer: puzzle.answer ?? "" })}</p>
+            <p className="mt-2 text-xs text-ink-muted">{t("daily.comeBack")}</p>
+          </div>
+        ) : (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              submit();
+            }}
+            className="daily-form"
+          >
+            <label htmlFor="daily-guess" className="daily-input-label">
+              <span className="daily-input-label-icon" aria-hidden="true">
+                ✧
+              </span>
+              {t("daily.yourGuess")}
+            </label>
+            {puzzle.kind === "wordle" ? (
+              <div className="daily-live-word" aria-hidden="true">
+                {wordPositions.map((position) => (
+                  <span key={position.id} className={guess[position.index] ? "is-filled" : ""}>
+                    {guess[position.index]?.toUpperCase() ?? "·"}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+            <div className="daily-input-wrap">
+              <span className="daily-input-glyph" aria-hidden="true">
+                ⌕
+              </span>
+              <input
+                id="daily-guess"
+                value={guess}
+                onChange={(event) => setGuess(event.target.value)}
+                maxLength={puzzle.kind === "wordle" ? 5 : 100}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder={
+                  puzzle.kind === "wordle" ? t("daily.wordPlaceholder") : t("daily.namePlaceholder")
+                }
+                className="daily-input"
+              />
+              <button type="submit" disabled={pending || !guess.trim()} className="daily-submit">
+                {pending ? t("daily.checking") : t("daily.submit")}
+                <span aria-hidden="true">↗</span>
+              </button>
+            </div>
+            {gameAnswer && suggestions.length ? (
+              <ul className="daily-suggestions" aria-label={t("daily.suggestions")}>
+                {suggestions.map((game) => (
+                  <li key={game.id}>
+                    <button
+                      type="button"
+                      className="daily-suggestion"
+                      onClick={() => {
+                        setGuess(game.title);
+                        setSuggestions([]);
+                      }}
+                    >
+                      {game.title}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {error ? (
+              <p className="text-sm text-red-600" role="alert">
+                {error}
+              </p>
+            ) : null}
+          </form>
+        )}
+      </div>
+    </section>
+  );
+}

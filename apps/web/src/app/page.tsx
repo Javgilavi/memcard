@@ -1,6 +1,13 @@
-import { type GameSummary, listByStatus, listFeed, listRecentReviews } from "@memcard/core";
+import {
+  type GameSummary,
+  listByStatus,
+  listCommunityThreads,
+  listFeed,
+  listRecentReviews,
+} from "@memcard/core";
 import { getDb } from "@memcard/db";
 import Link from "next/link";
+import { ThreadCard } from "@/components/community/thread-card";
 import { GameCard } from "@/components/game/game-card";
 import { GameRow } from "@/components/game/game-row";
 import { ActivityCard } from "@/components/save/activity-card";
@@ -9,6 +16,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { cachedHomeRows } from "@/lib/catalogue-cache";
+import { communityAvailable } from "@/lib/community-availability";
+import { dailyAvailable } from "@/lib/daily-availability";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
 
@@ -42,6 +51,11 @@ function Hero({ covers }: { covers: GameSummary[] }) {
           <Link href="/games" className={buttonClass("secondary")}>
             {t("home.heroBrowse")}
           </Link>
+          {dailyAvailable() ? (
+            <Link href="/daily" className={buttonClass("secondary")}>
+              {t("home.dailyCta")}
+            </Link>
+          ) : null}
         </div>
       </div>
       {/* A fanned-out stack of cards, like a memory card's save slots. Decorative. */}
@@ -71,19 +85,38 @@ function Hero({ covers }: { covers: GameSummary[] }) {
   );
 }
 
+function DailyFeature() {
+  return (
+    <section className="notch flex flex-wrap items-center justify-between gap-5 border border-line bg-surface px-6 py-5">
+      <div>
+        <p className="font-mono text-xs uppercase tracking-widest text-signal-text">
+          {t("nav.daily")}
+        </p>
+        <h2 className="mt-1 text-2xl font-bold">{t("home.dailyTitle")}</h2>
+        <p className="mt-1 text-sm text-ink-muted">{t("home.dailyBody")}</p>
+      </div>
+      <Link href="/daily" className={buttonClass("primary")}>
+        {t("home.dailyCta")}
+      </Link>
+    </section>
+  );
+}
+
 export default async function HomePage() {
   const db = getDb();
   const viewer = await getViewer();
-  const [{ popular, fresh, topRated }, reviews, playing, feed] = await Promise.all([
+  const [{ popular, fresh, topRated }, reviews, playing, feed, discussions] = await Promise.all([
     cachedHomeRows(),
     listRecentReviews(db, 6),
     viewer ? listByStatus(db, viewer.id, "playing", { limit: 12 }) : Promise.resolve([]),
     viewer ? listFeed(db, viewer.id, { limit: 6 }) : Promise.resolve([]),
+    communityAvailable() ? listCommunityThreads(db, { limit: 3 }) : Promise.resolve(null),
   ]);
 
   return (
     <PageTransition>
       <div className="space-y-12">
+        {viewer && dailyAvailable() ? <DailyFeature /> : null}
         {viewer ? (
           <section>
             <SectionTitle>{t("home.nowPlaying")}</SectionTitle>
@@ -142,6 +175,35 @@ export default async function HomePage() {
         ) : null}
 
         <CardRow title={t("home.popular")} games={popular} href="/games" />
+        {discussions ? (
+          <section className="community-home-section">
+            <SectionTitle
+              action={
+                <Link
+                  href="/community"
+                  className="text-sm font-semibold text-signal-text hover:underline"
+                >
+                  {t("home.seeAll")} →
+                </Link>
+              }
+            >
+              {t("community.title")}
+            </SectionTitle>
+            {discussions.threads.length ? (
+              <div className="community-thread-list">
+                {discussions.threads.map((thread) => (
+                  <ThreadCard key={thread.id} thread={thread} />
+                ))}
+              </div>
+            ) : (
+              <div className="community-home-prompt">
+                <span aria-hidden="true">✎</span>
+                <p>{t("community.emptyBody")}</p>
+                <Link href="/community">{t("community.newThread")} →</Link>
+              </div>
+            )}
+          </section>
+        ) : null}
         <CardRow title={t("home.newReleases")} games={fresh} href="/games?sort=newest" />
         <CardRow title={t("home.topRated")} games={topRated} href="/games?sort=rating" />
 
