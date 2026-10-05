@@ -262,5 +262,29 @@ export function avatarPresetFor(image: string | null | undefined): AvatarPreset 
   );
 }
 
-/** Uploaded avatars are stored by the app under this path. */
-export const UPLOADED_AVATAR_PATTERN = /^\/media\/avatars\/[a-z0-9_-]+\.webp$/i;
+/**
+ * Uploaded avatars are stored as `/media/avatars/<owner>-<12 hex>.webp`, where
+ * `<owner>` comes from the user's id. The owner part is what stops one user
+ * pointing their picture at someone else's upload (and later deleting it).
+ */
+export function avatarKeyPrefix(userId: string) {
+  return userId.replace(/[^a-z0-9_-]/gi, "").slice(0, 40);
+}
+
+/** Whether `image` is a picture this user uploaded (not someone else's). */
+export function isOwnUploadedAvatar(image: string, userId: string) {
+  const owner = avatarKeyPrefix(userId);
+  return owner !== "" && new RegExp(`^/media/avatars/${owner}-[0-9a-f]{12}\\.webp$`).test(image);
+}
+
+/** Profile pictures Google and Discord sign-in may set on a new account. */
+const SOCIAL_AVATAR_HOSTS = new Set(["lh3.googleusercontent.com", "cdn.discordapp.com"]);
+
+export function isSocialAvatar(image: string) {
+  try {
+    const url = new URL(image);
+    return url.protocol === "https:" && SOCIAL_AVATAR_HOSTS.has(url.hostname);
+  } catch {
+    return false;
+  }
+}
