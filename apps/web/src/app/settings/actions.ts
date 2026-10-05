@@ -34,7 +34,7 @@ export async function setSlotsAction(_state: FormState, data: FormData): Promise
 export async function chooseAvatarAction(image: string | null): Promise<FormState> {
   const viewer = await requireViewer("/settings");
   const state = await toFormState(() => setAvatar(getDb(), viewer.id, image));
-  if (state?.ok && viewer.image !== image) await deleteStoredAvatar(viewer.image);
+  if (state?.ok && viewer.image !== image) await deleteStoredAvatar(viewer.id, viewer.image);
   if (state?.ok) await refreshViewer();
   revalidatePath("/", "layout");
   return state;
@@ -53,8 +53,8 @@ export async function uploadAvatarAction(_state: FormState, data: FormData): Pro
     throw error;
   }
   const state = await toFormState(() => setAvatar(getDb(), viewer.id, url));
-  if (state?.ok) await deleteStoredAvatar(viewer.image);
-  else await deleteStoredAvatar(url);
+  if (state?.ok) await deleteStoredAvatar(viewer.id, viewer.image);
+  else await deleteStoredAvatar(viewer.id, url);
   if (state?.ok) await refreshViewer();
   revalidatePath("/", "layout");
   return state;

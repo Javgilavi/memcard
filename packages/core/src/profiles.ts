@@ -2,7 +2,7 @@ import type { DbOrTx } from "@memcard/db";
 import { games, profileSlots, users } from "@memcard/db/schema";
 import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
-import { findPreset, UPLOADED_AVATAR_PATTERN } from "./avatars.ts";
+import { findPreset, isOwnUploadedAvatar, isSocialAvatar } from "./avatars.ts";
 import { CoreError } from "./errors.ts";
 import { isGoty, primaryGenreSlug } from "./games.ts";
 import {
@@ -117,8 +117,26 @@ export async function setSlots(db: DbOrTx, userId: string, gameIds: (string | nu
  * Uploading and resizing happen in the app; core only accepts known forms.
  */
 export async function setAvatar(db: DbOrTx, userId: string, image: string | null) {
-  if (image !== null && !findPreset(image) && !UPLOADED_AVATAR_PATTERN.test(image)) {
+  if (image !== null && !findPreset(image) && !isOwnUploadedAvatar(image, userId)) {
     throw new CoreError("invalid", "That picture can't be used");
   }
   await db.update(users).set({ image }).where(eq(users.id, userId));
+}
+
+/**
+ * Cleans what a sign-up hands us before the account exists. Email sign-up
+ * accepts any name and picture in its request, so the name is trimmed to the
+ * profile limit and the picture kept only if it's a preset or comes from
+ * Google or Discord sign-in. Nothing here fails: social sign-in must not.
+ */
+export function newAccountProfile(input: {
+  name?: string | null;
+  email: string;
+  image?: string | null;
+}) {
+  const name =
+    (input.name ?? "").trim().slice(0, 50) || (input.email.split("@")[0] ?? "").slice(0, 50);
+  const image =
+    input.image && (findPreset(input.image) || isSocialAvatar(input.image)) ? input.image : null;
+  return { name, image };
 }

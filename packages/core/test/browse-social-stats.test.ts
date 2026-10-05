@@ -3,6 +3,7 @@ import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testi
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   addSession,
+  avatarKeyPrefix,
   browseGames,
   CoreError,
   follow,
@@ -11,10 +12,12 @@ import {
   getUserCounts,
   getUserStats,
   isFollowing,
+  isOwnUploadedAvatar,
   listBrowseFilters,
   listFeed,
   listSimilarGames,
   logSave,
+  newAccountProfile,
   presetImage,
   searchGames,
   setAvatar,
@@ -182,10 +185,13 @@ describe("follows and feed", () => {
 });
 
 describe("avatars", () => {
-  it("accepts presets, stored uploads and null, and nothing else", async () => {
+  const upload = (userId: string, hex = "0123456789ab") =>
+    `/media/avatars/${avatarKeyPrefix(userId)}-${hex}.webp`;
+
+  it("accepts presets, the user's own uploads and null, and nothing else", async () => {
     const user = await insertUser(db);
     await setAvatar(db, user.id, presetImage("slime"));
-    await setAvatar(db, user.id, "/media/avatars/abc-123.webp");
+    await setAvatar(db, user.id, upload(user.id));
     await setAvatar(db, user.id, null);
     await expect(setAvatar(db, user.id, presetImage("nope"))).rejects.toMatchObject({
       code: "invalid",
@@ -196,6 +202,43 @@ describe("avatars", () => {
     await expect(setAvatar(db, user.id, "/media/avatars/../../x.webp")).rejects.toMatchObject({
       code: "invalid",
     });
+  });
+
+  it("refuses someone else's upload, so it can't be taken over and then deleted", async () => {
+    const owner = await insertUser(db, { id: "abc" });
+    const lookalike = await insertUser(db, { id: "ab" });
+    await setAvatar(db, owner.id, upload(owner.id));
+    await expect(setAvatar(db, lookalike.id, upload(owner.id))).rejects.toMatchObject({
+      code: "invalid",
+    });
+    expect(isOwnUploadedAvatar(upload(owner.id), owner.id)).toBe(true);
+    expect(isOwnUploadedAvatar(upload(owner.id), lookalike.id)).toBe(false);
+    expect(isOwnUploadedAvatar(`/media/avatars/abc-0123456789ab.png`, owner.id)).toBe(false);
+  });
+});
+
+describe("newAccountProfile", () => {
+  it("trims the name to the profile limit, falling back to the email", () => {
+    expect(newAccountProfile({ name: ` ${"N".repeat(5000)} `, email: "a@x.test" }).name).toBe(
+      "N".repeat(50),
+    );
+    expect(newAccountProfile({ name: "  ", email: "player.one@x.test" }).name).toBe("player.one");
+  });
+
+  it("keeps presets and Google or Discord pictures, and drops any other address", () => {
+    const image = (value: string) =>
+      newAccountProfile({ name: "A", email: "a@x.test", image: value }).image;
+    expect(image(presetImage("slime"))).toBe(presetImage("slime"));
+    expect(image("https://lh3.googleusercontent.com/a/photo")).toBe(
+      "https://lh3.googleusercontent.com/a/photo",
+    );
+    expect(image("https://cdn.discordapp.com/avatars/1/2.png")).toBe(
+      "https://cdn.discordapp.com/avatars/1/2.png",
+    );
+    expect(image("https://evil.example/track.png")).toBeNull();
+    expect(image("http://lh3.googleusercontent.com/a/photo")).toBeNull();
+    expect(image("javascript:alert(1)")).toBeNull();
+    expect(image("/media/avatars/someone-0123456789ab.webp")).toBeNull();
   });
 });
 
