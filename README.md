@@ -83,6 +83,7 @@ for reduced motion.
 ## Install and run it
 
 It takes about ten minutes the first time. You need a Mac, Linux, or Windows with WSL.
+**On Windows, follow [docs/windows.md](docs/windows.md)**: a step-by-step guide from a fresh PC.
 
 ### 1. Install the tools (once per computer)
 
@@ -98,7 +99,6 @@ It takes about ten minutes the first time. You need a Mac, Linux, or Windows wit
 ```bash
 git clone git@github.com:Javgilavi/memcard.git     # or: git clone https://github.com/Javgilavi/memcard.git
 cd memcard
-git checkout v0.1          # the prototype lives on this branch until it's merged
 nvm use                    # switches to Node 22 (reads .nvmrc)
 
 pnpm install               # downloads the libraries (a few minutes the first time)
@@ -120,7 +120,7 @@ expire every 24 hours).
 Then create the database and load the games:
 
 ```bash
-pnpm bootstrap             # starts Postgres in Docker, creates the tables, imports 168 curated games
+pnpm bootstrap             # starts Postgres in Docker, creates the tables, imports 169 curated games
 pnpm catalogue:discover    # optional: ~700 popular games from Steam's charts (about 15 seconds)
 pnpm catalogue:wikidata    # optional: every known video game, ~175,000 (about 3 minutes)
 pnpm catalogue:covers      # then: cover art from Steam (~20 minutes for all; --limit 5000 to try)
