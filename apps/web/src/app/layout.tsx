@@ -4,6 +4,7 @@ import { Header } from "@/components/layout/header";
 import { ToastProvider } from "@/components/ui/toast";
 import { t } from "@/lib/i18n";
 import "./globals.css";
+import "./community/community.css";
 
 const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage" });
 const sans = Inter({ subsets: ["latin"], variable: "--font-inter" });
