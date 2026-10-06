@@ -18,7 +18,7 @@ export async function Header() {
   return (
     <>
       <header
-        className="sticky top-0 z-20 border-b border-line bg-paper/95 backdrop-blur-md"
+        className="site-header sticky top-0 z-20 border-b border-line bg-paper/95 backdrop-blur-md"
         // Named so view transitions keep it still while page content moves.
         style={{ viewTransitionName: "site-header" }}
       >

@@ -60,8 +60,10 @@ export function StatusPicker({
               type="button"
               aria-pressed={active}
               onClick={() => choose(status)}
-              className={`rounded-sm px-2 py-1.5 text-xs font-semibold transition active:scale-95 ${
-                active ? ACTIVE_STYLE[status] : "bg-paper text-ink-muted hover:text-ink"
+              className={`pick-pop rounded-sm border px-2 py-1.5 text-xs font-semibold transition active:scale-95 ${
+                active
+                  ? `border-transparent ${ACTIVE_STYLE[status]}`
+                  : "border-line bg-surface text-ink-muted hover:border-ink-muted hover:text-ink"
               }`}
             >
               {t(`status.${status}`)}

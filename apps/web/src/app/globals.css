@@ -18,7 +18,16 @@
   --grain-opacity: 0.35;
   --notch: 14px;
   --shadow-lift: 0 10px 24px -12px rgb(27 26 23 / 0.35);
+  /* Motion: one set of curves and durations for everything that moves. */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  /* A small overshoot, for things that "pop" into place like a game menu. */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-quick: 120ms;
+  --dur: 220ms;
+  --dur-slow: 360ms;
+  /* The hard "ledge" under pressable buttons: the accent, a shade darker. */
+  --ledge: color-mix(in oklab, var(--signal) 70%, black);
   color-scheme: light;
 }
 
@@ -106,9 +115,11 @@
     letter-spacing: -0.02em;
     line-height: 1.1;
   }
+  /* The focus ring snaps in like a menu cursor. */
   :focus-visible {
     outline: 2px solid var(--signal);
     outline-offset: 2px;
+    animation: focus-snap var(--dur) var(--ease-spring);
   }
 }
 
@@ -159,6 +170,11 @@
 }
 .game-card:hover img {
   transform: scale(1.045);
+}
+/* Pressing a card pushes it back down, like slotting in a cartridge. */
+.game-card:active {
+  transform: translateY(-1px) scale(0.985);
+  transition-duration: 80ms;
 }
 /* The store chip shows on hover, or always where there is no hover (touch). */
 .game-card .store-chip {
@@ -230,20 +246,158 @@
   animation-duration: 1.6s;
 }
 
-/* Items fade in when they first appear; ones that stay across a filter change don't. */
+/*
+ * Card lists rise in one after another, 35 ms apart and capped at 12, when they
+ * first appear. Cards that stay across a filter change don't animate again.
+ * The count restarts every 30 cards, so each page of "load more" rises the same way.
+ */
+@keyframes list-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
 .appear > * {
-  animation: vt-fade-in 240ms ease-out both;
+  --stagger: 12;
+  animation: list-rise var(--dur-slow) var(--ease-out) both;
+  animation-delay: calc(var(--stagger) * 35ms);
+}
+.appear > :nth-child(30n + 1) {
+  --stagger: 0;
+}
+.appear > :nth-child(30n + 2) {
+  --stagger: 1;
+}
+.appear > :nth-child(30n + 3) {
+  --stagger: 2;
+}
+.appear > :nth-child(30n + 4) {
+  --stagger: 3;
+}
+.appear > :nth-child(30n + 5) {
+  --stagger: 4;
+}
+.appear > :nth-child(30n + 6) {
+  --stagger: 5;
+}
+.appear > :nth-child(30n + 7) {
+  --stagger: 6;
+}
+.appear > :nth-child(30n + 8) {
+  --stagger: 7;
+}
+.appear > :nth-child(30n + 9) {
+  --stagger: 8;
+}
+.appear > :nth-child(30n + 10) {
+  --stagger: 9;
+}
+.appear > :nth-child(30n + 11) {
+  --stagger: 10;
+}
+.appear > :nth-child(30n + 12) {
+  --stagger: 11;
 }
 
-/* Dialogs: bottom sheet on phones, popover on larger screens. */
+/*
+ * Buttons press like a console's: a hard ledge underneath (flat, no blur, so
+ * it stays printed-looking) that grows on hover and sinks when pressed.
+ */
+.btn {
+  --ledge-h: 3px;
+  box-shadow: 0 var(--ledge-h) 0 0 var(--btn-ledge, transparent);
+  transition:
+    transform var(--dur-quick) var(--ease-out),
+    box-shadow var(--dur-quick) var(--ease-out),
+    background-color var(--dur) ease,
+    border-color var(--dur) ease,
+    color var(--dur) ease,
+    filter var(--dur) ease;
+}
+.btn-primary {
+  --btn-ledge: var(--ledge);
+}
+.btn-secondary,
+.btn-danger {
+  --ledge-h: 2px;
+  --btn-ledge: var(--line);
+}
+.btn-raised:not(:disabled):hover {
+  --ledge-h: 4px;
+  transform: translateY(-1px);
+}
+.btn-raised:not(:disabled):active {
+  --ledge-h: 1px;
+  transform: translateY(2px);
+  transition-duration: 60ms;
+}
+
+/* A status or choice that gets picked pops into place. */
+@keyframes pop-in {
+  0% {
+    transform: scale(0.92);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+}
+.pick-pop[aria-pressed="true"] {
+  animation: pop-in var(--dur-slow) var(--ease-spring);
+}
+
+/* Empty states: the little memory card idles, like a save icon on a menu. */
+@keyframes idle-float {
+  to {
+    transform: translateY(-3px);
+  }
+}
+.idle-float {
+  animation: idle-float 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes focus-snap {
+  from {
+    outline-offset: 6px;
+  }
+}
+
+/* The sticky header gains a soft shadow once the page scrolls under it. */
+@keyframes header-raise {
+  to {
+    box-shadow: 0 10px 22px -18px rgb(27 26 23 / 0.5);
+  }
+}
+@supports (animation-timeline: scroll()) {
+  .site-header {
+    animation: header-raise linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 96px;
+  }
+}
+
+/*
+ * Dialogs: on phones a bottom sheet that slides all the way up; on larger
+ * screens a popover that pops in with a little spring. Both reverse on close.
+ */
 dialog {
+  --dialog-from: translateY(100%);
   opacity: 0;
-  transform: translateY(24px);
+  transform: var(--dialog-from);
   transition:
     opacity 200ms ease,
-    transform 260ms var(--ease-out),
-    overlay 260ms allow-discrete,
-    display 260ms allow-discrete;
+    transform var(--dur-slow) var(--ease-out),
+    overlay var(--dur-slow) allow-discrete,
+    display var(--dur-slow) allow-discrete;
+}
+@media (min-width: 640px) {
+  dialog {
+    --dialog-from: translateY(12px) scale(0.96);
+    transition:
+      opacity 180ms ease,
+      transform var(--dur-slow) var(--ease-spring),
+      overlay var(--dur-slow) allow-discrete,
+      display var(--dur-slow) allow-discrete;
+  }
 }
 dialog[open] {
   opacity: 1;
@@ -252,7 +406,7 @@ dialog[open] {
 @starting-style {
   dialog[open] {
     opacity: 0;
-    transform: translateY(24px);
+    transform: var(--dialog-from);
   }
 }
 dialog::backdrop {
@@ -271,25 +425,37 @@ dialog[open]::backdrop {
   }
 }
 
-/* Toasts slide in from the bottom. */
+/* Toasts spring up from the bottom and slide back down when they leave. */
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.98);
+    transform: translateY(16px) scale(0.94);
+  }
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
   }
 }
 .toast {
-  animation: toast-in 240ms var(--ease-out) both;
+  animation: toast-in var(--dur-slow) var(--ease-spring) both;
+}
+.toast-leaving {
+  animation: toast-out var(--dur) var(--ease-in) both;
 }
 
 /* A rating block "writes" when it fills. */
 @keyframes block-pop {
-  50% {
-    transform: scale(1.12);
+  0% {
+    transform: scale(0.8);
+  }
+  60% {
+    transform: scale(1.15);
   }
 }
 .block-pop {
-  animation: block-pop 180ms ease-out;
+  animation: block-pop 260ms var(--ease-spring);
 }
 
 /* Skeleton shimmer for loading states. */
@@ -360,6 +526,12 @@ dialog[open]::backdrop {
     opacity: 0;
   }
 }
+@keyframes vt-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
 /*
  * The old page leaves at once and the new one fades in quickly. Crossfading
  * both (old fading out while new fades in) showed two pages on top of each
@@ -371,7 +543,7 @@ dialog[open]::backdrop {
   opacity: 0;
 }
 ::view-transition-new(.page) {
-  animation: vt-fade-in 180ms ease-out both;
+  animation: vt-rise 260ms var(--ease-out) both;
 }
 ::view-transition-new(.tab-fade) {
   animation: vt-fade-in 140ms ease-out both;
@@ -484,8 +656,15 @@ dialog[open]::backdrop {
     animation-delay: 0s !important;
   }
   .game-card:hover,
-  .game-card:focus-within {
+  .game-card:focus-within,
+  .game-card:active,
+  .btn-raised:not(:disabled):hover,
+  .btn-raised:not(:disabled):active {
     transform: none;
+  }
+  .site-header,
+  .idle-float {
+    animation: none !important;
   }
   .holo::after {
     display: none;

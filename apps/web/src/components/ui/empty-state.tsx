@@ -12,7 +12,7 @@ export function EmptyState({
 }) {
   return (
     <div className="notch flex flex-col items-center gap-2 border border-dashed border-line bg-surface/60 px-6 py-10 text-center">
-      <svg viewBox="0 0 10 12" className="h-10 w-auto text-ink-muted" aria-hidden="true">
+      <svg viewBox="0 0 10 12" className="idle-float h-10 w-auto text-ink-muted" aria-hidden="true">
         <path
           d="M1 0h6l3 3v8a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1V1a1 1 0 0 1 1-1z"
           fill="currentColor"
