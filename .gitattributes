@@ -1,0 +1,14 @@
+# Every text file is stored and checked out with LF line endings, on every
+# computer. Without this, Git for Windows converts files to CRLF and Biome
+# (pnpm lint) reports every file as wrongly formatted.
+* text=auto eol=lf
+
+# Binary files: never touch them.
+*.webp binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary

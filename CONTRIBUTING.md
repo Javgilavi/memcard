@@ -102,6 +102,9 @@ pnpm format && pnpm lint && pnpm typecheck && pnpm test
 pnpm build && pnpm e2e
 ```
 
+On Windows, see [docs/windows.md](docs/windows.md) (WSL2 recommended). Line endings are LF everywhere
+(`.gitattributes`); don't commit CRLF files.
+
 CI runs the same steps, plus a migrations-match-schema check; `pnpm e2e` includes the accessibility
 audit and speed budgets. Keep pull requests small and focused; the other person reviews and merges.
 
