@@ -8,8 +8,22 @@ import { signUp } from "./helpers";
  * stops regressions like unlabeled inputs, missing alt text or low contrast.
  */
 async function audit(page: Page) {
-  // Let entrance animations finish so contrast is measured on final colours.
-  await page.waitForTimeout(400);
+  // Let entrance animations (staggered list rises, page fades) finish so
+  // contrast is measured on final colours. Endless ones (the floating
+  // empty-state art, card sheen) and scroll-driven ones (the header shadow)
+  // never finish on their own and don't change text colour, so skip them.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          (a) =>
+            a.timeline === document.timeline &&
+            a.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY,
+        )
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
