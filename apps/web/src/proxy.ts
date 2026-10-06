@@ -2,13 +2,19 @@ import { timingSafeEqual } from "node:crypto";
 import { type NextRequest, NextResponse } from "next/server";
 
 /**
+ * Turned off for now, so the site opens without the password prompt even
+ * while SITE_PASSWORD is set in Vercel. Set back to true to ask for it again.
+ */
+const SITE_PASSWORD_ENABLED = false;
+
+/**
  * Optional site-wide password for test deployments (SITE_PASSWORD). The
  * browser asks once and remembers it; any user name works. Unset, the site
  * is open. This only hides the site: every action still checks its user.
  */
 export function proxy(request: NextRequest) {
   const password = process.env.SITE_PASSWORD;
-  if (!password) return NextResponse.next();
+  if (!SITE_PASSWORD_ENABLED || !password) return NextResponse.next();
 
   const header = request.headers.get("authorization") ?? "";
   if (header.startsWith("Basic ")) {

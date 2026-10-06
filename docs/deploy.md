@@ -19,7 +19,7 @@ Everything below works from a phone browser. It takes about ten minutes.
    | Name | Value |
    |---|---|
    | `BETTER_AUTH_SECRET` | A long random string, 32+ characters. Any password generator works. Keep it secret and never change it, or everyone is signed out. |
-   | `SITE_PASSWORD` | Optional. A password the whole site asks for, so only you (and whoever you tell) can get in while it's a test. |
+   | `SITE_PASSWORD` | Optional. A password the whole site asks for, so only you (and whoever you tell) can get in while it's a test. **Currently switched off in code** (`SITE_PASSWORD_ENABLED` in `apps/web/src/proxy.ts`), so the site is open even when this is set. |
 
 5. Press **Deploy**. This first build works but the site can't load data yet: there's no
    database. That's the next step.
