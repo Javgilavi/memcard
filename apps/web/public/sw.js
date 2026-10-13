@@ -52,7 +52,7 @@ self.addEventListener("fetch", (event) => {
       try {
         const response = (await event.preloadResponse) ?? (await fetch(event.request));
         if (response.status === 401 && response.headers.has("WWW-Authenticate")) {
-          return stepAsideForPassword();
+          return await stepAsideForPassword();
         }
         return response;
       } catch {
