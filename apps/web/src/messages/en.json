@@ -3,6 +3,14 @@
     "name": "memcard",
     "tagline": "Save what you played."
   },
+  "app": {
+    "description": "Your game diary: log what you play, rate it, see what friends are playing.",
+    "shortcutBrowse": "Browse games",
+    "shortcutSearch": "Search",
+    "offlineTitle": "You're offline",
+    "offlineBody": "memcard needs a connection to load this page. It will try again as soon as you're back online.",
+    "offlineRetry": "Try again"
+  },
   "nav": {
     "search": "Search games",
     "diary": "Diary",

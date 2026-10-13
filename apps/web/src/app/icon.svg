@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 0 112 112" role="img">
+  <title>memcard</title>
+  <path d="M8 0 H74 L100 26 V104 a8 8 0 0 1 -8 8 H8 a8 8 0 0 1 -8 -8 V8 a8 8 0 0 1 8 -8 Z" fill="#cf3c22"/>
+  <rect x="14" y="16" width="50" height="22" rx="3" fill="#f4efe6"/>
+  <g fill="#f4efe6">
+    <rect x="14" y="80" width="12" height="16"/>
+    <rect x="30" y="80" width="12" height="16"/>
+    <rect x="46" y="80" width="12" height="16"/>
+    <rect x="62" y="80" width="12" height="16"/>
+    <rect x="78" y="80" width="6" height="16"/>
+  </g>
+  <rect x="78.75" y="80.75" width="10.5" height="14.5" fill="none" stroke="#f4efe6" stroke-width="1.5"/>
+</svg>

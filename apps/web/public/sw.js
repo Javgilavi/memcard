@@ -1,0 +1,55 @@
+// memcard's service worker: an offline page, nothing else. It never caches
+// pages, data or images, so nobody sees a stale diary. Page loads go to the
+// network as usual (with navigation preload, so starting this worker doesn't
+// delay them); only when the network fails does it answer with /offline.
+// Registered by components/layout/service-worker.tsx. Bump VERSION to replace
+// the stored offline page.
+
+const VERSION = 1;
+const CACHE = `memcard-offline-v${VERSION}`;
+const OFFLINE_URL = "/offline";
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.add(new Request(OFFLINE_URL, { cache: "reload" })))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      if (self.registration.navigationPreload) {
+        await self.registration.navigationPreload.enable();
+      }
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((key) => key.startsWith("memcard-offline-") && key !== CACHE)
+          .map((key) => caches.delete(key)),
+      );
+      await self.clients.claim();
+    })(),
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  // Only full page loads. Client-side navigations, data and assets are left
+  // alone; when one of those fails offline, Next falls back to a full load,
+  // which lands here.
+  if (event.request.mode !== "navigate") return;
+  event.respondWith(
+    (async () => {
+      try {
+        const preloaded = await event.preloadResponse;
+        if (preloaded) return preloaded;
+        return await fetch(event.request);
+      } catch {
+        const offline = await caches.match(OFFLINE_URL, { cacheName: CACHE });
+        return offline ?? Response.error();
+      }
+    })(),
+  );
+});
