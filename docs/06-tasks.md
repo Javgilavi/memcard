@@ -88,7 +88,7 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 - [x] P2 · Browse pages by platform, genre, year — M · `BOTH` — *v0.1: `/games` with genre, platform and five sorts, endless scroll.*
 - [ ] P3 · SEO: metadata, canonical URLs, sitemap, structured data for games and reviews — M · `DATA`
 - [ ] P4 · Social preview images generated per game, review and profile — M · `UI`
-- [ ] P5 · PWA: manifest, icons, install prompt, offline fallback — S · `UI`
+- [x] P5 · PWA: manifest, icons, install prompt, offline fallback — S · `UI` — *Manifest, card icons (incl. maskable and Apple), and a service worker that only shows an offline page (it caches nothing else). The install prompt is the browser's own; no custom button yet.*
 - [ ] P6 · Comments on reviews and shelves — M · `BOTH`
 - [ ] P7 · Notifications: in-app list and email digest — M · `BOTH`
 - [x] P8 · Personal stats page — M · `BOTH`

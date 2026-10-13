@@ -13,6 +13,15 @@ const nextConfig: NextConfig = {
     "@memcard/integrations",
   ],
   poweredByHeader: false,
+  async headers() {
+    return [
+      {
+        // Browsers check the service worker for updates; never let a cache answer for it.
+        source: "/sw.js",
+        headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],
+      },
+    ];
+  },
   images: {
     // Covers are resized per card size and served as WebP; remote art
     // comes from the providers the catalogue imports from.

@@ -42,7 +42,11 @@ Open the address Vercel shows, like `https://memcard-xxxx.vercel.app`. If you se
 `SITE_PASSWORD`, the browser asks for a user name and password: type anything as the user name
 and the site password as the password. Then sign up as usual.
 
-On a phone, use **Add to Home Screen** in the browser's share menu to open it like an app.
+On a phone, install it like an app: in Chrome on Android choose **Install app** (or **Add to Home
+screen**) from the menu; on iPhone use **Share → Add to Home Screen** in Safari. It gets the memcard
+card icon and opens full screen, without the address bar. With no connection it shows a short
+"You're offline" page and reloads by itself when you're back online; nothing is stored for offline
+use, so what you see is always current.
 
 ## How it behaves
 
