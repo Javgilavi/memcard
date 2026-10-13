@@ -32,6 +32,7 @@ export function GET() {
 <meta name="theme-color" content="#151412" media="(prefers-color-scheme: dark)">
 <title>${escapeHtml(t("app.offlineTitle"))} · ${escapeHtml(t("brand.name"))}</title>
 <style>
+  /* Mirrors --paper, --ink, --ink-muted, --signal, --on-signal and the button ledge in app/globals.css: update together. */
   :root { --paper: #f4efe6; --ink: #1b1a17; --muted: #6b665d; --signal: #cf3c22; --on-signal: #fffbf4; --ledge: #8f2a18; color-scheme: light dark; }
   @media (prefers-color-scheme: dark) {
     :root { --paper: #151412; --ink: #f1ece2; --muted: #a39d92; --signal: #ff6a4d; --on-signal: #151412; --ledge: #b04a36; }

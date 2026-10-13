@@ -41,6 +41,6 @@ export const config = {
   // So do the app manifest, icons, service worker and offline page: browsers
   // fetch those without the password too.
   matcher: [
-    "/((?!_next/static|_next/image|covers/|favicon.ico|icon|apple-icon|manifest.webmanifest|sw.js|offline).*)",
+    "/((?!_next/static|_next/image|covers/|favicon.ico|icon|apple-icon|manifest\\.webmanifest$|sw\\.js$|offline$).*)",
   ],
 };

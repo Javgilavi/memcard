@@ -3,7 +3,9 @@
 // network as usual (with navigation preload, so starting this worker doesn't
 // delay them); only when the network fails does it answer with /offline.
 // Registered by components/layout/service-worker.tsx. Bump VERSION to replace
-// the stored offline page.
+// the stored offline page. To retire the worker, ship a sw.js whose activate
+// handler calls self.registration.unregister(); browsers pick it up on their
+// next visit.
 
 const VERSION = 1;
 const CACHE = `memcard-offline-v${VERSION}`;
@@ -36,10 +38,11 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  // Only full page loads. Client-side navigations, data and assets are left
-  // alone; when one of those fails offline, Next falls back to a full load,
-  // which lands here.
-  if (event.request.mode !== "navigate") return;
+  // Only full page loads that just read (GET). Client-side navigations, data
+  // and assets are left alone; when one of those fails offline, Next falls
+  // back to a full load, which lands here. Form posts are left alone too: the
+  // offline page reloads itself, and reloading a post would send it again.
+  if (event.request.mode !== "navigate" || event.request.method !== "GET") return;
   event.respondWith(
     (async () => {
       try {
