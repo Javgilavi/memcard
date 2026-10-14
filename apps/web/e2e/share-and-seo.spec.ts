@@ -1,0 +1,81 @@
+import { expect, type Page, test } from "@playwright/test";
+import { logFinished, signUp } from "./helpers";
+
+/** The page's JSON-LD blocks, parsed. */
+async function structuredData(page: Page) {
+  const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
+  return blocks.map((text) => JSON.parse(text) as Record<string, unknown>);
+}
+
+/** The page's share-card address, checked to serve a 1200×630 PNG. */
+async function expectShareCard(page: Page) {
+  const image = await page.locator('meta[property="og:image"]').first().getAttribute("content");
+  expect(image).toContain("/opengraph-image");
+  const response = await page.request.get(image!);
+  expect(response.ok()).toBe(true);
+  expect(response.headers()["content-type"]).toBe("image/png");
+  const png = await response.body();
+  expect(png.readUInt32BE(16)).toBe(1200); // PNG header: width, then height
+  expect(png.readUInt32BE(20)).toBe(630);
+}
+
+test("search engines get robots.txt, a sitemap index and its parts", async ({ request }) => {
+  const robots = await (await request.get("/robots.txt")).text();
+  const indexUrl = robots.match(/Sitemap: (\S+)/)?.[1];
+  expect(indexUrl).toMatch(/\/sitemap-index\.xml$/);
+  expect(robots).toContain("Disallow: /settings");
+
+  const index = await (await request.get(new URL(indexUrl!).pathname)).text();
+  const parts = [...index.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]!).pathname);
+  expect(parts.slice(0, 2)).toEqual(["/sitemaps/0", "/sitemaps/1"]);
+
+  const main = await (await request.get("/sitemaps/0")).text();
+  expect(main).toContain("<urlset");
+  expect(main).toMatch(/<loc>http[^<]+\/games<\/loc>/);
+  const games = await Promise.all(parts.slice(1).map(async (p) => (await request.get(p)).text()));
+  expect(games.join("")).toContain("/games/hades</loc>");
+  expect((await request.get("/sitemaps/999")).status()).toBe(404);
+});
+
+test("game pages describe themselves to search engines and share with a card", async ({ page }) => {
+  await page.goto("/games/hades");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/games\/hades$/);
+  const [game] = await structuredData(page);
+  expect(game).toMatchObject({ "@type": "VideoGame", name: "Hades" });
+  await expectShareCard(page);
+});
+
+test("a review shares with its own card and is marked up as a review", async ({
+  page,
+  context,
+  browserName,
+}) => {
+  const handle = await signUp(page, "share");
+  await page.goto("/games/hades");
+  await logFinished(page, 4, "Every run felt different.");
+
+  const [review] = await structuredData(page);
+  expect(review).toMatchObject({
+    "@type": "Review",
+    reviewRating: { ratingValue: 4, bestRating: 5 },
+    reviewBody: "Every run felt different.",
+    itemReviewed: { name: "Hades" },
+  });
+  await expectShareCard(page);
+
+  // Without a share sheet (desktop browsers), Share copies the link.
+  const hasShareSheet = await page.evaluate(() => typeof navigator.share === "function");
+  if (!hasShareSheet && browserName === "chromium") {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.getByRole("button", { name: "Share" }).click();
+    await expect(page.getByText("Link copied")).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
+  }
+
+  await page.goto(`/u/${handle}`);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    /1 saved, 1 reviewed/,
+  );
+  await expectShareCard(page);
+});

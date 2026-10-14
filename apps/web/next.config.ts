@@ -13,6 +13,13 @@ const nextConfig: NextConfig = {
     "@memcard/integrations",
   ],
   poweredByHeader: false,
+  // Share cards (lib/share-card.tsx) read these from disk at request time; serverless
+  // bundles only contain files that are listed or imported.
+  outputFileTracingIncludes: {
+    "/games/[slug]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/**"],
+    "/saves/[id]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/**"],
+    "/u/[handle]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/**"],
+  },
   async headers() {
     return [
       {

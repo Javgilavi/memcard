@@ -12,13 +12,31 @@ import { PageTransition } from "@/components/ui/transitions";
 import { communityAvailable } from "@/lib/community-availability";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
-import { loadProfile } from "./load";
+import { truncate } from "@/lib/text";
+import { loadCounts, loadProfile } from "./load";
 
 type Props = { params: Promise<{ handle: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const profile = await loadProfile((await params).handle);
-  return profile ? { title: `${profile.name} (@${profile.handle})` } : {};
+  if (!profile) return {};
+  const counts = await loadCounts(profile.id);
+  const title = `${profile.name} (@${profile.handle})`;
+  const description = profile.bio
+    ? truncate(profile.bio, 200)
+    : t("share.profileDescription", {
+        name: profile.name,
+        handle: profile.handle,
+        saves: counts.saves,
+        reviews: counts.reviews,
+      });
+  const path = `/u/${encodeURIComponent(profile.handle)}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: { type: "profile", title, description, url: path },
+  };
 }
 
 export default async function ProfilePage({ params }: Props) {

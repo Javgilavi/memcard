@@ -10,13 +10,17 @@ import { RatingBlocks } from "@/components/game/rating-blocks";
 import { Avatar } from "@/components/profile/avatar";
 import { SessionForm } from "@/components/save/session-form";
 import { Spoiler } from "@/components/save/spoiler";
+import { JsonLd } from "@/components/seo/json-ld";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass, Mono, SectionTitle } from "@/components/ui/primitives";
+import { ShareButton } from "@/components/ui/share-button";
 import { PageTransition } from "@/components/ui/transitions";
 import { formatDate, formatMinutes } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
+import { absoluteUrl } from "@/lib/site";
+import { truncate } from "@/lib/text";
 import { addSessionAction, deleteSaveAction, deleteSessionAction } from "./actions";
 
 type Props = { params: Promise<{ id: string }> };
@@ -27,7 +31,50 @@ const loadSave = cache(async (id: string) =>
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const save = await loadSave((await params).id);
-  return save ? { title: `${save.author.name} on ${save.game.title}` } : {};
+  if (!save) return {};
+  const title = t("share.saveText", { name: save.author.name, title: save.game.title });
+  const description =
+    save.review && !save.review.hasSpoilers
+      ? truncate(save.review.body, 200)
+      : t("share.saveDescription", { name: save.author.name, title: save.game.title });
+  return {
+    title,
+    description,
+    alternates: { canonical: `/saves/${save.id}` },
+    openGraph: { type: "article", title, description, url: `/saves/${save.id}` },
+  };
+}
+
+/** A written review as schema.org data, so search results can credit its author and rating. */
+function reviewData(save: NonNullable<Awaited<ReturnType<typeof loadSave>>>) {
+  if (!save.review) return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "Review",
+    url: absoluteUrl(`/saves/${save.id}`),
+    datePublished: save.createdAt.toISOString(),
+    author: {
+      "@type": "Person",
+      name: save.author.name,
+      url: absoluteUrl(`/u/${encodeURIComponent(save.author.handle)}`),
+    },
+    itemReviewed: {
+      "@type": "VideoGame",
+      name: save.game.title,
+      url: absoluteUrl(`/games/${save.game.slug}`),
+    },
+    ...(save.rating
+      ? {
+          reviewRating: {
+            "@type": "Rating",
+            ratingValue: save.rating / 2,
+            bestRating: 5,
+            worstRating: 0.5,
+          },
+        }
+      : {}),
+    ...(save.review.hasSpoilers ? {} : { reviewBody: truncate(save.review.body, 5000) }),
+  };
 }
 
 export default async function SavePage({ params }: Props) {
@@ -36,9 +83,11 @@ export default async function SavePage({ params }: Props) {
   if (!save) notFound();
   const viewer = await getViewer();
   const isOwner = viewer?.id === save.author.id;
+  const structured = reviewData(save);
 
   return (
     <PageTransition>
+      {structured ? <JsonLd data={structured} /> : null}
       <article className="space-y-8">
         <header className="flex gap-5">
           <GameCard game={save.game} eager />
@@ -69,24 +118,30 @@ export default async function SavePage({ params }: Props) {
               {save.platform ? <Mono>{save.platform}</Mono> : null}
               {save.isReplay ? <Mono>{t("save.replayBadge")}</Mono> : null}
             </p>
-            {isOwner ? (
-              <div className="flex gap-2 pt-2">
-                <Link
-                  href={`/saves/${save.id}/edit`}
-                  className={buttonClass("secondary", "px-3 py-1.5")}
-                >
-                  {t("save.edit")}
-                </Link>
-                <form action={deleteSaveAction.bind(null, save.id)}>
-                  <ConfirmButton
-                    message={t("save.deleteConfirm")}
-                    className={buttonClass("danger", "px-3 py-1.5")}
+            <div className="flex flex-wrap gap-2 pt-2">
+              <ShareButton
+                path={`/saves/${save.id}`}
+                text={t("share.saveText", { name: save.author.name, title: save.game.title })}
+              />
+              {isOwner ? (
+                <>
+                  <Link
+                    href={`/saves/${save.id}/edit`}
+                    className={buttonClass("secondary", "px-3 py-1.5")}
                   >
-                    {t("save.delete")}
-                  </ConfirmButton>
-                </form>
-              </div>
-            ) : null}
+                    {t("save.edit")}
+                  </Link>
+                  <form action={deleteSaveAction.bind(null, save.id)}>
+                    <ConfirmButton
+                      message={t("save.deleteConfirm")}
+                      className={buttonClass("danger", "px-3 py-1.5")}
+                    >
+                      {t("save.delete")}
+                    </ConfirmButton>
+                  </form>
+                </>
+              ) : null}
+            </div>
           </div>
         </header>
 
