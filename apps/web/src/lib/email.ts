@@ -11,9 +11,10 @@ const escapeHtml = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** The password-reset email: plain text plus a small HTML version in the brand's colours. */
-export async function sendPasswordResetEmail(user: { email: string; name: string }, url: string) {
+export async function sendPasswordResetEmail(user: { email: string }, url: string) {
   if (!emailConfig) throw new Error("No email provider is configured");
-  const greeting = t("auth.resetEmailGreeting", { name: user.name });
+  // No account name in the email: accounts aren't verified, so a name could be anyone's text.
+  const greeting = t("auth.resetEmailGreeting");
   const lines = [t("auth.resetEmailIntro"), t("auth.resetEmailExpiry")];
   await sendEmail(emailConfig, {
     to: user.email,

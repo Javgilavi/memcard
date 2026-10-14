@@ -27,25 +27,46 @@ export type EmailConfig =
 
 type Env = Record<string, string | undefined>;
 
-/** `memcard <hello@example.com>` or a bare address. */
+/** `memcard <hello@example.com>`, `"Name" <hello@example.com>` or a bare address. */
 export function parseSender(value: string): EmailSender | null {
-  const match = value.trim().match(/^(?:(.*?)\s*<([^<>\s]+@[^<>\s]+)>|([^<>\s]+@[^<>\s]+))$/);
-  if (!match) return null;
-  const email = (match[2] ?? match[3]) as string;
-  return { email, name: match[1]?.replace(/^"|"$/g, "").trim() || "memcard" };
+  // Plain string handling rather than one regex, which could backtrack badly on odd input.
+  const text = value.trim();
+  let email = text;
+  let name = "";
+  const open = text.lastIndexOf("<");
+  if (open !== -1) {
+    if (!text.endsWith(">")) return null;
+    email = text.slice(open + 1, -1).trim();
+    name = text.slice(0, open).trim();
+    if (name.length >= 2 && name.startsWith('"') && name.endsWith('"'))
+      name = name.slice(1, -1).trim();
+  }
+  return /^[^\s@<>]+@[^\s@<>]+$/.test(email) ? { email, name: name || "memcard" } : null;
 }
 
-/** The configured way to send email, or null when there's none (resets are then switched off). */
+/**
+ * The configured way to send email, or null when there's none (resets are
+ * then switched off). The outbox is for development and tests only: it's
+ * ignored on Vercel and whenever a real provider key is set, so a copied
+ * .env can't silently stop real emails.
+ */
 export function emailConfigFromEnv(env: Env = process.env): EmailConfig | null {
-  const from = parseSender(env.EMAIL_FROM ?? "") ?? {
-    email: "noreply@memcard.test",
-    name: "memcard",
-  };
-  if (env.EMAIL_OUTBOX_DIR) return { provider: "outbox", dir: env.EMAIL_OUTBOX_DIR, from };
-  if (!env.EMAIL_FROM || !parseSender(env.EMAIL_FROM)) return null;
+  const hasKey = Boolean(env.BREVO_API_KEY || env.RESEND_API_KEY);
+  const from = parseSender(env.EMAIL_FROM ?? "");
+  if (env.EMAIL_OUTBOX_DIR && !hasKey && !env.VERCEL) {
+    return {
+      provider: "outbox",
+      dir: env.EMAIL_OUTBOX_DIR,
+      from: from ?? { email: "noreply@memcard.test", name: "memcard" },
+    };
+  }
+  if (!hasKey) return null;
+  if (!from) {
+    console.warn("EMAIL_FROM is missing or not an email address, so emails are switched off.");
+    return null;
+  }
   if (env.BREVO_API_KEY) return { provider: "brevo", apiKey: env.BREVO_API_KEY, from };
-  if (env.RESEND_API_KEY) return { provider: "resend", apiKey: env.RESEND_API_KEY, from };
-  return null;
+  return { provider: "resend", apiKey: env.RESEND_API_KEY as string, from };
 }
 
 export async function sendEmail(

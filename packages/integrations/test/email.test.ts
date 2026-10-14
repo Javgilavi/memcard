@@ -33,6 +33,9 @@ describe("email settings", () => {
     });
     expect(parseSender("j@example.test")).toEqual({ email: "j@example.test", name: "memcard" });
     expect(parseSender("not an address")).toBeNull();
+    expect(parseSender("Name <no-closing@example.test")).toBeNull();
+    // Long runs of spaces are handled in linear time.
+    expect(parseSender(`${" ".repeat(50_000)}x`)).toBeNull();
   });
 
   it("needs a key and a sender; the outbox needs neither", () => {
@@ -47,6 +50,15 @@ describe("email settings", () => {
     expect(emailConfigFromEnv({ EMAIL_OUTBOX_DIR: "/tmp/x" })).toMatchObject({
       provider: "outbox",
     });
+    // The outbox never replaces real sending.
+    expect(
+      emailConfigFromEnv({
+        EMAIL_OUTBOX_DIR: "/tmp/x",
+        BREVO_API_KEY: "k",
+        EMAIL_FROM: "a@b.test",
+      }),
+    ).toMatchObject({ provider: "brevo" });
+    expect(emailConfigFromEnv({ EMAIL_OUTBOX_DIR: "/tmp/x", VERCEL: "1" })).toBeNull();
   });
 });
 
@@ -74,6 +86,13 @@ describe("sendEmail", () => {
       from: "memcard <m@b.test>",
       to: ["player@example.test"],
     });
+  });
+
+  it("reports a Resend refusal too", async () => {
+    const config = emailConfigFromEnv({ RESEND_API_KEY: "re_secret", EMAIL_FROM: "m@b.test" })!;
+    const error = await sendEmail(config, message, { fetch: fakeFetch(403).fn }).catch((e) => e);
+    expect(error.message).toContain("403");
+    expect(error.message).not.toContain("re_secret");
   });
 
   it("reports a refusal without revealing the key", async () => {

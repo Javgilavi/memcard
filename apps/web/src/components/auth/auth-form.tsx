@@ -109,7 +109,7 @@ export function AuthForm({
           ) : canResetPassword ? (
             <Link
               href="/forgot-password"
-              className="mt-1 inline-block text-xs font-semibold text-signal-text underline"
+              className="mt-1 inline-block py-1 text-sm font-semibold text-signal-text underline"
             >
               {t("auth.forgotLink")}
             </Link>

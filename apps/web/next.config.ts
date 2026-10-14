@@ -16,6 +16,12 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // The address carries the reset token: keep it out of every request's Referer,
+        // including the page's own scripts and fonts (a meta tag comes too late for those).
+        source: "/reset-password",
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      },
+      {
         // Browsers check the service worker for updates; never let a cache answer for it.
         source: "/sw.js",
         headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],

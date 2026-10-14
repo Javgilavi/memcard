@@ -15,13 +15,23 @@ test("a forgotten password is reset through the emailed link", async ({ page, co
   await page.getByRole("button", { name: "Send the link" }).click();
   await expect(page.getByRole("status")).toContainText("a link is on its way");
 
-  const message = await latestEmailTo(email);
-  expect(message.subject).toBe("Reset your memcard password");
-  const link = message.text.match(/https?:\/\/\S+/)?.[0];
-  expect(link).toContain("/api/auth/reset-password/");
+  const first = await latestEmailTo(email);
+  expect(first.subject).toBe("Reset your memcard password");
+  const olderLink = first.text.match(/https?:\/\/\S+/)?.[0];
+  expect(olderLink).toContain("/api/auth/reset-password/");
 
-  await page.goto(link!);
+  // Ask again; the newest link is the one used.
+  await page.goto("/forgot-password");
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Send the link" }).click();
+  await expect(page.getByRole("status")).toContainText("a link is on its way");
+  await expect.poll(() => countEmailsTo(email)).toBe(2);
+  const link = (await latestEmailTo(email)).text.match(/https?:\/\/\S+/)?.[0];
+  expect(link).not.toBe(olderLink);
+
+  const landing = await page.goto(link!);
   await expect(page).toHaveURL(/\/reset-password\?token=/);
+  expect(landing?.headers()["referrer-policy"]).toBe("no-referrer");
   await page.getByLabel("New password").fill("a-brand-new-password");
   await page.getByRole("button", { name: "Save the new password" }).click();
   await expect(page.getByRole("status")).toHaveText("Password changed. Sign in with the new one.");
@@ -35,10 +45,12 @@ test("a forgotten password is reset through the emailed link", async ({ page, co
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("link", { name: "Diary" })).toBeVisible();
 
-  // The link works once.
+  // The link works once, and the older one stopped working too.
   await context.clearCookies();
-  await page.goto(link!);
-  await expect(page.getByText("That link has expired or was already used.")).toBeVisible();
+  for (const used of [link, olderLink]) {
+    await page.goto(used!);
+    await expect(page.getByText("That link has expired or was already used.")).toBeVisible();
+  }
 });
 
 test("asking for an unknown email says the same and sends nothing", async ({ page }) => {
@@ -48,4 +60,21 @@ test("asking for an unknown email says the same and sends nothing", async ({ pag
   await page.getByRole("button", { name: "Send the link" }).click();
   await expect(page.getByRole("status")).toContainText("a link is on its way");
   expect(await countEmailsTo(email)).toBe(0);
+});
+
+test("an account gets at most three reset emails an hour", async ({ page, context }) => {
+  const handle = await signUp(page, "flood");
+  const email = `${handle}@example.test`;
+  await context.clearCookies();
+  for (let i = 0; i < 4; i++) {
+    await page.goto("/forgot-password");
+    await page.getByLabel("Email").fill(email);
+    await page.getByRole("button", { name: "Send the link" }).click();
+    // Every request gets the same answer, sent or not.
+    await expect(page.getByRole("status")).toContainText("a link is on its way");
+  }
+  await expect.poll(() => countEmailsTo(email)).toBe(3);
+  // Still three a moment later: the fourth was never sent.
+  await page.waitForTimeout(1000);
+  expect(await countEmailsTo(email)).toBe(3);
 });

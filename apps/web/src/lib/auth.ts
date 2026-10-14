@@ -1,11 +1,18 @@
 import "server-only";
-import { isCoreError, newAccountProfile, resolveNewHandle } from "@memcard/core";
+import {
+  clearResetLinks,
+  isCoreError,
+  mayEmailResetLink,
+  newAccountProfile,
+  resolveNewHandle,
+} from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { authAccounts, authSessions, authVerifications, users } from "@memcard/db/schema";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { after } from "next/server";
 import { emailAvailable, sendPasswordResetEmail } from "./email";
 import { configuredSiteUrl, previewOrigins } from "./integrations";
 
@@ -39,22 +46,37 @@ export const auth = betterAuth({
     minPasswordLength: 8,
     // Addresses aren't verified yet; resets only go to the address on the account.
     requireEmailVerification: false,
-    // Password resets, when an email provider is configured (lib/email.ts). The link works
-    // once, for an hour, and setting a new password signs the account out everywhere.
+    // Password resets, when an email provider is configured (lib/email.ts). A link works once,
+    // for an hour; a new password ends every other link and deletes every session (a session
+    // already cached in a cookie lasts up to 5 more minutes, see cookieCache below).
     ...(emailAvailable()
       ? {
-          // A failed send is logged, not shown: an error only for existing accounts would
-          // tell anyone which emails are signed up. The page says the same thing either way.
+          // Sent after the response, so an address with an account answers exactly as fast as
+          // one without, and a failed send is only logged: either would otherwise tell anyone
+          // which emails are signed up. At most three links per account an hour (core's
+          // mayEmailResetLink), however the request arrives: the forms call Better Auth
+          // directly, which skips its per-IP limiter.
           sendResetPassword: async ({
             user,
             url,
           }: {
-            user: { email: string; name: string };
+            user: { id: string; email: string };
             url: string;
           }) => {
-            await sendPasswordResetEmail(user, url).catch((error) =>
-              console.error("Password reset email failed:", error),
-            );
+            after(async () => {
+              try {
+                if (!(await mayEmailResetLink(getDb(), user.id))) {
+                  console.warn("Password reset not emailed: too many links for this account");
+                  return;
+                }
+                await sendPasswordResetEmail(user, url);
+              } catch (error) {
+                console.error("Password reset email failed:", error);
+              }
+            });
+          },
+          onPasswordReset: async ({ user }: { user: { id: string } }) => {
+            await clearResetLinks(getDb(), user.id);
           },
           resetPasswordTokenExpiresIn: 60 * 60,
           revokeSessionsOnPasswordReset: true,

@@ -26,6 +26,13 @@ export async function requestResetAction(_prev: FormState, data: FormData): Prom
   return { ok: true };
 }
 
+/** Better Auth's error codes, in our words. */
+const RESET_ERRORS: Record<string, string> = {
+  INVALID_TOKEN: t("auth.resetInvalid"),
+  PASSWORD_TOO_SHORT: t("auth.passwordTooShort"),
+  PASSWORD_TOO_LONG: t("auth.passwordTooLong"),
+};
+
 export async function resetPasswordAction(
   token: string,
   _prev: FormState,
@@ -36,8 +43,8 @@ export async function resetPasswordAction(
     await auth.api.resetPassword({ body: { newPassword, token }, headers: await headers() });
   } catch (error) {
     if (!(error instanceof APIError)) throw error;
-    const invalid = (error.body as { code?: string } | undefined)?.code === "INVALID_TOKEN";
-    return { ok: false, message: invalid ? t("auth.resetInvalid") : error.message };
+    const code = (error.body as { code?: string } | undefined)?.code;
+    return { ok: false, message: RESET_ERRORS[code ?? ""] ?? t("auth.genericError") };
   }
   redirect("/sign-in?reset=done");
 }
