@@ -1,9 +1,10 @@
 import "server-only";
 import {
   clearResetLinks,
+  discardResetLink,
   isCoreError,
-  mayEmailResetLink,
   newAccountProfile,
+  reserveResetEmail,
   resolveNewHandle,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
@@ -53,20 +54,24 @@ export const auth = betterAuth({
       ? {
           // Sent after the response, so an address with an account answers exactly as fast as
           // one without, and a failed send is only logged: either would otherwise tell anyone
-          // which emails are signed up. At most three links per account an hour (core's
-          // mayEmailResetLink), however the request arrives: the forms call Better Auth
-          // directly, which skips its per-IP limiter.
+          // which emails are signed up. Limits count emails sent (core/password-reset.ts): the
+          // forms call Better Auth directly, which skips its per-IP limiter. A link that isn't
+          // emailed is deleted.
           sendResetPassword: async ({
             user,
             url,
+            token,
           }: {
             user: { id: string; email: string };
             url: string;
+            token: string;
           }) => {
             after(async () => {
               try {
-                if (!(await mayEmailResetLink(getDb(), user.id))) {
-                  console.warn("Password reset not emailed: too many links for this account");
+                const verdict = await reserveResetEmail(getDb(), user.id);
+                if (verdict !== "send") {
+                  await discardResetLink(getDb(), token);
+                  console.warn(`Password reset not emailed (${verdict})`);
                   return;
                 }
                 await sendPasswordResetEmail(user, url);

@@ -1,23 +1,80 @@
+import { randomUUID } from "node:crypto";
 import type { DbOrTx } from "@memcard/db";
 import { authVerifications } from "@memcard/db/schema";
-import { and, count, eq, gt, like } from "drizzle-orm";
+import { and, count, eq, gt, like, lt } from "drizzle-orm";
 
 /**
- * How many reset links an account may have outstanding at once. Each link
- * lives an hour, so this caps reset emails to one address at three an hour,
- * however often someone asks: no flooding a player's inbox, and no spending
- * the email provider's daily quota through one account.
+ * Limits on password-reset emails. They count emails actually sent, each
+ * recorded as a `reset-email-sent:` row next to Better Auth's own tokens, so
+ * requests that send nothing can't use the limits up:
+ * - an account gets at most three an hour: no flooding a player's inbox (and
+ *   the three that do arrive are working links, so the owner isn't locked out);
+ * - the site sends at most 250 a day, under the provider's free 300.
+ * The forms call Better Auth directly, which skips its own per-IP limiter.
  */
-export const MAX_ACTIVE_RESET_LINKS = 3;
-
-/**
- * Reset emails the whole site sends in a day, kept under the email
- * provider's free quota (Brevo: 300) so other emails still go out even if
- * someone requests resets for many accounts.
- */
+export const MAX_RESET_EMAILS_PER_ACCOUNT_HOUR = 3;
 export const MAX_RESET_EMAILS_PER_DAY = 250;
 
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+const SENT = "reset-email-sent:";
+const sentMarks = like(authVerifications.identifier, `${SENT}%`);
 const resetLinks = like(authVerifications.identifier, "reset-password:%");
+
+export type ResetEmailVerdict = "send" | "account-limit" | "site-limit";
+
+/**
+ * Reserves one reset email for an account, or says which limit stops it.
+ * The reservation is written before counting, so requests that race can only
+ * send fewer emails than the limits, never more.
+ */
+export async function reserveResetEmail(
+  db: DbOrTx,
+  userId: string,
+  now = new Date(),
+): Promise<ResetEmailVerdict> {
+  const id = randomUUID();
+  await db.delete(authVerifications).where(and(sentMarks, lt(authVerifications.expiresAt, now)));
+  await db.insert(authVerifications).values({
+    id,
+    identifier: `${SENT}${id}`,
+    value: userId,
+    expiresAt: new Date(now.getTime() + DAY),
+    createdAt: now,
+    updatedAt: now,
+  });
+  const [[account], [site]] = await Promise.all([
+    db
+      .select({ n: count() })
+      .from(authVerifications)
+      .where(
+        and(
+          sentMarks,
+          eq(authVerifications.value, userId),
+          gt(authVerifications.createdAt, new Date(now.getTime() - HOUR)),
+        ),
+      ),
+    db
+      .select({ n: count() })
+      .from(authVerifications)
+      .where(and(sentMarks, gt(authVerifications.createdAt, new Date(now.getTime() - DAY)))),
+  ]);
+  const verdict: ResetEmailVerdict =
+    (account?.n ?? 0) > MAX_RESET_EMAILS_PER_ACCOUNT_HOUR
+      ? "account-limit"
+      : (site?.n ?? 0) > MAX_RESET_EMAILS_PER_DAY
+        ? "site-limit"
+        : "send";
+  if (verdict !== "send") await db.delete(authVerifications).where(eq(authVerifications.id, id));
+  return verdict;
+}
+
+/** Removes a reset link that won't be emailed, so no unsent token lingers. */
+export async function discardResetLink(db: DbOrTx, token: string) {
+  await db
+    .delete(authVerifications)
+    .where(eq(authVerifications.identifier, `reset-password:${token}`));
+}
 
 /** Unexpired reset links for an account (Better Auth stores them as `reset-password:<token>` → user id). */
 export async function countActiveResetLinks(db: DbOrTx, userId: string, now = new Date()) {
@@ -30,31 +87,10 @@ export async function countActiveResetLinks(db: DbOrTx, userId: string, now = ne
   return row?.n ?? 0;
 }
 
-/** Reset links created site-wide in the last 24 hours (used links are deleted, so this undercounts a little). */
-export async function countResetLinksToday(db: DbOrTx, now = new Date()) {
-  const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-  const [row] = await db
-    .select({ n: count() })
-    .from(authVerifications)
-    .where(and(resetLinks, gt(authVerifications.createdAt, dayAgo)));
-  return row?.n ?? 0;
-}
-
-/**
- * Whether to email the link Better Auth just created. Both counts include it,
- * so the fourth request within the hour is the first one not sent.
- */
-export async function mayEmailResetLink(db: DbOrTx, userId: string, now = new Date()) {
-  const [forAccount, today] = await Promise.all([
-    countActiveResetLinks(db, userId, now),
-    countResetLinksToday(db, now),
-  ]);
-  return forAccount <= MAX_ACTIVE_RESET_LINKS && today <= MAX_RESET_EMAILS_PER_DAY;
-}
-
 /**
  * After a successful reset, every other link for the account stops working
- * too (Better Auth only deletes the one that was used).
+ * too (Better Auth only deletes the one that was used). The sent-email
+ * records stay, so the limits still hold.
  */
 export async function clearResetLinks(db: DbOrTx, userId: string) {
   await db.delete(authVerifications).where(and(resetLinks, eq(authVerifications.value, userId)));
