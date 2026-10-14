@@ -1,15 +1,16 @@
-import { getFollowCounts, getUserCounts, isFollowing } from "@memcard/core";
+import { getFollowCounts, isFollowing } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/profile/avatar";
 import { FollowButton } from "@/components/profile/follow-button";
 import { buttonClass, Mono } from "@/components/ui/primitives";
+import { ShareButton } from "@/components/ui/share-button";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
 import { setFollowingAction } from "./actions";
-import { loadProfile } from "./load";
+import { loadCounts, loadProfile } from "./load";
 import { ProfileTabs } from "./profile-tabs";
 
 export default async function ProfileLayout({
@@ -25,7 +26,7 @@ export default async function ProfileLayout({
   const db = getDb();
   const viewer = await getViewer();
   const [counts, network, following] = await Promise.all([
-    getUserCounts(db, profile.id),
+    loadCounts(profile.id),
     getFollowCounts(db, profile.id),
     viewer && viewer.id !== profile.id
       ? isFollowing(db, viewer.id, profile.id)
@@ -53,17 +54,23 @@ export default async function ProfileLayout({
               </Link>
             </p>
           </div>
-          {isMe ? (
-            <Link href="/settings" className={buttonClass("secondary", "px-3 py-1.5")}>
-              {t("profile.editProfile")}
-            </Link>
-          ) : viewer ? (
-            <FollowButton
-              following={following}
-              name={profile.name}
-              toggle={setFollowingAction.bind(null, profile.id, profile.handle)}
+          <div className="flex flex-wrap items-center gap-2">
+            <ShareButton
+              path={`/u/${encodeURIComponent(profile.handle)}`}
+              text={t("share.profileText", { name: profile.name })}
             />
-          ) : null}
+            {isMe ? (
+              <Link href="/settings" className={buttonClass("secondary", "px-3 py-1.5")}>
+                {t("profile.editProfile")}
+              </Link>
+            ) : viewer ? (
+              <FollowButton
+                following={following}
+                name={profile.name}
+                toggle={setFollowingAction.bind(null, profile.id, profile.handle)}
+              />
+            ) : null}
+          </div>
         </div>
         {profile.bio ? <p className="max-w-prose">{profile.bio}</p> : null}
         <dl className="grid grid-cols-4 gap-2 sm:max-w-lg">

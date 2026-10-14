@@ -23,14 +23,18 @@ import { StatusPicker } from "@/components/game/status-picker";
 import { StoreLinks } from "@/components/game/store-links";
 import { LogSaveDialog } from "@/components/save/log-save-dialog";
 import { ReviewCard } from "@/components/save/review-card";
+import { JsonLd } from "@/components/seo/json-ld";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass, Mono, SectionTitle } from "@/components/ui/primitives";
+import { ShareButton } from "@/components/ui/share-button";
 import { PageTransition } from "@/components/ui/transitions";
 import { cachedGame, cachedSimilarGames } from "@/lib/catalogue-cache";
 import { communityAvailable } from "@/lib/community-availability";
 import { formatDate, formatYear } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
+import { absoluteUrl, openGraphBase } from "@/lib/site";
+import { truncate } from "@/lib/text";
 import { logSaveAction, setStatusAction } from "./actions";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -40,10 +44,15 @@ const loadGame = cache((slug: string) => cachedGame(slug));
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const game = await loadGame((await params).slug);
   if (!game) return {};
+  const year = formatYear(game.firstReleasedOn);
+  const description = game.summary
+    ? truncate(game.summary, 200)
+    : t("share.gameDescription", { title: year ? `${game.title} (${year})` : game.title });
   return {
-    title: `${game.title} (${formatYear(game.firstReleasedOn)})`,
-    description: game.summary.slice(0, 200),
-    openGraph: game.coverUrl ? { images: [game.coverUrl] } : undefined,
+    title: year ? `${game.title} (${year})` : game.title,
+    description,
+    alternates: { canonical: `/games/${game.slug}` },
+    openGraph: { ...openGraphBase, title: game.title, description, url: `/games/${game.slug}` },
   };
 }
 
@@ -65,9 +74,33 @@ export default async function GamePage({ params }: Props) {
   ]);
   const average = formatAverage(stats?.ratingAvg ?? null);
   const stores = storeLinksFor(game);
+  const structured = {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    name: game.title,
+    url: absoluteUrl(`/games/${game.slug}`),
+    ...(game.coverUrl ? { image: absoluteUrl(game.coverUrl) } : {}),
+    ...(game.summary ? { description: truncate(game.summary, 500) } : {}),
+    ...(game.firstReleasedOn ? { datePublished: game.firstReleasedOn } : {}),
+    genre: game.genres.map((g) => g.name),
+    gamePlatform: game.platforms.map((p) => p.name),
+    ...(stats?.ratingCount && stats.ratingAvg
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            // Stored as half-blocks (1–10); shown to search engines on the five-block scale.
+            ratingValue: Number((stats.ratingAvg / 2).toFixed(1)),
+            bestRating: 5,
+            worstRating: 0.5,
+            ratingCount: stats.ratingCount,
+          },
+        }
+      : {}),
+  };
 
   return (
     <PageTransition>
+      <JsonLd data={structured} />
       <article className="space-y-10">
         {/* Hero: the cover over a soft, blurred wash of its own colours. */}
         <section className="relative -mt-8 pt-8 pb-6">
@@ -123,7 +156,13 @@ export default async function GamePage({ params }: Props) {
                   </Mono>
                 </div>
                 {stats?.ratingCount ? <RatingHistogram histogram={stats.histogram} /> : null}
-                <Mono className="ml-auto">{t("game.saves", { count: stats?.saveCount ?? 0 })}</Mono>
+                <div className="ml-auto flex items-center gap-3">
+                  <Mono>{t("game.saves", { count: stats?.saveCount ?? 0 })}</Mono>
+                  <ShareButton
+                    path={`/games/${game.slug}`}
+                    text={t("share.gameText", { title: game.title })}
+                  />
+                </div>
               </div>
 
               {viewer ? (

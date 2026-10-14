@@ -10,7 +10,8 @@ import { PageTransition, TAB_TRANSITION } from "@/components/ui/transitions";
 import { cachedBrowseFilters, cachedBrowsePage } from "@/lib/catalogue-cache";
 import { type MessageKey, t } from "@/lib/i18n";
 
-export const metadata: Metadata = { title: t("browse.title") };
+// Sorted and filtered views are the same catalogue; search engines index the plain list.
+export const metadata: Metadata = { title: t("browse.title"), alternates: { canonical: "/games" } };
 
 type Search = { sort?: string; genre?: string; platform?: string; tag?: string };
 
