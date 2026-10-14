@@ -1,4 +1,4 @@
-import { formatAverage, formatBlocks, getUserStats } from "@memcard/core";
+import { formatAverage, formatBlocks, getUserStats, listWrappedYears } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -17,12 +17,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return profile ? { title: t("stats.title", { name: profile.name }) } : {};
 }
 
-/** The most recent year with saves, never later than this one. */
-function latestYear(rows: { year: number }[]) {
-  const thisYear = new Date().getUTCFullYear();
-  return Math.min(Math.max(...rows.map((r) => r.year)), thisYear);
-}
-
 /** Fills gaps so a year with no games shows as an empty column rather than disappearing. */
 function continuousYears(rows: { year: number; count: number }[]) {
   if (rows.length === 0) return [];
@@ -37,7 +31,11 @@ function continuousYears(rows: { year: number; count: number }[]) {
 export default async function StatsPage({ params }: Props) {
   const profile = await loadProfile((await params).handle);
   if (!profile) notFound();
-  const stats = await getUserStats(getDb(), profile.id);
+  const [stats, wrappedYears] = await Promise.all([
+    getUserStats(getDb(), profile.id),
+    listWrappedYears(getDb(), profile.id),
+  ]);
+  const wrappedYear = wrappedYears[0];
   const { totals } = stats;
   const hours = Math.round(totals.minutes / 6) / 10;
 
@@ -50,19 +48,19 @@ export default async function StatsPage({ params }: Props) {
         ) : (
           <>
             {/* Wrapped, for the latest year with saves. */}
-            {stats.byYear.length > 0 ? (
+            {wrappedYear ? (
               <section className="notch flex flex-wrap items-center justify-between gap-4 border border-line bg-surface px-5 py-4">
                 <div>
                   <p className="font-mono text-xs tracking-widest text-signal-text uppercase">
                     {t("wrapped.kicker")}
                   </p>
                   <p className="font-display text-xl font-bold">
-                    {t("wrapped.statsBanner", { year: latestYear(stats.byYear) })}
+                    {t("wrapped.statsBanner", { name: profile.name, year: wrappedYear })}
                   </p>
                   <p className="text-sm text-ink-muted">{t("wrapped.statsBannerBody")}</p>
                 </div>
                 <Link
-                  href={`/u/${encodeURIComponent(profile.handle)}/wrapped/${latestYear(stats.byYear)}`}
+                  href={`/u/${encodeURIComponent(profile.handle)}/wrapped/${wrappedYear}`}
                   className={buttonClass("primary")}
                 >
                   {t("wrapped.statsBannerCta")}

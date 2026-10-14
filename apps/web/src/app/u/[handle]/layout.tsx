@@ -41,7 +41,7 @@ export default async function ProfileLayout({
         <div className="flex flex-wrap items-center gap-5">
           <Avatar user={profile} size={88} />
           <div className="min-w-0 flex-1">
-            <h1 className="text-4xl font-bold [overflow-wrap:anywhere]">{profile.name}</h1>
+            <h1 className="text-4xl font-bold break-words">{profile.name}</h1>
             <Mono>{`@${profile.handle} · ${t("profile.joined", { date: formatDate(profile.createdAt, "short") })}`}</Mono>
             <p className="mt-1 flex gap-4 text-sm">
               <Link href={`${base}/followers`} className="hover:text-signal-text">

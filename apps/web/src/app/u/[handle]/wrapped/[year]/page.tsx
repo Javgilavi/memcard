@@ -17,7 +17,7 @@ import { WrappedHighlight } from "@/components/profile/wrapped-highlight";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass } from "@/components/ui/primitives";
 import { ShareButton } from "@/components/ui/share-button";
-import { PageTransition } from "@/components/ui/transitions";
+import { PageTransition, TAB_TRANSITION } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
 import { openGraphBase } from "@/lib/site";
 import { loadProfile } from "../../load";
@@ -37,12 +37,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!found) return {};
   return {
     title: t("wrapped.title", { name: found.profile.name, year: found.year }),
+    description: t("wrapped.description", { name: found.profile.name, year: found.year }),
     alternates: {
       canonical: `/u/${encodeURIComponent(found.profile.handle)}/wrapped/${found.year}`,
     },
     openGraph: {
       ...openGraphBase,
       title: t("wrapped.shareText", { name: found.profile.name, year: found.year }),
+      description: t("wrapped.description", { name: found.profile.name, year: found.year }),
       url: `/u/${encodeURIComponent(found.profile.handle)}/wrapped/${found.year}`,
     },
   };
@@ -71,7 +73,18 @@ export default async function WrappedPage({ params }: Props) {
     listWrappedYears(db, profile.id),
   ]);
   const base = `/u/${encodeURIComponent(profile.handle)}/wrapped`;
-  const busiest = wrapped.byMonth.indexOf(Math.max(...wrapped.byMonth));
+  // A busiest month only when one clearly stands out.
+  const peak = Math.max(...wrapped.byMonth);
+  const busiest =
+    peak >= 2 && wrapped.byMonth.filter((n) => n === peak).length === 1
+      ? wrapped.byMonth.indexOf(peak)
+      : -1;
+  // The same game twice says less than one highlight.
+  const mostPlayed =
+    wrapped.mostPlayed && wrapped.mostPlayed.id !== wrapped.favourite?.id
+      ? wrapped.mostPlayed
+      : null;
+  const otherYears = years.some((y) => y !== year);
   const genre = wrapped.topGenre ? genreStyle(wrapped.topGenre.slug) : null;
 
   return (
@@ -81,10 +94,14 @@ export default async function WrappedPage({ params }: Props) {
           <p className="font-mono text-xs tracking-widest text-signal-text uppercase">
             {t("wrapped.kicker")}
           </p>
-          <h2 className="mt-2 font-game text-6xl leading-none font-semibold sm:text-8xl">{year}</h2>
-          <p className="mt-3 text-xl font-bold">
-            {t("wrapped.title", { name: profile.name, year })}
-          </p>
+          <h2>
+            <span className="mt-2 block font-display text-6xl leading-none font-bold tracking-tight text-signal-text sm:text-8xl">
+              {year}
+            </span>
+            <span className="mt-3 block text-xl font-bold">
+              {t("wrapped.title", { name: profile.name, year })}
+            </span>
+          </h2>
           {wrapped.saves > 0 ? (
             <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-3">
               <p className="text-ink-muted">
@@ -105,12 +122,14 @@ export default async function WrappedPage({ params }: Props) {
               />
             </div>
           ) : null}
-          {years.length > 1 ? (
-            <nav aria-label={t("wrapped.otherYears")} className="mt-5 flex flex-wrap gap-2">
+          {otherYears ? (
+            <nav aria-label={t("wrapped.years")} className="mt-5 flex flex-wrap gap-2">
               {years.map((y) => (
                 <Link
                   key={y}
                   href={`${base}/${y}`}
+                  scroll={false}
+                  transitionTypes={TAB_TRANSITION}
                   aria-current={y === year ? "page" : undefined}
                   className={buttonClass(
                     y === year ? "primary" : "secondary",
@@ -146,7 +165,7 @@ export default async function WrappedPage({ params }: Props) {
               <StatTile
                 label={t("wrapped.average")}
                 value={formatAverage(wrapped.ratingAvg) ?? "–"}
-                hint={t("wrapped.reviewsHint", { count: wrapped.reviews })}
+                hint={wrapped.ratingAvg !== null ? t("wrapped.averageHint") : undefined}
               />
             </dl>
 
@@ -162,11 +181,11 @@ export default async function WrappedPage({ params }: Props) {
                   <RatingBlocks rating={wrapped.favourite.rating} size="sm" />
                 </WrappedHighlight>
               ) : null}
-              {wrapped.mostPlayed ? (
+              {mostPlayed ? (
                 <WrappedHighlight
                   label={t("wrapped.mostPlayed")}
-                  game={wrapped.mostPlayed}
-                  hint={t("wrapped.mostPlayedHint", { hours: hoursOf(wrapped.mostPlayed.minutes) })}
+                  game={mostPlayed}
+                  hint={t("wrapped.mostPlayedHint", { hours: hoursOf(mostPlayed.minutes) })}
                 />
               ) : null}
               {wrapped.topGenre && genre ? (
@@ -197,7 +216,7 @@ export default async function WrappedPage({ params }: Props) {
 
             <ColumnChart
               title={
-                wrapped.byMonth[busiest]
+                busiest >= 0
                   ? `${t("wrapped.byMonth")} · ${t("wrapped.busiest", { month: MONTHS_LONG[busiest] ?? "" })}`
                   : t("wrapped.byMonth")
               }

@@ -62,7 +62,7 @@ function TableView({ data, valueHeader }: { data: Datum[]; valueHeader: string }
 
 function ChartFrame({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <figure className="border border-line bg-surface/80 p-4">
+    <figure className="overflow-x-clip border border-line bg-surface/80 p-4">
       <figcaption className="mb-4 font-display font-bold">{title}</figcaption>
       {children}
     </figure>

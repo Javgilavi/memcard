@@ -20,7 +20,7 @@ test("Wrapped sums up the year from the player's saves", async ({ page }) => {
   await page.getByRole("link", { name: "Open Wrapped" }).click();
   await expect(page).toHaveURL(new RegExp(`/u/${handle}/wrapped/${year}$`));
   await expect(page.getByRole("heading", { name: String(year), level: 2 })).toBeVisible();
-  await expect(page.getByText("2 games · 2 finished")).toBeVisible();
+  await expect(page.getByText("Played 2 · Finished 2")).toBeVisible();
   const best = page.locator("section", {
     has: page.getByRole("heading", { name: "Best of the year" }),
   });

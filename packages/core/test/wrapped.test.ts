@@ -1,9 +1,10 @@
-import { genres, platforms } from "@memcard/db/schema";
+import { genres, platforms, saves } from "@memcard/db/schema";
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   addSession,
   getYearInReview,
+  getYearSummary,
   isWrappedYear,
   listWrappedYears,
   logSave,
@@ -77,6 +78,92 @@ describe("getYearInReview", () => {
     expect(year.covers.map((g) => g.title)).toEqual(["Tunic", "Elden Ring", "Baba Is You"]);
     expect(await listWrappedYears(db, user.id)).toEqual([2025, 2024]);
     expect(await listWrappedYears(db, other.id)).toEqual([2025]);
+  });
+
+  it("counts imported, undated saves only in years they were played", async () => {
+    const user = await insertUser(db);
+    const rpg = await genre("rpg");
+    const played = await insertGame(db, { title: "Played", primaryGenreId: rpg.id });
+    const shelf = await insertGame(db, { title: "Never played", primaryGenreId: rpg.id });
+    // What a Steam import writes: saves with no dates, logged when the account was connected.
+    const [playedSave] = await db
+      .insert(saves)
+      .values({ userId: user.id, gameId: played.id, createdAt: new Date("2025-02-01") })
+      .returning();
+    await db
+      .insert(saves)
+      .values({ userId: user.id, gameId: shelf.id, createdAt: new Date("2025-02-01") });
+    await addSession(db, user.id, playedSave!.id, { playedOn: "2025-06-10", minutes: 90 });
+
+    const year = await getYearInReview(db, user.id, 2025);
+    expect(year).toMatchObject({ saves: 1, games: 1, minutes: 90 });
+    expect(year.byMonth[5]).toBe(1); // June, the first session, not February
+    expect(year.covers.map((g) => g.title)).toEqual(["Played"]);
+    expect(await listWrappedYears(db, user.id)).toEqual([2025]);
+  });
+
+  it("counts a replayed game once for the main genre", async () => {
+    const user = await insertUser(db);
+    const rpg = await genre("rpg");
+    const puzzle = await genre("puzzle");
+    const loved = await insertGame(db, { title: "Loved", primaryGenreId: puzzle.id });
+    const a = await insertGame(db, { title: "A", primaryGenreId: rpg.id });
+    const b = await insertGame(db, { title: "B", primaryGenreId: rpg.id });
+    for (const date of ["2025-01-10", "2025-05-10", "2025-09-10"]) {
+      await logSave(db, user.id, { gameId: loved.id, finishedOn: date, isReplay: true });
+    }
+    await logSave(db, user.id, { gameId: a.id, finishedOn: "2025-02-01" });
+    await logSave(db, user.id, { gameId: b.id, finishedOn: "2025-03-01" });
+    const year = await getYearInReview(db, user.id, 2025);
+    expect(year.topGenre).toMatchObject({ slug: "rpg", count: 2 });
+    // Five saves, three games, all three finished: a replay is still one game.
+    expect(year).toMatchObject({ saves: 5, games: 3, finished: 3 });
+    expect(year.covers).toHaveLength(3);
+  });
+
+  it("counts a game played this year even if it was finished before", async () => {
+    const user = await insertUser(db);
+    const old = await insertGame(db, { title: "Old favourite" });
+    const save = await logSave(db, user.id, { gameId: old.id, finishedOn: "2024-11-01" });
+    await addSession(db, user.id, save.id, { playedOn: "2025-03-15", minutes: 600 });
+
+    const year = await getYearInReview(db, user.id, 2025);
+    // Played in 2025, so it's one of 2025's games and its most-played, but not finished in 2025.
+    expect(year).toMatchObject({ games: 1, finished: 0, minutes: 600 });
+    expect(year.mostPlayed?.title).toBe("Old favourite");
+    expect(year.byMonth[2]).toBe(1); // March, when it was played
+    expect(await listWrappedYears(db, user.id, new Date("2026-10-14"))).toEqual([2025, 2024]);
+  });
+
+  it("names no main genre without a clear winner", async () => {
+    const user = await insertUser(db);
+    const rpg = await genre("rpg");
+    const puzzle = await genre("puzzle");
+    const a = await insertGame(db, { primaryGenreId: rpg.id });
+    const b = await insertGame(db, { primaryGenreId: puzzle.id });
+    await logSave(db, user.id, { gameId: a.id, finishedOn: "2025-01-01" });
+    await logSave(db, user.id, { gameId: b.id, finishedOn: "2025-02-01" });
+    expect((await getYearInReview(db, user.id, 2025)).topGenre).toBeNull();
+  });
+
+  it("never offers a year outside 2000 to now", async () => {
+    const user = await insertUser(db);
+    const game = await insertGame(db);
+    await logSave(db, user.id, { gameId: game.id, finishedOn: "1998-05-01" });
+    await logSave(db, user.id, { gameId: game.id, finishedOn: "2024-05-01" });
+    expect(await listWrappedYears(db, user.id, new Date("2026-10-14"))).toEqual([2024]);
+  });
+
+  it("gives the share card just the numbers and covers", async () => {
+    const user = await insertUser(db);
+    const game = await insertGame(db, { title: "Solo" });
+    await logSave(db, user.id, { gameId: game.id, finishedOn: "2025-04-01", rating: 7 });
+    expect(await getYearSummary(db, user.id, 2025)).toMatchObject({
+      saves: 1,
+      games: 1,
+      finished: 1,
+      covers: [{ title: "Solo" }],
+    });
   });
 
   it("is empty for a year with nothing in it", async () => {

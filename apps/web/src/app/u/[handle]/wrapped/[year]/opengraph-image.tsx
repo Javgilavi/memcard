@@ -1,4 +1,4 @@
-import { getYearInReview, isWrappedYear } from "@memcard/core";
+import { getYearSummary, isWrappedYear } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { t } from "@/lib/i18n";
 import {
@@ -28,14 +28,24 @@ export default async function Image({
   const year = Number(raw);
   const profile = /^\d{4}$/.test(raw) && isWrappedYear(year) ? await loadProfile(handle) : null;
   if (!profile) return cardNotFound();
-  const wrapped = await getYearInReview(getDb(), profile.id, year);
-  const covers = await Promise.all(
-    wrapped.covers.slice(0, 4).map((game) => coverForCard(game.coverUrl, 120)),
-  );
+  const wrapped = await getYearSummary(getDb(), profile.id, year);
+  // Only games with art: a blank frame on a shared card looks broken.
+  const withArt = wrapped.covers.filter((game) => game.coverUrl).slice(0, 4);
+  const art = await Promise.all(withArt.map((game) => coverForCard(game.coverUrl, 120)));
+  const shown = withArt.flatMap((game, i) => (art[i] ? [{ game, src: art[i] }] : []));
   return renderCard((text) => (
     <CardLayout>
       <div style={{ display: "flex", alignItems: "baseline", gap: 24 }}>
-        <div style={{ fontFamily: "Pixelify", fontSize: 120, lineHeight: 1, color: "#cf3c22" }}>
+        <div
+          style={{
+            fontFamily: "Inter",
+            fontWeight: 700,
+            fontSize: 120,
+            lineHeight: 1,
+            letterSpacing: -4,
+            color: "#cf3c22",
+          }}
+        >
           {String(year)}
         </div>
         <Muted size={30}>{t("wrapped.kicker")}</Muted>
@@ -47,23 +57,20 @@ export default async function Image({
         })}
       </Title>
       <Muted>
-        {wrapped.minutes > 0
-          ? t("wrapped.summary", {
-              games: wrapped.games,
-              finished: wrapped.finished,
-              hours: Math.round(wrapped.minutes / 60),
-            })
-          : t("wrapped.summaryNoHours", { games: wrapped.games, finished: wrapped.finished })}
+        {wrapped.saves === 0
+          ? t("wrapped.emptyTitle", { year })
+          : wrapped.minutes > 0
+            ? t("wrapped.summary", {
+                games: wrapped.games,
+                finished: wrapped.finished,
+                hours: Math.round(wrapped.minutes / 6) / 10,
+              })
+            : t("wrapped.summaryNoHours", { games: wrapped.games, finished: wrapped.finished })}
       </Muted>
-      {covers.length > 0 ? (
+      {shown.length > 0 ? (
         <div style={{ display: "flex", gap: 18 }}>
-          {wrapped.covers.slice(0, 4).map((game, i) => (
-            <FramedCover
-              key={game.id}
-              src={covers[i] ?? null}
-              genre={game.primaryGenre}
-              width={140}
-            />
+          {shown.map(({ game, src }) => (
+            <FramedCover key={game.id} src={src} genre={game.primaryGenre} width={140} />
           ))}
         </div>
       ) : null}
