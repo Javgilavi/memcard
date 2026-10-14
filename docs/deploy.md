@@ -105,6 +105,23 @@ Wikidata) and keep it current, let GitHub do it on a schedule:
 
 The whole catalogue uses about 170 MB of Neon's free 0.5 GB.
 
+## Password reset emails
+
+Until an email provider is set, the site can't send "reset your password" links, so the
+**Forgot your password?** link stays hidden. Brevo's free plan (300 emails a day) works without
+owning a domain:
+
+1. Sign up at [brevo.com](https://www.brevo.com) (free plan).
+2. **Senders, domains & dedicated IPs → Senders → Add a sender**: use an address you can open
+   (your Gmail is fine) and confirm the email Brevo sends you.
+3. **SMTP & API → API keys → Generate a new API key**. Copy it.
+4. In Vercel, **Settings → Environment Variables**, add `BREVO_API_KEY` (the key) and
+   `EMAIL_FROM` (for example `memcard <you@gmail.com>`, the sender you verified), then redeploy.
+
+Paste the key only into Vercel, never into a chat or a commit. Emails from a Gmail sender sent
+through Brevo can land in spam; once memcard has its own domain, verify the domain in Brevo (or
+switch to Resend with `RESEND_API_KEY`) and they'll arrive reliably.
+
 ## Optional settings
 
 Add these under **Settings → Environment Variables**, then redeploy:
