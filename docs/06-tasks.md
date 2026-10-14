@@ -79,7 +79,7 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 - [ ] B10 · Data export and account deletion — M · `DATA`
 - [ ] B11 · Invite codes and waitlist batches — S · `DATA`
 - [ ] B12 · Terms, privacy policy, community guidelines, contact address — M · `BOTH`
-- [ ] B13 · Transactional email: verification, password reset — S · `DATA`
+- [ ] B13 · Transactional email: verification, password reset — S · `DATA` — *Password reset done: Brevo or Resend through `integrations/email.ts` (setup in [deploy.md](deploy.md)), single-use one-hour links, every session signed out afterwards. Email verification still to do.*
 - [ ] B14 · Product analytics events for the success measures — S · `DATA`
 
 ## R3 — Public 1.0

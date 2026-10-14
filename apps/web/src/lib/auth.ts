@@ -1,11 +1,20 @@
 import "server-only";
-import { isCoreError, newAccountProfile, resolveNewHandle } from "@memcard/core";
+import {
+  clearResetLinks,
+  discardResetLink,
+  isCoreError,
+  newAccountProfile,
+  reserveResetEmail,
+  resolveNewHandle,
+} from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { authAccounts, authSessions, authVerifications, users } from "@memcard/db/schema";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { after } from "next/server";
+import { emailAvailable, sendPasswordResetEmail } from "./email";
 import { configuredSiteUrl, previewOrigins } from "./integrations";
 
 const env = process.env;
@@ -36,8 +45,48 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
-    // No email provider yet (task B13); verification comes with it.
+    // Addresses aren't verified yet; resets only go to the address on the account.
     requireEmailVerification: false,
+    // Password resets, when an email provider is configured (lib/email.ts). A link works once,
+    // for an hour; a new password ends every other link and deletes every session (a session
+    // already cached in a cookie lasts up to 5 more minutes, see cookieCache below).
+    ...(emailAvailable()
+      ? {
+          // Sent after the response, so an address with an account answers exactly as fast as
+          // one without, and a failed send is only logged: either would otherwise tell anyone
+          // which emails are signed up. Limits count emails sent (core/password-reset.ts): the
+          // forms call Better Auth directly, which skips its per-IP limiter. A link that isn't
+          // emailed is deleted.
+          sendResetPassword: async ({
+            user,
+            url,
+            token,
+          }: {
+            user: { id: string; email: string };
+            url: string;
+            token: string;
+          }) => {
+            after(async () => {
+              try {
+                const verdict = await reserveResetEmail(getDb(), user.id);
+                if (verdict !== "send") {
+                  await discardResetLink(getDb(), token);
+                  console.warn(`Password reset not emailed (${verdict})`);
+                  return;
+                }
+                await sendPasswordResetEmail(user, url);
+              } catch (error) {
+                console.error("Password reset email failed:", error);
+              }
+            });
+          },
+          onPasswordReset: async ({ user }: { user: { id: string } }) => {
+            await clearResetLinks(getDb(), user.id);
+          },
+          resetPasswordTokenExpiresIn: 60 * 60,
+          revokeSessionsOnPasswordReset: true,
+        }
+      : {}),
   },
   socialProviders,
   session: {
