@@ -13,6 +13,7 @@ export function ProfileTabs({ handle }: { handle: string }) {
     { href: `${base}/diary`, label: t("nav.diary") },
     { href: `${base}/queue`, label: t("nav.queue") },
     { href: `${base}/stats`, label: t("nav.stats") },
+    { href: `${base}/wrapped`, label: t("wrapped.tab") },
   ];
   return (
     <TabNav

@@ -21,3 +21,4 @@ export * from "./sitemap.ts";
 export * from "./stats.ts";
 export * from "./stores.ts";
 export * from "./validation.ts";
+export * from "./wrapped.ts";
