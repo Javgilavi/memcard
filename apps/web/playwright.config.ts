@@ -24,6 +24,11 @@ export default defineConfig({
     command: `pnpm start --port ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
-    env: { BETTER_AUTH_URL: `http://localhost:${PORT}`, AUTH_RATE_LIMIT: "off" },
+    env: {
+      BETTER_AUTH_URL: `http://localhost:${PORT}`,
+      AUTH_RATE_LIMIT: "off",
+      // Emails (password resets) are written to apps/web/.e2e-outbox instead of sent (e2e/outbox.ts).
+      EMAIL_OUTBOX_DIR: ".e2e-outbox",
+    },
   },
 });
