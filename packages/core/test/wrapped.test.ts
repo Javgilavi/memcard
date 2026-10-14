@@ -97,7 +97,7 @@ describe("getYearInReview", () => {
 
     const year = await getYearInReview(db, user.id, 2025);
     expect(year).toMatchObject({ saves: 1, games: 1, minutes: 90 });
-    expect(year.byMonth[5]).toBe(1); // June, the first session, not February
+    expect(year.byMonth[5]).toBe(1); // June, when it was played, not February
     expect(year.covers.map((g) => g.title)).toEqual(["Played"]);
     expect(await listWrappedYears(db, user.id)).toEqual([2025]);
   });
@@ -124,14 +124,42 @@ describe("getYearInReview", () => {
   it("counts a game played this year even if it was finished before", async () => {
     const user = await insertUser(db);
     const old = await insertGame(db, { title: "Old favourite" });
-    const save = await logSave(db, user.id, { gameId: old.id, finishedOn: "2024-11-01" });
-    await addSession(db, user.id, save.id, { playedOn: "2025-03-15", minutes: 600 });
+    const save = await logSave(db, user.id, {
+      gameId: old.id,
+      finishedOn: "2024-11-01",
+      rating: 10,
+    });
+    await addSession(db, user.id, save.id, { playedOn: "2025-03-15", minutes: 300 });
+    await addSession(db, user.id, save.id, { playedOn: "2025-07-02", minutes: 300 });
 
     const year = await getYearInReview(db, user.id, 2025);
     // Played in 2025, so it's one of 2025's games and its most-played, but not finished in 2025.
     expect(year).toMatchObject({ games: 1, finished: 0, minutes: 600 });
     expect(year.mostPlayed?.title).toBe("Old favourite");
-    expect(year.byMonth[2]).toBe(1); // March, when it was played
+    // Its 10 is a 2024 rating: not 2025's best, not in 2025's average.
+    expect(year).toMatchObject({ favourite: null, rated: 0, ratingAvg: null });
+    // Active in March and in July, not piled into its first month.
+    expect(year.byMonth).toEqual([0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0]);
+    expect(await listWrappedYears(db, user.id, new Date("2026-10-14"))).toEqual([2025, 2024]);
+  });
+
+  it("puts a game played over New Year in both years", async () => {
+    const user = await insertUser(db);
+    const game = await insertGame(db, { title: "Over New Year" });
+    await logSave(db, user.id, {
+      gameId: game.id,
+      startedOn: "2024-12-20",
+      finishedOn: "2025-01-05",
+      rating: 8,
+    });
+
+    const before = await getYearInReview(db, user.id, 2024);
+    expect(before).toMatchObject({ games: 1, finished: 0 });
+    expect(before.byMonth[11]).toBe(1); // December, when it was started
+    expect(before.firstGame?.title).toBe("Over New Year");
+    const after = await getYearInReview(db, user.id, 2025);
+    expect(after).toMatchObject({ games: 1, finished: 1 });
+    expect(after.byMonth[0]).toBe(1); // January, when it was finished
     expect(await listWrappedYears(db, user.id, new Date("2026-10-14"))).toEqual([2025, 2024]);
   });
 

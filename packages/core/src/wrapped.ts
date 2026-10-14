@@ -26,6 +26,11 @@ import { type GameSummary, summaryColumns } from "./games.ts";
  * every number agrees: the games, the hours and "most hours" all come from the
  * same set, and a bare Steam import (every owned game, undated) counts nowhere
  * until it's played: connecting Steam doesn't turn a year into "400 games".
+ *
+ * Ratings have no date of their own, so the favourite and the average only
+ * use saves whose own dates (or, undated, whose logging) fall in the year: an
+ * old favourite replayed for an evening doesn't become this year's best.
+ * Dates are calendar days; timestamps are read in UTC.
  */
 
 /** The outer save's id, table-qualified so subqueries can't bind it to their own `id`. */
@@ -40,10 +45,30 @@ function yearBounds(year: number) {
   };
 }
 
-function datedIn(year: number) {
+function finishedIn(year: number) {
   const { from, to } = yearBounds(year);
-  const dated = sql`coalesce(${saves.finishedOn}, ${saves.startedOn})`;
-  return and(sql`${dated} >= ${from}`, sql`${dated} < ${to}`) as SQL;
+  return and(gte(saves.finishedOn, from), lt(saves.finishedOn, to)) as SQL;
+}
+
+function startedIn(year: number) {
+  const { from, to } = yearBounds(year);
+  return and(gte(saves.startedOn, from), lt(saves.startedOn, to)) as SQL;
+}
+
+/** Finished or started in the year: a game from December to January is in both. */
+function datedIn(year: number) {
+  return or(finishedIn(year), startedIn(year)) as SQL;
+}
+
+/** Undated, and logged in the year. */
+function loggedIn(year: number) {
+  const { fromTs, toTs } = yearBounds(year);
+  return and(
+    isNull(saves.finishedOn),
+    isNull(saves.startedOn),
+    gte(saves.createdAt, fromTs),
+    lt(saves.createdAt, toTs),
+  ) as SQL;
 }
 
 function firstSessionIn(year: number) {
@@ -55,28 +80,27 @@ function firstSessionIn(year: number) {
 
 /** Saves of `userId` that are in `year` (see above). Range filters, so indexes apply. */
 function savesOfYear(userId: string, year: number): SQL {
-  const { fromTs, toTs } = yearBounds(year);
   const reviewed = sql`exists (select 1 from ${reviews} where ${reviews.saveId} = ${outerSaveId})`;
   return and(
     eq(saves.userId, userId),
     or(
       datedIn(year),
       sql`${firstSessionIn(year)} is not null`,
-      and(
-        isNull(saves.finishedOn),
-        isNull(saves.startedOn),
-        gte(saves.createdAt, fromTs),
-        lt(saves.createdAt, toTs),
-        or(isNotNull(saves.rating), reviewed),
-      ),
+      and(loggedIn(year), or(isNotNull(saves.rating), reviewed)),
     ),
   ) as SQL;
 }
 
-/** When a save happened within the year: its own date if that falls in the year, else its first session that year, else when it was logged. */
+/** Where a save's rating belongs: the year it was dated in, or logged in when undated. */
+function ratedIn(year: number) {
+  return or(datedIn(year), loggedIn(year)) as SQL;
+}
+
+/** When a save happened within the year: finished, else started, else first played, else logged. */
 function dayInYear(year: number) {
-  return sql`case when ${datedIn(year)} then coalesce(${saves.finishedOn}, ${saves.startedOn})
-    else coalesce(${firstSessionIn(year)}, ${saves.createdAt}::date) end`;
+  return sql`case when ${finishedIn(year)} then ${saves.finishedOn}
+    when ${startedIn(year)} then ${saves.startedOn}
+    else coalesce(${firstSessionIn(year)}, (${saves.createdAt} at time zone 'UTC')::date) end`;
 }
 
 /** A main genre only when it clearly leads: at least two games, and no tie for first. */
@@ -106,12 +130,12 @@ export interface YearSummary {
 }
 
 export interface YearInReview extends YearSummary {
-  /** Saves per month, January first. */
+  /** Games active each month, January first: finished, started, played or logged then. */
   byMonth: number[];
   /** The main genre: the one most of the year's games are filed under (each game once). */
   topGenre: { slug: string; name: string; count: number } | null;
   topPlatform: { name: string; count: number } | null;
-  /** The highest-rated game of the year. */
+  /** The highest-rated game of the year (rated saves dated or logged that year). */
   favourite: (GameSummary & { rating: number }) | null;
   /** The game with the most hours logged in sessions that year. */
   mostPlayed: (GameSummary & { minutes: number }) | null;
@@ -125,10 +149,9 @@ function totals(db: DbOrTx, userId: string, year: number) {
       saves: count(),
       games: sql<number>`count(distinct ${saves.gameId})::int`,
       // Games, not saves: a replay finished twice is still one game.
-      finished: sql<number>`count(distinct ${saves.gameId}) filter (where ${saves.finishedOn} is not null
-        and ${saves.finishedOn} >= ${from} and ${saves.finishedOn} < ${to})::int`,
-      rated: count(saves.rating),
-      ratingAvg: sql<number | null>`avg(${saves.rating})::real`,
+      finished: sql<number>`count(distinct ${saves.gameId}) filter (where ${finishedIn(year)})::int`,
+      rated: sql<number>`count(${saves.rating}) filter (where ${ratedIn(year)})::int`,
+      ratingAvg: sql<number | null>`(avg(${saves.rating}) filter (where ${ratedIn(year)}))::real`,
       reviews: sql<number>`count(${reviews.saveId})::int`,
       minutes: sql<number>`(select coalesce(sum(ps.minutes), 0)::int
         from ${playSessions} ps join ${saves} s on s.id = ps.save_id
@@ -193,12 +216,26 @@ export async function getYearInReview(
   const { from, to } = yearBounds(year);
   const inYear = savesOfYear(userId, year);
   const day = dayInYear(year);
-  const month = sql<number>`extract(month from ${day})::int`;
 
   const [[row], months, genreRows, platformRows] = await Promise.all([
     totals(db, userId, year),
-    // Grouped by position: the month expression carries parameters, so repeating it wouldn't match.
-    db.select({ month, count: count() }).from(saves).where(inYear).groupBy(sql`1`),
+    // Each game once per month it was active in, so a month of daily Steam play isn't
+    // flattened into January (the first session of the year).
+    db.execute<{ month: number; count: number }>(sql`
+      select month, count(distinct game_id)::int as count from (
+        select ${saves.gameId} as game_id, extract(month from ${saves.finishedOn})::int as month
+          from ${saves} where ${saves.userId} = ${userId} and ${finishedIn(year)}
+        union all
+        select ${saves.gameId}, extract(month from ${saves.startedOn})::int
+          from ${saves} where ${saves.userId} = ${userId} and ${startedIn(year)}
+        union all
+        select s.game_id, extract(month from ps.played_on)::int
+          from ${playSessions} ps join ${saves} s on s.id = ps.save_id
+          where s.user_id = ${userId} and ps.played_on >= ${from} and ps.played_on < ${to}
+        union all
+        select ${saves.gameId}, extract(month from ${saves.createdAt} at time zone 'UTC')::int
+          from ${saves} where ${inYear} and ${loggedIn(year)}
+      ) active group by month`),
     db
       .select({
         slug: genres.slug,
@@ -227,7 +264,7 @@ export async function getYearInReview(
       .select({ ...summaryColumns, rating: sql<number>`${saves.rating}` })
       .from(saves)
       .innerJoin(games, eq(games.id, saves.gameId))
-      .where(and(inYear, isNotNull(saves.rating)))
+      .where(and(eq(saves.userId, userId), ratedIn(year), isNotNull(saves.rating)))
       .orderBy(desc(saves.rating), desc(day), asc(games.title))
       .limit(1),
     db
@@ -259,9 +296,8 @@ export async function getYearInReview(
   return {
     ...summary(year, row),
     covers,
-    byMonth: Array.from(
-      { length: 12 },
-      (_, i) => months.find((m) => m.month === i + 1)?.count ?? 0,
+    byMonth: Array.from({ length: 12 }, (_, i) =>
+      Number(months.find((m) => Number(m.month) === i + 1)?.count ?? 0),
     ),
     topGenre: mainGenre(genreRows),
     topPlatform: platformRows[0] ?? null,
@@ -273,7 +309,7 @@ export async function getYearInReview(
 
 /**
  * The years a player has a Wrapped for, newest first, by the same rule as
- * above (dated, played, or logged with a rating or review) and within
+ * above (finished, started, played, or logged with a rating or review) and within
  * isWrappedYear, so every link leads to a page.
  */
 export async function listWrappedYears(
@@ -282,15 +318,17 @@ export async function listWrappedYears(
   today = new Date(),
 ): Promise<number[]> {
   const rows = await db.execute<{ year: number }>(sql`
-    select extract(year from coalesce(s.finished_on, s.started_on))::int as year
-      from ${saves} s
-      where s.user_id = ${userId} and coalesce(s.finished_on, s.started_on) is not null
+    select extract(year from s.finished_on)::int as year
+      from ${saves} s where s.user_id = ${userId} and s.finished_on is not null
+    union
+    select extract(year from s.started_on)::int
+      from ${saves} s where s.user_id = ${userId} and s.started_on is not null
     union
     select extract(year from ps.played_on)::int
       from ${playSessions} ps join ${saves} s on s.id = ps.save_id
       where s.user_id = ${userId}
     union
-    select extract(year from s.created_at)::int
+    select extract(year from s.created_at at time zone 'UTC')::int
       from ${saves} s
       where s.user_id = ${userId} and s.finished_on is null and s.started_on is null
         and (s.rating is not null or exists (select 1 from ${reviews} r where r.save_id = s.id))`);

@@ -69,10 +69,14 @@ function ChartFrame({ title, children }: { title: string; children: ReactNode })
   );
 }
 
-/** A tooltip shown when the bar is hovered. */
-function Tip({ children }: { children: ReactNode }) {
+/** A tooltip shown when the bar is hovered; at the ends it opens inwards so the frame doesn't clip it. */
+function Tip({ children, edge }: { children: ReactNode; edge?: "start" | "end" }) {
+  const place =
+    edge === "start" ? "left-0" : edge === "end" ? "right-0" : "left-1/2 -translate-x-1/2";
   return (
-    <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 -translate-x-1/2 rounded-sm bg-ink px-2 py-1 font-mono text-[11px] whitespace-nowrap text-paper opacity-0 transition group-hover:opacity-100">
+    <span
+      className={`pointer-events-none absolute bottom-full ${place} z-10 mb-1.5 rounded-sm bg-ink px-2 py-1 font-mono text-[11px] whitespace-nowrap text-paper opacity-0 transition group-hover:opacity-100`}
+    >
       {children}
     </span>
   );
@@ -88,13 +92,15 @@ export function ColumnChart({ title, data, unit }: { title: string; data: Datum[
   return (
     <ChartFrame title={title}>
       <ul className="flex h-40 items-end gap-1 border-b border-line">
-        {data.map((d) => (
+        {data.map((d, i) => (
           <li
             key={d.label}
             aria-label={`${d.detail ?? d.label}: ${d.value} ${unit}`}
             className="group relative flex h-full flex-1 flex-col items-center justify-end"
           >
-            <Tip>{`${d.detail ?? d.label} · ${d.value} ${unit}`}</Tip>
+            <Tip edge={i === 0 ? "start" : i === data.length - 1 ? "end" : undefined}>
+              {`${d.detail ?? d.label} · ${d.value} ${unit}`}
+            </Tip>
             {d === peak && d.value > 0 ? (
               <span className="mb-1 font-mono text-[11px] text-ink">{compact.format(d.value)}</span>
             ) : null}

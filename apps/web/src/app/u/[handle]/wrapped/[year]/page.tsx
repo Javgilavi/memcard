@@ -95,7 +95,10 @@ export default async function WrappedPage({ params }: Props) {
             {t("wrapped.kicker")}
           </p>
           <h2>
-            <span className="mt-2 block font-display text-6xl leading-none font-bold tracking-tight text-signal-text sm:text-8xl">
+            <span
+              aria-hidden="true"
+              className="mt-2 block font-display text-6xl leading-none font-bold tracking-tight text-signal-text sm:text-8xl"
+            >
               {year}
             </span>
             <span className="mt-3 block text-xl font-bold">
@@ -220,7 +223,7 @@ export default async function WrappedPage({ params }: Props) {
                   ? `${t("wrapped.byMonth")} · ${t("wrapped.busiest", { month: MONTHS_LONG[busiest] ?? "" })}`
                   : t("wrapped.byMonth")
               }
-              unit={t("wrapped.unitSaves")}
+              unit={t("wrapped.unitGames")}
               data={wrapped.byMonth.map((value, i) => ({
                 label: MONTHS[i] ?? "",
                 detail: MONTHS_LONG[i],
