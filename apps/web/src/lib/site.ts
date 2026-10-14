@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { configuredSiteUrl } from "./integrations";
 
 /**
@@ -12,3 +13,9 @@ export function siteOrigin(): string {
 export function absoluteUrl(path: string): string {
   return new URL(path, siteOrigin()).toString();
 }
+
+/**
+ * Open Graph fields every page shares. A page's own `openGraph` replaces the
+ * layout's instead of merging with it, so pages spread this into theirs.
+ */
+export const openGraphBase = { siteName: t("brand.name"), type: "website" } as const;

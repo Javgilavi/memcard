@@ -19,7 +19,7 @@ import { PageTransition } from "@/components/ui/transitions";
 import { formatDate, formatMinutes } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
-import { absoluteUrl } from "@/lib/site";
+import { absoluteUrl, openGraphBase } from "@/lib/site";
 import { truncate } from "@/lib/text";
 import { addSessionAction, deleteSaveAction, deleteSessionAction } from "./actions";
 
@@ -41,13 +41,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: `/saves/${save.id}` },
-    openGraph: { type: "article", title, description, url: `/saves/${save.id}` },
+    openGraph: { ...openGraphBase, type: "article", title, description, url: `/saves/${save.id}` },
   };
 }
 
 /** A written review as schema.org data, so search results can credit its author and rating. */
 function reviewData(save: NonNullable<Awaited<ReturnType<typeof loadSave>>>) {
-  if (!save.review) return null;
+  // Search engines only accept a review with a rating.
+  if (!save.review || !save.rating) return null;
   return {
     "@context": "https://schema.org",
     "@type": "Review",
@@ -63,16 +64,12 @@ function reviewData(save: NonNullable<Awaited<ReturnType<typeof loadSave>>>) {
       name: save.game.title,
       url: absoluteUrl(`/games/${save.game.slug}`),
     },
-    ...(save.rating
-      ? {
-          reviewRating: {
-            "@type": "Rating",
-            ratingValue: save.rating / 2,
-            bestRating: 5,
-            worstRating: 0.5,
-          },
-        }
-      : {}),
+    reviewRating: {
+      "@type": "Rating",
+      ratingValue: save.rating / 2,
+      bestRating: 5,
+      worstRating: 0.5,
+    },
     ...(save.review.hasSpoilers ? {} : { reviewBody: truncate(save.review.body, 5000) }),
   };
 }

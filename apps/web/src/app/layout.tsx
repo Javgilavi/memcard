@@ -4,7 +4,7 @@ import { Header } from "@/components/layout/header";
 import { ServiceWorker } from "@/components/layout/service-worker";
 import { ToastProvider } from "@/components/ui/toast";
 import { t } from "@/lib/i18n";
-import { siteOrigin } from "@/lib/site";
+import { openGraphBase, siteOrigin } from "@/lib/site";
 import "./globals.css";
 import "./community/community.css";
 
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   applicationName: t("brand.name"),
   // Makes share-card and canonical addresses absolute, as social sites and search engines need.
   metadataBase: new URL(siteOrigin()),
-  openGraph: { siteName: t("brand.name"), type: "website" },
+  openGraph: openGraphBase,
   twitter: { card: "summary_large_image" },
   // On iPhone, "Add to Home Screen" opens full screen with the card icon (apple-icon.png).
   appleWebApp: { capable: true, title: t("brand.name"), statusBarStyle: "default" },

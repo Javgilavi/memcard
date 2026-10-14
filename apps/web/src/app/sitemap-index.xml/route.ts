@@ -12,6 +12,6 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const parts = (await countSitemapGameParts(getDb())) + 1;
   return xmlResponse(
-    sitemapIndex(Array.from({ length: parts }, (_, i) => absoluteUrl(`/sitemaps/${i}`))),
+    sitemapIndex(Array.from({ length: parts }, (_, i) => absoluteUrl(`/sitemap-${i}.xml`))),
   );
 }

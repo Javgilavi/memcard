@@ -5,7 +5,7 @@ import { urlset, xmlResponse } from "@/lib/sitemap-xml";
 
 export const dynamic = "force-dynamic";
 
-/** One sitemap part; see sitemap-index.xml. */
+/** One sitemap part, served at /sitemap-<part>.xml (a rewrite in next.config.ts); see sitemap-index.xml. */
 export async function GET(_request: Request, { params }: { params: Promise<{ part: string }> }) {
   const { part: raw } = await params;
   const part = /^\d{1,4}$/.test(raw) ? Number(raw) : -1;

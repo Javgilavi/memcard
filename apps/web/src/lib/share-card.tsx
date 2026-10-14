@@ -56,6 +56,7 @@ const COVER_HOSTS = new Set([
   "images.igdb.com",
 ]);
 const publicDir = join(process.cwd(), "public");
+const MAX_COVER_BYTES = 5 * 1024 * 1024;
 
 async function coverBytes(url: string): Promise<Buffer | null> {
   if (url.startsWith("/")) {
@@ -70,8 +71,16 @@ async function coverBytes(url: string): Promise<Buffer | null> {
     return null;
   }
   if (parsed.protocol !== "https:" || !COVER_HOSTS.has(parsed.hostname)) return null;
-  const response = await fetch(parsed, { signal: AbortSignal.timeout(4000) }).catch(() => null);
-  return response?.ok ? Buffer.from(await response.arrayBuffer()) : null;
+  // No redirects (they could leave the allowed hosts) and nothing bigger than any real cover.
+  const response = await fetch(parsed, {
+    redirect: "error",
+    signal: AbortSignal.timeout(4000),
+  }).catch(() => null);
+  if (!response?.ok || Number(response.headers.get("content-length") ?? 0) > MAX_COVER_BYTES) {
+    return null;
+  }
+  const bytes = Buffer.from(await response.arrayBuffer());
+  return bytes.length <= MAX_COVER_BYTES ? bytes : null;
 }
 
 /**
@@ -178,7 +187,9 @@ function Brand() {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
       <Mark height={40} />
-      <div style={{ fontSize: 34, fontWeight: 700, letterSpacing: -1.5, color: INK }}>memcard</div>
+      <div style={{ fontSize: 34, fontWeight: 700, letterSpacing: -1.5, color: INK }}>
+        {t("brand.name")}
+      </div>
       <div style={{ fontSize: 24, color: MUTED, marginLeft: 6 }}>{t("brand.tagline")}</div>
     </div>
   );
@@ -243,6 +254,8 @@ export function Quote({ children }: { children: string }) {
         border: `2px solid ${LINE}`,
         padding: "18px 22px",
         color: INK,
+        // One very long word must wrap instead of running off the card.
+        wordBreak: "break-word",
       }}
     >
       “{children}”
@@ -250,13 +263,52 @@ export function Quote({ children }: { children: string }) {
   );
 }
 
-/** Renders a card as a PNG, cached for a day by the CDN. */
-export async function renderCard(element: ReactElement) {
-  return new ImageResponse(element, {
-    ...CARD_SIZE,
-    fonts: await loadFonts(),
-    headers: {
-      "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
-    },
-  });
+/** Turns text from people (names, reviews, titles) into what the card can draw. */
+export type CardText = (text: string) => string;
+
+const asIs: CardText = (text) => text;
+
+/**
+ * The second try: drops emoji and scripts our fonts lack. next/og downloads
+ * emoji images and extra fonts while drawing, and a failed download fails the
+ * whole card, so a card that can't fetch them is drawn without them.
+ */
+const bundledGlyphsOnly: CardText = (text) =>
+  text
+    .replace(/\p{Extended_Pictographic}|\u200d|\ufe0f/gu, "")
+    .replace(
+      // Latin, Greek and Cyrillic letters, accents, ASCII and Latin-1 symbols, general punctuation, currency.
+      /[^\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Mn}\u0020-\u00ff\u2000-\u206f\u20a0-\u20bf]/gu,
+      "",
+    )
+    .replace(/\s+/g, " ")
+    .trim();
+
+const CARD_CACHE = "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800";
+
+/**
+ * Renders a card as a PNG, cached for a day by the CDN. `build` gets the text
+ * filter to apply to anything people typed; if drawing fails (an emoji or font
+ * download), it's drawn again with only the glyphs we ship.
+ */
+export async function renderCard(build: (text: CardText) => ReactElement) {
+  const fontList = await loadFonts();
+  for (const text of [asIs, bundledGlyphsOnly]) {
+    try {
+      // Reading the body here makes drawing happen now, inside the try.
+      const png = await new ImageResponse(build(text), {
+        ...CARD_SIZE,
+        fonts: fontList,
+      }).arrayBuffer();
+      return new Response(png, {
+        headers: { "Content-Type": "image/png", "Cache-Control": CARD_CACHE },
+      });
+    } catch (error) {
+      console.error("Share card failed to draw:", error);
+    }
+  }
+  return new Response("Share card failed", { status: 500 });
 }
+
+/** For an unknown game, save or profile: nothing for the CDN to keep. */
+export const cardNotFound = () => new Response("Not found", { status: 404 });

@@ -20,6 +20,11 @@ const nextConfig: NextConfig = {
     "/saves/[id]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/**"],
     "/u/[handle]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/**"],
   },
+  async rewrites() {
+    // Sitemap parts live at the site root (/sitemap-1.xml): a sitemap may only list addresses
+    // under its own folder, and every page is under the root.
+    return [{ source: "/sitemap-:part(\\d+).xml", destination: "/sitemaps/:part" }];
+  },
   async headers() {
     return [
       {

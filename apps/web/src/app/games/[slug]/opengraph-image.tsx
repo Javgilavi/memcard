@@ -7,6 +7,7 @@ import {
   Blocks,
   CARD_SIZE,
   CardLayout,
+  cardNotFound,
   coverForCard,
   FramedCover,
   Muted,
@@ -16,21 +17,21 @@ import {
 
 export const size = CARD_SIZE;
 export const contentType = "image/png";
-export const alt = "memcard";
+export const alt = t("share.cardAlt");
 
 /** The card shown when a game page is shared: cover, title, year and average rating. */
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const game = await cachedGame((await params).slug);
-  if (!game) return renderCard(<CardLayout>{null}</CardLayout>);
+  if (!game) return cardNotFound();
   const [stats, cover] = await Promise.all([
     getGameStats(getDb(), game.id),
     coverForCard(game.coverUrl, 330),
   ]);
   const average = formatAverage(stats?.ratingAvg ?? null);
   const genre = game.genres.find((g) => g.slug === game.primaryGenre)?.name;
-  return renderCard(
+  return renderCard((text) => (
     <CardLayout aside={<FramedCover src={cover} genre={game.primaryGenre} width={330} />}>
-      <Title>{game.title}</Title>
+      <Title>{text(game.title) || game.slug}</Title>
       <Muted>{[formatYear(game.firstReleasedOn), genre].filter(Boolean).join(" · ")}</Muted>
       <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 18 }}>
         <Blocks rating={stats?.ratingAvg ? Math.round(stats.ratingAvg) : null} />
@@ -40,6 +41,6 @@ export default async function Image({ params }: { params: Promise<{ slug: string
             : t("share.noRatings")}
         </Muted>
       </div>
-    </CardLayout>,
-  );
+    </CardLayout>
+  ));
 }

@@ -12,6 +12,7 @@ import { PageTransition } from "@/components/ui/transitions";
 import { communityAvailable } from "@/lib/community-availability";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
+import { openGraphBase } from "@/lib/site";
 import { truncate } from "@/lib/text";
 import { loadCounts, loadProfile } from "./load";
 
@@ -35,7 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: path },
-    openGraph: { type: "profile", title, description, url: path },
+    openGraph: { ...openGraphBase, type: "profile", title, description, url: path },
   };
 }
 

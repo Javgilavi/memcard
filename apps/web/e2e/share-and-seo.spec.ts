@@ -27,19 +27,33 @@ test("search engines get robots.txt, a sitemap index and its parts", async ({ re
 
   const index = await (await request.get(new URL(indexUrl!).pathname)).text();
   const parts = [...index.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]!).pathname);
-  expect(parts.slice(0, 2)).toEqual(["/sitemaps/0", "/sitemaps/1"]);
+  expect(parts.slice(0, 2)).toEqual(["/sitemap-0.xml", "/sitemap-1.xml"]);
 
-  const main = await (await request.get("/sitemaps/0")).text();
+  const main = await (await request.get("/sitemap-0.xml")).text();
   expect(main).toContain("<urlset");
   expect(main).toMatch(/<loc>http[^<]+\/games<\/loc>/);
   const games = await Promise.all(parts.slice(1).map(async (p) => (await request.get(p)).text()));
   expect(games.join("")).toContain("/games/hades</loc>");
-  expect((await request.get("/sitemaps/999")).status()).toBe(404);
+  expect((await request.get("/sitemap-999.xml")).status()).toBe(404);
+});
+
+test("the home page has its own card and canonical address", async ({ page, request }) => {
+  await page.goto("/");
+  // The site's root, with or without the trailing slash.
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    /^https?:\/\/[^/]+\/?$/,
+  );
+  await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "memcard");
+  await expectShareCard(page);
+  // Unknown pages get no card, so nothing blank is cached.
+  expect((await request.get("/games/no-such-game/opengraph-image")).status()).toBe(404);
 });
 
 test("game pages describe themselves to search engines and share with a card", async ({ page }) => {
   await page.goto("/games/hades");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/games\/hades$/);
+  await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "memcard");
   const [game] = await structuredData(page);
   expect(game).toMatchObject({ "@type": "VideoGame", name: "Hades" });
   await expectShareCard(page);
@@ -77,5 +91,15 @@ test("a review shares with its own card and is marked up as a review", async ({
     "content",
     /1 saved, 1 reviewed/,
   );
+  await expectShareCard(page);
+});
+
+test("a name with emoji and other scripts still gets a share card", async ({ page }) => {
+  const handle = await signUp(page, "emoji");
+  await page.goto("/settings");
+  await page.getByLabel("Display name").fill("Zoë 🎮 ゲーマー");
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(page.getByText("Saved.").first()).toBeVisible();
+  await page.goto(`/u/${handle}`);
   await expectShareCard(page);
 });

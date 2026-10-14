@@ -33,7 +33,7 @@ import { communityAvailable } from "@/lib/community-availability";
 import { formatDate, formatYear } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
-import { absoluteUrl } from "@/lib/site";
+import { absoluteUrl, openGraphBase } from "@/lib/site";
 import { truncate } from "@/lib/text";
 import { logSaveAction, setStatusAction } from "./actions";
 
@@ -47,12 +47,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const year = formatYear(game.firstReleasedOn);
   const description = game.summary
     ? truncate(game.summary, 200)
-    : t("share.gameDescription", { title: game.title, year });
+    : t("share.gameDescription", { title: year ? `${game.title} (${year})` : game.title });
   return {
-    title: `${game.title} (${year})`,
+    title: year ? `${game.title} (${year})` : game.title,
     description,
     alternates: { canonical: `/games/${game.slug}` },
-    openGraph: { title: game.title, description, url: `/games/${game.slug}` },
+    openGraph: { ...openGraphBase, title: game.title, description, url: `/games/${game.slug}` },
   };
 }
 

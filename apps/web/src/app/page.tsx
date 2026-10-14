@@ -6,6 +6,7 @@ import {
   listRecentReviews,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ThreadCard } from "@/components/community/thread-card";
 import { GameCard } from "@/components/game/game-card";
@@ -20,6 +21,8 @@ import { communityAvailable } from "@/lib/community-availability";
 import { dailyAvailable } from "@/lib/daily-availability";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 /** A titled, scrollable row of cards; the first few load immediately. */
 function CardRow({ title, games, href }: { title: string; games: GameSummary[]; href?: string }) {
