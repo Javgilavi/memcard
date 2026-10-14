@@ -1,9 +1,11 @@
 import { formatAverage, formatBlocks, getUserStats } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BarList, ColumnChart, StatTile } from "@/components/profile/stat-charts";
 import { EmptyState } from "@/components/ui/empty-state";
+import { buttonClass } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
 import { loadProfile } from "../load";
@@ -13,6 +15,12 @@ type Props = { params: Promise<{ handle: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const profile = await loadProfile((await params).handle);
   return profile ? { title: t("stats.title", { name: profile.name }) } : {};
+}
+
+/** The most recent year with saves, never later than this one. */
+function latestYear(rows: { year: number }[]) {
+  const thisYear = new Date().getUTCFullYear();
+  return Math.min(Math.max(...rows.map((r) => r.year)), thisYear);
 }
 
 /** Fills gaps so a year with no games shows as an empty column rather than disappearing. */
@@ -41,6 +49,26 @@ export default async function StatsPage({ params }: Props) {
           <EmptyState title={t("stats.emptyTitle")} body={t("stats.emptyBody")} />
         ) : (
           <>
+            {/* Wrapped, for the latest year with saves. */}
+            {stats.byYear.length > 0 ? (
+              <section className="notch flex flex-wrap items-center justify-between gap-4 border border-line bg-surface px-5 py-4">
+                <div>
+                  <p className="font-mono text-xs tracking-widest text-signal-text uppercase">
+                    {t("wrapped.kicker")}
+                  </p>
+                  <p className="font-display text-xl font-bold">
+                    {t("wrapped.statsBanner", { year: latestYear(stats.byYear) })}
+                  </p>
+                  <p className="text-sm text-ink-muted">{t("wrapped.statsBannerBody")}</p>
+                </div>
+                <Link
+                  href={`/u/${encodeURIComponent(profile.handle)}/wrapped/${latestYear(stats.byYear)}`}
+                  className={buttonClass("primary")}
+                >
+                  {t("wrapped.statsBannerCta")}
+                </Link>
+              </section>
+            ) : null}
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <StatTile
                 label={t("stats.games")}

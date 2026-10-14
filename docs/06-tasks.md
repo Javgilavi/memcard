@@ -107,7 +107,7 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 - [ ] M4 · Subscriptions and entitlements schema; webhook handler — M · `DATA`
 - [ ] M5 · Pricing page, checkout, billing portal link — M · `UI`
 - [ ] M6 · Entitlement checks in core; supporter badge — S · `DATA`
-- [ ] M7 · Supporter features: advanced stats, year in review, profile themes — L · `BOTH`
+- [ ] M7 · Supporter features: advanced stats, year in review, profile themes — L · `BOTH` — *A free year in review shipped early as Wrapped (`/u/<handle>/wrapped/<year>`), to bring people in; supporter extras can build on it.*
 
 ## R5 — Open platform
 

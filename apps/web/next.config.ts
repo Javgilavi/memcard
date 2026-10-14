@@ -19,6 +19,7 @@ const nextConfig: NextConfig = {
     "/games/[slug]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/**"],
     "/saves/[id]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/**"],
     "/u/[handle]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/**"],
+    "/u/[handle]/wrapped/[year]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/**"],
   },
   async rewrites() {
     // Sitemap parts live at the site root (/sitemap-1.xml): a sitemap may only list addresses
