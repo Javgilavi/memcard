@@ -1,0 +1,56 @@
+import type { DbOrTx } from "@memcard/db";
+import { games, reviews, saves, users } from "@memcard/db/schema";
+import { asc, count, desc, eq, max, ne, sql } from "drizzle-orm";
+import { hasCover } from "./games.ts";
+
+/**
+ * What search engines are told about. Only pages worth landing on: games with
+ * cover art (the same ones Browse shows), people who have saved something, and
+ * written reviews. Game pages come in fixed-size parts, since the catalogue
+ * is far bigger than one sitemap file may hold (50,000 addresses).
+ */
+export const SITEMAP_GAMES_PER_PART = 10_000;
+
+/** How many sitemap parts the catalogue needs. */
+export async function countSitemapGameParts(db: DbOrTx) {
+  const [row] = await db.select({ n: count() }).from(games).where(hasCover);
+  return Math.ceil((row?.n ?? 0) / SITEMAP_GAMES_PER_PART);
+}
+
+/** One part of the game list, in a stable order so each part keeps its games. */
+export async function listSitemapGames(db: DbOrTx, part: number) {
+  return db
+    .select({ slug: games.slug, updatedAt: games.updatedAt })
+    .from(games)
+    .where(hasCover)
+    .orderBy(asc(games.id))
+    .limit(SITEMAP_GAMES_PER_PART)
+    .offset(Math.max(0, Math.floor(part)) * SITEMAP_GAMES_PER_PART);
+}
+
+/** Profiles with at least one save, most recently active first. */
+export async function listSitemapProfiles(db: DbOrTx, limit = 20_000) {
+  const lastSave = max(saves.updatedAt);
+  return db
+    .select({
+      handle: users.handle,
+      // Decoded like the column, so callers get a Date rather than the driver's text.
+      updatedAt: sql`greatest(${users.updatedAt}, ${lastSave})`.mapWith(users.updatedAt),
+    })
+    .from(users)
+    .innerJoin(saves, eq(saves.userId, users.id))
+    .groupBy(users.id)
+    .orderBy(desc(lastSave))
+    .limit(limit);
+}
+
+/** Saves with a written review, newest first. */
+export async function listSitemapReviews(db: DbOrTx, limit = 20_000) {
+  return db
+    .select({ saveId: saves.id, updatedAt: reviews.updatedAt })
+    .from(saves)
+    .innerJoin(reviews, eq(reviews.saveId, saves.id))
+    .where(ne(reviews.body, ""))
+    .orderBy(desc(reviews.updatedAt))
+    .limit(limit);
+}

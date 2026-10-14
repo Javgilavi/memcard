@@ -86,8 +86,8 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 
 - [ ] P1 · Logged-out home page and popular-this-week sections — M · `UI`
 - [x] P2 · Browse pages by platform, genre, year — M · `BOTH` — *v0.1: `/games` with genre, platform and five sorts, endless scroll.*
-- [ ] P3 · SEO: metadata, canonical URLs, sitemap, structured data for games and reviews — M · `DATA`
-- [ ] P4 · Social preview images generated per game, review and profile — M · `UI`
+- [x] P3 · SEO: metadata, canonical URLs, sitemap, structured data for games and reviews — M · `DATA` — *robots.txt, a sitemap index split into parts (games with art, profiles, reviews), canonical addresses and descriptions, schema.org `VideoGame` and `Review` data. Submit `/sitemap-index.xml` in Google Search Console once there's a domain.*
+- [x] P4 · Social preview images generated per game, review and profile — M · `UI` — *Share cards (cover in its genre frame, pixel title, rating blocks, review excerpt, the four Slots) plus a Share button that opens the phone's share sheet or copies the link.*
 - [x] P5 · PWA: manifest, icons, install prompt, offline fallback — S · `UI` — *Manifest, card icons (incl. maskable and Apple), and a service worker that only shows an offline page (it caches nothing else). The install prompt is the browser's own; no custom button yet.*
 - [ ] P6 · Comments on reviews and shelves — M · `BOTH`
 - [ ] P7 · Notifications: in-app list and email digest — M · `BOTH`

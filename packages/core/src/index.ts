@@ -17,6 +17,7 @@ export * from "./playtime.ts";
 export * from "./profiles.ts";
 export * from "./ratings.ts";
 export * from "./saves.ts";
+export * from "./sitemap.ts";
 export * from "./stats.ts";
 export * from "./stores.ts";
 export * from "./validation.ts";

@@ -105,6 +105,15 @@ Wikidata) and keep it current, let GitHub do it on a schedule:
 
 The whole catalogue uses about 170 MB of Neon's free 0.5 GB.
 
+## Get found on Google (optional)
+
+The site already tells search engines what to read (`/robots.txt`) and lists every page worth
+finding (`/sitemap-index.xml`). To speed things up, open
+[Google Search Console](https://search.google.com/search-console), add the site's address,
+verify it (with Vercel, the **HTML tag** method is easiest: send the tag to whoever can deploy),
+then under **Sitemaps** submit `sitemap-index.xml`. It's worth doing once the site has its own
+domain, since a `vercel.app` address is harder to rank.
+
 ## Password reset emails
 
 Until an email provider is set, the site can't send "reset your password" links, so the
