@@ -116,7 +116,7 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 - [ ] O3 · MCP server: read-only tools first — M · `DATA`
 - [ ] O4 · OAuth for MCP and third-party apps; write tools — L · `DATA`
 - [ ] O5 · Game embeddings with `pgvector`; "similar games" — M · `DATA`
-- [ ] O6 · "What should I play next" — L · `BOTH`
+- [ ] O6 · "What should I play next" — L · `BOTH` — *A first, non-AI version shipped: `/next` picks from the queue by mood (catalogue tags), with a reroll.*
 - [ ] O7 · Natural-language search — M · `BOTH`
 - [ ] O8 · Per-user AI usage limits and a cost dashboard — S · `DATA`
 

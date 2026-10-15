@@ -689,5 +689,36 @@
       "name": "Followed",
       "description": "Followed by 10 people."
     }
+  },
+  "picker": {
+    "title": "What should I play next?",
+    "intro": "One game from your queue (or one you paused), picked for you. Not feeling it? Ask for another.",
+    "link": "What should I play next?",
+    "moods": "Mood",
+    "anyMood": "Anything",
+    "mood": {
+      "cozy": "Cozy",
+      "story": "A good story",
+      "challenge": "Challenge me",
+      "explore": "Explore",
+      "spooky": "Spooky",
+      "friends": "With friends",
+      "short": "Short sessions"
+    },
+    "fromYourQueue": "From your queue",
+    "pickUpAgain": "Pick it up again",
+    "outOf": "One of {count} that fit.",
+    "lastOne": "The last one that fits.",
+    "play": "Play it",
+    "starting": "Starting…",
+    "another": "Another one",
+    "emptyTitle": "Your queue is empty",
+    "emptyBody": "Queue a few games you want to play, and this picks one when you can't decide.",
+    "noneInMoodTitle": "Nothing in your queue for that mood",
+    "noneInMoodBody": "Try another mood, or let it pick from everything.",
+    "seenAllTitle": "That's everything that fits",
+    "seenAllBody": "You've seen every game in your queue for this mood. Start over to see them again.",
+    "startOver": "Start over",
+    "playFailed": "That game couldn't be started. Try another one."
   }
 }
