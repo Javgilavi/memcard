@@ -1,7 +1,9 @@
 import type { DbOrTx } from "@memcard/db";
 import { gameGenres, games, gameTags, genres, libraryEntries, tags } from "@memcard/db/schema";
 import { and, count, eq, exists, inArray, notInArray, or, type SQL } from "drizzle-orm";
+import { z } from "zod";
 import { type GameSummary, summaryColumns } from "./games.ts";
+import { parse } from "./validation.ts";
 
 /**
  * "What should I play next?": a game from the player's queue (or one they
@@ -73,7 +75,7 @@ export async function pickNextGame(
     inArray(libraryEntries.status, ["queued", "paused"]),
   );
   const fits = options.mood ? moodFilter(db, options.mood) : undefined;
-  const skip = (options.skip ?? []).slice(0, MAX_SKIPPED);
+  const skip = parse(z.array(z.uuid()).max(MAX_SKIPPED), (options.skip ?? []).slice(-MAX_SKIPPED));
   const where = and(inBacklog, fits, skip.length ? notInArray(games.id, skip) : undefined);
 
   const [[all], [matching]] = await Promise.all([
@@ -89,14 +91,19 @@ export async function pickNextGame(
   if (left === 0) return { game: null, left, total };
 
   const position = Math.min(left - 1, Math.floor((options.random ?? Math.random)() * left));
-  const [game] = await db
-    .select({ ...summaryColumns, status: libraryEntries.status })
-    .from(libraryEntries)
-    .innerJoin(games, eq(games.id, libraryEntries.gameId))
-    .where(where)
-    .orderBy(games.id)
-    .offset(position)
-    .limit(1);
+  const at = (offset: number) =>
+    db
+      .select({ ...summaryColumns, status: libraryEntries.status })
+      .from(libraryEntries)
+      .innerJoin(games, eq(games.id, libraryEntries.gameId))
+      .where(where)
+      .orderBy(games.id)
+      .offset(offset)
+      .limit(1);
+  // A game can leave the queue between the count and the pick (played in another tab):
+  // then take the first that's still there rather than say nothing fits.
+  let [game] = await at(position);
+  if (!game && position > 0) [game] = await at(0);
   return {
     game: game ? { ...game, status: game.status as "queued" | "paused" } : null,
     left,

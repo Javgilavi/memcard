@@ -652,6 +652,7 @@
     "noneInMoodBody": "Try another mood, or let it pick from everything.",
     "seenAllTitle": "That's everything that fits",
     "seenAllBody": "You've seen every game in your queue for this mood. Start over to see them again.",
-    "startOver": "Start over"
+    "startOver": "Start over",
+    "playFailed": "That game couldn't be started. Try another one."
   }
 }

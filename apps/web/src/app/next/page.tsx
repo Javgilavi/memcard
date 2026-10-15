@@ -6,12 +6,12 @@ import { z } from "zod";
 import { GameCard } from "@/components/game/game-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass } from "@/components/ui/primitives";
-import { SubmitButton } from "@/components/ui/submit-button";
 import { TabNav } from "@/components/ui/tab-nav";
 import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
 import { requireViewer } from "@/lib/session";
 import { startPlayingAction } from "./actions";
+import { PlayItForm } from "./play-it-form";
 
 export const metadata: Metadata = { title: t("picker.title"), robots: { index: false } };
 
@@ -74,7 +74,10 @@ export default async function PlayNextPage({ searchParams }: Props) {
             title={skip.length ? t("picker.seenAllTitle") : t("picker.noneInMoodTitle")}
             body={skip.length ? t("picker.seenAllBody") : t("picker.noneInMoodBody")}
             action={
-              <Link href={href({ skip: [] })} className={buttonClass("secondary")}>
+              <Link
+                href={skip.length ? href({ skip: [] }) : href({ mood: undefined })}
+                className={buttonClass("secondary")}
+              >
                 {skip.length ? t("picker.startOver") : t("picker.anyMood")}
               </Link>
             }
@@ -89,18 +92,17 @@ export default async function PlayNextPage({ searchParams }: Props) {
               <p className="font-mono text-xs tracking-widest text-signal-text uppercase">
                 {game.status === "paused" ? t("picker.pickUpAgain") : t("picker.fromYourQueue")}
               </p>
-              <h2 id="picked-title" className="font-game text-3xl font-semibold break-words">
-                {game.title}
-              </h2>
-              <p className="text-sm text-ink-muted">
-                {left === 1 ? t("picker.lastOne") : t("picker.outOf", { count: left })}
-              </p>
+              {/* Announced on a reroll: only the search params change, so there's no new page title. */}
+              <div aria-live="polite" className="space-y-3">
+                <h2 id="picked-title" className="font-game text-3xl font-semibold break-words">
+                  {game.title}
+                </h2>
+                <p className="text-sm text-ink-muted">
+                  {left === 1 ? t("picker.lastOne") : t("picker.outOf", { count: left })}
+                </p>
+              </div>
               <div className="flex flex-wrap justify-center gap-2 pt-2 sm:justify-start">
-                <form action={startPlayingAction.bind(null, game.id, game.slug)}>
-                  <SubmitButton pendingLabel={t("picker.starting")}>
-                    {t("picker.play")}
-                  </SubmitButton>
-                </form>
+                <PlayItForm action={startPlayingAction.bind(null, game.id)} />
                 {left > 1 ? (
                   <Link
                     href={href({ skip: [...skip, game.id] })}

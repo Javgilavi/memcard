@@ -134,7 +134,10 @@ export default async function HomePage() {
           <section>
             <SectionTitle
               action={
-                <Link href="/next" className="text-sm text-ink-muted hover:text-ink">
+                <Link
+                  href="/next"
+                  className="inline-flex min-h-6 items-center text-sm text-ink-muted hover:text-ink"
+                >
                   {t("picker.link")} →
                 </Link>
               }

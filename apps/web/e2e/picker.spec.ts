@@ -51,4 +51,7 @@ test("a mood with nothing in the queue says so", async ({ page }) => {
   await expect(page.getByText("Added to your queue")).toBeVisible();
   await page.goto("/next?mood=friends");
   await expect(page.getByText("Nothing in your queue for that mood")).toBeVisible();
+  // "Anything" leaves the mood and finds Hades.
+  await page.getByRole("main").getByRole("link", { name: "Anything" }).last().click();
+  await expect(page.locator("#picked-title")).toHaveText("Hades");
 });
