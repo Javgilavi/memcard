@@ -110,7 +110,10 @@ export function SearchBox({
       aria-expanded={open && hits.length > 0}
       aria-controls={listId}
       aria-autocomplete="list"
-      aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
+      // Only while the options are shown: a closed list has no option to point at.
+      aria-activedescendant={
+        open && hits.length > 0 && active >= 0 ? `${listId}-${active}` : undefined
+      }
       autoComplete="off"
       // biome-ignore lint/a11y/noAutofocus: only used inside a dialog the user just opened
       autoFocus={autoFocus}

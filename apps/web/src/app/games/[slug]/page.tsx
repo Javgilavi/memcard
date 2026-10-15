@@ -2,10 +2,12 @@ import {
   formatAverage,
   genreStyle,
   getGameStats,
+  getListsForGame,
   getReviewLikes,
   getStatus,
   listCommunityThreads,
   listGameReviews,
+  listListsWithGame,
   listUserSavesForGame,
   storeLinksFor,
 } from "@memcard/core";
@@ -22,6 +24,8 @@ import { GameRow } from "@/components/game/game-row";
 import { RatingBlocks, RatingHistogram } from "@/components/game/rating-blocks";
 import { StatusPicker } from "@/components/game/status-picker";
 import { StoreLinks } from "@/components/game/store-links";
+import { AddToList } from "@/components/list/add-to-list";
+import { gameCount } from "@/components/list/list-card";
 import { LogSaveDialog } from "@/components/save/log-save-dialog";
 import { ReviewCard } from "@/components/save/review-card";
 import { ReviewLike } from "@/components/save/review-like";
@@ -75,13 +79,18 @@ export default async function GamePage({ params }: Props) {
       ? listCommunityThreads(db, { gameId: game.id, limit: 4 })
       : Promise.resolve(null),
   ]);
-  const likes = socialAvailable()
-    ? await getReviewLikes(
-        db,
-        reviews.map((r) => r.saveId),
-        viewer?.id,
-      )
-    : null;
+  const social = socialAvailable();
+  const [likes, myLists, featuring] = social
+    ? await Promise.all([
+        getReviewLikes(
+          db,
+          reviews.map((r) => r.saveId),
+          viewer?.id,
+        ),
+        viewer ? getListsForGame(db, viewer.id, game.id) : Promise.resolve(null),
+        listListsWithGame(db, game.id),
+      ])
+    : [null, null, []];
   const average = formatAverage(stats?.ratingAvg ?? null);
   const stores = storeLinksFor(game);
   const structured = {
@@ -186,6 +195,15 @@ export default async function GamePage({ params }: Props) {
                     current={myStatus}
                     change={setStatusAction.bind(null, game.id, game.slug)}
                   />
+                  {myLists ? (
+                    <div className="sm:col-span-2">
+                      <AddToList
+                        lists={myLists}
+                        game={game}
+                        newListHref={`/u/${encodeURIComponent(viewer.handle)}/shelves?add=${game.id}`}
+                      />
+                    </div>
+                  ) : null}
                 </div>
               ) : (
                 <Link href={`/sign-in?next=/games/${game.slug}`} className={buttonClass("primary")}>
@@ -357,6 +375,26 @@ export default async function GamePage({ params }: Props) {
                 </div>
               ) : null}
             </dl>
+            {featuring.length > 0 ? (
+              <section className="mt-8 border-l border-line pl-4">
+                <h2 className="mb-2 font-mono text-xs text-ink-muted">{t("lists.featuring")}</h2>
+                <ul className="space-y-2 text-sm">
+                  {featuring.map((list) => (
+                    <li key={list.id}>
+                      <Link
+                        href={`/u/${encodeURIComponent(list.owner.handle)}/shelves/${list.id}`}
+                        className="font-semibold break-words hover:text-signal-text hover:underline"
+                      >
+                        {list.title}
+                      </Link>
+                      <span className="block font-mono text-xs text-ink-muted">
+                        {`${t("lists.by", { name: list.owner.name })} · ${gameCount(list.count)}`}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
           </aside>
         </div>
 

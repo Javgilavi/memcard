@@ -1,0 +1,72 @@
+import { getGamesByIds, listUserLists } from "@memcard/core";
+import { getDb } from "@memcard/db";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { ListCard } from "@/components/list/list-card";
+import { ListForm } from "@/components/list/list-form";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageTransition } from "@/components/ui/transitions";
+import { t } from "@/lib/i18n";
+import { getViewer } from "@/lib/session";
+import { socialAvailable } from "@/lib/social-availability";
+import { loadProfile } from "../load";
+import { createListAction } from "./actions";
+
+type Props = {
+  params: Promise<{ handle: string }>;
+  searchParams: Promise<{ add?: string }>;
+};
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const profile = await loadProfile((await params).handle);
+  return profile ? { title: t("lists.title", { name: profile.name }) } : {};
+}
+
+/** A player's lists; on your own, a form to start a new one (with a game, from its page). */
+export default async function ListsPage({ params, searchParams }: Props) {
+  if (!socialAvailable()) notFound();
+  const profile = await loadProfile((await params).handle);
+  if (!profile) notFound();
+  const db = getDb();
+  const [lists, viewer] = await Promise.all([listUserLists(db, profile.id), getViewer()]);
+  const isMe = viewer?.id === profile.id;
+  const { add } = await searchParams;
+  const [starting] = isMe && add ? await getGamesByIds(db, [add]).catch(() => []) : [];
+  const base = `/u/${encodeURIComponent(profile.handle)}/shelves`;
+
+  return (
+    <PageTransition>
+      <div className="space-y-8">
+        <h2 className="sr-only">{t("lists.title", { name: profile.name })}</h2>
+        {isMe ? (
+          <details
+            open={Boolean(starting) || lists.length === 0}
+            className="notch border border-line bg-surface/70 p-4"
+          >
+            <summary className="cursor-pointer font-semibold">
+              {starting ? t("lists.newWith", { title: starting.title }) : t("lists.new")}
+            </summary>
+            <div className="mt-4 max-w-lg">
+              <ListForm
+                action={createListAction.bind(null, starting?.id ?? null)}
+                submitLabel={t("lists.create")}
+                idPrefix="new-list"
+              />
+            </div>
+          </details>
+        ) : null}
+        {lists.length === 0 ? (
+          <EmptyState title={t("lists.empty")} body={isMe ? t("lists.emptyMine") : undefined} />
+        ) : (
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {lists.map((list) => (
+              <li key={list.id}>
+                <ListCard list={list} href={`${base}/${list.id}`} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </PageTransition>
+  );
+}

@@ -1,8 +1,11 @@
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
+  addToList,
   countSitemapGameParts,
+  createList,
   listSitemapGames,
+  listSitemapLists,
   listSitemapProfiles,
   listSitemapReviews,
   logSave,
@@ -43,5 +46,21 @@ describe("sitemap", () => {
     expect(profiles.map((p) => p.handle)).toEqual(["active"]);
     expect(profiles[0]?.updatedAt).toBeInstanceOf(Date);
     expect((await listSitemapReviews(db)).map((r) => r.saveId)).toEqual([reviewed.id]);
+  });
+
+  it("lists shelves with games on them, under their owner's handle", async () => {
+    const owner = await insertUser(db, { handle: "curator" });
+    const game = await insertGame(db);
+    const full = await createList(db, owner.id, { title: "Favourites" }, game.id);
+    await createList(db, owner.id, { title: "Empty for now" });
+    expect(await listSitemapLists(db)).toEqual([
+      { id: full.id, handle: "curator", updatedAt: expect.any(Date) },
+    ]);
+    // Adding a game puts an empty shelf in too.
+    const later = await createList(db, owner.id, { title: "Later" });
+    await addToList(db, owner.id, later.id, game.id);
+    expect((await listSitemapLists(db)).map((l) => l.id).sort()).toEqual(
+      [full.id, later.id].sort(),
+    );
   });
 });

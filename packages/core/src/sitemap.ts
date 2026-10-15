@@ -1,12 +1,12 @@
 import type { DbOrTx } from "@memcard/db";
-import { games, reviews, saves, users } from "@memcard/db/schema";
+import { games, listItems, lists, reviews, saves, users } from "@memcard/db/schema";
 import { asc, count, desc, eq, max, ne, sql } from "drizzle-orm";
 import { hasCover } from "./games.ts";
 
 /**
  * What search engines are told about. Only pages worth landing on: games with
- * cover art (the same ones Browse shows), people who have saved something, and
- * written reviews. Game pages come in fixed-size parts, since the catalogue
+ * cover art (the same ones Browse shows), people who have saved something,
+ * written reviews and lists with games on them. Game pages come in fixed-size parts, since the catalogue
  * is far bigger than one sitemap file may hold (50,000 addresses).
  */
 export const SITEMAP_GAMES_PER_PART = 10_000;
@@ -52,5 +52,16 @@ export async function listSitemapReviews(db: DbOrTx, limit = 20_000) {
     .innerJoin(reviews, eq(reviews.saveId, saves.id))
     .where(ne(reviews.body, ""))
     .orderBy(desc(reviews.updatedAt))
+    .limit(limit);
+}
+
+/** Lists with at least one game, most recently changed first. */
+export async function listSitemapLists(db: DbOrTx, limit = 20_000) {
+  return db
+    .select({ id: lists.id, handle: users.handle, updatedAt: lists.updatedAt })
+    .from(lists)
+    .innerJoin(users, eq(users.id, lists.userId))
+    .where(sql`exists(select 1 from ${listItems} where ${listItems.listId} = ${lists.id})`)
+    .orderBy(desc(lists.updatedAt))
     .limit(limit);
 }

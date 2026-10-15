@@ -488,6 +488,44 @@ export const notifications = pgTable(
   ],
 );
 
+/** A player's own list of games: "Best roguelikes", "Played with my kids". Public, like the diary. */
+export const lists = pgTable(
+  "lists",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    /** Ranked lists show their order as numbers (1, 2, 3…); others are just a collection. */
+    ranked: boolean("ranked").notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [index("lists_user_updated_idx").on(t.userId, t.updatedAt)],
+);
+
+/** A game on a list, in order. Positions run 1…n without gaps. */
+export const listItems = pgTable(
+  "list_items",
+  {
+    listId: uuid("list_id")
+      .notNull()
+      .references(() => lists.id, { onDelete: "cascade" }),
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    note: text("note").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.listId, t.gameId] }),
+    index("list_items_list_position_idx").on(t.listId, t.position),
+    index("list_items_game_idx").on(t.gameId),
+  ],
+);
+
 // ---------------------------------------------------------------------------
 // Community. Threads belong to catalogue games, independently of saves.
 // ---------------------------------------------------------------------------
