@@ -14,6 +14,7 @@ export default function robots(): MetadataRoute.Robots {
         "/api/",
         "/settings",
         "/notifications",
+        "/next",
         "/search",
         "/sign-in",
         "/sign-up",

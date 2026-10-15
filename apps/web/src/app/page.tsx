@@ -132,7 +132,15 @@ export default async function HomePage() {
         {viewer && dailyAvailable() ? <DailyFeature /> : null}
         {viewer ? (
           <section>
-            <SectionTitle>{t("home.nowPlaying")}</SectionTitle>
+            <SectionTitle
+              action={
+                <Link href="/next" className="text-sm text-ink-muted hover:text-ink">
+                  {t("picker.link")} →
+                </Link>
+              }
+            >
+              {t("home.nowPlaying")}
+            </SectionTitle>
             {playing.length === 0 ? (
               <EmptyState
                 title={t("home.nowPlayingEmptyTitle")}
