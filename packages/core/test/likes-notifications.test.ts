@@ -11,6 +11,7 @@ import {
   getReviewLikes,
   inboxIds,
   likeReview,
+  listCommunityNotifications,
   listInbox,
   logSave,
   markInboxRead,
@@ -170,6 +171,16 @@ describe("the inbox", () => {
     expect(await countUnread(db, ana.id, { community: false })).toBe(1);
   });
 
+  it("clears unread notifications past the end of the list too", async () => {
+    const star = await insertUser(db);
+    const fans = await Promise.all(Array.from({ length: 45 }, () => insertUser(db)));
+    for (const fan of fans) await follow(db, fan.id, star.id);
+    const shown = await listInbox(db, star.id, { community: false });
+    expect(shown).toHaveLength(40);
+    await markInboxRead(db, star.id, inboxIds(shown));
+    expect(await countUnread(db, star.id, { community: false })).toBe(0);
+  });
+
   it("leaves out community replies that moderators hid", async () => {
     const owner = await insertUser(db);
     const helper = await insertUser(db);
@@ -192,6 +203,8 @@ describe("the inbox", () => {
       .where(eq(communityReplies.id, reply.id));
     expect(await listInbox(db, owner.id, { community: true })).toEqual([]);
     expect(await countUnread(db, owner.id, { community: true })).toBe(0);
+    // The community page's own badge agrees.
+    expect(await listCommunityNotifications(db, owner.id)).toEqual([]);
   });
 
   it("can follow without notifying, where notifications are off", async () => {

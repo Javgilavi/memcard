@@ -8,7 +8,8 @@ import {
   saves,
   users,
 } from "@memcard/db/schema";
-import { and, count, desc, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
+import { visibleCommunityNotification } from "./community.ts";
 
 /**
  * A player's inbox: likes on their reviews, new followers and, where the
@@ -19,11 +20,7 @@ import { and, count, desc, eq, inArray, isNull, or, type SQL } from "drizzle-orm
 
 type Kind = (typeof notifications.$inferInsert)["kind"];
 
-/** Community notifications whose thread and reply are still visible (moderators can hide either). */
-const visibleCommunity = and(
-  eq(communityThreads.isHidden, false),
-  or(isNull(communityReplies.id), eq(communityReplies.isHidden, false)),
-) as SQL;
+const visibleCommunity = visibleCommunityNotification;
 
 export async function notify(
   db: DbOrTx,
@@ -171,9 +168,11 @@ export function inboxIds(items: InboxItem[]) {
 }
 
 /**
- * Marks the notifications the player was shown as read, by id: only those,
- * so one that arrives while the page is open (or one past the list's end)
- * stays unread. Ids that aren't the player's are ignored.
+ * Marks the inbox read up to the newest notification the player was shown,
+ * found by id so the cut-off is the database's own timestamp (pages see
+ * milliseconds, the database keeps microseconds). Everything older goes with
+ * it, including unread ones past the end of the list; one that arrived while
+ * the page was open stays unread. Ids that aren't the player's are ignored.
  */
 export async function markInboxRead(
   db: DbOrTx,
@@ -181,30 +180,39 @@ export async function markInboxRead(
   shown: { own: string[]; community: string[] },
   now = new Date(),
 ) {
-  await Promise.all([
+  if (shown.own.length === 0 && shown.community.length === 0) return;
+  const newest = [
     shown.own.length
-      ? db
-          .update(notifications)
-          .set({ readAt: now })
-          .where(
-            and(
-              eq(notifications.userId, userId),
-              isNull(notifications.readAt),
-              inArray(notifications.id, shown.own),
-            ),
-          )
+      ? sql`(select max(${notifications.createdAt}) from ${notifications}
+          where ${notifications.userId} = ${userId} and ${inArray(notifications.id, shown.own)})`
       : null,
     shown.community.length
-      ? db
-          .update(communityNotifications)
-          .set({ readAt: now })
-          .where(
-            and(
-              eq(communityNotifications.userId, userId),
-              isNull(communityNotifications.readAt),
-              inArray(communityNotifications.id, shown.community),
-            ),
-          )
+      ? sql`(select max(${communityNotifications.createdAt}) from ${communityNotifications}
+          where ${communityNotifications.userId} = ${userId}
+            and ${inArray(communityNotifications.id, shown.community)})`
       : null,
+  ].filter((part) => part !== null);
+  const cutoff = sql`(select greatest(${sql.join(newest, sql`, `)}))`;
+  await Promise.all([
+    db
+      .update(notifications)
+      .set({ readAt: now })
+      .where(
+        and(
+          eq(notifications.userId, userId),
+          isNull(notifications.readAt),
+          lte(notifications.createdAt, cutoff),
+        ),
+      ),
+    db
+      .update(communityNotifications)
+      .set({ readAt: now })
+      .where(
+        and(
+          eq(communityNotifications.userId, userId),
+          isNull(communityNotifications.readAt),
+          lte(communityNotifications.createdAt, cutoff),
+        ),
+      ),
   ]);
 }
