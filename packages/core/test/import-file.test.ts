@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  decodeImportFile,
   detectColumns,
   ImportFileError,
   impliedStatus,
@@ -102,7 +103,13 @@ describe("reading an export", () => {
 
   it("explains a file it can't use", () => {
     expect(() => readImportFile("")).toThrow(ImportFileError);
-    expect(() => readImportFile("Platform,Rating\nPC,4")).toThrow(/title column/);
+    expect(() => readImportFile("Platform,Rating\nPC,4")).toThrow(
+      expect.objectContaining({ code: "no-title" }),
+    );
+    // An unclosed quote would swallow the rest of the file: say where it opened.
+    expect(() => readImportFile('Title,Rating\n"Heavy Rain,4\nCeleste,5\nTunic,3')).toThrow(
+      expect.objectContaining({ code: "unclosed-quote", line: 2 }),
+    );
   });
 
   it("caps the number of rows", () => {
@@ -119,5 +126,67 @@ describe("reading an export", () => {
     expect(impliedStatus({ ...blank, rating: 8 })).toBe("finished");
     expect(impliedStatus({ ...blank, startedOn: "2024-01-01" })).toBe("playing");
     expect(impliedStatus({ ...blank, status: "dropped", rating: 2 })).toBe("dropped");
+  });
+
+  it("doesn't read negated statuses as their opposite", () => {
+    expect(readStatus("Not started")).toBe("queued");
+    expect(readStatus("Never played")).toBe("queued");
+    expect(readStatus("Haven't played")).toBe("queued");
+    for (const value of ["Not finished", "Unfinished", "Incomplete", "Not completed", "Unbeaten"])
+      expect(readStatus(value)).toBeNull();
+    expect(readStatus("Completed 100%")).toBe("finished");
+    expect(readStatus("Complete")).toBe("finished");
+  });
+
+  it("points at the real line, after multi-line reviews and blank lines", () => {
+    const file = readImportFile('Title,Review\nA,"l1\nl2\n\nl4"\n\n,no title here\nB,');
+    expect(file.rows.map((r) => [r.title, r.line])).toEqual([
+      ["A", 2],
+      ["B", 8],
+    ]);
+    expect(file.skipped).toEqual([{ line: 7, reason: "no-title" }]);
+  });
+
+  it("finds the separator outside quotes, and reads CR-only line ends", () => {
+    expect(parseCsv('"Title";"Notes, thoughts"\nHades;good')).toEqual([
+      ["Title", "Notes, thoughts"],
+      ["Hades", "good"],
+    ]);
+    expect(parseCsv("Title,Rating\rHades,5\rTunic,4")).toEqual([
+      ["Title", "Rating"],
+      ["Hades", "5"],
+      ["Tunic", "4"],
+    ]);
+  });
+
+  it("reads a yes/no Completed column as finished or not", () => {
+    const file = readImportFile("Title,Completed\nHades,Yes\nTunic,No\nCeleste,");
+    expect(file.rows.map((r) => [r.title, r.status, r.finishedOn])).toEqual([
+      ["Hades", "finished", null],
+      ["Tunic", null, null],
+      ["Celeste", null, null],
+    ]);
+  });
+
+  it("reports the rating scale it guessed, and takes another one", () => {
+    const guessed = readImportFile("Title,Score\nA,5\nB,4");
+    expect(guessed.ratingScale).toBe(5);
+    expect(guessed.rows.map((r) => r.rating)).toEqual([10, 8]);
+    const outOf10 = readImportFile("Title,Score\nA,5\nB,4", { ratingScale: 10 });
+    expect(outOf10.rows.map((r) => r.rating)).toEqual([5, 4]);
+    expect(readImportFile("Title\nA").ratingScale).toBeNull();
+  });
+
+  it("decodes Windows and UTF-16 exports, not just UTF-8", () => {
+    const latin1 = new Uint8Array([0x50, 0x6f, 0x6b, 0xe9, 0x6d, 0x6f, 0x6e]); // "Pokémon" in Windows-1252
+    expect(decodeImportFile(latin1)).toBe("Pokémon");
+    const utf8 = new TextEncoder().encode("Pokémon");
+    expect(decodeImportFile(utf8)).toBe("Pokémon");
+    const utf16 = new Uint8Array([0xff, 0xfe, ...[..."Hi"].flatMap((c) => [c.charCodeAt(0), 0])]);
+    expect(decodeImportFile(utf16)).toBe("Hi");
+  });
+
+  it("leaves out dates in the future", () => {
+    expect(readDate("2999-01-01")).toBeNull();
   });
 });

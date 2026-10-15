@@ -3,8 +3,13 @@ import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testi
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
+  follow,
   getStatus,
+  getYearInReview,
   importRows,
+  listFeed,
+  listRecentReviews,
+  listWrappedYears,
   logSave,
   matchImportRows,
   normalizeTitle,
@@ -45,6 +50,22 @@ describe("matchImportRows", () => {
     expect(trademark).toMatchObject({ game: { id: hollow.id }, exact: true });
   });
 
+  it("matches the catalogue's curly quotes and trademarks exactly, both ways", async () => {
+    const baldur = await insertGame(db, { title: "Baldur’s Gate™ 3" });
+    const [match] = await matchImportRows(db, [{ title: "Baldur's Gate 3", year: null }]);
+    expect(match).toMatchObject({ game: { id: baldur.id }, exact: true });
+  });
+
+  it("marks titles past the close-match limit as not searched", async () => {
+    const rows = Array.from({ length: 205 }, (_, i) => ({
+      title: `Nothing like this ${i}`,
+      year: null,
+    }));
+    const results = await matchImportRows(db, rows);
+    expect(results.filter((r) => r === "not-searched")).toHaveLength(5);
+    expect(results.filter((r) => r === null)).toHaveLength(200);
+  });
+
   it("normalizes titles the way people type them", () => {
     expect(normalizeTitle("  Baldur’s  Gate™ 3 ")).toBe("baldur's gate 3");
   });
@@ -54,6 +75,10 @@ describe("importRows", () => {
   it("logs played games, files the rest, and leaves what the player has alone", async () => {
     const user = await insertUser(db);
     const [pc] = await db.insert(platforms).values({ slug: "pc", name: "PC" }).returning();
+    const [ps5] = await db
+      .insert(platforms)
+      .values({ slug: "playstation-5", name: "PlayStation 5", abbreviation: "PS5" })
+      .returning();
     const hades = await insertGame(db, { title: "Hades" });
     const celeste = await insertGame(db, { title: "Celeste" });
     const tunic = await insertGame(db, { title: "Tunic" });
@@ -73,7 +98,7 @@ describe("importRows", () => {
       },
       { gameId: hades.id, status: "dropped", rating: 1 }, // a duplicate: the first wins
       { gameId: celeste.id, status: "queued" },
-      { gameId: tunic.id, status: "playing", startedOn: "2025-01-05" },
+      { gameId: tunic.id, status: "playing", startedOn: "2025-01-05", platform: "PS5" },
       { gameId: owned.id, status: "finished", rating: 10, review: "Overwrite?" },
       { gameId: queued.id, status: "finished", rating: 10 },
     ]);
@@ -87,6 +112,9 @@ describe("importRows", () => {
     expect(await getStatus(db, user.id, celeste.id)).toBe("queued");
     expect(await db.select().from(saves).where(eq(saves.gameId, celeste.id))).toEqual([]);
     expect(await getStatus(db, user.id, tunic.id)).toBe("playing");
+    const [tunicSave] = await db.select().from(saves).where(eq(saves.gameId, tunic.id));
+    expect(tunicSave?.platformId).toBe(ps5!.id);
+    expect(tunicSave?.importedAt).toBeInstanceOf(Date);
 
     // A second preview would know all of these now.
     expect(await ownedGameIds(db, user.id, [hades.id, celeste.id, owned.id])).toEqual(
@@ -102,6 +130,40 @@ describe("importRows", () => {
     const [stats] = await db.select().from(gameStats).where(eq(gameStats.gameId, hades.id));
     expect(stats).toMatchObject({ saveCount: 1, ratingCount: 1, reviewCount: 1 });
     expect(stats?.histogram[8]).toBe(1);
+  });
+
+  it("keeps imported games out of feeds, recent reviews and this year's Wrapped", async () => {
+    const player = await insertUser(db);
+    const friend = await insertUser(db);
+    await follow(db, friend.id, player.id);
+    const old = await insertGame(db, { title: "Played long ago" });
+    const dated = await insertGame(db, { title: "Finished in 2019" });
+    await importRows(db, player.id, [
+      { gameId: old.id, status: "finished", rating: 8, review: "Loved it back then." },
+      { gameId: dated.id, status: "finished", finishedOn: "2019-05-01" },
+    ]);
+    expect(await listFeed(db, friend.id)).toEqual([]);
+    expect(await listRecentReviews(db)).toEqual([]);
+    const thisYear = new Date().getUTCFullYear();
+    expect((await getYearInReview(db, player.id, thisYear)).games).toBe(0);
+    // A dated import still belongs to its own year.
+    expect(await listWrappedYears(db, player.id)).toEqual([2019]);
+  });
+
+  it("imports once even when two imports of the same file run at once", async () => {
+    const user = await insertUser(db);
+    const game = await insertGame(db);
+    const row = { gameId: game.id, status: "finished" as const, rating: 7 };
+    await Promise.all([importRows(db, user.id, [row]), importRows(db, user.id, [row])]);
+    expect(await db.select().from(saves).where(eq(saves.userId, user.id))).toHaveLength(1);
+  });
+
+  it("refuses dates in the future, as logging by hand does", async () => {
+    const user = await insertUser(db);
+    const game = await insertGame(db);
+    await expect(
+      importRows(db, user.id, [{ gameId: game.id, status: "finished", finishedOn: "2999-01-01" }]),
+    ).rejects.toMatchObject({ code: "invalid" });
   });
 
   it("refuses rows that don't make sense, and ignores unknown games", async () => {

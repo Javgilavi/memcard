@@ -60,12 +60,13 @@ function datedIn(year: number) {
   return or(finishedIn(year), startedIn(year)) as SQL;
 }
 
-/** Undated, and logged in the year. */
+/** Undated, and logged here in the year (an import's logging date says nothing about the year). */
 function loggedIn(year: number) {
   const { fromTs, toTs } = yearBounds(year);
   return and(
     isNull(saves.finishedOn),
     isNull(saves.startedOn),
+    isNull(saves.importedAt),
     gte(saves.createdAt, fromTs),
     lt(saves.createdAt, toTs),
   ) as SQL;
@@ -331,6 +332,7 @@ export async function listWrappedYears(
     select extract(year from s.created_at at time zone 'UTC')::int
       from ${saves} s
       where s.user_id = ${userId} and s.finished_on is null and s.started_on is null
+        and s.imported_at is null
         and (s.rating is not null or exists (select 1 from ${reviews} r where r.save_id = s.id))`);
   return rows
     .map((r) => Number(r.year))

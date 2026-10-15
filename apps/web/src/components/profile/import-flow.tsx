@@ -35,7 +35,9 @@ function Preview({
   handle: string;
 }) {
   const matched = useMemo(() => preview.rows.filter((r) => r.match), [preview]);
-  const unmatched = preview.rows.length - matched.length;
+  const notFound = preview.rows.filter((r) => !r.match && !r.notSearched);
+  const notSearched = preview.rows.filter((r) => r.notSearched);
+  const unmatched = notFound.length + notSearched.length;
   // Ticked by default: everything matched that isn't already in the player's games.
   const [picked, setPicked] = useState(
     () => new Set(matched.filter((r) => !r.match?.owned).map((r) => r.line)),
@@ -89,10 +91,25 @@ function Preview({
 
   return (
     <div className="space-y-4">
-      <p>
+      <p role="status">
         {t("import.found", { matched: matched.length, total: preview.rows.length })}
-        {unmatched > 0 ? ` ${t("import.notFound", { count: unmatched })}` : ""}
+        {notFound.length > 0 ? ` ${t("import.notFound", { count: notFound.length })}` : ""}
       </p>
+      {preview.ratingScale ? (
+        <p className="text-sm text-ink-muted">
+          {t("import.scaleRead", { scale: preview.ratingScale })}
+        </p>
+      ) : null}
+      {preview.tooMany > 0 ? (
+        <p className="text-sm text-signal-text">
+          {t("import.tooMany", { count: preview.tooMany })}
+        </p>
+      ) : null}
+      {notSearched.length > 0 ? (
+        <p className="text-sm text-signal-text">
+          {t("import.notSearched", { count: notSearched.length })}
+        </p>
+      ) : null}
       {matched.length > 0 ? (
         <fieldset className="border border-line bg-surface">
           <legend className="sr-only">{t("import.choose")}</legend>
@@ -146,14 +163,12 @@ function Preview({
             {t("import.notFoundList", { count: unmatched })}
           </summary>
           <ul className="mt-2 list-disc space-y-1 pl-5">
-            {preview.rows
-              .filter((r) => !r.match)
-              .map((r) => (
-                <li key={r.line}>
-                  {r.title}{" "}
-                  <span className="text-ink-muted">{t("import.line", { line: r.line })}</span>
-                </li>
-              ))}
+            {[...notFound, ...notSearched].map((r) => (
+              <li key={r.line}>
+                {r.title}{" "}
+                <span className="text-ink-muted">{t("import.line", { line: r.line })}</span>
+              </li>
+            ))}
           </ul>
           <p className="mt-2 text-ink-muted">{t("import.notFoundHint")}</p>
         </details>
@@ -207,13 +222,29 @@ export function ImportFlow({
             {state.message}
           </p>
         ) : null}
-        <SubmitButton pendingLabel={t("import.reading")}>{t("import.read")}</SubmitButton>
+        <div className="flex flex-wrap items-end gap-3">
+          <div>
+            <Label htmlFor="import-scale">{t("import.scaleLabel")}</Label>
+            <select
+              id="import-scale"
+              name="scale"
+              defaultValue=""
+              className="block min-h-9 rounded-sm border border-line bg-surface px-2 text-sm"
+            >
+              <option value="">{t("import.scaleAuto")}</option>
+              <option value="5">5</option>
+              <option value="10">10</option>
+              <option value="100">100</option>
+            </select>
+          </div>
+          <SubmitButton pendingLabel={t("import.reading")}>{t("import.read")}</SubmitButton>
+        </div>
       </form>
       {state?.ok ? (
         <section aria-label={t("import.previewTitle")}>
           {/* A new file starts a fresh preview (and fresh ticks). */}
           <Preview
-            key={`${state.preview.fileName}-${state.preview.rows.length}`}
+            key={state.preview.id}
             preview={state.preview}
             importRows={importAction}
             handle={handle}

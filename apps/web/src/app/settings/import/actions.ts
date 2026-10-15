@@ -1,7 +1,9 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import {
   type ConfirmedImportRow,
+  decodeImportFile,
   ImportFileError,
   impliedStatus,
   importRows,
@@ -9,6 +11,8 @@ import {
   MAX_IMPORT_BYTES,
   matchImportRows,
   ownedGameIds,
+  RATING_SCALES,
+  type RatingScale,
   readImportFile,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
@@ -16,6 +20,12 @@ import { revalidatePath } from "next/cache";
 import { t } from "@/lib/i18n";
 import { requireViewer } from "@/lib/session";
 import type { ImportPreview, ImportPreviewState } from "./types";
+
+const FILE_ERRORS = {
+  empty: "import.errorEmpty",
+  "no-title": "import.errorNoTitle",
+  "unclosed-quote": "import.errorUnclosedQuote",
+} as const;
 
 /** Reads an uploaded CSV and finds its games; nothing is written yet. */
 export async function previewImportAction(
@@ -26,12 +36,19 @@ export async function previewImportAction(
   const file = data.get("file");
   if (!(file instanceof File) || file.size === 0) return { ok: false, message: t("import.noFile") };
   if (file.size > MAX_IMPORT_BYTES) return { ok: false, message: t("import.tooBig") };
+  const scale = Number(data.get("scale"));
+  const ratingScale = RATING_SCALES.includes(scale as RatingScale)
+    ? (scale as RatingScale)
+    : undefined;
 
   let parsed: ReturnType<typeof readImportFile>;
   try {
-    parsed = readImportFile(await file.text());
+    parsed = readImportFile(decodeImportFile(new Uint8Array(await file.arrayBuffer())), {
+      ratingScale,
+    });
   } catch (error) {
-    if (error instanceof ImportFileError) return { ok: false, message: error.message };
+    if (error instanceof ImportFileError)
+      return { ok: false, message: t(FILE_ERRORS[error.code], { line: error.line ?? 0 }) };
     throw error;
   }
   const db = getDb();
@@ -39,12 +56,14 @@ export async function previewImportAction(
   const owned = await ownedGameIds(
     db,
     viewer.id,
-    matches.flatMap((m) => (m ? [m.game.id] : [])),
+    matches.flatMap((m) => (m && m !== "not-searched" ? [m.game.id] : [])),
   );
   const preview: ImportPreview = {
+    // A new id per upload, so the same file read again starts a fresh preview.
+    id: randomUUID(),
     fileName: file.name.slice(0, 120),
-    columns: parsed.columns,
-    skipped: parsed.skipped.length,
+    ratingScale: parsed.ratingScale,
+    tooMany: parsed.skipped.filter((s) => s.reason === "too-many").length,
     rows: parsed.rows.map((row, i) => {
       const match = matches[i];
       return {
@@ -56,16 +75,18 @@ export async function previewImportAction(
         startedOn: row.startedOn,
         finishedOn: row.finishedOn,
         review: row.review,
-        match: match
-          ? {
-              id: match.game.id,
-              title: match.game.title,
-              slug: match.game.slug,
-              year: match.game.firstReleasedOn?.slice(0, 4) ?? null,
-              exact: match.exact,
-              owned: owned.has(match.game.id),
-            }
-          : null,
+        notSearched: match === "not-searched",
+        match:
+          match && match !== "not-searched"
+            ? {
+                id: match.game.id,
+                title: match.game.title,
+                slug: match.game.slug,
+                year: match.game.firstReleasedOn?.slice(0, 4) ?? null,
+                exact: match.exact,
+                owned: owned.has(match.game.id),
+              }
+            : null,
       };
     }),
   };

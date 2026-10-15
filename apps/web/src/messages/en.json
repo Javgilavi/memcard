@@ -568,7 +568,7 @@
     "settingsHint": "Coming from another tracker or a spreadsheet? Bring your list with you: played games, ratings, dates and reviews.",
     "open": "Import a CSV file",
     "intro": "Export your list from another tracker or a spreadsheet as a CSV file, and memcard finds each game in its catalogue. You check what it found before anything is saved.",
-    "columns": "It needs a column called Title, Name or Game. It also reads Platform, Status, Rating (out of 5, 10 or 100), Started, Finished, Review or Notes, and Year. Dates must look like 2024-03-09 or March 9, 2024.",
+    "columns": "It needs a column called Title, Name or Game. It also reads Platform, Status, Rating (out of 5, 10 or 100), Started, Finished, Review or Notes, and Year. Dates must look like 2024-03-09 or March 9, 2024. Imported games don't show in your followers' feeds.",
     "safe": "Games you already have on memcard are left exactly as they are.",
     "fileLabel": "CSV file",
     "fileHint": "Up to 2 MB and 2,000 games.",
@@ -593,6 +593,14 @@
     "failed": "Some rows couldn't be imported. Check the file and try again.",
     "done": "Done: {saved} added to your diary and {listed} to your lists.",
     "doneKept": "{count} were already in your games, or repeated, and were left as they are.",
-    "openDiary": "Open your diary"
+    "openDiary": "Open your diary",
+    "errorEmpty": "That file is empty.",
+    "errorNoTitle": "No title column: name one column Title, Name or Game.",
+    "errorUnclosedQuote": "A quote opened on line {line} is never closed, so the rest of the file can't be read. Check that line.",
+    "scaleLabel": "Ratings are out of",
+    "scaleAuto": "Work it out",
+    "scaleRead": "Ratings read as out of {scale}. If that's wrong, pick the right scale above and find your games again.",
+    "tooMany": "Only the first 2,000 games are read: {count} more were left out. Import them in a second file.",
+    "notSearched": "{count} titles weren't looked up (too many close matches to search at once). Import them in a smaller file."
   }
 }

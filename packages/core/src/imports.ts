@@ -5,7 +5,7 @@ import { z } from "zod";
 import { type GameSummary, getGamesByIds } from "./games.ts";
 import type { ImportRow, ImportStatus } from "./import-file.ts";
 import { recomputeGameStatsFor } from "./stats.ts";
-import { isoDate, parse, ratingSchema } from "./validation.ts";
+import { isoDate, latestAllowedDate, parse, ratingSchema } from "./validation.ts";
 
 /**
  * Bringing a games list in from elsewhere (see import-file.ts for reading
@@ -16,7 +16,12 @@ import { isoDate, parse, ratingSchema } from "./validation.ts";
  * be remote.
  */
 
-/** How titles are compared: lower case, no ™/®, plain quotes and dashes, single spaces. */
+/**
+ * Titles are compared by memcard_title_key() in the database (lower case, no
+ * ™/®/©, plain quotes and dashes, single spaces), applied to the catalogue
+ * (indexed) and the file alike. This is the same fold, for grouping a file's
+ * repeated titles before asking.
+ */
 export function normalizeTitle(title: string) {
   return title
     .toLowerCase()
@@ -28,8 +33,8 @@ export function normalizeTitle(title: string) {
     .trim();
 }
 
-/** Titles fuzzy-matched per import; the rest, if exact matching misses them, stay unmatched. */
-export const MAX_FUZZY_MATCHES = 300;
+/** Titles fuzzy-matched per import; past that, titles exact matching missed aren't searched. */
+export const MAX_FUZZY_MATCHES = 200;
 /** How close a title must be (pg_trgm similarity) to be suggested when it isn't exact. */
 const FUZZY_THRESHOLD = 0.55;
 
@@ -39,48 +44,68 @@ export interface ImportMatch {
   exact: boolean;
 }
 
+/** A row's match: a game, nothing found, or not looked for (past the fuzzy limit). */
+export type ImportMatchResult = ImportMatch | null | "not-searched";
+
 type Wanted = { i: number; q: string; y: number | null };
 
-async function matchQuery(db: DbOrTx, wanted: Wanted[], fuzzy: boolean) {
-  if (wanted.length === 0) return [];
-  const condition = fuzzy
-    ? sql`lower(g.title) % t.q and similarity(lower(g.title), t.q) >= ${FUZZY_THRESHOLD}`
-    : sql`lower(g.title) = t.q`;
-  const order = fuzzy ? sql`similarity(lower(g.title), t.q) desc,` : sql``;
+const ORDER = sql`(t.y is not null and extract(year from g.first_released_on) = t.y) desc,
+                  (g.cover_url is not null) desc,
+                  g.popularity desc nulls last`;
+
+/** Exact: the indexed title key, one lookup per distinct title. */
+function exactQuery(db: DbOrTx, wanted: Wanted[]) {
   return db.execute<{ i: number; id: string }>(sql`
     select t.i, m.id
       from jsonb_to_recordset(${JSON.stringify(wanted)}::jsonb) as t(i int, q text, y int)
       cross join lateral (
         select g.id from ${games} g
-         where ${condition}
-         order by ${order}
-                  (t.y is not null and extract(year from g.first_released_on) = t.y) desc,
-                  (g.cover_url is not null) desc,
-                  g.popularity desc nulls last
+         where memcard_title_key(g.title) = memcard_title_key(t.q)
+         order by ${ORDER}
          limit 1
       ) m`);
+}
+
+/** Close: trigram similarity, with the threshold raised so the index skips poor candidates. */
+function fuzzyQuery(db: DbOrTx, wanted: Wanted[]) {
+  return db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select set_config('pg_trgm.similarity_threshold', ${String(FUZZY_THRESHOLD)}, true)`,
+    );
+    return tx.execute<{ i: number; id: string }>(sql`
+      select t.i, m.id
+        from jsonb_to_recordset(${JSON.stringify(wanted)}::jsonb) as t(i int, q text, y int)
+        cross join lateral (
+          select g.id from ${games} g
+           where lower(g.title) % memcard_title_key(t.q)
+           order by similarity(lower(g.title), memcard_title_key(t.q)) desc, ${ORDER}
+           limit 1
+        ) m`);
+  });
 }
 
 /** Finds each row's game: exact titles first (preferring the right year), then close ones. */
 export async function matchImportRows(
   db: DbOrTx,
   rows: Pick<ImportRow, "title" | "year">[],
-): Promise<(ImportMatch | null)[]> {
+): Promise<ImportMatchResult[]> {
   const keys = new Map<string, Wanted>();
   const rowKey = rows.map((row) => {
-    const q = normalizeTitle(row.title);
-    const key = `${q}\u0000${row.year ?? ""}`;
-    if (!keys.has(key)) keys.set(key, { i: keys.size, q, y: row.year });
+    const key = `${normalizeTitle(row.title)}\u0000${row.year ?? ""}`;
+    if (!keys.has(key)) keys.set(key, { i: keys.size, q: row.title, y: row.year });
     return key;
   });
   const wanted = [...keys.values()];
 
-  const exact = await matchQuery(db, wanted, false);
   const found = new Map<number, { id: string; exact: boolean }>();
-  for (const r of exact) found.set(Number(r.i), { id: r.id, exact: true });
-  const missing = wanted.filter((w) => !found.has(w.i) && w.q.length >= 3);
-  const fuzzy = await matchQuery(db, missing.slice(0, MAX_FUZZY_MATCHES), true);
-  for (const r of fuzzy) found.set(Number(r.i), { id: r.id, exact: false });
+  if (wanted.length)
+    for (const r of await exactQuery(db, wanted)) found.set(Number(r.i), { id: r.id, exact: true });
+  const missing = wanted.filter((w) => !found.has(w.i) && normalizeTitle(w.q).length >= 3);
+  const searched = missing.slice(0, MAX_FUZZY_MATCHES);
+  const notSearched = new Set(missing.slice(MAX_FUZZY_MATCHES).map((w) => w.i));
+  if (searched.length)
+    for (const r of await fuzzyQuery(db, searched))
+      found.set(Number(r.i), { id: r.id, exact: false });
 
   const summaries = new Map(
     (await getGamesByIds(db, [...new Set([...found.values()].map((f) => f.id))])).map((g) => [
@@ -89,7 +114,9 @@ export async function matchImportRows(
     ]),
   );
   return rowKey.map((key) => {
-    const hit = found.get((keys.get(key) as Wanted).i);
+    const i = (keys.get(key) as Wanted).i;
+    if (notSearched.has(i)) return "not-searched";
+    const hit = found.get(i);
     const game = hit && summaries.get(hit.id);
     return game ? { game, exact: hit.exact } : null;
   });
@@ -106,6 +133,11 @@ export const confirmedImportRowSchema = z
     startedOn: isoDate.nullish(),
     finishedOn: isoDate.nullish(),
     review: z.string().trim().max(20_000).nullish(),
+  })
+  // The same rule as logging by hand, so an imported save stays editable.
+  .refine((row) => [row.startedOn, row.finishedOn].every((d) => !d || d <= latestAllowedDate()), {
+    message: "Dates can't be in the future",
+    path: ["finishedOn"],
   })
   .transform((row) =>
     // An impossible order of dates keeps the finish date, as reading the file does.
@@ -142,9 +174,13 @@ export async function importRows(
   const firstPerGame = new Map<string, (typeof rows)[number]>();
   for (const row of rows) if (!firstPerGame.has(row.gameId)) firstPerGame.set(row.gameId, row);
   const unique = [...firstPerGame.values()];
+  const now = new Date();
   if (unique.length === 0) return { saved: 0, listed: 0, alreadyThere: rows.length };
 
   return db.transaction(async (tx) => {
+    // One import per player at a time: two at once (two tabs, a retry) would both see
+    // the games as new and log them twice.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`import:${userId}`}))`);
     const ids = unique.map((r) => r.gameId);
     const [known, existingSaves, existingEntries, allPlatforms] = await Promise.all([
       tx.select({ id: games.id }).from(games).where(inArray(games.id, ids)),
@@ -156,15 +192,22 @@ export async function importRows(
         .select({ gameId: libraryEntries.gameId })
         .from(libraryEntries)
         .where(and(eq(libraryEntries.userId, userId), inArray(libraryEntries.gameId, ids))),
-      tx.select({ id: platforms.id, name: platforms.name, slug: platforms.slug }).from(platforms),
+      tx
+        .select({
+          id: platforms.id,
+          name: platforms.name,
+          slug: platforms.slug,
+          abbreviation: platforms.abbreviation,
+        })
+        .from(platforms),
     ]);
     const exists = new Set(known.map((g) => g.id));
     const hasSave = new Set(existingSaves.map((s) => s.gameId));
     const hasEntry = new Set(existingEntries.map((e) => e.gameId));
     const platformByName = new Map<string, string>();
     for (const p of allPlatforms) {
-      platformByName.set(p.name.toLowerCase(), p.id);
-      platformByName.set(p.slug.toLowerCase(), p.id);
+      for (const name of [p.name, p.slug, p.abbreviation])
+        if (name) platformByName.set(name.toLowerCase(), p.id);
     }
 
     const fresh = unique.filter(
@@ -185,6 +228,7 @@ export async function importRows(
               startedOn: r.startedOn ?? null,
               finishedOn: r.finishedOn ?? null,
               rating: r.rating ?? null,
+              importedAt: now,
             })),
           )
           .returning({ id: saves.id, gameId: saves.gameId })

@@ -115,7 +115,7 @@ export const profileInputSchema = z.object({
 export type ProfileInput = z.input<typeof profileInputSchema>;
 
 /** Tomorrow in UTC, so users ahead of UTC can log today's date. */
-function latestAllowedDate(): string {
+export function latestAllowedDate(): string {
   return new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
 }
 

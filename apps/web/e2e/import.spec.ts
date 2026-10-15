@@ -1,16 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
-import { signUp } from "./helpers";
-
-async function audit(page: Page) {
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
-  const serious = results.violations.filter(
-    (v) => v.impact === "serious" || v.impact === "critical",
-  );
-  expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
-}
+import { expect, test } from "@playwright/test";
+import { audit, signUp } from "./helpers";
 
 test("import a games list from a CSV, checking what was found first", async ({ page }) => {
   const handle = await signUp(page, "importer");
@@ -39,6 +28,16 @@ test("import a games list from a CSV, checking what was found first", async ({ p
   await page.getByText("Not found (1)").click();
   await expect(page.getByText("Definitely Not A Real Game")).toBeVisible();
   await audit(page);
+
+  // Fixing a title and reading the same file again starts a fresh preview.
+  await page.getByLabel("CSV file").setInputFiles({
+    name: "my-games.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(csv.replace("Celest,", "Celeste,")),
+  });
+  await page.getByRole("button", { name: "Find my games" }).click();
+  await expect(page.getByRole("checkbox", { name: /^Celeste/ })).toBeChecked();
+  await page.getByRole("checkbox", { name: /^Celeste/ }).uncheck();
 
   await page.getByRole("button", { name: "Import 2 games" }).click();
   await expect(page.getByText("Done: 1 added to your diary and 1 to your lists.")).toBeVisible();

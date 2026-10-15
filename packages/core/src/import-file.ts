@@ -6,14 +6,17 @@
  * memcard's; dates must be unambiguous (2024-03-09, 2024/03/09 or
  * "March 9, 2024"), since 03/09/2024 means different days in different places.
  */
+import { latestAllowedDate } from "./validation.ts";
 
 export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 export const MAX_IMPORT_ROWS = 2000;
+export const RATING_SCALES = [5, 10, 100] as const;
+export type RatingScale = (typeof RATING_SCALES)[number];
 
 export type ImportStatus = "playing" | "finished" | "paused" | "dropped" | "queued" | "wishlist";
 
 export interface ImportRow {
-  /** Line in the file (the header is line 1), to point people at a problem. */
+  /** Line in the file where the row starts (the header is line 1), to point people at it. */
   line: number;
   title: string;
   year: number | null;
@@ -64,19 +67,77 @@ const clean = (s: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 
-/** RFC 4180 CSV: quoted fields, doubled quotes, newlines inside quotes, CRLF, a BOM; also ; or tab separated. */
-export function parseCsv(text: string): string[][] {
-  const input = text.replace(/^﻿/, "");
-  const firstLine = input.slice(0, input.search(/\r?\n|$/));
-  const counts = [",", ";", "\t"].map((d) => [d, firstLine.split(d).length] as const);
-  const delimiter = counts.reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+export type ImportFileProblem = "empty" | "no-title" | "unclosed-quote";
 
-  const rows: string[][] = [];
+/** A file that can't be read; `code` picks the message, `line` says where. */
+export class ImportFileError extends Error {
+  constructor(
+    readonly code: ImportFileProblem,
+    readonly line?: number,
+  ) {
+    super(line ? `${code} (line ${line})` : code);
+    this.name = "ImportFileError";
+  }
+}
+
+/**
+ * Text from the uploaded bytes: UTF-8 (with or without a BOM), UTF-16 with a
+ * BOM (Excel's "Unicode Text"), or else Windows-1252 (Excel's plain CSV on
+ * Windows), so "Pokémon" survives either way.
+ */
+export function decodeImportFile(bytes: Uint8Array): string {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes);
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder("windows-1252").decode(bytes);
+  }
+}
+
+/** The separator: whichever of , ; or tab the first record uses most outside quotes (; then tab on a tie). */
+function detectDelimiter(input: string) {
+  const counts = new Map([
+    [";", 0],
+    ["\t", 0],
+    [",", 0],
+  ]);
+  let quoted = false;
+  for (const c of input) {
+    if (c === '"') quoted = !quoted;
+    else if (!quoted && (c === "\n" || c === "\r")) break;
+    else if (!quoted && counts.has(c)) counts.set(c, (counts.get(c) ?? 0) + 1);
+  }
+  let best = ",";
+  let most = 0;
+  for (const [d, n] of counts) if (n > most) [best, most] = [d, n];
+  return best;
+}
+
+/**
+ * RFC 4180 CSV: quoted fields, doubled quotes, newlines inside quotes, CRLF,
+ * CR or LF line ends, a BOM; also ; or tab separated. Each record keeps the
+ * line it starts on; blank records are dropped.
+ */
+export function parseCsvRecords(text: string): { line: number; cells: string[] }[] {
+  const input = text.replace(/^﻿/, "");
+  const delimiter = detectDelimiter(input);
+  const records: { line: number; cells: string[] }[] = [];
   let row: string[] = [];
   let field = "";
   let quoted = false;
+  let line = 1;
+  let rowLine = 1;
+  let quoteLine = 1;
+  const endRow = () => {
+    row.push(field);
+    if (row.some((cell) => cell.trim() !== "")) records.push({ line: rowLine, cells: row });
+    row = [];
+    field = "";
+  };
   for (let i = 0; i < input.length; i++) {
     const c = input[i];
+    if (c === "\n" || (c === "\r" && input[i + 1] !== "\n")) line++;
     if (quoted) {
       if (c === '"') {
         if (input[i + 1] === '"') {
@@ -84,23 +145,30 @@ export function parseCsv(text: string): string[][] {
           i++;
         } else quoted = false;
       } else field += c;
-    } else if (c === '"' && field === "") quoted = true;
-    else if (c === delimiter) {
+    } else if (c === '"' && field.trim() === "") {
+      quoted = true;
+      quoteLine = line;
+      field = "";
+    } else if (c === delimiter) {
       row.push(field);
       field = "";
     } else if (c === "\n" || c === "\r") {
-      if (c === "\r" && input[i + 1] === "\n") i++;
-      row.push(field);
-      rows.push(row);
-      row = [];
-      field = "";
+      if (c === "\r" && input[i + 1] === "\n") {
+        i++;
+        line++;
+      }
+      endRow();
+      rowLine = line;
     } else field += c;
   }
-  if (field !== "" || row.length > 0) {
-    row.push(field);
-    rows.push(row);
-  }
-  return rows.filter((r) => r.some((cell) => cell.trim() !== ""));
+  if (quoted) throw new ImportFileError("unclosed-quote", quoteLine);
+  if (field !== "" || row.length > 0) endRow();
+  return records;
+}
+
+/** The cells only, for when line numbers don't matter. */
+export function parseCsv(text: string): string[][] {
+  return parseCsvRecords(text).map((r) => r.cells);
 }
 
 /** Which column holds each field, found by header name. */
@@ -133,17 +201,44 @@ const STATUS_WORDS: [ImportStatus, string[]][] = [
       "up next",
       "owned",
       "unplayed",
+      "not started",
+      "not played",
+      "never played",
+      "haven t played",
+      "not yet played",
     ],
   ],
   ["wishlist", ["wishlist", "wish list", "wishlisted", "want to buy"]],
 ];
 
+/** Words that turn a status around ("not finished", "incomplete"): such a value says nothing sure. */
+const NEGATIONS = new Set([
+  "not",
+  "never",
+  "no",
+  "haven",
+  "hasn",
+  "didn",
+  "don",
+  "isn",
+  "unfinished",
+  "incomplete",
+  "uncompleted",
+  "uncomplete",
+  "unbeaten",
+]);
+
 export function readStatus(value: string): ImportStatus | null {
-  const word = clean(value);
-  if (!word) return null;
-  for (const [status, words] of STATUS_WORDS) if (words.includes(word)) return status;
-  for (const [status, words] of STATUS_WORDS)
-    if (words.some((w) => w.length > 3 && word.includes(w))) return status;
+  const text = clean(value);
+  if (!text) return null;
+  // Whole values first, including the negated ones that do have a clear meaning.
+  for (const [status, words] of STATUS_WORDS) if (words.includes(text)) return status;
+  const words = text.split(" ");
+  if (words.some((w) => NEGATIONS.has(w))) return null;
+  // Then a known phrase as whole words inside a longer value ("Completed 100%").
+  const padded = ` ${text} `;
+  for (const [status, phrases] of STATUS_WORDS)
+    if (phrases.some((p) => p.length > 3 && padded.includes(` ${p} `))) return status;
   return null;
 }
 
@@ -153,8 +248,10 @@ function validDay(y: number, m: number, d: number) {
   const date = new Date(Date.UTC(y, m - 1, d));
   if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d)
     return null;
-  if (y < 1950 || y > 2100) return null;
-  return date.toISOString().slice(0, 10);
+  if (y < 1950) return null;
+  const day = date.toISOString().slice(0, 10);
+  // Never in the future: a save can't be finished tomorrow (memcard's own rule for logging).
+  return day > latestAllowedDate() ? null : day;
 }
 
 function monthDay(year?: string, month?: string, day?: string) {
@@ -186,13 +283,13 @@ function readNumber(value: string): number | null {
 }
 
 /**
- * Ratings on the file's scale, turned into 1–10. The scale is guessed from
- * the whole column (a file whose highest rating is 5 rates out of 5), unless
- * a value says it ("8/10").
+ * The rating scale, guessed from the whole column (a file whose highest
+ * rating is 5 rates out of 5) unless a value says it ("8/10"). The guess is
+ * shown in the preview and can be changed.
  */
-function ratingScale(values: string[]): number {
-  const explicit = values.map((v) => v.match(/\/\s*(\d+)\s*$/)?.[1]).find(Boolean);
-  if (explicit) return Number(explicit);
+function guessRatingScale(values: string[]): RatingScale {
+  const explicit = Number(values.map((v) => v.match(/\/\s*(\d+)\s*$/)?.[1]).find(Boolean));
+  if (RATING_SCALES.includes(explicit as RatingScale)) return explicit as RatingScale;
   const max = Math.max(0, ...values.map((v) => readNumber(v) ?? 0));
   return max <= 5 ? 5 : max <= 10 ? 10 : 100;
 }
@@ -208,36 +305,45 @@ function readYear(value: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
+const YES = new Set(["yes", "y", "true", "x", "1", "✓", "✔", "✅"]);
+const NO = new Set(["no", "n", "false", "0", ""]);
+
 export interface ImportFile {
   rows: ImportRow[];
   /** Header names that were understood, by field. */
   columns: Partial<Record<Field, string>>;
+  /** The scale ratings were read on (null without a rating column). */
+  ratingScale: RatingScale | null;
   /** Lines left out, and why. */
   skipped: { line: number; reason: "no-title" | "too-many" }[];
 }
 
-export class ImportFileError extends Error {}
-
-/** Reads a CSV export into rows memcard understands. */
-export function readImportFile(text: string): ImportFile {
-  const table = parseCsv(text);
-  const [header, ...body] = table;
-  if (!header) throw new ImportFileError("The file is empty.");
-  const at = detectColumns(header);
-  if (at.title === undefined)
-    throw new ImportFileError("No title column: name one column Title, Name or Game.");
+/** Reads a CSV export into rows memcard understands. `ratingScale` overrides the guess. */
+export function readImportFile(
+  text: string,
+  options: { ratingScale?: RatingScale } = {},
+): ImportFile {
+  const [header, ...body] = parseCsvRecords(text);
+  if (!header) throw new ImportFileError("empty");
+  const at = detectColumns(header.cells);
+  if (at.title === undefined) throw new ImportFileError("no-title");
 
   const cell = (row: string[], field: Field) => {
     const index = at[field];
     return index === undefined ? "" : (row[index] ?? "").trim();
   };
-  const scale = ratingScale(body.map((row) => cell(row, "rating")).filter(Boolean));
+  const ratings = body.map((r) => cell(r.cells, "rating")).filter(Boolean);
+  const ratingScale =
+    at.rating === undefined ? null : (options.ratingScale ?? guessRatingScale(ratings));
+  // A "Completed" column of yes/no answers says finished or not, not when.
+  const finishedValues = body.map((r) => cell(r.cells, "finishedOn").toLowerCase());
+  const finishedIsYesNo =
+    finishedValues.some((v) => YES.has(v)) && finishedValues.every((v) => YES.has(v) || NO.has(v));
 
   const rows: ImportRow[] = [];
   const skipped: ImportFile["skipped"] = [];
-  for (const [i, row] of body.entries()) {
-    const line = i + 2;
-    const title = cell(row, "title").replace(/\s+/g, " ").slice(0, 200);
+  for (const { line, cells } of body) {
+    const title = cell(cells, "title").replace(/\s+/g, " ").slice(0, 200);
     if (!title) {
       skipped.push({ line, reason: "no-title" });
       continue;
@@ -246,29 +352,30 @@ export function readImportFile(text: string): ImportFile {
       skipped.push({ line, reason: "too-many" });
       continue;
     }
-    let startedOn = readDate(cell(row, "startedOn"));
-    let finishedOn = readDate(cell(row, "finishedOn"));
+    let status = readStatus(cell(cells, "status"));
+    let startedOn = readDate(cell(cells, "startedOn"));
+    let finishedOn: string | null = null;
+    if (finishedIsYesNo) {
+      if (!status && YES.has(cell(cells, "finishedOn").toLowerCase())) status = "finished";
+    } else finishedOn = readDate(cell(cells, "finishedOn"));
     if (startedOn && finishedOn && startedOn > finishedOn) startedOn = null;
-    const today = new Date().toISOString().slice(0, 10);
-    if (finishedOn && finishedOn > today) finishedOn = null;
-    if (startedOn && startedOn > today) startedOn = null;
     rows.push({
       line,
       title,
-      year: readYear(cell(row, "year")),
-      platform: cell(row, "platform").slice(0, 100) || null,
-      status: readStatus(cell(row, "status")),
-      rating: toRating(cell(row, "rating"), scale),
+      year: readYear(cell(cells, "year")),
+      platform: cell(cells, "platform").slice(0, 100) || null,
+      status,
+      rating: ratingScale ? toRating(cell(cells, "rating"), ratingScale) : null,
       startedOn,
       finishedOn,
-      review: cell(row, "review").slice(0, 20_000) || null,
+      review: cell(cells, "review").slice(0, 20_000) || null,
     });
   }
 
   const columns: ImportFile["columns"] = {};
   for (const [field, index] of Object.entries(at))
-    columns[field as Field] = (header[index] ?? "").trim();
-  return { rows, columns, skipped };
+    columns[field as Field] = (header.cells[index] ?? "").trim();
+  return { rows, columns, ratingScale, skipped };
 }
 
 /**

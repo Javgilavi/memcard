@@ -9,6 +9,8 @@ export interface ImportPreviewRow {
   startedOn: string | null;
   finishedOn: string | null;
   review: string | null;
+  /** Past the limit of close-match searches per file: not looked for. */
+  notSearched: boolean;
   match: {
     id: string;
     title: string;
@@ -22,9 +24,12 @@ export interface ImportPreviewRow {
 }
 
 export interface ImportPreview {
+  id: string;
   fileName: string;
-  columns: Record<string, string>;
-  skipped: number;
+  /** The scale ratings were read on, or null without a rating column. */
+  ratingScale: 5 | 10 | 100 | null;
+  /** Rows past the 2,000-game limit, left out. */
+  tooMany: number;
   rows: ImportPreviewRow[];
 }
 
