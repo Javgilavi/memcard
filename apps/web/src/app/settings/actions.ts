@@ -1,9 +1,23 @@
 "use server";
 
-import { setAvatar, setSlots, updateProfile } from "@memcard/core";
+import {
+  forgetDeletedAccount,
+  hasPassword,
+  listSavedGameIds,
+  recomputeGameStatsFor,
+  releaseDeleteAttempt,
+  reserveDeleteAttempt,
+  setAvatar,
+  setSlots,
+  updateProfile,
+} from "@memcard/core";
 import { getDb } from "@memcard/db";
+import { APIError } from "better-auth/api";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { type FormState, formString, toFormState } from "@/lib/actions";
+import { auth } from "@/lib/auth";
 import { t } from "@/lib/i18n";
 import { deleteStoredAvatar, storeAvatar, UploadError } from "@/lib/media";
 import { refreshViewer, requireViewer } from "@/lib/session";
@@ -58,4 +72,79 @@ export async function uploadAvatarAction(_state: FormState, data: FormData): Pro
   if (state?.ok) await refreshViewer();
   revalidatePath("/", "layout");
   return state;
+}
+
+/**
+ * Deletes the viewer's account for good. The typed handle guards against a
+ * slip; the password (for accounts that have one, at most five wrong tries an
+ * hour) against someone using a stolen session. Accounts that sign in with
+ * Google or Discord need a session from the last day instead (Better Auth).
+ */
+export async function deleteAccountAction(_state: FormState, data: FormData): Promise<FormState> {
+  const viewer = await requireViewer("/settings");
+  const typed = (formString(data, "confirm") ?? "").replace(/^@/, "").toLowerCase();
+  if (typed !== viewer.handle.toLowerCase())
+    return {
+      ok: false,
+      fields: { confirm: t("account.confirmMismatch", { handle: viewer.handle }) },
+    };
+
+  const db = getDb();
+  // Read first: their games' numbers change once their saves go (and a failure here
+  // mustn't use up a password check).
+  const [needsPassword, gameIds] = await Promise.all([
+    hasPassword(db, viewer.id),
+    listSavedGameIds(db, viewer.id),
+  ]);
+  const password = data.get("password");
+  let attempt: string | null = null;
+  if (needsPassword) {
+    if (typeof password !== "string" || password === "")
+      return { ok: false, fields: { password: t("account.passwordRequired") } };
+    attempt = await reserveDeleteAttempt(db, viewer.id);
+    if (!attempt) return { ok: false, message: t("account.tooManyAttempts") };
+  }
+
+  try {
+    await auth.api.deleteUser({
+      body: needsPassword ? { password: password as string } : {},
+      headers: await headers(),
+    });
+  } catch (error) {
+    const code =
+      error instanceof APIError ? (error.body as { code?: string } | undefined)?.code : undefined;
+    // Only a wrong password uses up a check.
+    if (code === "INVALID_PASSWORD")
+      return { ok: false, fields: { password: t("account.wrongPassword") } };
+    if (attempt) await releaseDeleteAttempt(db, attempt);
+    if (!(error instanceof APIError)) throw error;
+    if (code === "SESSION_EXPIRED") return { ok: false, message: t("account.signInAgain") };
+    console.error("Deleting an account failed:", error);
+    return { ok: false, message: t("errors.generic") };
+  }
+  await Promise.all([
+    forgetDeletedAccount(db, viewer.id),
+    recomputeGameStatsFor(db, gameIds),
+  ]).catch((error) => console.error("Cleaning up after a deleted account failed:", error));
+  redirect("/goodbye");
+}
+
+/**
+ * Emails the signed-in player a link to set a new password, for when they
+ * need it to delete their account. Same path, and limits, as Forgot password.
+ */
+export async function sendResetLinkAction(_state: FormState, _data: FormData): Promise<FormState> {
+  await requireViewer("/settings");
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) return { ok: false, message: t("auth.genericError") };
+  try {
+    await auth.api.requestPasswordReset({
+      body: { email: session.user.email, redirectTo: "/reset-password" },
+      headers: await headers(),
+    });
+  } catch (error) {
+    if (error instanceof APIError) return { ok: false, message: t("auth.genericError") };
+    throw error;
+  }
+  return { ok: true };
 }

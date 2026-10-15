@@ -73,8 +73,9 @@ function exactQuery(db: DbOrTx, wanted: Wanted[]) {
  */
 function fuzzyQuery(db: DbOrTx, wanted: Wanted[]) {
   return db.transaction(async (tx) => {
-    const [previous] = await tx.execute<{ value: string }>(
-      sql`select current_setting('pg_trgm.similarity_threshold') as value`,
+    const [previous] = await tx.execute<{ value: string | null }>(
+      // Missing until pg_trgm is first used on this connection, so read it leniently.
+      sql`select current_setting('pg_trgm.similarity_threshold', true) as value`,
     );
     await tx.execute(
       sql`select set_config('pg_trgm.similarity_threshold', ${String(FUZZY_THRESHOLD)}, true)`,
@@ -89,7 +90,7 @@ function fuzzyQuery(db: DbOrTx, wanted: Wanted[]) {
            limit 1
         ) m`);
     await tx.execute(
-      sql`select set_config('pg_trgm.similarity_threshold', ${previous?.value ?? "0.3"}, true)`,
+      sql`select set_config('pg_trgm.similarity_threshold', ${previous?.value || "0.3"}, true)`,
     );
     return rows;
   });

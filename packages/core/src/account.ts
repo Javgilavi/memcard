@@ -1,0 +1,421 @@
+import type { DbOrTx } from "@memcard/db";
+import {
+  authAccounts,
+  authSessions,
+  authVerifications,
+  communityBookmarks,
+  communityHelpful,
+  communityNotifications,
+  communityReplies,
+  communityReports,
+  communityThreadFollows,
+  communityThreads,
+  connectedAccounts,
+  dailyProgress,
+  follows,
+  games,
+  libraryEntries,
+  notifications,
+  platforms,
+  playSessions,
+  playtimeSnapshots,
+  profileSlots,
+  reviewLikes,
+  reviews,
+  saves,
+  users,
+} from "@memcard/db/schema";
+import { and, asc, count, eq, gt, isNotNull, like, lt, or } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { notFound } from "./errors.ts";
+
+/**
+ * A player's own data, to take with them (GDPR's right to access and to
+ * portability): everything they wrote or that was recorded about them, in
+ * plain JSON. Secrets never leave: no password hash, sign-in tokens or the
+ * encrypted Steam key, only which sign-in methods the account has.
+ */
+export const EXPORT_VERSION = 1;
+
+const gameRef = { title: games.title, slug: games.slug };
+const threadRef = {
+  id: communityThreads.id,
+  title: communityThreads.title,
+  game: games.slug,
+};
+const blocks = (rating: number | null) => (rating === null ? null : rating / 2);
+
+export async function exportAccountData(db: DbOrTx, userId: string, now = new Date()) {
+  const [user] = await db
+    .select({
+      handle: users.handle,
+      name: users.name,
+      email: users.email,
+      bio: users.bio,
+      picture: users.image,
+      joinedAt: users.createdAt,
+    })
+    .from(users)
+    .where(eq(users.id, userId));
+  if (!user) throw notFound("User");
+
+  // Two waves of parallel queries, to leave the connection pool room.
+  const [saveRows, sessionRows, library, slots, following, followers] = await Promise.all([
+    db
+      .select({
+        id: saves.id,
+        game: gameRef,
+        platform: platforms.name,
+        startedOn: saves.startedOn,
+        finishedOn: saves.finishedOn,
+        rating: saves.rating,
+        replay: saves.isReplay,
+        loggedAt: saves.createdAt,
+        importedAt: saves.importedAt,
+        reviewBody: reviews.body,
+        reviewSpoilers: reviews.hasSpoilers,
+        reviewWrittenAt: reviews.createdAt,
+      })
+      .from(saves)
+      .innerJoin(games, eq(games.id, saves.gameId))
+      .leftJoin(platforms, eq(platforms.id, saves.platformId))
+      .leftJoin(reviews, eq(reviews.saveId, saves.id))
+      .where(eq(saves.userId, userId))
+      .orderBy(asc(saves.createdAt)),
+    db
+      .select({
+        saveId: playSessions.saveId,
+        playedOn: playSessions.playedOn,
+        minutes: playSessions.minutes,
+        note: playSessions.note,
+        source: playSessions.source,
+      })
+      .from(playSessions)
+      .innerJoin(saves, eq(saves.id, playSessions.saveId))
+      .where(eq(saves.userId, userId))
+      .orderBy(asc(playSessions.playedOn)),
+    db
+      .select({ game: gameRef, status: libraryEntries.status, updatedAt: libraryEntries.updatedAt })
+      .from(libraryEntries)
+      .innerJoin(games, eq(games.id, libraryEntries.gameId))
+      .where(eq(libraryEntries.userId, userId))
+      .orderBy(asc(libraryEntries.createdAt)),
+    db
+      .select({ position: profileSlots.position, game: gameRef })
+      .from(profileSlots)
+      .innerJoin(games, eq(games.id, profileSlots.gameId))
+      .where(eq(profileSlots.userId, userId))
+      .orderBy(asc(profileSlots.position)),
+    db
+      .select({ handle: users.handle, since: follows.createdAt })
+      .from(follows)
+      .innerJoin(users, eq(users.id, follows.followedId))
+      .where(eq(follows.followerId, userId))
+      .orderBy(asc(follows.createdAt)),
+    db
+      .select({ handle: users.handle, since: follows.createdAt })
+      .from(follows)
+      .innerJoin(users, eq(users.id, follows.followerId))
+      .where(eq(follows.followedId, userId))
+      .orderBy(asc(follows.createdAt)),
+  ]);
+
+  const [threads, replies, bookmarks, daily, connections, playtime, signIns] = await Promise.all([
+    db
+      .select({
+        id: communityThreads.id,
+        game: gameRef,
+        kind: communityThreads.kind,
+        topic: communityThreads.topic,
+        title: communityThreads.title,
+        body: communityThreads.body,
+        hasSpoilers: communityThreads.hasSpoilers,
+        createdAt: communityThreads.createdAt,
+      })
+      .from(communityThreads)
+      .innerJoin(games, eq(games.id, communityThreads.gameId))
+      .where(eq(communityThreads.authorId, userId))
+      .orderBy(asc(communityThreads.createdAt)),
+    db
+      .select({
+        thread: threadRef,
+        body: communityReplies.body,
+        hasSpoilers: communityReplies.hasSpoilers,
+        accepted: communityReplies.isAccepted,
+        createdAt: communityReplies.createdAt,
+      })
+      .from(communityReplies)
+      .innerJoin(communityThreads, eq(communityThreads.id, communityReplies.threadId))
+      .innerJoin(games, eq(games.id, communityThreads.gameId))
+      .where(eq(communityReplies.authorId, userId))
+      .orderBy(asc(communityReplies.createdAt)),
+    db
+      .select({ thread: threadRef, savedAt: communityBookmarks.createdAt })
+      .from(communityBookmarks)
+      .innerJoin(communityThreads, eq(communityThreads.id, communityBookmarks.threadId))
+      .innerJoin(games, eq(games.id, communityThreads.gameId))
+      .where(eq(communityBookmarks.userId, userId)),
+    db
+      .select({
+        day: dailyProgress.day,
+        guesses: dailyProgress.guesses,
+        points: dailyProgress.points,
+        completedAt: dailyProgress.completedAt,
+      })
+      .from(dailyProgress)
+      .where(eq(dailyProgress.userId, userId))
+      .orderBy(asc(dailyProgress.day)),
+    db
+      .select({
+        provider: connectedAccounts.provider,
+        externalId: connectedAccounts.externalId,
+        displayName: connectedAccounts.displayName,
+        connectedAt: connectedAccounts.createdAt,
+        lastSyncedAt: connectedAccounts.lastSyncedAt,
+      })
+      .from(connectedAccounts)
+      .where(eq(connectedAccounts.userId, userId)),
+    db
+      .select({
+        provider: playtimeSnapshots.provider,
+        externalGameId: playtimeSnapshots.externalGameId,
+        game: games.title,
+        minutesTotal: playtimeSnapshots.minutesTotal,
+        lastPlayedAt: playtimeSnapshots.lastPlayedAt,
+      })
+      .from(playtimeSnapshots)
+      .leftJoin(games, eq(games.id, playtimeSnapshots.gameId))
+      .where(eq(playtimeSnapshots.userId, userId)),
+    db
+      .select({ method: authAccounts.providerId })
+      .from(authAccounts)
+      .where(eq(authAccounts.userId, userId)),
+  ]);
+
+  const author = alias(users, "author");
+  const actor = alias(users, "actor");
+  const [likesGiven, inbox] = await Promise.all([
+    db
+      .select({
+        review: reviewLikes.saveId,
+        game: gameRef,
+        author: author.handle,
+        likedAt: reviewLikes.createdAt,
+      })
+      .from(reviewLikes)
+      .innerJoin(saves, eq(saves.id, reviewLikes.saveId))
+      .innerJoin(games, eq(games.id, saves.gameId))
+      .innerJoin(author, eq(author.id, saves.userId))
+      .where(eq(reviewLikes.userId, userId))
+      .orderBy(asc(reviewLikes.createdAt)),
+    db
+      .select({
+        kind: notifications.kind,
+        from: actor.handle,
+        review: notifications.saveId,
+        readAt: notifications.readAt,
+        createdAt: notifications.createdAt,
+      })
+      .from(notifications)
+      .innerJoin(actor, eq(actor.id, notifications.actorId))
+      .where(eq(notifications.userId, userId))
+      .orderBy(asc(notifications.createdAt)),
+  ]);
+
+  const [signedIn, threadFollows, helpful, reports, communityInbox] = await Promise.all([
+    // Where the account is signed in. Never the session token itself.
+    db
+      .select({
+        createdAt: authSessions.createdAt,
+        expiresAt: authSessions.expiresAt,
+        ipAddress: authSessions.ipAddress,
+        userAgent: authSessions.userAgent,
+      })
+      .from(authSessions)
+      .where(eq(authSessions.userId, userId))
+      .orderBy(asc(authSessions.createdAt)),
+    db
+      .select({ thread: threadRef, since: communityThreadFollows.createdAt })
+      .from(communityThreadFollows)
+      .innerJoin(communityThreads, eq(communityThreads.id, communityThreadFollows.threadId))
+      .innerJoin(games, eq(games.id, communityThreads.gameId))
+      .where(eq(communityThreadFollows.userId, userId)),
+    db
+      .select({ thread: threadRef, markedAt: communityHelpful.createdAt })
+      .from(communityHelpful)
+      .innerJoin(communityThreads, eq(communityThreads.id, communityHelpful.threadId))
+      .innerJoin(games, eq(games.id, communityThreads.gameId))
+      .where(eq(communityHelpful.userId, userId)),
+    db
+      .select({
+        thread: threadRef,
+        reason: communityReports.reason,
+        reportedAt: communityReports.createdAt,
+      })
+      .from(communityReports)
+      .innerJoin(communityThreads, eq(communityThreads.id, communityReports.threadId))
+      .innerJoin(games, eq(games.id, communityThreads.gameId))
+      .where(eq(communityReports.reporterId, userId)),
+    db
+      .select({
+        kind: communityNotifications.kind,
+        thread: threadRef,
+        readAt: communityNotifications.readAt,
+        createdAt: communityNotifications.createdAt,
+      })
+      .from(communityNotifications)
+      .innerJoin(communityThreads, eq(communityThreads.id, communityNotifications.threadId))
+      .innerJoin(games, eq(games.id, communityThreads.gameId))
+      .where(eq(communityNotifications.userId, userId)),
+  ]);
+
+  const sessionsBySave = new Map<string, Omit<(typeof sessionRows)[number], "saveId">[]>();
+  for (const { saveId, ...session } of sessionRows) {
+    const list = sessionsBySave.get(saveId) ?? [];
+    list.push(session);
+    sessionsBySave.set(saveId, list);
+  }
+
+  return {
+    format: "memcard-export",
+    version: EXPORT_VERSION,
+    exportedAt: now.toISOString(),
+    profile: user,
+    signInMethods: signIns.map((s) => s.method),
+    saves: saveRows.map((s) => ({
+      game: s.game,
+      platform: s.platform,
+      startedOn: s.startedOn,
+      finishedOn: s.finishedOn,
+      /** Rating in blocks, 0.5 to 5. */
+      rating: blocks(s.rating),
+      replay: s.replay,
+      loggedAt: s.loggedAt,
+      /** When it came in from an import (a CSV), or null if logged here. */
+      importedAt: s.importedAt,
+      review:
+        s.reviewBody === null
+          ? null
+          : { body: s.reviewBody, hasSpoilers: s.reviewSpoilers, writtenAt: s.reviewWrittenAt },
+      sessions: sessionsBySave.get(s.id) ?? [],
+    })),
+    library,
+    slots,
+    likedReviews: likesGiven,
+    notifications: inbox,
+    following,
+    followers,
+    community: {
+      threads,
+      replies,
+      bookmarks,
+      followedThreads: threadFollows,
+      helpfulVotes: helpful,
+      reports,
+      notifications: communityInbox,
+    },
+    sessions: signedIn,
+    daily,
+    connectedAccounts: connections,
+    playtime,
+  };
+}
+
+export type AccountExport = Awaited<ReturnType<typeof exportAccountData>>;
+
+/** Whether the account signs in with a password (so deleting it asks for that password). */
+export async function hasPassword(db: DbOrTx, userId: string) {
+  const [row] = await db
+    .select({ id: authAccounts.id })
+    .from(authAccounts)
+    .where(
+      and(
+        eq(authAccounts.userId, userId),
+        eq(authAccounts.providerId, "credential"),
+        isNotNull(authAccounts.password),
+      ),
+    );
+  return Boolean(row);
+}
+
+/**
+ * Password checks when deleting an account, at most five an hour: the
+ * password is what stops someone holding a stolen session from deleting the
+ * account, so it can't be guessed without limit. Each check is reserved before
+ * the password is verified (so parallel requests can't all slip under the
+ * limit) and kept only if the password was wrong. Recorded next to Better
+ * Auth's own tokens.
+ */
+export const MAX_DELETE_ATTEMPTS_PER_HOUR = 5;
+const HOUR = 60 * 60 * 1000;
+const ATTEMPT = "delete-account-attempt:";
+const attempts = like(authVerifications.identifier, `${ATTEMPT}%`);
+
+/** Reserves one password check; null when the limit is reached. */
+export async function reserveDeleteAttempt(db: DbOrTx, userId: string, now = new Date()) {
+  await db.delete(authVerifications).where(and(attempts, lt(authVerifications.expiresAt, now)));
+  const id = crypto.randomUUID();
+  await db.insert(authVerifications).values({
+    id,
+    identifier: `${ATTEMPT}${id}`,
+    value: userId,
+    expiresAt: new Date(now.getTime() + HOUR),
+    createdAt: now,
+    updatedAt: now,
+  });
+  const [row] = await db
+    .select({ n: count() })
+    .from(authVerifications)
+    .where(
+      and(
+        attempts,
+        eq(authVerifications.value, userId),
+        gt(authVerifications.createdAt, new Date(now.getTime() - HOUR)),
+      ),
+    );
+  if ((row?.n ?? 0) > MAX_DELETE_ATTEMPTS_PER_HOUR) {
+    await releaseDeleteAttempt(db, id);
+    return null;
+  }
+  return id;
+}
+
+/** Gives a reserved check back: the password was right, or it was never checked. */
+export async function releaseDeleteAttempt(db: DbOrTx, attemptId: string) {
+  await db.delete(authVerifications).where(eq(authVerifications.id, attemptId));
+}
+
+/** The games a player has saves for: their stats change when the account goes. */
+export async function listSavedGameIds(db: DbOrTx, userId: string) {
+  const rows = await db
+    .selectDistinct({ gameId: saves.gameId })
+    .from(saves)
+    .where(eq(saves.userId, userId));
+  return rows.map((r) => r.gameId);
+}
+
+/**
+ * What a deleted account leaves outside the cascade, all in auth_verifications
+ * keyed by the user id: its password-check reservations and unused reset
+ * links are deleted; its reset-email records stay (the site's daily limit
+ * counts them) but lose the id.
+ */
+export async function forgetDeletedAccount(db: DbOrTx, userId: string) {
+  await db
+    .delete(authVerifications)
+    .where(
+      and(
+        eq(authVerifications.value, userId),
+        or(attempts, like(authVerifications.identifier, "reset-password:%")),
+      ),
+    );
+  await db
+    .update(authVerifications)
+    .set({ value: "" })
+    .where(
+      and(
+        eq(authVerifications.value, userId),
+        like(authVerifications.identifier, "reset-email-sent:%"),
+      ),
+    );
+}
