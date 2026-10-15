@@ -1,9 +1,18 @@
 "use server";
 
-import { addSession, deleteSave, deleteSession, updateSave } from "@memcard/core";
+import {
+  addSession,
+  deleteSave,
+  deleteSession,
+  isCoreError,
+  likeReview,
+  unlikeReview,
+  updateSave,
+} from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import {
   type FormState,
   formNumber,
@@ -11,7 +20,8 @@ import {
   saveFieldsFromForm,
   toFormState,
 } from "@/lib/actions";
-import { requireViewer } from "@/lib/session";
+import { getViewer, requireViewer } from "@/lib/session";
+import { socialAvailable } from "@/lib/social-availability";
 
 export async function updateSaveAction(
   saveId: string,
@@ -54,4 +64,20 @@ export async function deleteSessionAction(sessionId: string, saveId: string) {
   const viewer = await requireViewer();
   await deleteSession(getDb(), viewer.id, sessionId);
   revalidatePath(`/saves/${saveId}`);
+}
+
+/** Likes or unlikes a review. The button shows the change at once, so nothing is re-rendered. */
+export async function setReviewLikedAction(saveId: string, liked: boolean) {
+  const viewer = await getViewer();
+  if (!viewer || !socialAvailable()) return { ok: false };
+  // Server actions are public endpoints: check what arrives, not what the button sends.
+  if (!z.uuid().safeParse(saveId).success || typeof liked !== "boolean") return { ok: false };
+  try {
+    if (liked) await likeReview(getDb(), viewer.id, saveId);
+    else await unlikeReview(getDb(), viewer.id, saveId);
+  } catch (error) {
+    if (isCoreError(error)) return { ok: false };
+    throw error;
+  }
+  return { ok: true };
 }

@@ -13,6 +13,7 @@ export default function robots(): MetadataRoute.Robots {
       disallow: [
         "/api/",
         "/settings",
+        "/notifications",
         "/search",
         "/sign-in",
         "/sign-up",

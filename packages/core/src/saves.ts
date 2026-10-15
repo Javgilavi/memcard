@@ -174,7 +174,7 @@ export async function listGameReviews(db: DbOrTx, gameId: string, limit = 10) {
       body: reviews.body,
       hasSpoilers: reviews.hasSpoilers,
       createdAt: reviews.createdAt,
-      author: { handle: users.handle, name: users.name, image: users.image },
+      author: { id: users.id, handle: users.handle, name: users.name, image: users.image },
     })
     .from(reviews)
     .innerJoin(saves, eq(saves.id, reviews.saveId))
@@ -231,7 +231,7 @@ export async function listRecentReviews(db: DbOrTx, limit = 10) {
       body: reviews.body,
       hasSpoilers: reviews.hasSpoilers,
       createdAt: reviews.createdAt,
-      author: { handle: users.handle, name: users.name, image: users.image },
+      author: { id: users.id, handle: users.handle, name: users.name, image: users.image },
       game: {
         slug: games.slug,
         title: games.title,

@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
 export function uniqueHandle(prefix = "e2e") {
@@ -40,3 +41,26 @@ export async function logFinished(page: Page, blocks: number, review?: string) {
 
 /** Card links point at game pages; this skips the separate "Steam ↗" chips. */
 export const gameCardLinks = (page: Page) => page.locator('main .game-card > a[href^="/games/"]');
+
+/**
+ * Automated accessibility audit (WCAG 2.2 A/AA rules from axe-core). It can't
+ * catch everything — keyboard flow and wording still need a human — but it
+ * stops regressions like unlabeled inputs, missing alt text or low contrast.
+ */
+export async function audit(page: Page) {
+  // Let entrance animations finish so contrast is measured on final colours.
+  await page.waitForTimeout(400);
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  const serious = results.violations
+    .filter((v) => v.impact === "serious" || v.impact === "critical")
+    .map(
+      (v) =>
+        `${v.id} (${v.impact}): ${v.help} — ${v.nodes
+          .map((n) => n.target.join(" "))
+          .slice(0, 3)
+          .join(", ")}`,
+    );
+  expect(serious, serious.join("\n")).toEqual([]);
+}
