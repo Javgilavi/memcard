@@ -15,15 +15,18 @@ import {
   follows,
   games,
   libraryEntries,
+  notifications,
   platforms,
   playSessions,
   playtimeSnapshots,
   profileSlots,
+  reviewLikes,
   reviews,
   saves,
   users,
 } from "@memcard/db/schema";
 import { and, asc, count, eq, gt, isNotNull, like, lt, or } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { notFound } from "./errors.ts";
 
 /**
@@ -188,6 +191,36 @@ export async function exportAccountData(db: DbOrTx, userId: string, now = new Da
       .where(eq(authAccounts.userId, userId)),
   ]);
 
+  const author = alias(users, "author");
+  const actor = alias(users, "actor");
+  const [likesGiven, inbox] = await Promise.all([
+    db
+      .select({
+        review: reviewLikes.saveId,
+        game: gameRef,
+        author: author.handle,
+        likedAt: reviewLikes.createdAt,
+      })
+      .from(reviewLikes)
+      .innerJoin(saves, eq(saves.id, reviewLikes.saveId))
+      .innerJoin(games, eq(games.id, saves.gameId))
+      .innerJoin(author, eq(author.id, saves.userId))
+      .where(eq(reviewLikes.userId, userId))
+      .orderBy(asc(reviewLikes.createdAt)),
+    db
+      .select({
+        kind: notifications.kind,
+        from: actor.handle,
+        review: notifications.saveId,
+        readAt: notifications.readAt,
+        createdAt: notifications.createdAt,
+      })
+      .from(notifications)
+      .innerJoin(actor, eq(actor.id, notifications.actorId))
+      .where(eq(notifications.userId, userId))
+      .orderBy(asc(notifications.createdAt)),
+  ]);
+
   const [signedIn, threadFollows, helpful, reports, communityInbox] = await Promise.all([
     // Where the account is signed in. Never the session token itself.
     db
@@ -265,6 +298,8 @@ export async function exportAccountData(db: DbOrTx, userId: string, now = new Da
     })),
     library,
     slots,
+    likedReviews: likesGiven,
+    notifications: inbox,
     following,
     followers,
     community: {

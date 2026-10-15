@@ -1,4 +1,4 @@
-import { getSave } from "@memcard/core";
+import { getReviewLikes, getSave } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -8,6 +8,7 @@ import { z } from "zod";
 import { GameCard } from "@/components/game/game-card";
 import { RatingBlocks } from "@/components/game/rating-blocks";
 import { Avatar } from "@/components/profile/avatar";
+import { ReviewLike } from "@/components/save/review-like";
 import { SessionForm } from "@/components/save/session-form";
 import { Spoiler } from "@/components/save/spoiler";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -20,6 +21,7 @@ import { formatDate, formatMinutes } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
 import { absoluteUrl, openGraphBase } from "@/lib/site";
+import { socialAvailable } from "@/lib/social-availability";
 import { truncate } from "@/lib/text";
 import { addSessionAction, deleteSaveAction, deleteSessionAction } from "./actions";
 
@@ -79,6 +81,8 @@ export default async function SavePage({ params }: Props) {
   const save = await loadSave(id);
   if (!save) notFound();
   const viewer = await getViewer();
+  const likes =
+    save.review && socialAvailable() ? await getReviewLikes(getDb(), [save.id], viewer?.id) : null;
   const isOwner = viewer?.id === save.author.id;
   const structured = reviewData(save);
 
@@ -145,6 +149,16 @@ export default async function SavePage({ params }: Props) {
         {save.review ? (
           <section className="prose-review border-l-4 border-signal pl-4">
             <Spoiler hidden={save.review.hasSpoilers && !isOwner}>{save.review.body}</Spoiler>
+            {likes ? (
+              <div className="mt-3">
+                <ReviewLike
+                  saveId={save.id}
+                  author={save.author}
+                  likes={likes.get(save.id)}
+                  viewer={viewer}
+                />
+              </div>
+            ) : null}
           </section>
         ) : null}
 

@@ -69,7 +69,7 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 
 - [x] B1 · Follows and activity table; write activities from core — M · `DATA` — *v0.1: follows done; the feed reads saves directly, no separate activities table yet.*
 - [x] B2 · Feed page with cursor pagination — M · `UI` — *v0.1: on the home page; `listFeed` supports a `before` cursor, the UI shows the latest 6.*
-- [ ] B3 · Likes on reviews — S · `BOTH`
+- [x] B3 · Likes on reviews — S · `BOTH` — *On game pages, the home page and each review; the author gets a notification.*
 - [ ] B4 · Shelves: create, reorder, notes, visibility — L · `BOTH`
 - [x] B5 · Steam link (OpenID) and owned-games import with playtime — L · `DATA` — *v0.1: plus playtime-delta sessions every 6 h, private profiles via the user's own key, and League of Legends via the Riot API. Untested against live Steam/Riot until keys are added.*
 - [ ] B6 · Backloggd export and generic CSV import with a preview-and-match step — L · `DATA`
@@ -90,7 +90,7 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 - [x] P4 · Social preview images generated per game, review and profile — M · `UI` — *Share cards (cover in its genre frame, pixel title, rating blocks, review excerpt, the four Slots) plus a Share button that opens the phone's share sheet or copies the link.*
 - [x] P5 · PWA: manifest, icons, install prompt, offline fallback — S · `UI` — *Manifest, card icons (incl. maskable and Apple), and a service worker that only shows an offline page (it caches nothing else). The install prompt is the browser's own; no custom button yet.*
 - [ ] P6 · Comments on reviews and shelves — M · `BOTH`
-- [ ] P7 · Notifications: in-app list and email digest — M · `BOTH`
+- [ ] P7 · Notifications: in-app list and email digest — M · `BOTH` — *In-app inbox done (likes, new followers, community replies) with a bell in the header. Email digest still to do.*
 - [x] P8 · Personal stats page — M · `BOTH`
 - [ ] P9 · Cloudflare caching for logged-out pages — S · `DATA`
 - [ ] P10 · Accessibility audit and fixes — M · `UI`

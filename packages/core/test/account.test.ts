@@ -16,6 +16,7 @@ import {
   follow,
   forgetDeletedAccount,
   hasPassword,
+  likeReview,
   listSavedGameIds,
   logSave,
   recomputeGameStatsFor,
@@ -47,6 +48,12 @@ describe("exportAccountData", () => {
     await setSlots(db, ana.id, [hades.id, null, null, null]);
     await follow(db, ana.id, ben.id);
     await follow(db, ben.id, ana.id);
+    const bensReview = await logSave(db, ben.id, {
+      gameId: hades.id,
+      rating: 8,
+      review: { body: "Ben's take.", hasSpoilers: false },
+    });
+    await likeReview(db, ana.id, bensReview.id);
     await logSave(db, ben.id, { gameId: tunic.id, rating: 2 });
     await db.insert(authAccounts).values({
       id: "acc_1",
@@ -89,6 +96,8 @@ describe("exportAccountData", () => {
       connectedAccounts: [{ provider: "steam", displayName: "ana_steam" }],
       community: { threads: [], replies: [], helpfulVotes: [], reports: [] },
       sessions: [{ ipAddress: "203.0.113.5", userAgent: "Firefox" }],
+      likedReviews: [{ review: bensReview.id, game: { slug: "hades-export" }, author: "ben" }],
+      notifications: [{ kind: "follow", from: "ben" }],
     });
     // Logging Hades as finished filed it in the library too.
     expect(data.library).toMatchObject([
