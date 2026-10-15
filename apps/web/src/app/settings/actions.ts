@@ -90,7 +90,12 @@ export async function deleteAccountAction(_state: FormState, data: FormData): Pr
     };
 
   const db = getDb();
-  const needsPassword = await hasPassword(db, viewer.id);
+  // Read first: their games' numbers change once their saves go (and a failure here
+  // mustn't use up a password check).
+  const [needsPassword, gameIds] = await Promise.all([
+    hasPassword(db, viewer.id),
+    listSavedGameIds(db, viewer.id),
+  ]);
   const password = data.get("password");
   let attempt: string | null = null;
   if (needsPassword) {
@@ -100,8 +105,6 @@ export async function deleteAccountAction(_state: FormState, data: FormData): Pr
     if (!attempt) return { ok: false, message: t("account.tooManyAttempts") };
   }
 
-  // Their games' numbers change once their saves go.
-  const gameIds = await listSavedGameIds(db, viewer.id);
   try {
     await auth.api.deleteUser({
       body: needsPassword ? { password: password as string } : {},
@@ -124,4 +127,24 @@ export async function deleteAccountAction(_state: FormState, data: FormData): Pr
     recomputeGameStatsFor(db, gameIds),
   ]).catch((error) => console.error("Cleaning up after a deleted account failed:", error));
   redirect("/goodbye");
+}
+
+/**
+ * Emails the signed-in player a link to set a new password, for when they
+ * need it to delete their account. Same path, and limits, as Forgot password.
+ */
+export async function sendResetLinkAction(_state: FormState, _data: FormData): Promise<FormState> {
+  await requireViewer("/settings");
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) return { ok: false, message: t("auth.genericError") };
+  try {
+    await auth.api.requestPasswordReset({
+      body: { email: session.user.email, redirectTo: "/reset-password" },
+      headers: await headers(),
+    });
+  } catch (error) {
+    if (error instanceof APIError) return { ok: false, message: t("auth.genericError") };
+    throw error;
+  }
+  return { ok: true };
 }

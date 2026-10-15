@@ -357,9 +357,10 @@ export async function listSavedGameIds(db: DbOrTx, userId: string) {
 }
 
 /**
- * What a deleted account leaves outside the cascade: its password-check
- * reservations and unused reset links, both keyed by the user id. (The
- * reset-email counts stay: they hold no user id and keep the site's limit.)
+ * What a deleted account leaves outside the cascade, all in auth_verifications
+ * keyed by the user id: its password-check reservations and unused reset
+ * links are deleted; its reset-email records stay (the site's daily limit
+ * counts them) but lose the id.
  */
 export async function forgetDeletedAccount(db: DbOrTx, userId: string) {
   await db
@@ -368,6 +369,15 @@ export async function forgetDeletedAccount(db: DbOrTx, userId: string) {
       and(
         eq(authVerifications.value, userId),
         or(attempts, like(authVerifications.identifier, "reset-password:%")),
+      ),
+    );
+  await db
+    .update(authVerifications)
+    .set({ value: "" })
+    .where(
+      and(
+        eq(authVerifications.value, userId),
+        like(authVerifications.identifier, "reset-email-sent:%"),
       ),
     );
 }

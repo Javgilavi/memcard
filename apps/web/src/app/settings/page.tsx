@@ -16,6 +16,7 @@ import { requireViewer } from "@/lib/session";
 import {
   chooseAvatarAction,
   deleteAccountAction,
+  sendResetLinkAction,
   setSlotsAction,
   updateProfileAction,
   uploadAvatarAction,
@@ -100,6 +101,7 @@ export default async function SettingsPage({
             handle={profile.handle}
             needsPassword={needsPassword}
             canResetPassword={emailAvailable()}
+            sendResetLink={sendResetLinkAction}
           />
         </section>
       </div>

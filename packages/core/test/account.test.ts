@@ -192,6 +192,8 @@ describe("deleting an account", () => {
       [expect.stringMatching(/^delete-account-attempt:/), "reset-email-sent:x"].sort(),
     );
     expect(left.find((r) => r.identifier.startsWith("delete"))?.value).toBe(other.id);
+    // The sent-email record still counts toward the site's limit, without the id.
+    expect(left.find((r) => r.identifier === "reset-email-sent:x")?.value).toBe("");
   });
 
   // Deleting the user row is the whole deletion (Better Auth does it), so every

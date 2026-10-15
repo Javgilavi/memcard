@@ -563,6 +563,7 @@
     "goodbyeTitle": "Your account is deleted",
     "goodbyeBody": "Everything you logged is gone from memcard. Thanks for playing.",
     "goodbyeHome": "Back to memcard",
-    "forgotPassword": "Forgot your password?"
+    "forgotPassword": "Forgot your password? Email me a link to set a new one",
+    "resetSent": "Sent. Check your email for a link to set a new password, then come back here."
   }
 }

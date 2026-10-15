@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useState } from "react";
 import type { FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
@@ -13,14 +12,18 @@ export function DeleteAccountForm({
   handle,
   needsPassword,
   canResetPassword,
+  sendResetLink,
 }: {
   action: (state: FormState, data: FormData) => Promise<FormState>;
+  /** Emails a reset link to the signed-in player. */
+  sendResetLink: (state: FormState, data: FormData) => Promise<FormState>;
   handle: string;
   needsPassword: boolean;
   /** Password resets by email are set up, so a forgotten password isn't a dead end. */
   canResetPassword: boolean;
 }) {
   const [state, formAction] = useActionState(action, null);
+  const [resetState, resetAction, resetPending] = useActionState(sendResetLink, null);
   // Kept across a failed try (React resets the form after each submit); the password isn't.
   const [typed, setTyped] = useState("");
   const errors = state?.fields ?? {};
@@ -57,12 +60,22 @@ export function DeleteAccountForm({
             />
             <FieldError message={errors.password} />
             {canResetPassword ? (
-              <Link
-                href="/forgot-password"
-                className="mt-1 inline-block text-sm text-ink-muted underline hover:text-ink"
-              >
-                {t("account.forgotPassword")}
-              </Link>
+              resetState?.ok ? (
+                <p role="status" className="mt-1 text-sm text-ink-muted">
+                  {t("account.resetSent")}
+                </p>
+              ) : (
+                // Its own action on the same form; the fields above aren't needed for it.
+                <button
+                  type="submit"
+                  formAction={resetAction}
+                  formNoValidate
+                  disabled={resetPending}
+                  className="mt-1 inline-block py-1 text-sm text-ink-muted underline hover:text-ink"
+                >
+                  {t("account.forgotPassword")}
+                </button>
+              )
             ) : null}
           </div>
         ) : null}

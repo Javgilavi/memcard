@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { logFinished, openGame, signUp } from "./helpers";
+import { countEmailsTo } from "./outbox";
 
 test("download your data, then delete the account for good", async ({ page }) => {
   const handle = await signUp(page, "leaving");
@@ -35,6 +36,11 @@ test("download your data, then delete the account for good", async ({ page }) =>
   await page.getByLabel("Your password").fill("not-my-password");
   await remove.click();
   await expect(page.getByText("That password isn't right.")).toBeVisible();
+
+  // A forgotten password isn't a dead end: Settings emails a reset link.
+  await page.getByRole("button", { name: /Forgot your password\?/ }).click();
+  await expect(page.getByText(/Sent\. Check your email/)).toBeVisible();
+  await expect.poll(() => countEmailsTo(`${handle}@example.test`)).toBe(1);
 
   await page.getByLabel("Your password").fill("correct-horse-battery");
   await remove.click();
