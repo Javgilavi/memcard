@@ -464,13 +464,14 @@ export const notifications = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     kind: text("kind", { enum: ["review_like", "follow"] }).notNull(),
-    saveId: uuid("save_id").references(() => saves.id, { onDelete: "cascade" }),
+    /** The liked review: removing the review takes its like notifications with it. */
+    saveId: uuid("save_id").references(() => reviews.saveId, { onDelete: "cascade" }),
     readAt: timestamp("read_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     index("notifications_user_idx").on(t.userId, t.readAt, t.createdAt),
-    // For deletes cascading from a user or a save.
+    // For deletes cascading from a user or a review.
     index("notifications_actor_idx").on(t.actorId),
     index("notifications_save_idx").on(t.saveId),
     // Liking, unliking and liking again (or following twice) never stacks up notifications.

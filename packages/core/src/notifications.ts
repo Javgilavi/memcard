@@ -1,22 +1,29 @@
 import type { DbOrTx } from "@memcard/db";
 import {
   communityNotifications,
+  communityReplies,
   communityThreads,
   games,
   notifications,
   saves,
   users,
 } from "@memcard/db/schema";
-import { and, count, desc, eq, isNull, lte } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
 
 /**
  * A player's inbox: likes on their reviews, new followers and, where the
- * community is on, replies to their threads. Each event notifies once: liking
+ * community is on, replies in threads they follow (hidden by moderators: left out). Each event notifies once: liking
  * again or following twice adds nothing, and taking a like or follow back
  * removes its notification while it's still unread.
  */
 
 type Kind = (typeof notifications.$inferInsert)["kind"];
+
+/** Community notifications whose thread and reply are still visible (moderators can hide either). */
+const visibleCommunity = and(
+  eq(communityThreads.isHidden, false),
+  or(isNull(communityReplies.id), eq(communityReplies.isHidden, false)),
+) as SQL;
 
 export async function notify(
   db: DbOrTx,
@@ -101,8 +108,9 @@ export async function listInbox(
           })
           .from(communityNotifications)
           .innerJoin(communityThreads, eq(communityThreads.id, communityNotifications.threadId))
+          .leftJoin(communityReplies, eq(communityReplies.id, communityNotifications.replyId))
           .innerJoin(users, eq(users.id, communityNotifications.actorId))
-          .where(eq(communityNotifications.userId, userId))
+          .where(and(eq(communityNotifications.userId, userId), visibleCommunity))
           .orderBy(desc(communityNotifications.createdAt))
           .limit(limit)
       : Promise.resolve([]),
@@ -140,36 +148,53 @@ export async function countUnread(db: DbOrTx, userId: string, options: { communi
       ? db
           .select({ n: count() })
           .from(communityNotifications)
+          .innerJoin(communityThreads, eq(communityThreads.id, communityNotifications.threadId))
+          .leftJoin(communityReplies, eq(communityReplies.id, communityNotifications.replyId))
           .where(
-            and(eq(communityNotifications.userId, userId), isNull(communityNotifications.readAt)),
+            and(
+              eq(communityNotifications.userId, userId),
+              isNull(communityNotifications.readAt),
+              visibleCommunity,
+            ),
           )
       : Promise.resolve([{ n: 0 }]),
   ]);
   return (own?.n ?? 0) + (community?.n ?? 0);
 }
 
+/** The ids of inbox items, split by where they're stored, for markInboxRead. */
+export function inboxIds(items: InboxItem[]) {
+  const ids = { own: [] as string[], community: [] as string[] };
+  for (const item of items)
+    (item.kind.startsWith("community_") ? ids.community : ids.own).push(item.id);
+  return ids;
+}
+
 /**
- * Marks the inbox read up to `upTo` (the newest notification the player has
- * seen), so one that arrives while the page is open stays unread.
+ * Marks the notifications the player was shown as read, by id: only those,
+ * so one that arrives while the page is open (or one past the list's end)
+ * stays unread. Ids that aren't the player's are ignored.
  */
 export async function markInboxRead(
   db: DbOrTx,
   userId: string,
-  options: { community: boolean; upTo: Date; now?: Date },
+  shown: { own: string[]; community: string[] },
+  now = new Date(),
 ) {
-  const now = options.now ?? new Date();
   await Promise.all([
-    db
-      .update(notifications)
-      .set({ readAt: now })
-      .where(
-        and(
-          eq(notifications.userId, userId),
-          isNull(notifications.readAt),
-          lte(notifications.createdAt, options.upTo),
-        ),
-      ),
-    options.community
+    shown.own.length
+      ? db
+          .update(notifications)
+          .set({ readAt: now })
+          .where(
+            and(
+              eq(notifications.userId, userId),
+              isNull(notifications.readAt),
+              inArray(notifications.id, shown.own),
+            ),
+          )
+      : null,
+    shown.community.length
       ? db
           .update(communityNotifications)
           .set({ readAt: now })
@@ -177,7 +202,7 @@ export async function markInboxRead(
             and(
               eq(communityNotifications.userId, userId),
               isNull(communityNotifications.readAt),
-              lte(communityNotifications.createdAt, options.upTo),
+              inArray(communityNotifications.id, shown.community),
             ),
           )
       : null,

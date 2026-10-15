@@ -1,5 +1,5 @@
 {
-  "id": "3f8bf91f-69eb-4680-934c-aa2ae05caf9e",
+  "id": "10f09fab-0bc7-4bf7-a5ee-4dd3a58d92ee",
   "prevId": "ae9fb27d-49f7-4ff6-baeb-f1c6cfa64bab",
   "version": "7",
   "dialect": "postgresql",
@@ -2693,15 +2693,15 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "notifications_save_id_saves_id_fk": {
-          "name": "notifications_save_id_saves_id_fk",
+        "notifications_save_id_reviews_save_id_fk": {
+          "name": "notifications_save_id_reviews_save_id_fk",
           "tableFrom": "notifications",
-          "tableTo": "saves",
+          "tableTo": "reviews",
           "columnsFrom": [
             "save_id"
           ],
           "columnsTo": [
-            "id"
+            "save_id"
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"

@@ -12,7 +12,7 @@ export interface ReviewCardData {
   body: string;
   hasSpoilers: boolean;
   createdAt: Date;
-  author: { handle: string; name: string; image: string | null };
+  author: { id: string; handle: string; name: string; image: string | null };
   game?: { slug: string; title: string; coverUrl: string | null };
 }
 

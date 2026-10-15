@@ -233,7 +233,7 @@ export default async function HomePage() {
                       likes ? (
                         <ReviewLike
                           saveId={r.saveId}
-                          authorHandle={r.author.handle}
+                          author={r.author}
                           likes={likes.get(r.saveId)}
                           viewer={viewer}
                         />

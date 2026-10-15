@@ -153,7 +153,7 @@ export default async function SavePage({ params }: Props) {
               <div className="mt-3">
                 <ReviewLike
                   saveId={save.id}
-                  authorHandle={save.author.handle}
+                  author={save.author}
                   likes={likes.get(save.id)}
                   viewer={viewer}
                 />

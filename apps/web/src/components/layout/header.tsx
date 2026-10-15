@@ -32,14 +32,6 @@ export async function Header() {
             <Logo />
           </Link>
           <SearchBox className="min-w-0 flex-1" />
-          {viewer && socialAvailable() ? (
-            // Streams in after the header, so the count never holds up a page.
-            <div className="shrink-0 sm:order-last">
-              <Suspense fallback={<span className="block size-9" />}>
-                <InboxBell viewerId={viewer.id} />
-              </Suspense>
-            </div>
-          ) : null}
           <nav
             aria-label={t("nav.main")}
             className="hidden items-center gap-5 text-sm font-semibold sm:flex"
@@ -85,6 +77,14 @@ export async function Header() {
               </>
             )}
           </nav>
+          {viewer && socialAvailable() ? (
+            // Streams in after the header, so the count never holds up a page.
+            <div className="shrink-0">
+              <Suspense fallback={<span className="block size-9" />}>
+                <InboxBell viewerId={viewer.id} />
+              </Suspense>
+            </div>
+          ) : null}
         </div>
       </header>
       <MobileNav

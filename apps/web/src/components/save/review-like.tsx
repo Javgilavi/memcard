@@ -5,18 +5,19 @@ import { LikeButton } from "./like-button";
 /** The like control for one review, set up for whoever is looking at it. */
 export function ReviewLike({
   saveId,
-  authorHandle,
+  author,
   likes,
   viewer,
 }: {
   saveId: string;
-  authorHandle: string;
+  author: { id: string; name: string };
   likes: ReviewLikes | undefined;
-  viewer: { handle: string } | null;
+  viewer: { id: string } | null;
 }) {
-  const own = viewer?.handle === authorHandle;
+  const own = viewer?.id === author.id;
   return (
     <LikeButton
+      authorName={author.name}
       count={likes?.count ?? 0}
       liked={likes?.liked ?? false}
       signedIn={Boolean(viewer)}

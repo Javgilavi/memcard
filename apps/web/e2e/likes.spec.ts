@@ -10,20 +10,19 @@ test("liking a review and following someone lands in their inbox", async ({ brow
   const text = `One strawberry at a time, says ${authorHandle}.`;
   await logFinished(author, 5, text);
   // Authors see the count on their own review, never a button.
-  await expect(author.getByRole("button", { name: /Like this review/ })).toHaveCount(0);
+  await expect(author.getByRole("button", { name: /^Like .*'s review$/ })).toHaveCount(0);
 
   const fanContext = await browser.newContext();
   const fan = await fanContext.newPage();
   await signUp(fan, "fan");
   await fan.goto("/games/celeste");
-  const like = fan
-    .getByRole("listitem")
-    .filter({ hasText: text })
-    .getByRole("button", { name: /Like this review/ });
+  const review = fan.getByRole("listitem").filter({ hasText: text });
+  // A toggle with a fixed name; the count is read out next to it.
+  const like = review.getByRole("button", { name: `Like Player ${authorHandle}'s review` });
   await expect(like).toHaveAttribute("aria-pressed", "false");
   await like.click();
   await expect(like).toHaveAttribute("aria-pressed", "true");
-  await expect(like).toHaveAccessibleName("Like this review (1 likes)");
+  await expect(review.getByText("1 like", { exact: true })).toBeAttached();
   // It stuck: still liked after a reload.
   await fan.reload();
   await expect(like).toHaveAttribute("aria-pressed", "true");
@@ -40,7 +39,8 @@ test("liking a review and following someone lands in their inbox", async ({ brow
   // Seen: the bell clears without a reload, and stays clear.
   await expect(author.getByRole("link", { name: "Notifications", exact: true })).toBeVisible();
   await audit(author);
-  await author.reload();
+  // And the server agrees: a fresh page elsewhere has nothing unread.
+  await author.goto("/games");
   await expect(author.getByRole("link", { name: "Notifications", exact: true })).toBeVisible();
 
   // Signed-out readers are sent to sign in.
@@ -50,7 +50,7 @@ test("liking a review and following someone lands in their inbox", async ({ brow
     visitor
       .getByRole("listitem")
       .filter({ hasText: text })
-      .getByRole("link", { name: "Sign in to like this review (1 likes)" }),
+      .getByRole("link", { name: `Sign in to like Player ${authorHandle}'s review` }),
   ).toBeVisible();
 
   await authorContext.close();

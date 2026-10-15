@@ -4,25 +4,44 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { CoreError, notFound } from "./errors.ts";
 import { notify, withdrawNotification } from "./notifications.ts";
 
-export async function follow(db: DbOrTx, followerId: string, followedId: string) {
+/**
+ * `notify` tells the followed player (off where the notifications table may
+ * not exist yet, e.g. previews without migrations).
+ */
+export async function follow(
+  db: DbOrTx,
+  followerId: string,
+  followedId: string,
+  options: { notify?: boolean } = {},
+) {
   if (followerId === followedId) throw new CoreError("invalid", "You can't follow yourself");
   const [target] = await db.select({ id: users.id }).from(users).where(eq(users.id, followedId));
   if (!target) throw notFound("User");
-  const added = await db
-    .insert(follows)
-    .values({ followerId, followedId })
-    .onConflictDoNothing()
-    .returning({ id: follows.followedId });
-  if (added.length) await notify(db, { userId: followedId, actorId: followerId, kind: "follow" });
+  await db.transaction(async (tx) => {
+    const added = await tx
+      .insert(follows)
+      .values({ followerId, followedId })
+      .onConflictDoNothing()
+      .returning({ id: follows.followedId });
+    if (added.length && options.notify !== false)
+      await notify(tx, { userId: followedId, actorId: followerId, kind: "follow" });
+  });
 }
 
-export async function unfollow(db: DbOrTx, followerId: string, followedId: string) {
-  const removed = await db
-    .delete(follows)
-    .where(and(eq(follows.followerId, followerId), eq(follows.followedId, followedId)))
-    .returning({ id: follows.followedId });
-  if (removed.length)
-    await withdrawNotification(db, { userId: followedId, actorId: followerId, kind: "follow" });
+export async function unfollow(
+  db: DbOrTx,
+  followerId: string,
+  followedId: string,
+  options: { notify?: boolean } = {},
+) {
+  await db.transaction(async (tx) => {
+    const removed = await tx
+      .delete(follows)
+      .where(and(eq(follows.followerId, followerId), eq(follows.followedId, followedId)))
+      .returning({ id: follows.followedId });
+    if (removed.length && options.notify !== false)
+      await withdrawNotification(tx, { userId: followedId, actorId: followerId, kind: "follow" });
+  });
 }
 
 export async function isFollowing(db: DbOrTx, followerId: string, followedId: string) {

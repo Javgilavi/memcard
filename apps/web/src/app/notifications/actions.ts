@@ -2,19 +2,19 @@
 
 import { markInboxRead } from "@memcard/core";
 import { getDb } from "@memcard/db";
-import { communityAvailable } from "@/lib/community-availability";
+import { z } from "zod";
 import { getViewer } from "@/lib/session";
+import { socialAvailable } from "@/lib/social-availability";
 
-/** Marks the inbox read up to the newest notification the page showed. */
-export async function markInboxReadAction(upTo: string) {
+const shownSchema = z.object({
+  own: z.array(z.uuid()).max(100),
+  community: z.array(z.uuid()).max(100),
+});
+
+/** Marks the notifications the inbox showed as read (only the viewer's own). */
+export async function markInboxReadAction(shown: { own: string[]; community: string[] }) {
   const viewer = await getViewer();
-  const seen = new Date(upTo);
-  if (!viewer || Number.isNaN(seen.getTime())) return;
-  // Never past now: a forged date can't pre-read notifications that haven't arrived.
-  const now = new Date();
-  await markInboxRead(getDb(), viewer.id, {
-    community: communityAvailable(),
-    upTo: seen > now ? now : seen,
-    now,
-  });
+  const parsed = shownSchema.safeParse(shown);
+  if (!viewer || !socialAvailable() || !parsed.success) return;
+  await markInboxRead(getDb(), viewer.id, parsed.data);
 }

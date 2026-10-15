@@ -1,4 +1,4 @@
-import { type InboxItem, listInbox } from "@memcard/core";
+import { type InboxItem, inboxIds, listInbox } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -51,8 +51,7 @@ export default async function NotificationsPage() {
   if (!socialAvailable()) notFound();
   const viewer = await requireViewer("/notifications");
   const items = await listInbox(getDb(), viewer.id, { community: communityAvailable() });
-  const newestUnread = items.find((item) => !item.read)?.createdAt;
-  const newest = items[0]?.createdAt;
+  const unread = items.filter((item) => !item.read);
 
   return (
     <PageTransition>
@@ -75,7 +74,8 @@ export default async function NotificationsPage() {
               return (
                 <li
                   key={`${item.kind}-${item.id}`}
-                  className={`relative flex items-center gap-3 px-4 py-3 ${item.read ? "" : "bg-signal/10"}`}
+                  // The whole row is the link (its ::after); the ring shows where focus is.
+                  className={`relative flex items-center gap-3 px-4 py-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-signal has-[:focus-visible]:ring-inset ${item.read ? "" : "bg-signal/10"}`}
                 >
                   <span aria-hidden="true">
                     <Avatar user={item.actor} size={36} />
@@ -83,15 +83,17 @@ export default async function NotificationsPage() {
                   <div className="min-w-0 flex-1">
                     <Link
                       href={href}
-                      className="font-medium break-words after:absolute after:inset-0 hover:text-signal-text"
+                      className="font-medium break-words outline-none after:absolute after:inset-0 hover:text-signal-text"
                     >
+                      {item.read ? null : (
+                        <span className="sr-only">{t("inbox.unreadPrefix")} </span>
+                      )}
                       {text}
                     </Link>
                     <p className="font-mono text-xs text-ink-muted">
                       <time dateTime={item.createdAt.toISOString()}>
                         {formatRelative(item.createdAt)}
                       </time>
-                      {item.read ? null : <span className="sr-only"> · {t("inbox.new")}</span>}
                     </p>
                   </div>
                   {item.read ? null : (
@@ -102,8 +104,8 @@ export default async function NotificationsPage() {
             })}
           </ol>
         )}
-        {newestUnread && newest ? (
-          <MarkInboxRead upTo={newest.toISOString()} action={markInboxReadAction} />
+        {unread.length > 0 ? (
+          <MarkInboxRead shown={inboxIds(unread)} action={markInboxReadAction} />
         ) : null}
       </div>
     </PageTransition>

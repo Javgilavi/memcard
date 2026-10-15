@@ -1,5 +1,6 @@
-import { notifications } from "@memcard/db/schema";
+import { communityReplies, notifications } from "@memcard/db/schema";
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   countUnread,
@@ -8,6 +9,7 @@ import {
   deleteSave,
   follow,
   getReviewLikes,
+  inboxIds,
   likeReview,
   listInbox,
   logSave,
@@ -74,7 +76,11 @@ describe("likes on reviews", () => {
     expect(await countUnread(db, author.id, { community: false })).toBe(0);
 
     await likeReview(db, fan.id, save.id);
-    await markInboxRead(db, author.id, { community: false, upTo: new Date() });
+    await markInboxRead(
+      db,
+      author.id,
+      inboxIds(await listInbox(db, author.id, { community: false })),
+    );
     await unlikeReview(db, fan.id, save.id);
     await likeReview(db, fan.id, save.id);
     // Liking on and off can't flood the author's inbox.
@@ -84,17 +90,20 @@ describe("likes on reviews", () => {
     await unlikeReview(db, fan.id, save.id);
   });
 
-  it("drops likes with the review, and notifications with the save", async () => {
+  it("drops likes and their notifications with the review", async () => {
     const author = await insertUser(db);
     const fan = await insertUser(db);
     const save = await reviewed(author.id);
     await likeReview(db, fan.id, save.id);
 
     await updateSave(db, author.id, save.id, { review: null });
+    // The like and its notification went with the review; unliking now is harmless.
     expect(await getReviewLikes(db, [save.id])).toEqual(new Map());
+    expect(await db.select().from(notifications)).toEqual([]);
+    await unlikeReview(db, fan.id, save.id);
+    await expect(likeReview(db, fan.id, save.id)).rejects.toMatchObject({ code: "not_found" });
 
     await deleteSave(db, author.id, save.id);
-    expect(await db.select().from(notifications)).toEqual([]);
   });
 });
 
@@ -136,18 +145,62 @@ describe("the inbox", () => {
     // Without the community, only memcard's own notifications.
     expect(await countUnread(db, owner.id, { community: false })).toBe(1);
 
-    await markInboxRead(db, owner.id, { community: true, upTo: new Date() });
+    await markInboxRead(db, owner.id, inboxIds(await listInbox(db, owner.id, { community: true })));
     expect(await countUnread(db, owner.id, { community: true })).toBe(0);
     expect((await listInbox(db, owner.id, { community: true })).every((n) => n.read)).toBe(true);
   });
 
-  it("leaves notifications newer than what was seen unread", async () => {
+  it("marks exactly what was shown as read, and nothing else", async () => {
     const ana = await insertUser(db);
     const ben = await insertUser(db);
-    const seen = new Date(Date.now() - 60_000);
+    const cy = await insertUser(db);
     await follow(db, ben.id, ana.id);
-    await markInboxRead(db, ana.id, { community: false, upTo: seen });
+    // The page shows this list; times come back at millisecond precision, the database
+    // keeps microseconds, so marking by time would miss the newest one.
+    const shown = await listInbox(db, ana.id, { community: false });
+    await follow(db, cy.id, ana.id); // arrives while the page is open
+    await markInboxRead(db, ana.id, inboxIds(shown));
     expect(await countUnread(db, ana.id, { community: false })).toBe(1);
+    expect((await listInbox(db, ana.id, { community: false }))[0]).toMatchObject({
+      kind: "follow",
+      read: false,
+    });
+    // Someone else's ids do nothing.
+    await markInboxRead(db, cy.id, inboxIds(await listInbox(db, ana.id, { community: false })));
+    expect(await countUnread(db, ana.id, { community: false })).toBe(1);
+  });
+
+  it("leaves out community replies that moderators hid", async () => {
+    const owner = await insertUser(db);
+    const helper = await insertUser(db);
+    const game = await insertGame(db);
+    const thread = await createCommunityThread(db, owner.id, {
+      gameId: game.id,
+      kind: "question",
+      topic: "tips",
+      title: "Where is the hidden passage?",
+      body: "I searched the northern wall but still cannot find the entrance.",
+      hasSpoilers: false,
+    });
+    const reply = await createCommunityReply(db, helper.id, thread.id, {
+      body: "Buy my gold at a site you can guess.",
+      hasSpoilers: false,
+    });
+    await db
+      .update(communityReplies)
+      .set({ isHidden: true })
+      .where(eq(communityReplies.id, reply.id));
+    expect(await listInbox(db, owner.id, { community: true })).toEqual([]);
+    expect(await countUnread(db, owner.id, { community: true })).toBe(0);
+  });
+
+  it("can follow without notifying, where notifications are off", async () => {
+    const ana = await insertUser(db);
+    const ben = await insertUser(db);
+    await follow(db, ben.id, ana.id, { notify: false });
+    await unfollow(db, ben.id, ana.id, { notify: false });
+    await follow(db, ben.id, ana.id, { notify: false });
+    expect(await db.select().from(notifications)).toEqual([]);
   });
 
   it("never notifies you about yourself", async () => {

@@ -251,7 +251,7 @@ export default async function GamePage({ params }: Props) {
                           likes ? (
                             <ReviewLike
                               saveId={r.saveId}
-                              authorHandle={r.author.handle}
+                              author={r.author}
                               likes={likes.get(r.saveId)}
                               viewer={viewer}
                             />

@@ -21,6 +21,7 @@ import {
   toFormState,
 } from "@/lib/actions";
 import { getViewer, requireViewer } from "@/lib/session";
+import { socialAvailable } from "@/lib/social-availability";
 
 export async function updateSaveAction(
   saveId: string,
@@ -68,7 +69,9 @@ export async function deleteSessionAction(sessionId: string, saveId: string) {
 /** Likes or unlikes a review. The button shows the change at once, so nothing is re-rendered. */
 export async function setReviewLikedAction(saveId: string, liked: boolean) {
   const viewer = await getViewer();
-  if (!viewer || !z.uuid().safeParse(saveId).success) return { ok: false };
+  if (!viewer || !socialAvailable()) return { ok: false };
+  // Server actions are public endpoints: check what arrives, not what the button sends.
+  if (!z.uuid().safeParse(saveId).success || typeof liked !== "boolean") return { ok: false };
   try {
     if (liked) await likeReview(getDb(), viewer.id, saveId);
     else await unlikeReview(getDb(), viewer.id, saveId);
