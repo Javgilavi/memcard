@@ -29,7 +29,7 @@ import {
   saves,
   users,
 } from "@memcard/db/schema";
-import { and, asc, count, eq, gt, isNotNull, like, lt, or } from "drizzle-orm";
+import { and, asc, count, eq, gt, isNotNull, like, lt, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { notFound } from "./errors.ts";
 
@@ -49,7 +49,14 @@ const threadRef = {
 };
 const blocks = (rating: number | null) => (rating === null ? null : rating / 2);
 
-export async function exportAccountData(db: DbOrTx, userId: string, now = new Date()) {
+export async function exportAccountData(
+  db: DbOrTx,
+  userId: string,
+  now = new Date(),
+  /** False where the tables for shelves and comments may not exist yet (previews). */
+  options: { social?: boolean } = {},
+) {
+  const social = options.social ?? true;
   const [user] = await db
     .select({
       handle: users.handle,
@@ -218,7 +225,7 @@ export async function exportAccountData(db: DbOrTx, userId: string, now = new Da
           kind: notifications.kind,
           from: actor.handle,
           review: notifications.saveId,
-          comment: notifications.commentId,
+          comment: social ? notifications.commentId : sql<string | null>`null`,
           readAt: notifications.readAt,
           createdAt: notifications.createdAt,
         })
@@ -226,55 +233,63 @@ export async function exportAccountData(db: DbOrTx, userId: string, now = new Da
         .innerJoin(actor, eq(actor.id, notifications.actorId))
         .where(eq(notifications.userId, userId))
         .orderBy(asc(notifications.createdAt)),
-      db
-        .select({
-          id: lists.id,
-          title: lists.title,
-          description: lists.description,
-          ranked: lists.ranked,
-          createdAt: lists.createdAt,
-          updatedAt: lists.updatedAt,
-        })
-        .from(lists)
-        .where(eq(lists.userId, userId))
-        .orderBy(asc(lists.createdAt)),
-      db
-        .select({
-          listId: listItems.listId,
-          position: listItems.position,
-          game: gameRef,
-          note: listItems.note,
-        })
-        .from(listItems)
-        .innerJoin(lists, eq(lists.id, listItems.listId))
-        .innerJoin(games, eq(games.id, listItems.gameId))
-        .where(eq(lists.userId, userId))
-        .orderBy(asc(listItems.position)),
-      db
-        .select({
-          review: reviewComments.saveId,
-          game: gameRef,
-          body: reviewComments.body,
-          hasSpoilers: reviewComments.hasSpoilers,
-          hiddenByModerators: reviewComments.isHidden,
-          writtenAt: reviewComments.createdAt,
-          editedAt: reviewComments.updatedAt,
-        })
-        .from(reviewComments)
-        .innerJoin(saves, eq(saves.id, reviewComments.saveId))
-        .innerJoin(games, eq(games.id, saves.gameId))
-        .where(eq(reviewComments.authorId, userId))
-        .orderBy(asc(reviewComments.createdAt)),
-      db
-        .select({
-          comment: reviewCommentReports.commentId,
-          reason: reviewCommentReports.reason,
-          reportedAt: reviewCommentReports.createdAt,
-          resolvedAt: reviewCommentReports.resolvedAt,
-        })
-        .from(reviewCommentReports)
-        .where(eq(reviewCommentReports.reporterId, userId))
-        .orderBy(asc(reviewCommentReports.createdAt)),
+      social
+        ? db
+            .select({
+              id: lists.id,
+              title: lists.title,
+              description: lists.description,
+              ranked: lists.ranked,
+              createdAt: lists.createdAt,
+              updatedAt: lists.updatedAt,
+            })
+            .from(lists)
+            .where(eq(lists.userId, userId))
+            .orderBy(asc(lists.createdAt))
+        : Promise.resolve([]),
+      social
+        ? db
+            .select({
+              listId: listItems.listId,
+              position: listItems.position,
+              game: gameRef,
+              note: listItems.note,
+            })
+            .from(listItems)
+            .innerJoin(lists, eq(lists.id, listItems.listId))
+            .innerJoin(games, eq(games.id, listItems.gameId))
+            .where(eq(lists.userId, userId))
+            .orderBy(asc(listItems.position))
+        : Promise.resolve([]),
+      social
+        ? db
+            .select({
+              review: reviewComments.saveId,
+              game: gameRef,
+              body: reviewComments.body,
+              hasSpoilers: reviewComments.hasSpoilers,
+              hiddenByModerators: reviewComments.isHidden,
+              writtenAt: reviewComments.createdAt,
+              editedAt: reviewComments.updatedAt,
+            })
+            .from(reviewComments)
+            .innerJoin(saves, eq(saves.id, reviewComments.saveId))
+            .innerJoin(games, eq(games.id, saves.gameId))
+            .where(eq(reviewComments.authorId, userId))
+            .orderBy(asc(reviewComments.createdAt))
+        : Promise.resolve([]),
+      social
+        ? db
+            .select({
+              comment: reviewCommentReports.commentId,
+              reason: reviewCommentReports.reason,
+              reportedAt: reviewCommentReports.createdAt,
+              resolvedAt: reviewCommentReports.resolvedAt,
+            })
+            .from(reviewCommentReports)
+            .where(eq(reviewCommentReports.reporterId, userId))
+            .orderBy(asc(reviewCommentReports.createdAt))
+        : Promise.resolve([]),
     ]);
 
   const [signedIn, threadFollows, helpful, reports, communityInbox] = await Promise.all([

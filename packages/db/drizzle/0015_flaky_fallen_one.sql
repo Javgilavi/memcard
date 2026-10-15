@@ -3,6 +3,7 @@ CREATE TABLE "review_comment_reports" (
 	"reporter_id" text NOT NULL,
 	"comment_id" uuid NOT NULL,
 	"reason" "community_report_reason" NOT NULL,
+	"reported_body" text DEFAULT '' NOT NULL,
 	"resolved_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );

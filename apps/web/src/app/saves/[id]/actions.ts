@@ -87,7 +87,9 @@ export async function setReviewLikedAction(saveId: string, liked: boolean) {
 }
 
 /** What a comment form gets back: on failure, the draft too, so nothing typed is lost. */
-export type CommentFormState = (NonNullable<FormState> & { draft?: string }) | null;
+export type CommentFormState =
+  | (NonNullable<FormState> & { draft?: string; draftSpoilers?: boolean })
+  | null;
 
 function commentFields(data: FormData) {
   return {
@@ -106,7 +108,9 @@ export async function addCommentAction(
   const input = commentFields(data);
   const state = await toFormState(() => addComment(getDb(), viewer.id, saveId, input));
   if (state?.ok) revalidatePath(`/saves/${saveId}`);
-  return state?.ok ? state : { ok: false, ...state, draft: input.body };
+  return state?.ok
+    ? state
+    : { ok: false, ...state, draft: input.body, draftSpoilers: input.hasSpoilers };
 }
 
 export async function editCommentAction(
@@ -116,14 +120,18 @@ export async function editCommentAction(
   data: FormData,
 ): Promise<CommentFormState> {
   const viewer = await requireViewer(`/saves/${saveId}`);
+  if (!socialAvailable()) return { ok: false };
   const input = commentFields(data);
   const state = await toFormState(() => editComment(getDb(), viewer.id, commentId, input));
   if (state?.ok) revalidatePath(`/saves/${saveId}`);
-  return state?.ok ? state : { ok: false, ...state, draft: input.body };
+  return state?.ok
+    ? state
+    : { ok: false, ...state, draft: input.body, draftSpoilers: input.hasSpoilers };
 }
 
 export async function deleteCommentAction(commentId: string, saveId: string) {
   const viewer = await requireViewer(`/saves/${saveId}`);
+  if (!socialAvailable()) return;
   try {
     await deleteComment(getDb(), viewer.id, commentId);
   } catch (error) {
@@ -139,6 +147,7 @@ export async function reportCommentAction(
   data: FormData,
 ): Promise<FormState> {
   const viewer = await requireViewer(`/saves/${saveId}`);
+  if (!socialAvailable()) return { ok: false };
   return toFormState(() =>
     reportComment(getDb(), viewer.id, commentId, formString(data, "reason")),
   );

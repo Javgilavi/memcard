@@ -23,12 +23,15 @@ const edited = (comment: ReviewComment) =>
 export function Comments({
   saveId,
   comments,
+  total,
   viewer,
   reviewAuthorId,
   moderator,
 }: {
   saveId: string;
   comments: ReviewComment[];
+  /** All visible comments; more than shown on a very long thread. */
+  total: number;
   viewer: { id: string } | null;
   reviewAuthorId: string;
   moderator: boolean;
@@ -36,8 +39,13 @@ export function Comments({
   return (
     <section id="comments" aria-labelledby="comments-title" className="scroll-mt-24">
       <SectionTitle>
-        <span id="comments-title">{t("comments.title", { count: comments.length })}</span>
+        <span id="comments-title">{t("comments.title", { count: total })}</span>
       </SectionTitle>
+      {total > comments.length ? (
+        <p className="mb-4 text-sm text-ink-muted">
+          {t("comments.latestOnly", { count: comments.length })}
+        </p>
+      ) : null}
       {comments.length === 0 ? (
         <p className="mb-4 text-ink-muted">{t("comments.empty")}</p>
       ) : (
@@ -76,13 +84,19 @@ export function Comments({
                     ) : null}
                   </p>
                   <div className="break-words whitespace-pre-line">
-                    <Spoiler hidden={comment.hasSpoilers && !mine}>{comment.body}</Spoiler>
+                    <Spoiler
+                      hidden={comment.hasSpoilers && !mine}
+                      notice={t("comments.spoilerHidden")}
+                      reveal={t("comments.showSpoiler")}
+                    >
+                      {comment.body}
+                    </Spoiler>
                   </div>
                   {viewer ? (
                     <div className="flex flex-wrap items-start gap-x-4 gap-y-2 text-sm">
                       {mine ? (
                         <details className="w-full sm:w-auto">
-                          <summary className="cursor-pointer text-ink-muted hover:text-ink">
+                          <summary className="inline-flex min-h-6 cursor-pointer items-center text-ink-muted hover:text-ink">
                             {t("comments.edit")}
                           </summary>
                           <div className="mt-2 min-w-72">
@@ -97,7 +111,7 @@ export function Comments({
                         </details>
                       ) : (
                         <details>
-                          <summary className="cursor-pointer text-ink-muted hover:text-ink">
+                          <summary className="inline-flex min-h-6 cursor-pointer items-center text-ink-muted hover:text-ink">
                             {t("comments.report")}
                           </summary>
                           <div className="mt-2">
@@ -112,7 +126,7 @@ export function Comments({
                         <form action={deleteCommentAction.bind(null, comment.id, saveId)}>
                           <ConfirmButton
                             message={t("comments.deleteConfirm")}
-                            className="text-ink-muted underline hover:text-signal-text"
+                            className="inline-flex min-h-6 items-center text-ink-muted underline hover:text-signal-text"
                           >
                             {t("comments.delete")}
                           </ConfirmButton>

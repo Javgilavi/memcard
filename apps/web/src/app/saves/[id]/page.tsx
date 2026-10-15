@@ -1,4 +1,10 @@
-import { getReviewLikes, getSave, isCommunityModerator, listComments } from "@memcard/core";
+import {
+  getCommentCounts,
+  getReviewLikes,
+  getSave,
+  isCommunityModerator,
+  listComments,
+} from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -84,13 +90,14 @@ export default async function SavePage({ params }: Props) {
   const viewer = await getViewer();
   const db = getDb();
   const social = Boolean(save.review) && socialAvailable();
-  const [likes, comments, moderator] = social
+  const [likes, comments, commentCounts, moderator] = social
     ? await Promise.all([
         getReviewLikes(db, [save.id], viewer?.id),
         listComments(db, save.id),
+        getCommentCounts(db, [save.id]),
         viewer ? isCommunityModerator(db, viewer.id) : Promise.resolve(false),
       ])
-    : [null, null, false];
+    : [null, null, null, false];
   const isOwner = viewer?.id === save.author.id;
   const structured = reviewData(save);
 
@@ -174,6 +181,7 @@ export default async function SavePage({ params }: Props) {
           <Comments
             saveId={save.id}
             comments={comments}
+            total={commentCounts?.get(save.id) ?? comments.length}
             viewer={viewer}
             reviewAuthorId={save.author.id}
             moderator={moderator}

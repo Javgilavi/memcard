@@ -41,8 +41,16 @@ export async function notify(
     .onConflictDoNothing();
 }
 
-/** Notifications about comments moderators hid are left out. Needs review_comments left-joined. */
-const visibleOwn = or(isNull(reviewComments.id), eq(reviewComments.isHidden, false));
+/**
+ * Kinds this version knows how to show (one added later, or seen by an older
+ * deployment sharing the database, is left out rather than misread), and not
+ * about comments moderators hid. Needs review_comments left-joined.
+ */
+const KINDS: Kind[] = ["review_like", "follow", "review_comment", "comment_reply"];
+const visibleOwn = and(
+  inArray(notifications.kind, KINDS),
+  or(isNull(reviewComments.id), eq(reviewComments.isHidden, false)),
+);
 
 /** Takes back an unread notification when its like or follow is undone. */
 export async function withdrawNotification(

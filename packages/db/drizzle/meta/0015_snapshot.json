@@ -1,5 +1,5 @@
 {
-  "id": "d5df90ca-0a36-45fd-a49f-fd221c0f4a7e",
+  "id": "742a27bf-60d4-493e-b780-dbe4b8083e50",
   "prevId": "bc931da1-9794-4794-84c3-3adf4b4e6c66",
   "version": "7",
   "dialect": "postgresql",
@@ -3362,6 +3362,13 @@
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true
+        },
+        "reported_body": {
+          "name": "reported_body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
         },
         "resolved_at": {
           "name": "resolved_at",

@@ -736,6 +736,8 @@ export const reviewCommentReports = pgTable(
       .notNull()
       .references(() => reviewComments.id, { onDelete: "cascade" }),
     reason: communityReportReason("reason").notNull(),
+    /** The comment as it read when reported, in case it's edited before a moderator looks. */
+    reportedBody: text("reported_body").notNull().default(""),
     resolvedAt: timestamp("resolved_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

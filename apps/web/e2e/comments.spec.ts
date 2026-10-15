@@ -19,6 +19,13 @@ test("a conversation under a review: comment, answer, edit, report, delete", asy
   const fan = await fanContext.newPage();
   const fanHandle = await signUp(fan, "chatty");
   await fan.goto(reviewUrl);
+  // A failed send keeps the spoiler box as it was (blank text passes the browser, not the server).
+  await fan.getByLabel("Your comment", { exact: true }).fill("   ");
+  await fan.getByLabel("Contains spoilers").check();
+  await fan.getByRole("button", { name: "Comment", exact: true }).click();
+  await expect(fan.getByText("Write something first")).toBeVisible();
+  await expect(fan.getByLabel("Contains spoilers")).toBeChecked();
+  await fan.getByLabel("Contains spoilers").uncheck();
   await fan.getByLabel("Your comment", { exact: true }).fill("Did you try the spear?");
   await fan.getByRole("button", { name: "Comment", exact: true }).click();
   await expect(fan.getByRole("heading", { name: "Comments (1)" })).toBeVisible();

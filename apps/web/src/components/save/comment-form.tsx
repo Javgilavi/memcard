@@ -43,7 +43,11 @@ export function CommentForm({
           <input
             type="checkbox"
             name="hasSpoilers"
-            defaultChecked={initial?.hasSpoilers ?? false}
+            defaultChecked={
+              state?.ok
+                ? (initial?.hasSpoilers ?? false)
+                : (state?.draftSpoilers ?? initial?.hasSpoilers ?? false)
+            }
             className="size-4 accent-signal"
           />
           {t("comments.spoilers")}

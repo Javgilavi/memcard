@@ -11,6 +11,13 @@ import { requireViewer } from "@/lib/session";
 import { moderateCommentReportAction, moderateReportAction } from "../actions";
 
 export const metadata: Metadata = { title: t("community.moderation") };
+
+const REASONS = {
+  spam: "community.reportSpam",
+  harassment: "community.reportHarassment",
+  spoiler: "community.reportSpoiler",
+  other: "community.reportOther",
+} as const;
 export const dynamic = "force-dynamic";
 
 export default async function CommunityModerationPage() {
@@ -30,6 +37,7 @@ export default async function CommunityModerationPage() {
         </Link>
         <p className="community-overline">COMMUNITY / STAFF</p>
         <h1>{t("community.moderation")}</h1>
+        <h2>{t("community.discussionReports")}</h2>
         {reports.length ? (
           <ol className="community-report-list">
             {reports.map((report) => (
@@ -70,15 +78,23 @@ export default async function CommunityModerationPage() {
             {commentReports.map((report) => (
               <li key={report.id}>
                 <div>
-                  <strong>{report.reason}</strong>
+                  <strong>{t(REASONS[report.reason])}</strong>
                   <span>
                     <Link href={`/saves/${report.saveId}#comments`}>
                       {t("comments.moderationOn", { title: report.game })}
                     </Link>
                   </span>
-                  <span className="break-words whitespace-pre-line">{report.body}</span>
+                  {/* What was reported, and what it says now if it was edited since. */}
+                  <span className="break-words whitespace-pre-line">
+                    {report.reportedBody && report.reportedBody !== report.body
+                      ? `${t("comments.reportedText")} ${report.reportedBody}\n${t("comments.nowText")} ${report.body}`
+                      : report.body}
+                  </span>
                   <small>
-                    Reported by @{report.reporterHandle} · {formatRelative(report.createdAt)}
+                    {t("comments.reportedBy", {
+                      handle: report.reporterHandle,
+                      time: formatRelative(report.createdAt),
+                    })}
                   </small>
                 </div>
                 <form action={moderateCommentReportAction.bind(null, report.id)}>

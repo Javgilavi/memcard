@@ -10,10 +10,12 @@ import {
   editComment,
   exportAccountData,
   getCommentCounts,
+  inboxIds,
   listCommentReports,
   listComments,
   listInbox,
   logSave,
+  markInboxRead,
   moderateCommentReport,
   reportComment,
   updateSave,
@@ -80,6 +82,28 @@ describe("comments on reviews", () => {
         (item) => item.actor.name === "Author",
       ),
     ).toEqual([]);
+  });
+
+  it("keeps one unread answer per commenter, however many the author writes", async () => {
+    const author = await insertUser(db);
+    const ana = await insertUser(db);
+    const save = await reviewed(author.id);
+    await addComment(db, ana.id, save.id, say("Thoughts on the ending?"));
+    for (const answer of ["Loved it.", "Also the music.", "And the final boss."])
+      await addComment(db, author.id, save.id, say(answer));
+    expect(await countUnread(db, ana.id, { community: false })).toBe(1);
+    // Once read, the next answer notifies again.
+    await markInboxRead(db, ana.id, inboxIds(await listInbox(db, ana.id, { community: false })));
+    await addComment(db, author.id, save.id, say("One more thing."));
+    expect(await countUnread(db, ana.id, { community: false })).toBe(1);
+  });
+
+  it("shows the newest comments when there are more than fit", async () => {
+    const author = await insertUser(db);
+    const ana = await insertUser(db);
+    const save = await reviewed(author.id);
+    for (const body of ["one", "two", "three"]) await addComment(db, ana.id, save.id, say(body));
+    expect((await listComments(db, save.id, 2)).map((c) => c.body)).toEqual(["two", "three"]);
   });
 
   it("lets only the writer edit, and the writer, the review's author or a moderator delete", async () => {
@@ -175,6 +199,12 @@ describe("comments on reviews", () => {
     const reports = await listCommentReports(db, admin.id);
     expect(reports).toHaveLength(2);
     expect(reports[0]).toMatchObject({ reason: "spam", game: "Hades", saveId: save.id });
+    // Moderators see what was reported even if it's edited afterwards.
+    await editComment(db, spammer.id, spam.id, say("Nothing to see here."));
+    expect((await listCommentReports(db, admin.id))[0]).toMatchObject({
+      body: "Nothing to see here.",
+      reportedBody: "Cheap gold at a site you know.",
+    });
 
     await moderateCommentReport(db, admin.id, reports[0]!.id, "hide");
     // Hiding closes every report on it, and the comment leaves the page and the inbox.

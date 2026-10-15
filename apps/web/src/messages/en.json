@@ -187,7 +187,8 @@
     "dismiss": "Dismiss",
     "hide": "Hide content",
     "lock": "Close discussion",
-    "loadMore": "More discussions"
+    "loadMore": "More discussions",
+    "discussionReports": "Discussions"
   },
   "search": {
     "title": "Search",
@@ -560,7 +561,7 @@
     "communityReplySpoiler": "{name} replied in a spoiler discussion you follow",
     "communityAccepted": "{name} accepted your reply",
     "emptyTitle": "Nothing new yet",
-    "emptyBody": "When someone likes your reviews, follows you or replies in a discussion you follow, you'll see it here.",
+    "emptyBody": "When someone likes or comments on your reviews, answers where you commented, follows you or replies in a discussion you follow, you'll see it here.",
     "unreadPrefix": "Unread:",
     "reviewComment": "{name} commented on your review of {title}",
     "commentReply": "{name} answered in the comments on their review of {title}"
@@ -794,6 +795,12 @@
     "countOne": "1 comment",
     "moderation": "Comments on reviews",
     "moderationOn": "On a review of {title}",
-    "editLabel": "Edit your comment"
+    "editLabel": "Edit your comment",
+    "spoilerHidden": "This comment contains spoilers.",
+    "showSpoiler": "Show comment",
+    "latestOnly": "Showing the latest {count}.",
+    "reportedBy": "Reported by @{handle} · {time}",
+    "reportedText": "When reported:",
+    "nowText": "Now:"
   }
 }

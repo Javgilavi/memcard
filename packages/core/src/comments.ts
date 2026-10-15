@@ -1,16 +1,17 @@
 import type { DbOrTx } from "@memcard/db";
 import {
   games,
+  notifications,
   reviewCommentReports,
   reviewComments,
   reviews,
   saves,
   users,
 } from "@memcard/db/schema";
-import { and, asc, count, eq, gte, inArray, isNull, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { isCommunityModerator } from "./community.ts";
-import { CoreError, forbidden, notFound } from "./errors.ts";
+import { CoreError, forbidden, isCoreError, notFound } from "./errors.ts";
 import { notify } from "./notifications.ts";
 import { parse } from "./validation.ts";
 
@@ -68,18 +69,20 @@ async function findComment(db: DbOrTx, commentId: string) {
 
 export async function addComment(db: DbOrTx, userId: string, saveId: string, raw: CommentInput) {
   const input = parse(commentSchema, raw);
-  const [recent] = await db
-    .select({ n: count() })
-    .from(reviewComments)
-    .where(
-      and(
-        eq(reviewComments.authorId, userId),
-        gte(reviewComments.createdAt, new Date(Date.now() - 3_600_000)),
-      ),
-    );
-  if ((recent?.n ?? 0) >= COMMENTS_PER_HOUR)
-    throw new CoreError("invalid", `You can write ${COMMENTS_PER_HOUR} comments an hour.`);
   return db.transaction(async (tx) => {
+    // One comment at a time per writer, so parallel sends can't slip past the hourly limit.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`comments:${userId}`}))`);
+    const [recent] = await tx
+      .select({ n: count() })
+      .from(reviewComments)
+      .where(
+        and(
+          eq(reviewComments.authorId, userId),
+          gte(reviewComments.createdAt, new Date(Date.now() - 3_600_000)),
+        ),
+      );
+    if ((recent?.n ?? 0) >= COMMENTS_PER_HOUR)
+      throw new CoreError("invalid", `You can write ${COMMENTS_PER_HOUR} comments an hour.`);
     const reviewAuthorId = await lockReview(tx, saveId);
     const [comment] = await tx
       .insert(reviewComments)
@@ -90,7 +93,8 @@ export async function addComment(db: DbOrTx, userId: string, saveId: string, raw
     if (userId !== reviewAuthorId) {
       await notify(tx, { ...event, userId: reviewAuthorId, kind: "review_comment" });
     } else {
-      // The author answering: tell everyone who commented before (once each).
+      // The author answering: tell everyone who commented before, but only one unread
+      // answer each, however many the author writes, so a busy thread can't flood them.
       const earlier = await tx
         .selectDistinct({ authorId: reviewComments.authorId })
         .from(reviewComments)
@@ -99,6 +103,9 @@ export async function addComment(db: DbOrTx, userId: string, saveId: string, raw
             eq(reviewComments.saveId, saveId),
             ne(reviewComments.authorId, userId),
             eq(reviewComments.isHidden, false),
+            sql`not exists (select 1 from ${notifications} n
+              where n.user_id = ${reviewComments.authorId} and n.actor_id = ${userId}
+                and n.kind = 'comment_reply' and n.save_id = ${saveId} and n.read_at is null)`,
           ),
         );
       for (const { authorId } of earlier)
@@ -115,16 +122,34 @@ export async function editComment(
   raw: CommentInput,
 ) {
   const input = parse(commentSchema, raw);
+  if (!isId(commentId)) throw notFound("Comment");
+  // One statement: a comment hidden a moment ago can't be edited any more.
+  const edited = await db
+    .update(reviewComments)
+    .set(input)
+    .where(
+      and(
+        eq(reviewComments.id, commentId),
+        eq(reviewComments.authorId, userId),
+        eq(reviewComments.isHidden, false),
+      ),
+    )
+    .returning({ id: reviewComments.id });
+  if (edited.length > 0) return;
   const comment = await findComment(db, commentId);
-  if (comment.authorId !== userId) throw forbidden();
   if (comment.isHidden) throw notFound("Comment");
-  await db.update(reviewComments).set(input).where(eq(reviewComments.id, commentId));
+  throw forbidden();
 }
 
 /** Its author, the review's author or a moderator can remove a comment. Gone already: nothing to do. */
 export async function deleteComment(db: DbOrTx, userId: string, commentId: string) {
-  const comment = await findComment(db, commentId).catch(() => null);
-  if (!comment) return;
+  let comment: Awaited<ReturnType<typeof findComment>>;
+  try {
+    comment = await findComment(db, commentId);
+  } catch (error) {
+    if (isCoreError(error) && error.code === "not_found") return;
+    throw error;
+  }
   const allowed =
     comment.authorId === userId ||
     comment.reviewAuthorId === userId ||
@@ -133,10 +158,13 @@ export async function deleteComment(db: DbOrTx, userId: string, commentId: strin
   await db.delete(reviewComments).where(eq(reviewComments.id, commentId));
 }
 
-/** A review's visible comments, oldest first, with their authors. */
+/**
+ * A review's visible comments in the order they were written, with their
+ * authors: the newest `limit` of them, so a new comment always shows.
+ */
 export async function listComments(db: DbOrTx, saveId: string, limit = 200) {
   if (!isId(saveId)) return [];
-  return db
+  const newest = await db
     .select({
       id: reviewComments.id,
       body: reviewComments.body,
@@ -148,8 +176,9 @@ export async function listComments(db: DbOrTx, saveId: string, limit = 200) {
     .from(reviewComments)
     .innerJoin(users, eq(users.id, reviewComments.authorId))
     .where(and(eq(reviewComments.saveId, saveId), eq(reviewComments.isHidden, false)))
-    .orderBy(asc(reviewComments.createdAt), asc(reviewComments.id))
+    .orderBy(desc(reviewComments.createdAt), desc(reviewComments.id))
     .limit(limit);
+  return newest.reverse();
 }
 
 export type ReviewComment = Awaited<ReturnType<typeof listComments>>[number];
@@ -178,17 +207,21 @@ export async function reportComment(
   rawReason: unknown,
 ) {
   const reason = parse(reasonSchema, rawReason);
-  const comment = await findComment(db, commentId);
-  if (comment.isHidden) throw notFound("Comment");
-  if (comment.authorId === reporterId)
-    throw new CoreError("invalid", "You can't report your own comment.");
+  if (!isId(commentId)) throw notFound("Comment");
   await db.transaction(async (tx) => {
-    // One open report per person and comment, even when sent twice at once.
-    await tx
-      .select({ id: reviewComments.id })
+    // Locked, so it can't be hidden or deleted mid-report, and two reports at once count once.
+    const [comment] = await tx
+      .select({
+        authorId: reviewComments.authorId,
+        isHidden: reviewComments.isHidden,
+        body: reviewComments.body,
+      })
       .from(reviewComments)
       .where(eq(reviewComments.id, commentId))
       .for("update");
+    if (!comment || comment.isHidden) throw notFound("Comment");
+    if (comment.authorId === reporterId)
+      throw new CoreError("invalid", "You can't report your own comment.");
     const [open] = await tx
       .select({ id: reviewCommentReports.id })
       .from(reviewCommentReports)
@@ -199,7 +232,10 @@ export async function reportComment(
           isNull(reviewCommentReports.resolvedAt),
         ),
       );
-    if (!open) await tx.insert(reviewCommentReports).values({ reporterId, commentId, reason });
+    if (!open)
+      await tx
+        .insert(reviewCommentReports)
+        .values({ reporterId, commentId, reason, reportedBody: comment.body });
   });
 }
 
@@ -214,6 +250,7 @@ export async function listCommentReports(db: DbOrTx, moderatorId: string) {
       reporterHandle: users.handle,
       commentId: reviewComments.id,
       body: reviewComments.body,
+      reportedBody: reviewCommentReports.reportedBody,
       saveId: reviewComments.saveId,
       game: games.title,
     })
