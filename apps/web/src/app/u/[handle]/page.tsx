@@ -94,7 +94,7 @@ export default async function ProfilePage({ params }: Props) {
             </ol>
           )}
         </section>
-        {earned.length > 0 ? (
+        {earned.length > 0 || isMe ? (
           <section>
             <SectionTitle
               action={
@@ -108,13 +108,17 @@ export default async function ProfilePage({ params }: Props) {
             >
               {t("badges.section", { count: earned.length })}
             </SectionTitle>
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              {earned.map((badge) => (
-                <li key={badge.id}>
-                  <BadgeTile badge={badge} compact />
-                </li>
-              ))}
-            </ul>
+            {earned.length === 0 ? (
+              <p className="text-ink-muted">{t("badges.noneMine")}</p>
+            ) : (
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                {earned.map((badge) => (
+                  <li key={badge.id}>
+                    <BadgeTile badge={badge} compact />
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         ) : null}
         {discussions?.threads.length ? (

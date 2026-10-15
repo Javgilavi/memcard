@@ -1,4 +1,4 @@
-import { gameTags, tags } from "@memcard/db/schema";
+import { gameTags, genres, playSessions, saves, tags } from "@memcard/db/schema";
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
@@ -10,6 +10,7 @@ import {
   getBadges,
   likeReview,
   logSave,
+  setStatus,
 } from "../src/index.ts";
 
 const db = createTestDb();
@@ -55,9 +56,24 @@ describe("getBadgeCounts", () => {
   it("counts what a player logged, and only theirs", async () => {
     const ana = await insertUser(db);
     const ben = await insertUser(db);
-    const fresh = await insertGame(db, { title: "Day one", firstReleasedOn: "2024-03-01" });
-    const old = await insertGame(db, { title: "Classic", firstReleasedOn: "1998-11-21" });
-    const winner = await insertGame(db, { title: "Winner" });
+    const [rpg, action] = await db
+      .insert(genres)
+      .values([
+        { slug: "rpg", name: "RPG" },
+        { slug: "action", name: "Action" },
+      ])
+      .returning();
+    const fresh = await insertGame(db, {
+      title: "Day one",
+      firstReleasedOn: "2024-03-01",
+      primaryGenreId: rpg!.id,
+    });
+    const old = await insertGame(db, {
+      title: "Classic",
+      firstReleasedOn: "1998-11-21",
+      primaryGenreId: action!.id,
+    });
+    const winner = await insertGame(db, { title: "Winner", primaryGenreId: rpg!.id });
     const [goty] = await db
       .insert(tags)
       .values({ slug: "goty", name: "GOTY", category: "award" })
@@ -82,7 +98,7 @@ describe("getBadgeCounts", () => {
       saves: 3,
       reviews: 1,
       finished: 3,
-      genres: expect.any(Number),
+      genres: 2,
       goty: 1,
       dayOne: 1,
       retro: 1,
@@ -93,6 +109,47 @@ describe("getBadgeCounts", () => {
     });
     const earned = (await getBadges(db, ana.id)).filter((b) => b.earned).map((b) => b.id);
     expect(earned).toEqual(["first-save", "first-review", "day-one", "time-traveller", "replayer"]);
+  });
+
+  it("keeps a finish when a replay sets the game back to playing", async () => {
+    const ana = await insertUser(db);
+    const game = await insertGame(db);
+    await logSave(db, ana.id, { gameId: game.id, finishedOn: "2023-05-01" });
+    await logSave(db, ana.id, { gameId: game.id, status: "playing", isReplay: true });
+    // Marked finished without a save (a quick status change) counts too.
+    const marked = await insertGame(db);
+    await setStatus(db, ana.id, marked.id, "finished");
+    expect(await getBadgeCounts(db, ana.id)).toMatchObject({ finished: 2, replays: 1 });
+  });
+
+  it("counts day one only in the first week, and never on a year-only release date", async () => {
+    const ana = await insertUser(db);
+    const day = async (released: string, startedOn: string) => {
+      const game = await insertGame(db, { firstReleasedOn: released });
+      await logSave(db, ana.id, { gameId: game.id, status: "playing", startedOn });
+    };
+    await day("2024-03-01", "2024-03-07"); // day 7 of the first week: counts
+    await day("2024-03-01", "2024-03-08"); // a week later: too late
+    await day("2024-03-01", "2024-02-28"); // a preview before release: no
+    await day("2024-01-01", "2024-01-02"); // "2024" from Wikidata, stored as 1 January: no
+    expect((await getBadgeCounts(db, ana.id)).dayOne).toBe(1);
+  });
+
+  it("dates time travel by the last time played, play sessions included", async () => {
+    const ana = await insertUser(db);
+    // Exactly 20 years later counts, a leap day included.
+    const leap = await insertGame(db, { firstReleasedOn: "2004-02-29" });
+    await logSave(db, ana.id, { gameId: leap.id, finishedOn: "2024-02-29" });
+    // Synced from Steam: no dates on the save, only sessions.
+    const synced = await insertGame(db, { firstReleasedOn: "1999-06-01" });
+    const [save] = await db.insert(saves).values({ userId: ana.id, gameId: synced.id }).returning();
+    await db.insert(playSessions).values({ saveId: save!.id, playedOn: "2025-01-10", minutes: 90 });
+    // Just short of 20 years, and a typo far in the future: neither.
+    const recent = await insertGame(db, { firstReleasedOn: "2005-03-02" });
+    await logSave(db, ana.id, { gameId: recent.id, finishedOn: "2025-03-01" });
+    const future = await insertGame(db, { firstReleasedOn: "2010-01-15" });
+    await logSave(db, ana.id, { gameId: future.id, status: "playing", startedOn: "2204-03-01" });
+    expect((await getBadgeCounts(db, ana.id)).retro).toBe(2);
   });
 
   it("is all zeroes for a new player", async () => {

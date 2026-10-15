@@ -1,21 +1,24 @@
 import type { Badge, BadgeId } from "@memcard/core";
 import { t } from "@/lib/i18n";
 
-/** A glyph per badge, drawn as text (︎ keeps symbols from turning into emoji). */
+/**
+ * A glyph per badge, drawn as text. Only symbols without an emoji form, so no
+ * system draws them as colour emoji (︎ asks for text style as well).
+ */
 const GLYPHS: Record<BadgeId, string> = {
   "first-save": "▣",
   "first-review": "✎",
-  critic: "✒",
+  critic: "✐",
   "finished-10": "★",
   "finished-50": "✦",
   "finished-100": "♛",
   "genre-explorer": "◈",
   "goty-hunter": "✪",
-  "day-one": "☀",
-  "time-traveller": "⌛",
+  "day-one": "☼",
+  "time-traveller": "⧗",
   replayer: "↻",
   marathon: "∞",
-  loved: "♥",
+  loved: "♡",
   followed: "◎",
 };
 
@@ -26,7 +29,6 @@ export function BadgeTile({ badge, compact = false }: { badge: Badge; compact?: 
   return (
     <div
       className={`notch flex items-center gap-3 border p-3 ${badge.earned ? "border-line bg-surface" : "border-dashed border-line"}`}
-      title={compact ? description : undefined}
     >
       <span
         aria-hidden="true"

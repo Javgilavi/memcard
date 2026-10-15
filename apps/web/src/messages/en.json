@@ -629,7 +629,8 @@
     "section": "Badges ({count})",
     "all": "All badges",
     "earned": "Earned: {count} of {total}",
-    "none": "No badges yet. Log a game to earn the first one.",
+    "none": "No badges yet.",
+    "noneMine": "No badges yet. Log a game to earn the first one.",
     "toGo": "Still to earn",
     "progress": "{value} of {target}",
     "first-save": {
@@ -666,7 +667,7 @@
     },
     "day-one": {
       "name": "Day one",
-      "description": "Started a game in the week it came out."
+      "description": "Started a game in its first week out."
     },
     "time-traveller": {
       "name": "Time traveller",
@@ -686,7 +687,7 @@
     },
     "followed": {
       "name": "Followed",
-      "description": "10 people follow you."
+      "description": "Followed by 10 people."
     }
   }
 }

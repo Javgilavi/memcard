@@ -12,6 +12,7 @@ import {
   users,
 } from "@memcard/db/schema";
 import { eq, sql } from "drizzle-orm";
+import { gotyTagCondition } from "./games.ts";
 
 /**
  * Badges for milestones, worked out from what a player has logged: nothing
@@ -21,11 +22,11 @@ import { eq, sql } from "drizzle-orm";
 export interface BadgeCounts {
   saves: number;
   reviews: number;
-  /** Games marked finished. */
+  /** Games finished (with a finish date, or marked finished). */
   finished: number;
   /** Primary genres among finished games. */
   genres: number;
-  /** Saves started (or finished) within a week of the game's release. */
+  /** Saves started in the game's first week out. */
   dayOne: number;
   /** Saves played 20 years or more after the game came out. */
   retro: number;
@@ -72,28 +73,17 @@ export function evaluateBadges(counts: BadgeCounts): Badge[] {
   });
 }
 
-/** Everything the badges need, in one query. */
+/**
+ * Everything the badges need, in two queries. The second walks the player's
+ * saves once and looks each game up by primary key, so a long diary costs a
+ * few thousand index probes rather than scans of the whole catalogue.
+ */
 export async function getBadgeCounts(db: DbOrTx, userId: string): Promise<BadgeCounts> {
-  const finishedGames = sql`(select ${libraryEntries.gameId} from ${libraryEntries}
-    where ${libraryEntries.userId} = ${userId} and ${libraryEntries.status} = 'finished')`;
-  const played = sql`coalesce(s.started_on, s.finished_on)`;
-  const [row] = await db
+  const [simple] = await db
     .select({
       saves: sql<number>`(select count(*)::int from ${saves} where ${saves.userId} = ${userId})`,
       reviews: sql<number>`(select count(*)::int from ${reviews}
         join ${saves} on ${saves.id} = ${reviews.saveId} where ${saves.userId} = ${userId})`,
-      finished: sql<number>`(select count(*)::int from ${finishedGames} f)`,
-      genres: sql<number>`(select count(distinct ${games.primaryGenreId})::int from ${games}
-        where ${games.id} in ${finishedGames})`,
-      goty: sql<number>`(select count(distinct ${gameTags.gameId})::int from ${gameTags}
-        join ${tags} on ${tags.id} = ${gameTags.tagId}
-        where ${tags.slug} = 'goty' and ${gameTags.gameId} in ${finishedGames})`,
-      dayOne: sql<number>`(select count(*)::int from ${saves} s join ${games} g on g.id = s.game_id
-        where s.user_id = ${userId} and g.first_released_on is not null
-          and ${played} >= g.first_released_on and ${played} <= g.first_released_on + 7)`,
-      retro: sql<number>`(select count(*)::int from ${saves} s join ${games} g on g.id = s.game_id
-        where s.user_id = ${userId} and g.first_released_on is not null
-          and ${played} >= g.first_released_on + interval '20 years')`,
       hours: sql<number>`(select coalesce(sum(ps.minutes), 0)::int / 60 from ${playSessions} ps
         join ${saves} s on s.id = ps.save_id where s.user_id = ${userId})`,
       likesReceived: sql<number>`(select count(*)::int from ${reviewLikes} rl
@@ -104,22 +94,72 @@ export async function getBadgeCounts(db: DbOrTx, userId: string): Promise<BadgeC
     })
     .from(users)
     .where(eq(users.id, userId));
-  return (
-    row ?? {
-      saves: 0,
-      reviews: 0,
-      finished: 0,
-      genres: 0,
-      goty: 0,
-      dayOne: 0,
-      retro: 0,
-      hours: 0,
-      likesReceived: 0,
-      followers: 0,
-      replays: 0,
-    }
-  );
+  if (!simple) return { ...NO_COUNTS };
+
+  // Dates come from the save, or from its play sessions (Steam syncs log sessions, not dates).
+  // "Finished" is any game with a finish date, or marked finished: a replay set back to
+  // playing doesn't take the first finish away. Release dates on 1 January are usually
+  // only a year (Wikidata), so they never count for day one. Dates after tomorrow are typos.
+  const rows = await db.execute<{
+    finished: number;
+    genres: number;
+    goty: number;
+    day_one: number;
+    retro: number;
+  }>(sql`
+    with mine as (
+      select s.game_id, g.first_released_on as released, g.primary_genre_id,
+        s.finished_on is not null as finished,
+        coalesce(s.started_on,
+          (select min(ps.played_on) from ${playSessions} ps where ps.save_id = s.id)) as started,
+        greatest(s.started_on, s.finished_on,
+          (select max(ps.played_on) from ${playSessions} ps where ps.save_id = s.id)) as last_played
+      from ${saves} s join ${games} g on g.id = s.game_id
+      where s.user_id = ${userId}
+    ),
+    finished as (
+      select game_id, primary_genre_id from mine where finished
+      union
+      select g.id, g.primary_genre_id from ${libraryEntries} l join ${games} g on g.id = l.game_id
+      where l.user_id = ${userId} and l.status = 'finished'
+    )
+    select
+      (select count(distinct game_id)::int from finished) as finished,
+      (select count(distinct primary_genre_id)::int from finished) as genres,
+      (select count(distinct f.game_id)::int from finished f where exists(
+        select 1 from ${gameTags} gt join ${tags} t on t.id = gt.tag_id
+        where gt.game_id = f.game_id and ${gotyTagCondition})) as goty,
+      (select count(*)::int from mine where released is not null
+        and to_char(released, 'MM-DD') <> '01-01'
+        and started >= released and started < released + 7) as day_one,
+      (select count(*)::int from mine where released is not null
+        and last_played >= released + interval '20 years'
+        and last_played <= current_date + 1) as retro
+  `);
+  const more = rows[0];
+  return {
+    ...simple,
+    finished: more?.finished ?? 0,
+    genres: more?.genres ?? 0,
+    goty: more?.goty ?? 0,
+    dayOne: more?.day_one ?? 0,
+    retro: more?.retro ?? 0,
+  };
 }
+
+const NO_COUNTS: BadgeCounts = {
+  saves: 0,
+  reviews: 0,
+  finished: 0,
+  genres: 0,
+  goty: 0,
+  dayOne: 0,
+  retro: 0,
+  hours: 0,
+  likesReceived: 0,
+  followers: 0,
+  replays: 0,
+};
 
 export async function getBadges(db: DbOrTx, userId: string) {
   return evaluateBadges(await getBadgeCounts(db, userId));

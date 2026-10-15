@@ -6,7 +6,9 @@ test("logging and reviewing earns badges, shown on the profile with progress for
 }) => {
   const handle = await signUp(page, "badger");
   await page.goto(`/u/${handle}`);
-  await expect(page.getByRole("heading", { name: /^Badges/ })).toHaveCount(0);
+  // Your own profile shows the empty section, so the full list is easy to find.
+  await expect(page.getByRole("heading", { name: "Badges (0)" })).toBeVisible();
+  await expect(page.getByText("Log a game to earn the first one.")).toBeVisible();
 
   await openGame(page, "hades", "Hades");
   await logFinished(page, 4, "Earned my first badge with this.");
