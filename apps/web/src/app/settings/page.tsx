@@ -9,6 +9,7 @@ import { ProfileForm } from "@/components/profile/profile-form";
 import { SlotsForm } from "@/components/profile/slots-form";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
+import { emailAvailable } from "@/lib/email";
 import { t } from "@/lib/i18n";
 import { integrationsAvailable } from "@/lib/integrations";
 import { requireViewer } from "@/lib/session";
@@ -98,6 +99,7 @@ export default async function SettingsPage({
             action={deleteAccountAction}
             handle={profile.handle}
             needsPassword={needsPassword}
+            canResetPassword={emailAvailable()}
           />
         </section>
       </div>

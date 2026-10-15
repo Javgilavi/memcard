@@ -55,8 +55,13 @@ test("download your data, then delete the account for good", async ({ page }) =>
 
 test("the account can't be deleted around Settings' checks", async ({ page }) => {
   const handle = await signUp(page, "staying");
-  // Better Auth's own route would skip the handle and the password limit, so it's closed.
-  const response = await page.request.post("/api/auth/delete-user", { data: {} });
+  // Better Auth's own route would skip the handle and the password limit, so it's closed. The
+  // Origin header makes it a request Better Auth itself would accept, so the 403 is ours.
+  const response = await page.request.post("/api/auth/delete-user", {
+    data: {},
+    headers: { origin: new URL(page.url()).origin },
+  });
   expect(response.status()).toBe(403);
+  expect(await response.json()).toMatchObject({ message: "Delete your account in Settings." });
   expect((await page.request.get(`/u/${handle}`)).status()).toBe(200);
 });

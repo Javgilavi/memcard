@@ -1,15 +1,26 @@
-import { authAccounts, connectedAccounts, saves, users } from "@memcard/db/schema";
+import {
+  authAccounts,
+  authSessions,
+  authVerifications,
+  connectedAccounts,
+  gameStats,
+  saves,
+  users,
+} from "@memcard/db/schema";
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   addSession,
-  deleteAttemptsLeft,
   exportAccountData,
   follow,
+  forgetDeletedAccount,
   hasPassword,
+  listSavedGameIds,
   logSave,
-  recordFailedDeleteAttempt,
+  recomputeGameStatsFor,
+  releaseDeleteAttempt,
+  reserveDeleteAttempt,
   setSlots,
   setStatus,
 } from "../src/index.ts";
@@ -54,6 +65,17 @@ describe("exportAccountData", () => {
       encryptedApiKey: "encrypted-key-must-not-leak",
     });
 
+    await db.insert(authSessions).values({
+      id: "sess_1",
+      token: "session-token-must-not-leak",
+      userId: ana.id,
+      expiresAt: new Date("2026-11-01T00:00:00Z"),
+      ipAddress: "203.0.113.5",
+      userAgent: "Firefox",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
     const data = await exportAccountData(db, ana.id, new Date("2026-10-15T10:00:00Z"));
     expect(data).toMatchObject({
       format: "memcard-export",
@@ -65,6 +87,8 @@ describe("exportAccountData", () => {
       following: [{ handle: "ben" }],
       followers: [{ handle: "ben" }],
       connectedAccounts: [{ provider: "steam", displayName: "ana_steam" }],
+      community: { threads: [], replies: [], helpfulVotes: [], reports: [] },
+      sessions: [{ ipAddress: "203.0.113.5", userAgent: "Firefox" }],
     });
     // Logging Hades as finished filed it in the library too.
     expect(data.library).toMatchObject([
@@ -119,16 +143,55 @@ describe("deleting an account", () => {
     expect(await hasPassword(db, social.id)).toBe(false);
   });
 
-  it("allows five wrong passwords an hour", async () => {
+  it("allows five password checks an hour, even when they arrive at once", async () => {
     const user = await insertUser(db);
     const other = await insertUser(db);
     const start = new Date("2026-10-15T10:00:00Z");
-    expect(await deleteAttemptsLeft(db, user.id, start)).toBe(5);
-    for (let i = 0; i < 5; i++) await recordFailedDeleteAttempt(db, user.id, start);
-    expect(await deleteAttemptsLeft(db, user.id, start)).toBe(0);
-    expect(await deleteAttemptsLeft(db, other.id, start)).toBe(5);
+    const tries = await Promise.all(
+      Array.from({ length: 12 }, () => reserveDeleteAttempt(db, user.id, start)),
+    );
+    // Never more than five get through, however they interleave.
+    expect(tries.filter(Boolean).length).toBeLessThanOrEqual(5);
+    // Those that got through were wrong passwords (kept); top up to five, then it stops.
+    const kept = tries.filter(Boolean).length;
+    for (let i = kept; i < 5; i++)
+      expect(await reserveDeleteAttempt(db, user.id, start)).not.toBeNull();
+    expect(await reserveDeleteAttempt(db, user.id, start)).toBeNull();
+    expect(await reserveDeleteAttempt(db, other.id, start)).not.toBeNull();
     const later = new Date(start.getTime() + 61 * 60 * 1000);
-    expect(await deleteAttemptsLeft(db, user.id, later)).toBe(5);
+    expect(await reserveDeleteAttempt(db, user.id, later)).not.toBeNull();
+  });
+
+  it("gives back a check that wasn't a wrong password", async () => {
+    const user = await insertUser(db);
+    const now = new Date();
+    for (let i = 0; i < 5; i++) {
+      const id = await reserveDeleteAttempt(db, user.id, now);
+      await releaseDeleteAttempt(db, id as string);
+    }
+    expect(await reserveDeleteAttempt(db, user.id, now)).not.toBeNull();
+  });
+
+  it("cleans up what the cascade can't reach", async () => {
+    const user = await insertUser(db);
+    const other = await insertUser(db);
+    await reserveDeleteAttempt(db, user.id);
+    await reserveDeleteAttempt(db, other.id);
+    const values = {
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      expiresAt: new Date(Date.now() + 3_600_000),
+    };
+    await db.insert(authVerifications).values([
+      { id: "r1", identifier: "reset-password:tok1", value: user.id, ...values },
+      { id: "r2", identifier: "reset-email-sent:x", value: user.id, ...values },
+    ]);
+    await forgetDeletedAccount(db, user.id);
+    const left = await db.select().from(authVerifications);
+    expect(left.map((r) => r.identifier).sort()).toEqual(
+      [expect.stringMatching(/^delete-account-attempt:/), "reset-email-sent:x"].sort(),
+    );
+    expect(left.find((r) => r.identifier.startsWith("delete"))?.value).toBe(other.id);
   });
 
   // Deleting the user row is the whole deletion (Better Auth does it), so every
@@ -150,7 +213,12 @@ describe("deleting an account", () => {
       rating: 6,
       review: { body: "Gone soon.", hasSpoilers: false },
     });
+    const gameIds = await listSavedGameIds(db, user.id);
     await db.delete(users).where(eq(users.id, user.id));
     expect(await db.select().from(saves).where(eq(saves.userId, user.id))).toEqual([]);
+    // Its ratings leave the game's numbers too.
+    await recomputeGameStatsFor(db, gameIds);
+    const [stats] = await db.select().from(gameStats).where(eq(gameStats.gameId, game.id));
+    expect(stats).toMatchObject({ saveCount: 0, ratingCount: 0, ratingAvg: null, reviewCount: 0 });
   });
 });

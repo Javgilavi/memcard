@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import type { FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
@@ -11,10 +12,13 @@ export function DeleteAccountForm({
   action,
   handle,
   needsPassword,
+  canResetPassword,
 }: {
   action: (state: FormState, data: FormData) => Promise<FormState>;
   handle: string;
   needsPassword: boolean;
+  /** Password resets by email are set up, so a forgotten password isn't a dead end. */
+  canResetPassword: boolean;
 }) {
   const [state, formAction] = useActionState(action, null);
   // Kept across a failed try (React resets the form after each submit); the password isn't.
@@ -52,6 +56,14 @@ export function DeleteAccountForm({
               required
             />
             <FieldError message={errors.password} />
+            {canResetPassword ? (
+              <Link
+                href="/forgot-password"
+                className="mt-1 inline-block text-sm text-ink-muted underline hover:text-ink"
+              >
+                {t("account.forgotPassword")}
+              </Link>
+            ) : null}
           </div>
         ) : null}
         {state && !state.ok && state.message ? (

@@ -16,7 +16,7 @@ import { nextCookies } from "better-auth/next-js";
 import { after } from "next/server";
 import { emailAvailable, sendPasswordResetEmail } from "./email";
 import { configuredSiteUrl, previewOrigins } from "./integrations";
-import { deleteStoredAvatar } from "./media";
+import { deleteAllAvatars } from "./media";
 
 const env = process.env;
 
@@ -100,13 +100,13 @@ export const auth = betterAuth({
   user: {
     // Settings → Delete account (settings/actions.ts) calls this on the server after checking the
     // typed handle and the password. Everything the player owns goes with the user row (every
-    // reference to users cascades, tested in core); an uploaded picture lives in media storage,
-    // so it's removed here.
+    // reference to users cascades, tested in core); uploaded pictures live in media storage, so
+    // they're removed here, the current one and any it replaced.
     deleteUser: {
       enabled: true,
-      afterDelete: async (user: { id: string; image?: string | null }) => {
-        await deleteStoredAvatar(user.id, user.image ?? null).catch((error) =>
-          console.error("Deleting a removed account's picture failed:", error),
+      afterDelete: async (user: { id: string }) => {
+        await deleteAllAvatars(user.id).catch((error) =>
+          console.error("Deleting a removed account's pictures failed:", error),
         );
       },
     },

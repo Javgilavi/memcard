@@ -1,9 +1,12 @@
 "use server";
 
 import {
-  deleteAttemptsLeft,
+  forgetDeletedAccount,
   hasPassword,
-  recordFailedDeleteAttempt,
+  listSavedGameIds,
+  recomputeGameStatsFor,
+  releaseDeleteAttempt,
+  reserveDeleteAttempt,
   setAvatar,
   setSlots,
   updateProfile,
@@ -89,28 +92,36 @@ export async function deleteAccountAction(_state: FormState, data: FormData): Pr
   const db = getDb();
   const needsPassword = await hasPassword(db, viewer.id);
   const password = data.get("password");
+  let attempt: string | null = null;
   if (needsPassword) {
     if (typeof password !== "string" || password === "")
       return { ok: false, fields: { password: t("account.passwordRequired") } };
-    if ((await deleteAttemptsLeft(db, viewer.id)) === 0)
-      return { ok: false, message: t("account.tooManyAttempts") };
+    attempt = await reserveDeleteAttempt(db, viewer.id);
+    if (!attempt) return { ok: false, message: t("account.tooManyAttempts") };
   }
 
+  // Their games' numbers change once their saves go.
+  const gameIds = await listSavedGameIds(db, viewer.id);
   try {
     await auth.api.deleteUser({
       body: needsPassword ? { password: password as string } : {},
       headers: await headers(),
     });
   } catch (error) {
-    if (!(error instanceof APIError)) throw error;
-    const code = (error.body as { code?: string } | undefined)?.code;
-    if (code === "INVALID_PASSWORD") {
-      await recordFailedDeleteAttempt(db, viewer.id);
+    const code =
+      error instanceof APIError ? (error.body as { code?: string } | undefined)?.code : undefined;
+    // Only a wrong password uses up a check.
+    if (code === "INVALID_PASSWORD")
       return { ok: false, fields: { password: t("account.wrongPassword") } };
-    }
+    if (attempt) await releaseDeleteAttempt(db, attempt);
+    if (!(error instanceof APIError)) throw error;
     if (code === "SESSION_EXPIRED") return { ok: false, message: t("account.signInAgain") };
     console.error("Deleting an account failed:", error);
     return { ok: false, message: t("errors.generic") };
   }
+  await Promise.all([
+    forgetDeletedAccount(db, viewer.id),
+    recomputeGameStatsFor(db, gameIds),
+  ]).catch((error) => console.error("Cleaning up after a deleted account failed:", error));
   redirect("/goodbye");
 }

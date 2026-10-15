@@ -1,9 +1,14 @@
 import type { DbOrTx } from "@memcard/db";
 import {
   authAccounts,
+  authSessions,
   authVerifications,
   communityBookmarks,
+  communityHelpful,
+  communityNotifications,
   communityReplies,
+  communityReports,
+  communityThreadFollows,
   communityThreads,
   connectedAccounts,
   dailyProgress,
@@ -18,7 +23,7 @@ import {
   saves,
   users,
 } from "@memcard/db/schema";
-import { and, asc, count, eq, gt, isNotNull, like, lt } from "drizzle-orm";
+import { and, asc, count, eq, gt, isNotNull, like, lt, or } from "drizzle-orm";
 import { notFound } from "./errors.ts";
 
 /**
@@ -30,6 +35,11 @@ import { notFound } from "./errors.ts";
 export const EXPORT_VERSION = 1;
 
 const gameRef = { title: games.title, slug: games.slug };
+const threadRef = {
+  id: communityThreads.id,
+  title: communityThreads.title,
+  game: games.slug,
+};
 const blocks = (rating: number | null) => (rating === null ? null : rating / 2);
 
 export async function exportAccountData(db: DbOrTx, userId: string, now = new Date()) {
@@ -124,18 +134,22 @@ export async function exportAccountData(db: DbOrTx, userId: string, now = new Da
       .orderBy(asc(communityThreads.createdAt)),
     db
       .select({
-        threadId: communityReplies.threadId,
+        thread: threadRef,
         body: communityReplies.body,
         hasSpoilers: communityReplies.hasSpoilers,
         accepted: communityReplies.isAccepted,
         createdAt: communityReplies.createdAt,
       })
       .from(communityReplies)
+      .innerJoin(communityThreads, eq(communityThreads.id, communityReplies.threadId))
+      .innerJoin(games, eq(games.id, communityThreads.gameId))
       .where(eq(communityReplies.authorId, userId))
       .orderBy(asc(communityReplies.createdAt)),
     db
-      .select({ threadId: communityBookmarks.threadId, savedAt: communityBookmarks.createdAt })
+      .select({ thread: threadRef, savedAt: communityBookmarks.createdAt })
       .from(communityBookmarks)
+      .innerJoin(communityThreads, eq(communityThreads.id, communityBookmarks.threadId))
+      .innerJoin(games, eq(games.id, communityThreads.gameId))
       .where(eq(communityBookmarks.userId, userId)),
     db
       .select({
@@ -174,6 +188,53 @@ export async function exportAccountData(db: DbOrTx, userId: string, now = new Da
       .where(eq(authAccounts.userId, userId)),
   ]);
 
+  const [signedIn, threadFollows, helpful, reports, communityInbox] = await Promise.all([
+    // Where the account is signed in. Never the session token itself.
+    db
+      .select({
+        createdAt: authSessions.createdAt,
+        expiresAt: authSessions.expiresAt,
+        ipAddress: authSessions.ipAddress,
+        userAgent: authSessions.userAgent,
+      })
+      .from(authSessions)
+      .where(eq(authSessions.userId, userId))
+      .orderBy(asc(authSessions.createdAt)),
+    db
+      .select({ thread: threadRef, since: communityThreadFollows.createdAt })
+      .from(communityThreadFollows)
+      .innerJoin(communityThreads, eq(communityThreads.id, communityThreadFollows.threadId))
+      .innerJoin(games, eq(games.id, communityThreads.gameId))
+      .where(eq(communityThreadFollows.userId, userId)),
+    db
+      .select({ thread: threadRef, markedAt: communityHelpful.createdAt })
+      .from(communityHelpful)
+      .innerJoin(communityThreads, eq(communityThreads.id, communityHelpful.threadId))
+      .innerJoin(games, eq(games.id, communityThreads.gameId))
+      .where(eq(communityHelpful.userId, userId)),
+    db
+      .select({
+        thread: threadRef,
+        reason: communityReports.reason,
+        reportedAt: communityReports.createdAt,
+      })
+      .from(communityReports)
+      .innerJoin(communityThreads, eq(communityThreads.id, communityReports.threadId))
+      .innerJoin(games, eq(games.id, communityThreads.gameId))
+      .where(eq(communityReports.reporterId, userId)),
+    db
+      .select({
+        kind: communityNotifications.kind,
+        thread: threadRef,
+        readAt: communityNotifications.readAt,
+        createdAt: communityNotifications.createdAt,
+      })
+      .from(communityNotifications)
+      .innerJoin(communityThreads, eq(communityThreads.id, communityNotifications.threadId))
+      .innerJoin(games, eq(games.id, communityThreads.gameId))
+      .where(eq(communityNotifications.userId, userId)),
+  ]);
+
   const sessionsBySave = new Map<string, Omit<(typeof sessionRows)[number], "saveId">[]>();
   for (const { saveId, ...session } of sessionRows) {
     const list = sessionsBySave.get(saveId) ?? [];
@@ -206,7 +267,16 @@ export async function exportAccountData(db: DbOrTx, userId: string, now = new Da
     slots,
     following,
     followers,
-    community: { threads, replies, bookmarks },
+    community: {
+      threads,
+      replies,
+      bookmarks,
+      followedThreads: threadFollows,
+      helpfulVotes: helpful,
+      reports,
+      notifications: communityInbox,
+    },
+    sessions: signedIn,
     daily,
     connectedAccounts: connections,
     playtime,
@@ -231,42 +301,73 @@ export async function hasPassword(db: DbOrTx, userId: string) {
 }
 
 /**
- * Wrong passwords when deleting an account, at most five an hour: the
+ * Password checks when deleting an account, at most five an hour: the
  * password is what stops someone holding a stolen session from deleting the
- * account, so it can't be guessed without limit. Recorded next to Better
+ * account, so it can't be guessed without limit. Each check is reserved before
+ * the password is verified (so parallel requests can't all slip under the
+ * limit) and kept only if the password was wrong. Recorded next to Better
  * Auth's own tokens.
  */
 export const MAX_DELETE_ATTEMPTS_PER_HOUR = 5;
 const HOUR = 60 * 60 * 1000;
-const FAILED = "delete-account-failed:";
+const ATTEMPT = "delete-account-attempt:";
+const attempts = like(authVerifications.identifier, `${ATTEMPT}%`);
 
-export async function deleteAttemptsLeft(db: DbOrTx, userId: string, now = new Date()) {
-  const [row] = await db
-    .select({ n: count() })
-    .from(authVerifications)
-    .where(
-      and(
-        like(authVerifications.identifier, `${FAILED}%`),
-        eq(authVerifications.value, userId),
-        gt(authVerifications.createdAt, new Date(now.getTime() - HOUR)),
-      ),
-    );
-  return Math.max(0, MAX_DELETE_ATTEMPTS_PER_HOUR - (row?.n ?? 0));
-}
-
-export async function recordFailedDeleteAttempt(db: DbOrTx, userId: string, now = new Date()) {
-  await db
-    .delete(authVerifications)
-    .where(
-      and(like(authVerifications.identifier, `${FAILED}%`), lt(authVerifications.expiresAt, now)),
-    );
+/** Reserves one password check; null when the limit is reached. */
+export async function reserveDeleteAttempt(db: DbOrTx, userId: string, now = new Date()) {
+  await db.delete(authVerifications).where(and(attempts, lt(authVerifications.expiresAt, now)));
   const id = crypto.randomUUID();
   await db.insert(authVerifications).values({
     id,
-    identifier: `${FAILED}${id}`,
+    identifier: `${ATTEMPT}${id}`,
     value: userId,
     expiresAt: new Date(now.getTime() + HOUR),
     createdAt: now,
     updatedAt: now,
   });
+  const [row] = await db
+    .select({ n: count() })
+    .from(authVerifications)
+    .where(
+      and(
+        attempts,
+        eq(authVerifications.value, userId),
+        gt(authVerifications.createdAt, new Date(now.getTime() - HOUR)),
+      ),
+    );
+  if ((row?.n ?? 0) > MAX_DELETE_ATTEMPTS_PER_HOUR) {
+    await releaseDeleteAttempt(db, id);
+    return null;
+  }
+  return id;
+}
+
+/** Gives a reserved check back: the password was right, or it was never checked. */
+export async function releaseDeleteAttempt(db: DbOrTx, attemptId: string) {
+  await db.delete(authVerifications).where(eq(authVerifications.id, attemptId));
+}
+
+/** The games a player has saves for: their stats change when the account goes. */
+export async function listSavedGameIds(db: DbOrTx, userId: string) {
+  const rows = await db
+    .selectDistinct({ gameId: saves.gameId })
+    .from(saves)
+    .where(eq(saves.userId, userId));
+  return rows.map((r) => r.gameId);
+}
+
+/**
+ * What a deleted account leaves outside the cascade: its password-check
+ * reservations and unused reset links, both keyed by the user id. (The
+ * reset-email counts stay: they hold no user id and keep the site's limit.)
+ */
+export async function forgetDeletedAccount(db: DbOrTx, userId: string) {
+  await db
+    .delete(authVerifications)
+    .where(
+      and(
+        eq(authVerifications.value, userId),
+        or(attempts, like(authVerifications.identifier, "reset-password:%")),
+      ),
+    );
 }
