@@ -11,6 +11,8 @@ export * from "./feed.ts";
 export * from "./follows.ts";
 export * from "./games.ts";
 export * from "./genres.ts";
+export * from "./import-file.ts";
+export * from "./imports.ts";
 export * from "./library.ts";
 export * from "./likes.ts";
 export * from "./media.ts";

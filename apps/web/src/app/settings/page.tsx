@@ -1,6 +1,7 @@
 import { getProfileByHandle, hasPassword, listConnectedAccounts } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AvatarPicker } from "@/components/profile/avatar-picker";
 import { ConnectedAccounts } from "@/components/profile/connected-accounts";
@@ -88,6 +89,13 @@ export default async function SettingsPage({
               (position) => profile.slots.find((s) => s.position === position) ?? null,
             )}
           />
+        </section>
+        <section id="import" className="scroll-mt-24 space-y-4">
+          <SectionTitle>{t("import.title")}</SectionTitle>
+          <p className="text-sm text-ink-muted">{t("import.settingsHint")}</p>
+          <Link href="/settings/import" className={buttonClass("secondary")}>
+            {t("import.open")}
+          </Link>
         </section>
         <section id="data" className="scroll-mt-24 space-y-4">
           <SectionTitle>{t("account.title")}</SectionTitle>

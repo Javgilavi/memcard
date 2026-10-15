@@ -71,6 +71,7 @@ export async function exportAccountData(db: DbOrTx, userId: string, now = new Da
         rating: saves.rating,
         replay: saves.isReplay,
         loggedAt: saves.createdAt,
+        importedAt: saves.importedAt,
         reviewBody: reviews.body,
         reviewSpoilers: reviews.hasSpoilers,
         reviewWrittenAt: reviews.createdAt,
@@ -290,6 +291,8 @@ export async function exportAccountData(db: DbOrTx, userId: string, now = new Da
       rating: blocks(s.rating),
       replay: s.replay,
       loggedAt: s.loggedAt,
+      /** When it came in from an import (a CSV), or null if logged here. */
+      importedAt: s.importedAt,
       review:
         s.reviewBody === null
           ? null

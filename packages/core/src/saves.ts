@@ -1,6 +1,6 @@
 import type { DbOrTx } from "@memcard/db";
 import { games, platforms, playSessions, reviews, saves, users } from "@memcard/db/schema";
-import { and, asc, desc, eq, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import { forbidden, notFound } from "./errors.ts";
 import { isGoty, primaryGenreSlug } from "./games.ts";
 import { setStatus } from "./library.ts";
@@ -143,22 +143,32 @@ export type SaveDetail = NonNullable<Awaited<ReturnType<typeof getSave>>>;
 
 /**
  * The diary: a user's saves, newest first by the date they happened
- * (finish date, else start date, else when logged). Paginated by month.
+ * (finish date, else start date, else when logged). Pages end on whole days
+ * (`before`, a date) unless one day holds more than a page (an import logs
+ * hundreds at once): then `after`, a save id, continues right after that
+ * entry. The cursor's own row is read in SQL, so its exact time is used.
  */
 export async function listDiary(
   db: DbOrTx,
   userId: string,
-  options: { before?: string; limit?: number } = {},
+  options: { before?: string; after?: string; limit?: number } = {},
 ) {
   const day = sql<string>`coalesce(${saves.finishedOn}, ${saves.startedOn}, ${saves.createdAt}::date)`;
+  const after = options.after
+    ? sql`(${day}, ${saves.createdAt}, ${saves.id}) < (
+        select coalesce(c.finished_on, c.started_on, c.created_at::date), c.created_at, c.id
+          from ${saves} c where c.id = ${options.after} and c.user_id = ${userId})`
+    : undefined;
   const rows = await db
     .select({ ...saveListColumns, day })
     .from(saves)
     .innerJoin(games, eq(games.id, saves.gameId))
     .leftJoin(platforms, eq(platforms.id, saves.platformId))
     .leftJoin(reviews, eq(reviews.saveId, saves.id))
-    .where(and(eq(saves.userId, userId), options.before ? lt(day, options.before) : undefined))
-    .orderBy(desc(day), desc(saves.createdAt))
+    .where(
+      and(eq(saves.userId, userId), options.before ? lt(day, options.before) : undefined, after),
+    )
+    .orderBy(desc(day), desc(saves.createdAt), desc(saves.id))
     .limit(options.limit ?? 100);
   return rows.map((r) => ({ ...r, review: r.review?.body ? r.review : null }));
 }
@@ -224,26 +234,30 @@ export async function deleteSession(db: DbOrTx, userId: string, sessionId: strin
 
 /** Newest reviews across the site, for the home page. */
 export async function listRecentReviews(db: DbOrTx, limit = 10) {
-  return db
-    .select({
-      saveId: saves.id,
-      rating: saves.rating,
-      body: reviews.body,
-      hasSpoilers: reviews.hasSpoilers,
-      createdAt: reviews.createdAt,
-      author: { id: users.id, handle: users.handle, name: users.name, image: users.image },
-      game: {
-        slug: games.slug,
-        title: games.title,
-        coverUrl: games.coverUrl,
-        primaryGenre: primaryGenreSlug,
-        goty: isGoty,
-      },
-    })
-    .from(reviews)
-    .innerJoin(saves, eq(saves.id, reviews.saveId))
-    .innerJoin(users, eq(users.id, saves.userId))
-    .innerJoin(games, eq(games.id, saves.gameId))
-    .orderBy(desc(reviews.createdAt))
-    .limit(limit);
+  return (
+    db
+      .select({
+        saveId: saves.id,
+        rating: saves.rating,
+        body: reviews.body,
+        hasSpoilers: reviews.hasSpoilers,
+        createdAt: reviews.createdAt,
+        author: { id: users.id, handle: users.handle, name: users.name, image: users.image },
+        game: {
+          slug: games.slug,
+          title: games.title,
+          coverUrl: games.coverUrl,
+          primaryGenre: primaryGenreSlug,
+          goty: isGoty,
+        },
+      })
+      .from(reviews)
+      .innerJoin(saves, eq(saves.id, reviews.saveId))
+      .innerJoin(users, eq(users.id, saves.userId))
+      .innerJoin(games, eq(games.id, saves.gameId))
+      // Imported reviews were written elsewhere, some time ago: not "recent".
+      .where(isNull(saves.importedAt))
+      .orderBy(desc(reviews.createdAt))
+      .limit(limit)
+  );
 }

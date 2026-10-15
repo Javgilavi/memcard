@@ -72,8 +72,8 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 - [x] B3 · Likes on reviews — S · `BOTH` — *On game pages, the home page and each review; the author gets a notification.*
 - [ ] B4 · Shelves: create, reorder, notes, visibility — L · `BOTH`
 - [x] B5 · Steam link (OpenID) and owned-games import with playtime — L · `DATA` — *v0.1: plus playtime-delta sessions every 6 h, private profiles via the user's own key, and League of Legends via the Riot API. Untested against live Steam/Riot until keys are added.*
-- [ ] B6 · Backloggd export and generic CSV import with a preview-and-match step — L · `DATA`
-- [ ] B7 · Import progress interface and unmatched-games resolver — M · `UI`
+- [ ] B6 · Backloggd export and generic CSV import with a preview-and-match step — L · `DATA` — *Generic CSV import done (Settings → Import your games), with a preview and close-match checks. Backloggd has no export API, so it comes in through any CSV a player makes.*
+- [ ] B7 · Import progress interface and unmatched-games resolver — M · `UI` — *The preview lists games not found; picking a game for them by hand is still to do.*
 - [ ] B8 · Reports, blocking, and the moderation queue — L · `BOTH`
 - [ ] B9 · Rate limiting on auth and write endpoints — S · `DATA`
 - [x] B10 · Data export and account deletion — M · `DATA` — *Settings → Your data: a JSON download and deletion confirmed by handle and password.*

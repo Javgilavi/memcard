@@ -134,6 +134,9 @@ export const games = pgTable(
   },
   (t) => [
     index("games_title_trgm_idx").using("gin", sql`lower(${t.title}) gin_trgm_ops`),
+    // Exact title matching for imports: memcard_title_key() (migration 0013) folds case,
+    // ™/®/©, curly quotes and dashes, and spaces, the same way for the catalogue and a file.
+    index("games_title_key_idx").on(sql`memcard_title_key(${t.title})`),
     index("games_popularity_idx").on(t.popularity),
     index("games_parent_idx").on(t.parentGameId),
   ],
@@ -348,6 +351,12 @@ export const saves = pgTable(
     /** 1–10, where 1 is half a block and 10 is five blocks. */
     rating: smallint("rating"),
     isReplay: boolean("is_replay").notNull().default(false),
+    /**
+     * Set when the save came from an import (a CSV from another tracker), not
+     * logged here: it then stays out of followers' feeds and of the year it
+     * was imported in, since that's not when it was played.
+     */
+    importedAt: timestamp("imported_at", { withTimezone: true }),
     ...timestamps,
   },
   (t) => [

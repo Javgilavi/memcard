@@ -11,7 +11,7 @@ import {
   saves,
   users,
 } from "@memcard/db/schema";
-import { asc, count, desc, eq, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 
 /**
  * Recomputes one game's aggregates from its saves. Called after every write
@@ -150,7 +150,13 @@ export async function getUserStats(db: DbOrTx, userId: string) {
     db
       .select({ year: playedYear, count: count() })
       .from(saves)
-      .where(eq(saves.userId, userId))
+      // An undated import was played some time before it was imported: it has no year.
+      .where(
+        and(
+          eq(saves.userId, userId),
+          sql`not (${saves.importedAt} is not null and ${saves.finishedOn} is null and ${saves.startedOn} is null)`,
+        ),
+      )
       .groupBy(playedYear)
       .orderBy(asc(playedYear)),
     db

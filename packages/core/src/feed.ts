@@ -1,6 +1,6 @@
 import type { DbOrTx } from "@memcard/db";
 import { follows, games, reviews, saves, users } from "@memcard/db/schema";
-import { and, desc, eq, lt } from "drizzle-orm";
+import { and, desc, eq, isNull, lt } from "drizzle-orm";
 import { isGoty, primaryGenreSlug } from "./games.ts";
 
 /**
@@ -40,6 +40,8 @@ export async function listFeed(
     .where(
       and(
         eq(follows.followerId, userId),
+        // Imported games were played elsewhere, some time ago: they'd bury the feed.
+        isNull(saves.importedAt),
         options.before ? lt(saves.createdAt, options.before) : undefined,
       ),
     )
