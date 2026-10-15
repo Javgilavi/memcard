@@ -1,4 +1,4 @@
-import { listItems } from "@memcard/db/schema";
+import { games as gamesTable, listItems } from "@memcard/db/schema";
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -61,6 +61,16 @@ describe("lists", () => {
     // Adding one that's there already changes nothing.
     await addToList(db, ana.id, list.id, balatro!.id);
     expect(await titles(list.id)).toEqual(["1:Dead Cells", "2:Hades", "3:Balatro"]);
+  });
+
+  it("closes the gap a game deleted from the catalogue leaves, on the next edit", async () => {
+    const ana = await insertUser(db);
+    const { list, games } = await listOf(ana.id, ["A", "B", "C", "D"]);
+    await db.delete(gamesTable).where(eq(gamesTable.id, games[1]!.id));
+    expect(await titles(list.id)).toEqual(["1:A", "3:C", "4:D"]);
+    const e = await insertGame(db, { title: "E" });
+    await addToList(db, ana.id, list.id, e.id);
+    expect(await titles(list.id)).toEqual(["1:A", "2:C", "3:D", "4:E"]);
   });
 
   it("only lets the owner change a list", async () => {

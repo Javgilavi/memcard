@@ -41,6 +41,9 @@ export function AddToList({
                 >
                   <span aria-hidden="true">{list.has ? "✓" : "+"}</span>
                   {list.title}
+                  {!list.has && list.count >= MAX_LIST_ITEMS ? (
+                    <span className="font-mono text-xs">{t("lists.fullChip")}</span>
+                  ) : null}
                 </button>
               </form>
             </li>

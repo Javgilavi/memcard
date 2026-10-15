@@ -61,7 +61,7 @@ export default async function EditListPage({ params, searchParams }: Props) {
         </h3>
         <ListForm
           action={updateListAction.bind(null, list.id)}
-          initial={list}
+          initial={{ title: list.title, description: list.description, ranked: list.ranked }}
           submitLabel={t("lists.saveDetails")}
         />
       </section>
@@ -74,43 +74,48 @@ export default async function EditListPage({ params, searchParams }: Props) {
           <p className="text-ink-muted">{t("lists.noGamesMine")}</p>
         ) : (
           <ol className="divide-y divide-line">
-            {list.items.map((game) => (
+            {list.items.map((game, index) => (
               <li key={game.id} className="space-y-2 py-3">
-                <div className="flex items-center gap-3">
+                {/* On phones the controls wrap under the title, so it keeps its width. */}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                   <span className="w-7 shrink-0 text-right font-mono text-sm text-ink-muted">
-                    {game.position}
+                    {index + 1}
                   </span>
                   <MiniCard game={game} />
-                  <span className="min-w-0 flex-1 font-semibold break-words">{game.title}</span>
-                  <form action={moveListItemAction.bind(null, list.id, game.id, game.position - 1)}>
-                    <button
-                      type="submit"
-                      className={iconButton}
-                      disabled={game.position === 1}
-                      aria-label={t("lists.moveUp", { title: game.title })}
-                    >
-                      <span aria-hidden="true">↑</span>
-                    </button>
-                  </form>
-                  <form action={moveListItemAction.bind(null, list.id, game.id, game.position + 1)}>
-                    <button
-                      type="submit"
-                      className={iconButton}
-                      disabled={game.position === last}
-                      aria-label={t("lists.moveDown", { title: game.title })}
-                    >
-                      <span aria-hidden="true">↓</span>
-                    </button>
-                  </form>
-                  <form action={removeFromListAction.bind(null, list.id, game.id)}>
-                    <button
-                      type="submit"
-                      className={buttonClass("danger", "px-3 py-1.5")}
-                      aria-label={t("lists.removeGame", { title: game.title })}
-                    >
-                      {t("lists.remove")}
-                    </button>
-                  </form>
+                  <span className="min-w-0 flex-1 basis-40 font-semibold break-words">
+                    {game.title}
+                  </span>
+                  <div className="ml-auto flex items-center gap-2">
+                    <form action={moveListItemAction.bind(null, list.id, game.id, index)}>
+                      <button
+                        type="submit"
+                        className={iconButton}
+                        disabled={index === 0}
+                        aria-label={t("lists.moveUp", { title: game.title })}
+                      >
+                        <span aria-hidden="true">↑</span>
+                      </button>
+                    </form>
+                    <form action={moveListItemAction.bind(null, list.id, game.id, index + 2)}>
+                      <button
+                        type="submit"
+                        className={iconButton}
+                        disabled={index === last - 1}
+                        aria-label={t("lists.moveDown", { title: game.title })}
+                      >
+                        <span aria-hidden="true">↓</span>
+                      </button>
+                    </form>
+                    <form action={removeFromListAction.bind(null, list.id, game.id)}>
+                      <button
+                        type="submit"
+                        className={buttonClass("danger", "px-3 py-1.5")}
+                        aria-label={t("lists.removeGame", { title: game.title })}
+                      >
+                        {t("lists.remove")}
+                      </button>
+                    </form>
+                  </div>
                 </div>
                 <details className="ml-10">
                   <summary className="cursor-pointer text-sm text-ink-muted">

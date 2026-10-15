@@ -771,6 +771,7 @@
     "by": "by {name}",
     "shareText": "{title}, a shelf by {name} on memcard",
     "metaDescription": "{title}: {count} games, a shelf by {name} on memcard.",
-    "share": "Share shelf"
+    "share": "Share shelf",
+    "fullChip": "(full)"
   }
 }

@@ -38,11 +38,27 @@ const outerListId = sql.raw('"lists"."id"');
 
 /** The list, locked until the transaction ends so positions change one edit at a time. */
 async function ownList(tx: DbOrTx, userId: string, listId: string) {
-  if (!isId(listId)) throw notFound("List");
+  if (!isId(listId)) throw notFound("Shelf");
   const [list] = await tx.select().from(lists).where(eq(lists.id, listId)).for("update");
-  if (!list) throw notFound("List");
+  if (!list) throw notFound("Shelf");
   if (list.userId !== userId) throw forbidden();
   return list;
+}
+
+/**
+ * Closes gaps in a list's positions (1…n again), keeping the order. A game
+ * deleted from the catalogue takes its item with it and leaves a gap; every
+ * edit first repairs that, so positions stay exact. Cheap: at most 100 rows.
+ */
+async function renumber(tx: DbOrTx, listId: string) {
+  await tx.execute(sql`
+    update ${listItems} set position = r.n
+    from (
+      select game_id, row_number() over (order by position, created_at, game_id)::int as n
+      from ${listItems} where list_id = ${listId}
+    ) r
+    where ${listItems.listId} = ${listId} and ${listItems.gameId} = r.game_id
+      and ${listItems.position} <> r.n`);
 }
 
 async function requireGame(tx: DbOrTx, gameId: string) {
@@ -111,6 +127,7 @@ export async function addToList(
   const text = parse(noteSchema, note);
   await db.transaction(async (tx) => {
     await ownList(tx, userId, listId);
+    await renumber(tx, listId);
     await requireGame(tx, gameId);
     const n = await itemCount(tx, listId);
     const [already] = await tx
@@ -129,6 +146,7 @@ export async function addToList(
 export async function removeFromList(db: DbOrTx, userId: string, listId: string, gameId: string) {
   await db.transaction(async (tx) => {
     await ownList(tx, userId, listId);
+    await renumber(tx, listId);
     if (!isId(gameId)) return;
     const [removed] = await tx
       .delete(listItems)
@@ -153,6 +171,7 @@ export async function moveListItem(
 ) {
   await db.transaction(async (tx) => {
     await ownList(tx, userId, listId);
+    await renumber(tx, listId);
     if (!isId(gameId)) throw notFound("Game");
     const [item] = await tx
       .select({ position: listItems.position })
@@ -228,7 +247,7 @@ export async function getList(db: DbOrTx, listId: string) {
     .from(listItems)
     .innerJoin(games, eq(games.id, listItems.gameId))
     .where(eq(listItems.listId, listId))
-    .orderBy(asc(listItems.position));
+    .orderBy(asc(listItems.position), asc(listItems.createdAt), asc(listItems.gameId));
   return { ...list, items };
 }
 

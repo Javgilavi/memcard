@@ -58,9 +58,9 @@ export default async function ListPage({ params }: Props) {
       ? "https://schema.org/ItemListOrderAscending"
       : "https://schema.org/ItemListUnordered",
     numberOfItems: list.items.length,
-    itemListElement: list.items.map((game) => ({
+    itemListElement: list.items.map((game, i) => ({
       "@type": "ListItem",
-      position: game.position,
+      position: i + 1,
       url: absoluteUrl(`/games/${game.slug}`),
       name: game.title,
     })),
@@ -126,7 +126,7 @@ export default async function ListPage({ params }: Props) {
                     aria-hidden="true"
                     className="w-8 shrink-0 pt-1 text-right font-display text-2xl font-bold text-ink-muted"
                   >
-                    {game.position}
+                    {i + 1}
                   </span>
                 ) : null}
                 <GameCard game={game} size="sm" showStore={false} eager={i < 8} />
