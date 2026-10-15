@@ -11,7 +11,20 @@ import {
   games,
   users,
 } from "@memcard/db/schema";
-import { and, asc, count, desc, eq, exists, gte, ilike, isNull, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  exists,
+  gte,
+  ilike,
+  isNull,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { z } from "zod";
 import { CoreError, forbidden, notFound } from "./errors.ts";
 import { parse } from "./validation.ts";
@@ -475,6 +488,16 @@ export async function reportCommunityContent(
   await db.insert(communityReports).values({ reporterId, threadId, replyId, reason });
 }
 
+/**
+ * Community notifications whose thread and reply are still visible (moderators
+ * can hide either). Needs `communityThreads` joined and `communityReplies`
+ * left-joined on the notification's reply.
+ */
+export const visibleCommunityNotification = and(
+  eq(communityThreads.isHidden, false),
+  or(isNull(communityReplies.id), eq(communityReplies.isHidden, false)),
+) as SQL;
+
 export async function listCommunityNotifications(db: DbOrTx, userId: string) {
   return db
     .select({
@@ -490,8 +513,9 @@ export async function listCommunityNotifications(db: DbOrTx, userId: string) {
     })
     .from(communityNotifications)
     .innerJoin(communityThreads, eq(communityThreads.id, communityNotifications.threadId))
+    .leftJoin(communityReplies, eq(communityReplies.id, communityNotifications.replyId))
     .innerJoin(users, eq(users.id, communityNotifications.actorId))
-    .where(eq(communityNotifications.userId, userId))
+    .where(and(eq(communityNotifications.userId, userId), visibleCommunityNotification))
     .orderBy(desc(communityNotifications.createdAt))
     .limit(40);
 }

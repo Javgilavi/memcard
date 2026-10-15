@@ -16,7 +16,9 @@ const BUDGET = {
 
 async function measure(page: Page, path: string) {
   await page.goto(path); // warm the server's caches first
-  const scripts: number[] = [];
+  // By URL: each script counts once, even if the browser reports its response twice
+  // (seen in CI, where the measured total came out at exactly double).
+  const scripts = new Map<string, number>();
   const images: { url: string; kb: number }[] = [];
   const pending: Promise<void>[] = [];
   page.on("response", (response) => {
@@ -26,7 +28,7 @@ async function measure(page: Page, path: string) {
       response
         .body()
         .then((body) => {
-          if (type === "script") scripts.push(body.length);
+          if (type === "script") scripts.set(response.url(), body.length);
           else images.push({ url: response.url(), kb: body.length / 1024 });
         })
         .catch(() => {}),
@@ -46,7 +48,12 @@ async function measure(page: Page, path: string) {
   });
   await Promise.all(pending);
   page.removeAllListeners("response");
-  return { serverMs, largestPaintMs, scriptKB: scripts.reduce((a, b) => a + b, 0) / 1024, images };
+  return {
+    serverMs,
+    largestPaintMs,
+    scriptKB: [...scripts.values()].reduce((a, b) => a + b, 0) / 1024,
+    images,
+  };
 }
 
 for (const path of ["/", "/games", "/games/hades", "/search?q=zelda"]) {

@@ -1,5 +1,6 @@
 import {
   type GameSummary,
+  getReviewLikes,
   listByStatus,
   listCommunityThreads,
   listFeed,
@@ -13,6 +14,7 @@ import { GameCard } from "@/components/game/game-card";
 import { GameRow } from "@/components/game/game-row";
 import { ActivityCard } from "@/components/save/activity-card";
 import { ReviewCard } from "@/components/save/review-card";
+import { ReviewLike } from "@/components/save/review-like";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
@@ -21,6 +23,7 @@ import { communityAvailable } from "@/lib/community-availability";
 import { dailyAvailable } from "@/lib/daily-availability";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
+import { socialAvailable } from "@/lib/social-availability";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -115,6 +118,13 @@ export default async function HomePage() {
     viewer ? listFeed(db, viewer.id, { limit: 6 }) : Promise.resolve([]),
     communityAvailable() ? listCommunityThreads(db, { limit: 3 }) : Promise.resolve(null),
   ]);
+  const likes = socialAvailable()
+    ? await getReviewLikes(
+        db,
+        reviews.map((r) => r.saveId),
+        viewer?.id,
+      )
+    : null;
 
   return (
     <PageTransition>
@@ -216,7 +226,20 @@ export default async function HomePage() {
             <ul className="grid gap-4 md:grid-cols-2">
               {reviews.map((r, _i) => (
                 <li key={r.saveId}>
-                  <ReviewCard review={r} showGame />
+                  <ReviewCard
+                    review={r}
+                    showGame
+                    like={
+                      likes ? (
+                        <ReviewLike
+                          saveId={r.saveId}
+                          author={r.author}
+                          likes={likes.get(r.saveId)}
+                          viewer={viewer}
+                        />
+                      ) : null
+                    }
+                  />
                 </li>
               ))}
             </ul>
