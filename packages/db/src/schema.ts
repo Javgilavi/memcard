@@ -430,6 +430,54 @@ export const follows = pgTable(
   ],
 );
 
+/** A like on a written review. One per person per review; a review's author can't like their own. */
+export const reviewLikes = pgTable(
+  "review_likes",
+  {
+    saveId: uuid("save_id")
+      .notNull()
+      .references(() => reviews.saveId, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.saveId, t.userId] }),
+    index("review_likes_user_idx").on(t.userId),
+  ],
+);
+
+/**
+ * Someone did something that concerns a player: liked their review or
+ * followed them. Community replies have their own table and are merged in
+ * when the inbox is read.
+ */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    actorId: text("actor_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["review_like", "follow"] }).notNull(),
+    saveId: uuid("save_id").references(() => saves.id, { onDelete: "cascade" }),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("notifications_user_idx").on(t.userId, t.readAt, t.createdAt),
+    // For deletes cascading from a user or a save.
+    index("notifications_actor_idx").on(t.actorId),
+    index("notifications_save_idx").on(t.saveId),
+    // Liking, unliking and liking again (or following twice) never stacks up notifications.
+    unique("notifications_once").on(t.userId, t.actorId, t.kind, t.saveId).nullsNotDistinct(),
+  ],
+);
+
 // ---------------------------------------------------------------------------
 // Community. Threads belong to catalogue games, independently of saves.
 // ---------------------------------------------------------------------------

@@ -2,6 +2,7 @@ import {
   formatAverage,
   genreStyle,
   getGameStats,
+  getReviewLikes,
   getStatus,
   listCommunityThreads,
   listGameReviews,
@@ -23,6 +24,7 @@ import { StatusPicker } from "@/components/game/status-picker";
 import { StoreLinks } from "@/components/game/store-links";
 import { LogSaveDialog } from "@/components/save/log-save-dialog";
 import { ReviewCard } from "@/components/save/review-card";
+import { ReviewLike } from "@/components/save/review-like";
 import { JsonLd } from "@/components/seo/json-ld";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass, Mono, SectionTitle } from "@/components/ui/primitives";
@@ -34,6 +36,7 @@ import { formatDate, formatYear } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
 import { absoluteUrl, openGraphBase } from "@/lib/site";
+import { socialAvailable } from "@/lib/social-availability";
 import { truncate } from "@/lib/text";
 import { logSaveAction, setStatusAction } from "./actions";
 
@@ -72,6 +75,13 @@ export default async function GamePage({ params }: Props) {
       ? listCommunityThreads(db, { gameId: game.id, limit: 4 })
       : Promise.resolve(null),
   ]);
+  const likes = socialAvailable()
+    ? await getReviewLikes(
+        db,
+        reviews.map((r) => r.saveId),
+        viewer?.id,
+      )
+    : null;
   const average = formatAverage(stats?.ratingAvg ?? null);
   const stores = storeLinksFor(game);
   const structured = {
@@ -235,7 +245,19 @@ export default async function GamePage({ params }: Props) {
                 <ul className="space-y-4">
                   {reviews.map((r, _i) => (
                     <li key={r.saveId}>
-                      <ReviewCard review={r} />
+                      <ReviewCard
+                        review={r}
+                        like={
+                          likes ? (
+                            <ReviewLike
+                              saveId={r.saveId}
+                              authorHandle={r.author.handle}
+                              likes={likes.get(r.saveId)}
+                              viewer={viewer}
+                            />
+                          ) : null
+                        }
+                      />
                     </li>
                   ))}
                 </ul>

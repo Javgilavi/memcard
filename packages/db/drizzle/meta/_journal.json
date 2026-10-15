@@ -85,6 +85,13 @@
       "when": 1791153721083,
       "tag": "0011_military_omega_red",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1792052879230,
+      "tag": "0012_fresh_sister_grimm",
+      "breakpoints": true
     }
   ]
 }

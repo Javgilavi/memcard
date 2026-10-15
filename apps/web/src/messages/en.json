@@ -544,5 +544,22 @@
   "common": {
     "scrollLeft": "Scroll left",
     "scrollRight": "Scroll right"
+  },
+  "likes": {
+    "like": "Like this review ({count} likes)",
+    "count": "{count} likes",
+    "signInToLike": "Sign in to like this review ({count} likes)"
+  },
+  "inbox": {
+    "title": "Notifications",
+    "bellUnread": "Notifications, {count} unread",
+    "new": "new",
+    "reviewLike": "{name} liked your review of {title}",
+    "follow": "{name} started following you",
+    "communityReply": "{name} replied in “{title}”",
+    "communityReplySpoiler": "{name} replied in your discussion",
+    "communityAccepted": "{name} accepted your reply",
+    "emptyTitle": "Nothing new yet",
+    "emptyBody": "When someone likes one of your reviews or follows you, you'll see it here."
   }
 }

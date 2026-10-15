@@ -4,9 +4,11 @@ import { communityAvailable } from "@/lib/community-availability";
 import { dailyAvailable } from "@/lib/daily-availability";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
+import { socialAvailable } from "@/lib/social-availability";
 import { Avatar } from "../profile/avatar";
 import { buttonClass } from "../ui/primitives";
 import { HeaderTabs } from "./header-tabs";
+import { InboxBell } from "./inbox-bell";
 import { Logo } from "./logo";
 import { MobileNav } from "./mobile-nav";
 import { NavigationProgress } from "./navigation-progress";
@@ -30,6 +32,14 @@ export async function Header() {
             <Logo />
           </Link>
           <SearchBox className="min-w-0 flex-1" />
+          {viewer && socialAvailable() ? (
+            // Streams in after the header, so the count never holds up a page.
+            <div className="shrink-0 sm:order-last">
+              <Suspense fallback={<span className="block size-9" />}>
+                <InboxBell viewerId={viewer.id} />
+              </Suspense>
+            </div>
+          ) : null}
           <nav
             aria-label={t("nav.main")}
             className="hidden items-center gap-5 text-sm font-semibold sm:flex"
