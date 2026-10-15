@@ -1,10 +1,11 @@
-import { listCommunityThreads, listDiary } from "@memcard/core";
+import { getBadges, listCommunityThreads, listDiary } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ThreadCard } from "@/components/community/thread-card";
 import { GameCard } from "@/components/game/game-card";
+import { BadgeTile } from "@/components/profile/badge-tile";
 import { DiaryList } from "@/components/profile/diary-list";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
@@ -43,13 +44,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProfilePage({ params }: Props) {
   const profile = await loadProfile((await params).handle);
   if (!profile) notFound();
-  const [recent, viewer, discussions] = await Promise.all([
+  const [recent, viewer, discussions, badges] = await Promise.all([
     listDiary(getDb(), profile.id, { limit: 8 }),
     getViewer(),
     communityAvailable()
       ? listCommunityThreads(getDb(), { authorId: profile.id, limit: 4 })
       : Promise.resolve(null),
+    getBadges(getDb(), profile.id),
   ]);
+  const earned = badges.filter((b) => b.earned);
   const slots = [1, 2, 3, 4].map((position) => profile.slots.find((s) => s.position === position));
   const isMe = viewer?.id === profile.id;
 
@@ -91,6 +94,29 @@ export default async function ProfilePage({ params }: Props) {
             </ol>
           )}
         </section>
+        {earned.length > 0 ? (
+          <section>
+            <SectionTitle
+              action={
+                <Link
+                  href={`/u/${encodeURIComponent(profile.handle)}/badges`}
+                  className="text-sm font-semibold text-signal-text hover:underline"
+                >
+                  {t("badges.all")}
+                </Link>
+              }
+            >
+              {t("badges.section", { count: earned.length })}
+            </SectionTitle>
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {earned.map((badge) => (
+                <li key={badge.id}>
+                  <BadgeTile badge={badge} compact />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
         {discussions?.threads.length ? (
           <section>
             <SectionTitle

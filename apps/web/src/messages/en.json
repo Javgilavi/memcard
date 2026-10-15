@@ -623,5 +623,70 @@
     "scaleRead": "Ratings read as out of {scale}. If that's wrong, pick the right scale above and find your games again.",
     "tooMany": "Only the first 2,000 games are read: {count} more were left out. Import them in a second file.",
     "notSearched": "{count} titles weren't looked up (too many close matches to search at once). Import them in a smaller file."
+  },
+  "badges": {
+    "title": "{name}'s badges",
+    "section": "Badges ({count})",
+    "all": "All badges",
+    "earned": "Earned: {count} of {total}",
+    "none": "No badges yet. Log a game to earn the first one.",
+    "toGo": "Still to earn",
+    "progress": "{value} of {target}",
+    "first-save": {
+      "name": "First save",
+      "description": "Logged a first game."
+    },
+    "first-review": {
+      "name": "First review",
+      "description": "Wrote a first review."
+    },
+    "critic": {
+      "name": "Critic",
+      "description": "Wrote 25 reviews."
+    },
+    "finished-10": {
+      "name": "Ten down",
+      "description": "Finished 10 games."
+    },
+    "finished-50": {
+      "name": "Half a hundred",
+      "description": "Finished 50 games."
+    },
+    "finished-100": {
+      "name": "Centurion",
+      "description": "Finished 100 games."
+    },
+    "genre-explorer": {
+      "name": "Genre explorer",
+      "description": "Finished games in 5 different genres."
+    },
+    "goty-hunter": {
+      "name": "Award hunter",
+      "description": "Finished 5 Game of the Year winners."
+    },
+    "day-one": {
+      "name": "Day one",
+      "description": "Started a game in the week it came out."
+    },
+    "time-traveller": {
+      "name": "Time traveller",
+      "description": "Played a game 20 years or more after it came out."
+    },
+    "replayer": {
+      "name": "Encore",
+      "description": "Logged a replay of a game."
+    },
+    "marathon": {
+      "name": "Marathon",
+      "description": "Logged 100 hours of play."
+    },
+    "loved": {
+      "name": "Loved",
+      "description": "Reviews liked 10 times."
+    },
+    "followed": {
+      "name": "Followed",
+      "description": "10 people follow you."
+    }
   }
 }
