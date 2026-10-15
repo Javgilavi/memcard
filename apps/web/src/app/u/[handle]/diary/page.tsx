@@ -3,6 +3,7 @@ import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { z } from "zod";
 import { DiaryList } from "@/components/profile/diary-list";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass } from "@/components/ui/primitives";
@@ -14,7 +15,7 @@ const PAGE_SIZE = 50;
 
 type Props = {
   params: Promise<{ handle: string }>;
-  searchParams: Promise<{ before?: string }>;
+  searchParams: Promise<{ before?: string; after?: string }>;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -25,13 +26,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function DiaryPage({ params, searchParams }: Props) {
   const profile = await loadProfile((await params).handle);
   if (!profile) notFound();
-  const { before } = await searchParams;
+  const { before, after } = await searchParams;
   const validBefore = before && /^\d{4}-\d{2}-\d{2}$/.test(before) ? before : undefined;
+  const validAfter = after && z.uuid().safeParse(after).success ? after : undefined;
   const entries = await listDiary(getDb(), profile.id, {
     before: validBefore,
+    after: validAfter,
     limit: PAGE_SIZE + 1,
   });
-  const { page, nextBefore } = paginate(entries);
+  const { page, next } = paginate(entries);
 
   return (
     <PageTransition>
@@ -42,8 +45,8 @@ export default async function DiaryPage({ params, searchParams }: Props) {
         ) : (
           <DiaryList entries={page} emptyLabel={t("diary.empty")} />
         )}
-        {nextBefore ? (
-          <Link href={`?before=${nextBefore}`} className={buttonClass("secondary", "mt-6")}>
+        {next ? (
+          <Link href={`?${next}`} className={buttonClass("secondary", "mt-6")}>
             {t("diary.older")}
           </Link>
         ) : null}
@@ -53,16 +56,17 @@ export default async function DiaryPage({ params, searchParams }: Props) {
 }
 
 /**
- * Pages end on a whole day, so a day's entries are never split across pages.
- * `before` is exclusive, hence the day after the cut.
+ * Pages end on a whole day, so a day's entries are never split across pages
+ * (`before` is exclusive, hence the day after the cut). A day longer than a
+ * page (an import) continues after its last shown entry instead.
  */
-function paginate<T extends { day: string }>(entries: T[]) {
+function paginate<T extends { id: string; day: string }>(entries: T[]) {
   const firstHidden = entries[PAGE_SIZE];
-  if (!firstHidden) return { page: entries, nextBefore: undefined };
+  if (!firstHidden) return { page: entries, next: undefined };
   const shown = entries.slice(0, PAGE_SIZE);
   const whole = shown.filter((e) => e.day !== firstHidden.day);
-  if (whole.length === 0) return { page: shown, nextBefore: firstHidden.day };
+  if (whole.length === 0) return { page: shown, next: `after=${shown[shown.length - 1]?.id}` };
   const next = new Date(`${firstHidden.day}T00:00:00Z`);
   next.setUTCDate(next.getUTCDate() + 1);
-  return { page: whole, nextBefore: next.toISOString().slice(0, 10) };
+  return { page: whole, next: `before=${next.toISOString().slice(0, 10)}` };
 }

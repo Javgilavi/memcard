@@ -143,22 +143,32 @@ export type SaveDetail = NonNullable<Awaited<ReturnType<typeof getSave>>>;
 
 /**
  * The diary: a user's saves, newest first by the date they happened
- * (finish date, else start date, else when logged). Paginated by month.
+ * (finish date, else start date, else when logged). Pages end on whole days
+ * (`before`, a date) unless one day holds more than a page (an import logs
+ * hundreds at once): then `after`, a save id, continues right after that
+ * entry. The cursor's own row is read in SQL, so its exact time is used.
  */
 export async function listDiary(
   db: DbOrTx,
   userId: string,
-  options: { before?: string; limit?: number } = {},
+  options: { before?: string; after?: string; limit?: number } = {},
 ) {
   const day = sql<string>`coalesce(${saves.finishedOn}, ${saves.startedOn}, ${saves.createdAt}::date)`;
+  const after = options.after
+    ? sql`(${day}, ${saves.createdAt}, ${saves.id}) < (
+        select coalesce(c.finished_on, c.started_on, c.created_at::date), c.created_at, c.id
+          from ${saves} c where c.id = ${options.after} and c.user_id = ${userId})`
+    : undefined;
   const rows = await db
     .select({ ...saveListColumns, day })
     .from(saves)
     .innerJoin(games, eq(games.id, saves.gameId))
     .leftJoin(platforms, eq(platforms.id, saves.platformId))
     .leftJoin(reviews, eq(reviews.saveId, saves.id))
-    .where(and(eq(saves.userId, userId), options.before ? lt(day, options.before) : undefined))
-    .orderBy(desc(day), desc(saves.createdAt))
+    .where(
+      and(eq(saves.userId, userId), options.before ? lt(day, options.before) : undefined, after),
+    )
+    .orderBy(desc(day), desc(saves.createdAt), desc(saves.id))
     .limit(options.limit ?? 100);
   return rows.map((r) => ({ ...r, review: r.review?.body ? r.review : null }));
 }

@@ -189,7 +189,19 @@ const STATUS_WORDS: [ImportStatus, string[]][] = [
     ["finished", "completed", "complete", "beaten", "beat", "played", "done", "100", "mastered"],
   ],
   ["paused", ["paused", "on hold", "shelved", "hold"]],
-  ["dropped", ["dropped", "abandoned", "quit", "gave up", "retired"]],
+  [
+    "dropped",
+    [
+      "dropped",
+      "abandoned",
+      "quit",
+      "gave up",
+      "retired",
+      "did not finish",
+      "didn t finish",
+      "dnf",
+    ],
+  ],
   [
     "queued",
     [
@@ -211,34 +223,30 @@ const STATUS_WORDS: [ImportStatus, string[]][] = [
   ["wishlist", ["wishlist", "wish list", "wishlisted", "want to buy"]],
 ];
 
-/** Words that turn a status around ("not finished", "incomplete"): such a value says nothing sure. */
-const NEGATIONS = new Set([
-  "not",
-  "never",
-  "no",
-  "haven",
-  "hasn",
-  "didn",
-  "don",
-  "isn",
-  "unfinished",
-  "incomplete",
-  "uncompleted",
-  "uncomplete",
-  "unbeaten",
-]);
+/** Words that turn the status right after them around ("not finished", "never played"). */
+const NEGATORS = new Set(["not", "never", "no", "haven t", "hasn t", "didn t", "don t", "isn t"]);
+/** Single words that are a negated status themselves: such a value says nothing sure. */
+const NEGATED = new Set(["unfinished", "incomplete", "uncompleted", "uncomplete", "unbeaten"]);
 
 export function readStatus(value: string): ImportStatus | null {
   const text = clean(value);
   if (!text) return null;
   // Whole values first, including the negated ones that do have a clear meaning.
   for (const [status, words] of STATUS_WORDS) if (words.includes(text)) return status;
-  const words = text.split(" ");
-  if (words.some((w) => NEGATIONS.has(w))) return null;
-  // Then a known phrase as whole words inside a longer value ("Completed 100%").
+  if (text.split(" ").some((w) => NEGATED.has(w))) return null;
+  // Then a known phrase as whole words inside a longer value ("Completed 100%"), unless a
+  // negation comes right before it ("not finished"); one elsewhere ("Completed (no DLC)")
+  // doesn't turn it around.
   const padded = ` ${text} `;
   for (const [status, phrases] of STATUS_WORDS)
-    if (phrases.some((p) => p.length > 3 && padded.includes(` ${p} `))) return status;
+    for (const phrase of phrases) {
+      if (phrase.length <= 3) continue;
+      const at = padded.indexOf(` ${phrase} `);
+      if (at === -1) continue;
+      const before = padded.slice(0, at).trim();
+      if ([...NEGATORS].some((n) => before === n || before.endsWith(` ${n}`))) return null;
+      return status;
+    }
   return null;
 }
 
@@ -294,8 +302,11 @@ function guessRatingScale(values: string[]): RatingScale {
   return max <= 5 ? 5 : max <= 10 ? 10 : 100;
 }
 
-function toRating(value: string, scale: number): number | null {
+function toRating(value: string, fileScale: number): number | null {
   const n = readNumber(value);
+  // A value that names its own scale ("8/10") keeps it, whatever the file's.
+  const own = Number(value.match(/\/\s*(\d+)\s*$/)?.[1]);
+  const scale = own > 0 ? own : fileScale;
   if (n === null || n === 0 || n > scale) return null;
   return Math.min(10, Math.max(1, Math.round((n / scale) * 10)));
 }
@@ -356,7 +367,14 @@ export function readImportFile(
     let startedOn = readDate(cell(cells, "startedOn"));
     let finishedOn: string | null = null;
     if (finishedIsYesNo) {
-      if (!status && YES.has(cell(cells, "finishedOn").toLowerCase())) status = "finished";
+      const done = YES.has(cell(cells, "finishedOn").toLowerCase());
+      // "No" says it isn't finished: being played if there's anything to show for it, else queued.
+      if (!status)
+        status = done
+          ? "finished"
+          : startedOn || cell(cells, "rating") || cell(cells, "review")
+            ? "playing"
+            : null;
     } else finishedOn = readDate(cell(cells, "finishedOn"));
     if (startedOn && finishedOn && startedOn > finishedOn) startedOn = null;
     rows.push({

@@ -135,6 +135,12 @@ describe("reading an export", () => {
     for (const value of ["Not finished", "Unfinished", "Incomplete", "Not completed", "Unbeaten"])
       expect(readStatus(value)).toBeNull();
     expect(readStatus("Completed 100%")).toBe("finished");
+    // A negation elsewhere doesn't turn the status around.
+    expect(readStatus("Completed (no DLC)")).toBe("finished");
+    expect(readStatus("Beaten - no 100%")).toBe("finished");
+    expect(readStatus("Did not finish")).toBe("dropped");
+    expect(readStatus("Didn't finish")).toBe("dropped");
+    expect(readStatus("DNF")).toBe("dropped");
     expect(readStatus("Complete")).toBe("finished");
   });
 
@@ -160,11 +166,15 @@ describe("reading an export", () => {
   });
 
   it("reads a yes/no Completed column as finished or not", () => {
-    const file = readImportFile("Title,Completed\nHades,Yes\nTunic,No\nCeleste,");
+    const file = readImportFile(
+      "Title,Completed,Rating\nHades,Yes,\nTunic,No,\nCeleste,,\nHollow Knight,No,8",
+    );
     expect(file.rows.map((r) => [r.title, r.status, r.finishedOn])).toEqual([
       ["Hades", "finished", null],
       ["Tunic", null, null],
       ["Celeste", null, null],
+      // Not finished, but rated: being played, never "finished" because of the rating.
+      ["Hollow Knight", "playing", null],
     ]);
   });
 
@@ -175,6 +185,9 @@ describe("reading an export", () => {
     const outOf10 = readImportFile("Title,Score\nA,5\nB,4", { ratingScale: 10 });
     expect(outOf10.rows.map((r) => r.rating)).toEqual([5, 4]);
     expect(readImportFile("Title\nA").ratingScale).toBeNull();
+    // A value naming its own scale keeps it.
+    const mixed = readImportFile("Title,Rating\nA,8/10\nB,4", { ratingScale: 5 });
+    expect(mixed.rows.map((r) => r.rating)).toEqual([8, 8]);
   });
 
   it("decodes Windows and UTF-16 exports, not just UTF-8", () => {

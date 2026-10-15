@@ -1,12 +1,14 @@
 import { gameStats, libraryEntries, platforms, reviews, saves } from "@memcard/db/schema";
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   follow,
   getStatus,
+  getUserStats,
   getYearInReview,
   importRows,
+  listDiary,
   listFeed,
   listRecentReviews,
   listWrappedYears,
@@ -148,6 +150,36 @@ describe("importRows", () => {
     expect((await getYearInReview(db, player.id, thisYear)).games).toBe(0);
     // A dated import still belongs to its own year.
     expect(await listWrappedYears(db, player.id)).toEqual([2019]);
+  });
+
+  it("gives undated imports no year in stats, and pages through them in the diary", async () => {
+    const user = await insertUser(db);
+    const ids = await Promise.all(
+      Array.from({ length: 60 }, (_, i) => insertGame(db, { title: `Imported ${i}` })),
+    );
+    await importRows(
+      db,
+      user.id,
+      ids.map((g) => ({ gameId: g.id, status: "finished" as const, rating: 6 })),
+    );
+    expect((await getUserStats(db, user.id)).byYear).toEqual([]);
+
+    // All sixty share one day: the diary still reaches every one, 50 then 10.
+    const first = await listDiary(db, user.id, { limit: 50 });
+    const rest = await listDiary(db, user.id, { after: first[first.length - 1]?.id, limit: 50 });
+    expect(first).toHaveLength(50);
+    expect(rest).toHaveLength(10);
+    expect(new Set([...first, ...rest].map((e) => e.id)).size).toBe(60);
+  });
+
+  it("leaves search's similarity setting as it found it", async () => {
+    await db.transaction(async (tx) => {
+      await matchImportRows(tx, [{ title: "Something close to nothing", year: null }]);
+      const [row] = await tx.execute<{ v: string }>(
+        sql`select current_setting('pg_trgm.similarity_threshold') as v`,
+      );
+      expect(Number(row?.v)).toBeCloseTo(0.3);
+    });
   });
 
   it("imports once even when two imports of the same file run at once", async () => {

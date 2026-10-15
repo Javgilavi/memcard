@@ -7,5 +7,7 @@ CREATE OR REPLACE FUNCTION memcard_title_key(title text) RETURNS text
   RETURN btrim(regexp_replace(
     translate(lower(title), '‘’`´“”‐‑‒–—― ™®©', '''''''''""------ '),
     '\s+', ' ', 'g'));--> statement-breakpoint
-ALTER TABLE "saves" ADD COLUMN "imported_at" timestamp with time zone;--> statement-breakpoint
-CREATE INDEX "games_title_key_idx" ON "games" USING btree (memcard_title_key("title"));
+-- The index first: migrations run in one transaction, so the (instant) saves change
+-- then holds its lock only for a moment, not while the index is built.
+CREATE INDEX "games_title_key_idx" ON "games" USING btree (memcard_title_key("title"));--> statement-breakpoint
+ALTER TABLE "saves" ADD COLUMN "imported_at" timestamp with time zone;

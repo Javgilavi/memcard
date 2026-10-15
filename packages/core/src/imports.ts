@@ -66,13 +66,20 @@ function exactQuery(db: DbOrTx, wanted: Wanted[]) {
       ) m`);
 }
 
-/** Close: trigram similarity, with the threshold raised so the index skips poor candidates. */
+/**
+ * Close: trigram similarity, with the threshold raised so the index skips poor
+ * candidates. The setting is put back afterwards, so a caller's transaction
+ * (where it would outlive this savepoint) keeps search's usual threshold.
+ */
 function fuzzyQuery(db: DbOrTx, wanted: Wanted[]) {
   return db.transaction(async (tx) => {
+    const [previous] = await tx.execute<{ value: string }>(
+      sql`select current_setting('pg_trgm.similarity_threshold') as value`,
+    );
     await tx.execute(
       sql`select set_config('pg_trgm.similarity_threshold', ${String(FUZZY_THRESHOLD)}, true)`,
     );
-    return tx.execute<{ i: number; id: string }>(sql`
+    const rows = await tx.execute<{ i: number; id: string }>(sql`
       select t.i, m.id
         from jsonb_to_recordset(${JSON.stringify(wanted)}::jsonb) as t(i int, q text, y int)
         cross join lateral (
@@ -81,6 +88,10 @@ function fuzzyQuery(db: DbOrTx, wanted: Wanted[]) {
            order by similarity(lower(g.title), memcard_title_key(t.q)) desc, ${ORDER}
            limit 1
         ) m`);
+    await tx.execute(
+      sql`select set_config('pg_trgm.similarity_threshold', ${previous?.value ?? "0.3"}, true)`,
+    );
+    return rows;
   });
 }
 
