@@ -18,6 +18,7 @@ export * from "./likes.ts";
 export * from "./media.ts";
 export * from "./notifications.ts";
 export * from "./password-reset.ts";
+export * from "./picker.ts";
 export * from "./playtime.ts";
 export * from "./profiles.ts";
 export * from "./ratings.ts";

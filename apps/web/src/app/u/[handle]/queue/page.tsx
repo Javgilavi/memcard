@@ -1,12 +1,15 @@
 import { type LibrarySort, type LibraryStatus, listByStatus, statusSchema } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GameGrid } from "@/components/game/game-card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { buttonClass } from "@/components/ui/primitives";
 import { TabNav } from "@/components/ui/tab-nav";
 import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
+import { getViewer } from "@/lib/session";
 import { loadProfile } from "../load";
 
 const TABS: LibraryStatus[] = ["queued", "wishlist", "playing", "paused", "finished", "dropped"];
@@ -32,7 +35,11 @@ export default async function QueuePage({ params, searchParams }: Props) {
   const query = await searchParams;
   const status = statusSchema.catch("queued").parse(query.status);
   const sort = SORTS.find((s) => s.value === query.sort)?.value ?? "added";
-  const games = await listByStatus(getDb(), profile.id, status, { sort });
+  const [games, viewer] = await Promise.all([
+    listByStatus(getDb(), profile.id, status, { sort }),
+    getViewer(),
+  ]);
+  const isMe = viewer?.id === profile.id;
   const href = (next: { status?: string; sort?: string }) =>
     `?${new URLSearchParams({ status, sort, ...next }).toString()}`;
 
@@ -59,6 +66,11 @@ export default async function QueuePage({ params, searchParams }: Props) {
             }))}
           />
         </div>
+        {isMe && (status === "queued" || status === "paused") && games.length > 0 ? (
+          <Link href="/next" className={buttonClass("secondary")}>
+            {t("picker.link")}
+          </Link>
+        ) : null}
         {games.length === 0 ? (
           <EmptyState title={t("queue.empty")} body={t("queue.emptyHint")} />
         ) : (
