@@ -99,6 +99,13 @@
       "when": 1792057672487,
       "tag": "0013_modern_hitman",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1792073710227,
+      "tag": "0014_lonely_enchantress",
+      "breakpoints": true
     }
   ]
 }

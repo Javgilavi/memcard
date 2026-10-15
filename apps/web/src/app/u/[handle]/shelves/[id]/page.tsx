@@ -1,0 +1,154 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { GameCard } from "@/components/game/game-card";
+import { gameCount } from "@/components/list/list-card";
+import { JsonLd } from "@/components/seo/json-ld";
+import { EmptyState } from "@/components/ui/empty-state";
+import { buttonClass, Mono } from "@/components/ui/primitives";
+import { ShareButton } from "@/components/ui/share-button";
+import { PageTransition } from "@/components/ui/transitions";
+import { formatDate, formatYear } from "@/lib/format";
+import { t } from "@/lib/i18n";
+import { getViewer } from "@/lib/session";
+import { absoluteUrl, openGraphBase } from "@/lib/site";
+import { truncate } from "@/lib/text";
+import { loadList } from "../load";
+
+type Props = { params: Promise<{ handle: string; id: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { handle, id } = await params;
+  const loaded = await loadList(handle, id);
+  if (!loaded) return {};
+  const { profile, list } = loaded;
+  const path = `/u/${encodeURIComponent(profile.handle)}/shelves/${list.id}`;
+  const description = list.description
+    ? truncate(list.description, 200)
+    : t("lists.metaDescription", {
+        title: list.title,
+        count: list.items.length,
+        name: profile.name,
+      });
+  return {
+    title: `${list.title} · ${profile.name}`,
+    description,
+    alternates: { canonical: path },
+    // An empty list is a thin page: not worth a search result yet.
+    ...(list.items.length === 0 ? { robots: { index: false } } : {}),
+    openGraph: { ...openGraphBase, title: list.title, description, url: path },
+  };
+}
+
+export default async function ListPage({ params }: Props) {
+  const { handle, id } = await params;
+  const [loaded, viewer] = await Promise.all([loadList(handle, id), getViewer()]);
+  if (!loaded) notFound();
+  const { profile, list } = loaded;
+  const isMe = viewer?.id === profile.id;
+  const path = `/u/${encodeURIComponent(profile.handle)}/shelves/${list.id}`;
+  const Items = list.ranked ? "ol" : "ul";
+  const structured = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: list.title,
+    url: absoluteUrl(path),
+    ...(list.description ? { description: truncate(list.description, 500) } : {}),
+    itemListOrder: list.ranked
+      ? "https://schema.org/ItemListOrderAscending"
+      : "https://schema.org/ItemListUnordered",
+    numberOfItems: list.items.length,
+    itemListElement: list.items.map((game) => ({
+      "@type": "ListItem",
+      position: game.position,
+      url: absoluteUrl(`/games/${game.slug}`),
+      name: game.title,
+    })),
+  };
+
+  return (
+    <PageTransition>
+      <JsonLd data={structured} />
+      <article className="space-y-6">
+        <header className="space-y-2">
+          <Link
+            href={`/u/${encodeURIComponent(profile.handle)}/shelves`}
+            className="font-mono text-xs text-ink-muted hover:text-signal-text"
+          >
+            ← {t("lists.title", { name: profile.name })}
+          </Link>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <h2 className="min-w-0 text-3xl font-bold break-words">{list.title}</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <ShareButton
+                path={path}
+                text={t("lists.shareText", { title: list.title, name: profile.name })}
+                label={t("lists.share")}
+              />
+              {isMe ? (
+                <Link href={`${path}/edit`} className={buttonClass("secondary", "px-3 py-1.5")}>
+                  {t("lists.edit")}
+                </Link>
+              ) : null}
+            </div>
+          </div>
+          <Mono>
+            {[
+              gameCount(list.items.length),
+              list.ranked ? t("lists.rankedBadge") : null,
+              t("lists.updated", { date: formatDate(list.updatedAt, "short") }),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </Mono>
+          {list.description ? (
+            <p className="max-w-prose whitespace-pre-line">{list.description}</p>
+          ) : null}
+        </header>
+
+        {list.items.length === 0 ? (
+          <EmptyState
+            title={t("lists.noGames")}
+            action={
+              isMe ? (
+                <Link href={`${path}/edit`} className={buttonClass("primary")}>
+                  {t("lists.add")}
+                </Link>
+              ) : undefined
+            }
+          />
+        ) : (
+          <Items className="divide-y divide-line border-y border-line">
+            {list.items.map((game, i) => (
+              <li key={game.id} className="flex items-start gap-4 py-3">
+                {list.ranked ? (
+                  <span
+                    aria-hidden="true"
+                    className="w-8 shrink-0 pt-1 text-right font-display text-2xl font-bold text-ink-muted"
+                  >
+                    {game.position}
+                  </span>
+                ) : null}
+                <GameCard game={game} size="sm" showStore={false} eager={i < 8} />
+                <div className="min-w-0 flex-1">
+                  <Link
+                    href={`/games/${game.slug}`}
+                    className="font-game text-lg leading-tight hover:text-signal-text"
+                  >
+                    {game.title}
+                  </Link>
+                  {game.firstReleasedOn ? (
+                    <Mono className="ml-2">{formatYear(game.firstReleasedOn)}</Mono>
+                  ) : null}
+                  {game.note ? (
+                    <p className="mt-1 text-sm whitespace-pre-line text-ink-muted">{game.note}</p>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </Items>
+        )}
+      </article>
+    </PageTransition>
+  );
+}

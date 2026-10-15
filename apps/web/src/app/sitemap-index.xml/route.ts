@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Where search engines start (robots.txt points here): part 0 has the main
- * pages, profiles and reviews; parts 1…n split the catalogue.
+ * pages, profiles, reviews and lists; parts 1…n split the catalogue.
  */
 export async function GET() {
   const parts = (await countSitemapGameParts(getDb())) + 1;

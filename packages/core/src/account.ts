@@ -15,6 +15,8 @@ import {
   follows,
   games,
   libraryEntries,
+  listItems,
+  lists,
   notifications,
   platforms,
   playSessions,
@@ -194,7 +196,7 @@ export async function exportAccountData(db: DbOrTx, userId: string, now = new Da
 
   const author = alias(users, "author");
   const actor = alias(users, "actor");
-  const [likesGiven, inbox] = await Promise.all([
+  const [likesGiven, inbox, listRows, listGames] = await Promise.all([
     db
       .select({
         review: reviewLikes.saveId,
@@ -220,6 +222,30 @@ export async function exportAccountData(db: DbOrTx, userId: string, now = new Da
       .innerJoin(actor, eq(actor.id, notifications.actorId))
       .where(eq(notifications.userId, userId))
       .orderBy(asc(notifications.createdAt)),
+    db
+      .select({
+        id: lists.id,
+        title: lists.title,
+        description: lists.description,
+        ranked: lists.ranked,
+        createdAt: lists.createdAt,
+        updatedAt: lists.updatedAt,
+      })
+      .from(lists)
+      .where(eq(lists.userId, userId))
+      .orderBy(asc(lists.createdAt)),
+    db
+      .select({
+        listId: listItems.listId,
+        position: listItems.position,
+        game: gameRef,
+        note: listItems.note,
+      })
+      .from(listItems)
+      .innerJoin(lists, eq(lists.id, listItems.listId))
+      .innerJoin(games, eq(games.id, listItems.gameId))
+      .where(eq(lists.userId, userId))
+      .orderBy(asc(listItems.position)),
   ]);
 
   const [signedIn, threadFollows, helpful, reports, communityInbox] = await Promise.all([
@@ -301,6 +327,10 @@ export async function exportAccountData(db: DbOrTx, userId: string, now = new Da
     })),
     library,
     slots,
+    lists: listRows.map(({ id, ...list }) => ({
+      ...list,
+      games: listGames.filter((g) => g.listId === id).map(({ listId: _, ...item }) => item),
+    })),
     likedReviews: likesGiven,
     notifications: inbox,
     following,

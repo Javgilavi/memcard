@@ -15,6 +15,7 @@ export * from "./import-file.ts";
 export * from "./imports.ts";
 export * from "./library.ts";
 export * from "./likes.ts";
+export * from "./lists.ts";
 export * from "./media.ts";
 export * from "./notifications.ts";
 export * from "./password-reset.ts";

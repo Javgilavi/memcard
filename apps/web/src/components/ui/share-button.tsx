@@ -9,7 +9,16 @@ import { useToast } from "./toast";
  * page's link; where there's no share sheet, copies the link instead. The
  * link unfurls into the page's share card (its opengraph-image).
  */
-export function ShareButton({ path, text }: { path: string; text: string }) {
+export function ShareButton({
+  path,
+  text,
+  label = t("share.button"),
+}: {
+  path: string;
+  text: string;
+  /** The visible label, when "Share" alone would be ambiguous on the page. */
+  label?: string;
+}) {
   const toast = useToast();
 
   async function share() {
@@ -36,7 +45,7 @@ export function ShareButton({ path, text }: { path: string; text: string }) {
       <svg viewBox="0 0 16 16" className="size-4" aria-hidden="true" fill="currentColor">
         <path d="M8 1.5 4.5 5h2.75v5.5h1.5V5h2.75L8 1.5ZM2.5 8v5.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V8H12v5H4V8H2.5Z" />
       </svg>
-      {t("share.button")}
+      {label}
     </button>
   );
 }

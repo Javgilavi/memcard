@@ -1,7 +1,13 @@
-import { listSitemapGames, listSitemapProfiles, listSitemapReviews } from "@memcard/core";
+import {
+  listSitemapGames,
+  listSitemapLists,
+  listSitemapProfiles,
+  listSitemapReviews,
+} from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { absoluteUrl } from "@/lib/site";
 import { urlset, xmlResponse } from "@/lib/sitemap-xml";
+import { socialAvailable } from "@/lib/social-availability";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +28,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ par
     );
   }
 
-  const [profiles, reviews] = await Promise.all([listSitemapProfiles(db), listSitemapReviews(db)]);
+  const [profiles, reviews, lists] = await Promise.all([
+    listSitemapProfiles(db),
+    listSitemapReviews(db),
+    socialAvailable() ? listSitemapLists(db) : Promise.resolve([]),
+  ]);
   return xmlResponse(
     urlset([
       { url: absoluteUrl("/") },
@@ -34,6 +44,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ par
       ...reviews.map((r) => ({
         url: absoluteUrl(`/saves/${r.saveId}`),
         lastModified: r.updatedAt,
+      })),
+      ...lists.map((l) => ({
+        url: absoluteUrl(`/u/${encodeURIComponent(l.handle)}/shelves/${l.id}`),
+        lastModified: l.updatedAt,
       })),
     ]),
   );

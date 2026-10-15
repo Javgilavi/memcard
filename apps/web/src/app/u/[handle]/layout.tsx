@@ -9,6 +9,7 @@ import { ShareButton } from "@/components/ui/share-button";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
+import { socialAvailable } from "@/lib/social-availability";
 import { setFollowingAction } from "./actions";
 import { loadCounts, loadProfile } from "./load";
 import { ProfileTabs } from "./profile-tabs";
@@ -86,7 +87,7 @@ export default async function ProfileLayout({
             </div>
           ))}
         </dl>
-        <ProfileTabs handle={profile.handle} />
+        <ProfileTabs handle={profile.handle} lists={socialAvailable()} />
       </header>
       {children}
     </div>
