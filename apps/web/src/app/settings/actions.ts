@@ -1,9 +1,20 @@
 "use server";
 
-import { setAvatar, setSlots, updateProfile } from "@memcard/core";
+import {
+  deleteAttemptsLeft,
+  hasPassword,
+  recordFailedDeleteAttempt,
+  setAvatar,
+  setSlots,
+  updateProfile,
+} from "@memcard/core";
 import { getDb } from "@memcard/db";
+import { APIError } from "better-auth/api";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { type FormState, formString, toFormState } from "@/lib/actions";
+import { auth } from "@/lib/auth";
 import { t } from "@/lib/i18n";
 import { deleteStoredAvatar, storeAvatar, UploadError } from "@/lib/media";
 import { refreshViewer, requireViewer } from "@/lib/session";
@@ -58,4 +69,48 @@ export async function uploadAvatarAction(_state: FormState, data: FormData): Pro
   if (state?.ok) await refreshViewer();
   revalidatePath("/", "layout");
   return state;
+}
+
+/**
+ * Deletes the viewer's account for good. The typed handle guards against a
+ * slip; the password (for accounts that have one, at most five wrong tries an
+ * hour) against someone using a stolen session. Accounts that sign in with
+ * Google or Discord need a session from the last day instead (Better Auth).
+ */
+export async function deleteAccountAction(_state: FormState, data: FormData): Promise<FormState> {
+  const viewer = await requireViewer("/settings");
+  const typed = (formString(data, "confirm") ?? "").replace(/^@/, "").toLowerCase();
+  if (typed !== viewer.handle.toLowerCase())
+    return {
+      ok: false,
+      fields: { confirm: t("account.confirmMismatch", { handle: viewer.handle }) },
+    };
+
+  const db = getDb();
+  const needsPassword = await hasPassword(db, viewer.id);
+  const password = data.get("password");
+  if (needsPassword) {
+    if (typeof password !== "string" || password === "")
+      return { ok: false, fields: { password: t("account.passwordRequired") } };
+    if ((await deleteAttemptsLeft(db, viewer.id)) === 0)
+      return { ok: false, message: t("account.tooManyAttempts") };
+  }
+
+  try {
+    await auth.api.deleteUser({
+      body: needsPassword ? { password: password as string } : {},
+      headers: await headers(),
+    });
+  } catch (error) {
+    if (!(error instanceof APIError)) throw error;
+    const code = (error.body as { code?: string } | undefined)?.code;
+    if (code === "INVALID_PASSWORD") {
+      await recordFailedDeleteAttempt(db, viewer.id);
+      return { ok: false, fields: { password: t("account.wrongPassword") } };
+    }
+    if (code === "SESSION_EXPIRED") return { ok: false, message: t("account.signInAgain") };
+    console.error("Deleting an account failed:", error);
+    return { ok: false, message: t("errors.generic") };
+  }
+  redirect("/goodbye");
 }

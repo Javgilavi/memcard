@@ -16,6 +16,7 @@ import { nextCookies } from "better-auth/next-js";
 import { after } from "next/server";
 import { emailAvailable, sendPasswordResetEmail } from "./email";
 import { configuredSiteUrl, previewOrigins } from "./integrations";
+import { deleteStoredAvatar } from "./media";
 
 const env = process.env;
 
@@ -97,6 +98,18 @@ export const auth = betterAuth({
     cookieCache: { enabled: true, maxAge: 5 * 60 },
   },
   user: {
+    // Settings → Delete account (settings/actions.ts) calls this on the server after checking the
+    // typed handle and the password. Everything the player owns goes with the user row (every
+    // reference to users cascades, tested in core); an uploaded picture lives in media storage,
+    // so it's removed here.
+    deleteUser: {
+      enabled: true,
+      afterDelete: async (user: { id: string; image?: string | null }) => {
+        await deleteStoredAvatar(user.id, user.image ?? null).catch((error) =>
+          console.error("Deleting a removed account's picture failed:", error),
+        );
+      },
+    },
     additionalFields: {
       handle: { type: "string", required: false, input: true },
       bio: { type: "string", required: false, input: false, defaultValue: "" },
@@ -110,6 +123,11 @@ export const auth = betterAuth({
     before: createAuthMiddleware(async (ctx) => {
       if (ctx.path === "/update-user") {
         throw new APIError("FORBIDDEN", { message: "Change your profile in Settings." });
+      }
+      // Deleting goes through Settings, which also asks for the handle and limits wrong passwords;
+      // the HTTP route (without those checks) is closed. Server-side calls carry no request.
+      if (ctx.request && ctx.path.startsWith("/delete-user")) {
+        throw new APIError("FORBIDDEN", { message: "Delete your account in Settings." });
       }
     }),
   },

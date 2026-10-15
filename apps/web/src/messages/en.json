@@ -544,5 +544,24 @@
   "common": {
     "scrollLeft": "Scroll left",
     "scrollRight": "Scroll right"
+  },
+  "account": {
+    "title": "Your data",
+    "exportHint": "Download everything you've logged on memcard as a JSON file: saves, ratings, reviews, sessions, your lists and Slots, who you follow, community posts and connected accounts.",
+    "export": "Download my data",
+    "deleteOpen": "Delete my account",
+    "deleteWarning": "This deletes your profile, saves, reviews, lists, follows, community posts and connected accounts, straight away and for good. Download your data first if you want to keep a copy.",
+    "confirmLabel": "Type your handle ({handle}) to confirm",
+    "confirmMismatch": "That isn't your handle. Type {handle} to confirm.",
+    "passwordLabel": "Your password",
+    "passwordRequired": "Enter your password to delete your account.",
+    "wrongPassword": "That password isn't right.",
+    "tooManyAttempts": "Too many wrong passwords. Try again in an hour.",
+    "signInAgain": "For your safety, sign out and sign in again, then delete your account.",
+    "deleteSubmit": "Delete my account for good",
+    "deleting": "Deleting…",
+    "goodbyeTitle": "Your account is deleted",
+    "goodbyeBody": "Everything you logged is gone from memcard. Thanks for playing.",
+    "goodbyeHome": "Back to memcard"
   }
 }
