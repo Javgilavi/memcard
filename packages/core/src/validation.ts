@@ -45,7 +45,7 @@ export function handleFromText(text: string): string {
   return RESERVED_HANDLES.has(padded) ? `${padded}_1` : padded;
 }
 
-const isoDate = z.iso.date();
+export const isoDate = z.iso.date();
 
 export const statusSchema = z.enum([
   "playing",

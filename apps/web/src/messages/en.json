@@ -544,5 +544,37 @@
   "common": {
     "scrollLeft": "Scroll left",
     "scrollRight": "Scroll right"
+  },
+  "import": {
+    "title": "Import your games",
+    "settingsHint": "Coming from another tracker or a spreadsheet? Bring your list with you: played games, ratings, dates and reviews.",
+    "open": "Import a CSV file",
+    "intro": "Export your list from another tracker or a spreadsheet as a CSV file, and memcard finds each game in its catalogue. You check what it found before anything is saved.",
+    "columns": "It needs a column called Title, Name or Game. It also reads Platform, Status, Rating (out of 5, 10 or 100), Started, Finished, Review or Notes, and Year. Dates must look like 2024-03-09 or March 9, 2024.",
+    "safe": "Games you already have on memcard are left exactly as they are.",
+    "fileLabel": "CSV file",
+    "fileHint": "Up to 2 MB and 2,000 games.",
+    "read": "Find my games",
+    "reading": "Reading…",
+    "noFile": "Choose a CSV file first.",
+    "tooBig": "That file is over 2 MB. Split it into smaller files and import them one by one.",
+    "previewTitle": "Games found in your file",
+    "found": "Found {matched} of {total} games.",
+    "notFound": "{count} aren't in the catalogue yet.",
+    "notFoundList": "Not found ({count})",
+    "notFoundHint": "Check the spelling in your file, or search for these games and log them by hand.",
+    "line": "(line {line})",
+    "choose": "Games to import",
+    "blocks": "{blocks} blocks",
+    "withReview": "with review",
+    "closeMatch": "Close match for “{title}”: is this the right game?",
+    "checkGame": "Check (opens in a new tab)",
+    "owned": "Already in your games: it stays as it is.",
+    "submit": "Import {count} games",
+    "importing": "Importing…",
+    "failed": "Some rows couldn't be imported. Check the file and try again.",
+    "done": "Done: {saved} added to your diary and {listed} to your lists.",
+    "doneKept": "{count} were already in your games, or repeated, and were left as they are.",
+    "openDiary": "Open your diary"
   }
 }

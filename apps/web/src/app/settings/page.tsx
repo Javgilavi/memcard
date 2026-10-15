@@ -1,12 +1,13 @@
 import { getProfileByHandle, listConnectedAccounts } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AvatarPicker } from "@/components/profile/avatar-picker";
 import { ConnectedAccounts } from "@/components/profile/connected-accounts";
 import { ProfileForm } from "@/components/profile/profile-form";
 import { SlotsForm } from "@/components/profile/slots-form";
-import { SectionTitle } from "@/components/ui/primitives";
+import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
 import { integrationsAvailable } from "@/lib/integrations";
@@ -83,6 +84,13 @@ export default async function SettingsPage({
               (position) => profile.slots.find((s) => s.position === position) ?? null,
             )}
           />
+        </section>
+        <section id="import" className="scroll-mt-24 space-y-4">
+          <SectionTitle>{t("import.title")}</SectionTitle>
+          <p className="text-sm text-ink-muted">{t("import.settingsHint")}</p>
+          <Link href="/settings/import" className={buttonClass("secondary")}>
+            {t("import.open")}
+          </Link>
         </section>
       </div>
     </PageTransition>

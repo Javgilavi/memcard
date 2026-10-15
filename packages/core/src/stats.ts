@@ -2,6 +2,7 @@ import type { DbOrTx } from "@memcard/db";
 import {
   gameGenres,
   gameStats,
+  games,
   genres,
   libraryEntries,
   platforms,
@@ -48,9 +49,43 @@ export async function recomputeGameStats(db: DbOrTx, gameId: string) {
     .onConflictDoUpdate({ target: gameStats.gameId, set: values });
 }
 
-/** Recomputes every game that has at least one save. */
+/**
+ * The same for many games in one statement, for bulk writes (imports, a
+ * deleted account) against a remote database, where a statement per game
+ * would take seconds. Games left with no saves get zeroes.
+ */
+export async function recomputeGameStatsFor(db: DbOrTx, gameIds: string[]) {
+  const ids = [...new Set(gameIds)];
+  if (ids.length === 0) return;
+  const buckets = sql.join(
+    Array.from({ length: 10 }, (_, i) => sql`count(*) filter (where s.rating = ${i + 1})::int`),
+    sql`, `,
+  );
+  const list = sql.join(
+    ids.map((id) => sql`(${id}::uuid)`),
+    sql`, `,
+  );
+  await db.execute(sql`
+    insert into ${gameStats} (game_id, save_count, rating_count, rating_avg, histogram, review_count, updated_at)
+    select ids.id, count(s.id)::int, count(s.rating)::int, avg(s.rating)::real,
+           array[${buckets}], count(r.save_id)::int, now()
+      from (values ${list}) as ids(id)
+      join ${games} g on g.id = ids.id
+      left join ${saves} s on s.game_id = ids.id
+      left join ${reviews} r on r.save_id = s.id
+     group by ids.id
+    on conflict (game_id) do update set
+      save_count = excluded.save_count, rating_count = excluded.rating_count,
+      rating_avg = excluded.rating_avg, histogram = excluded.histogram,
+      review_count = excluded.review_count, updated_at = excluded.updated_at`);
+}
+
+/** Recomputes every game that has saves or stats (so a game whose last save went is zeroed). */
 export async function recomputeAllGameStats(db: DbOrTx) {
-  const rows = await db.selectDistinct({ gameId: saves.gameId }).from(saves);
+  const rows = await db
+    .selectDistinct({ gameId: saves.gameId })
+    .from(saves)
+    .union(db.select({ gameId: gameStats.gameId }).from(gameStats));
   for (const { gameId } of rows) await recomputeGameStats(db, gameId);
   return rows.length;
 }
