@@ -1,6 +1,7 @@
 import {
   formatAverage,
   genreStyle,
+  getCommentCounts,
   getGameStats,
   getListsForGame,
   getReviewLikes,
@@ -80,17 +81,21 @@ export default async function GamePage({ params }: Props) {
       : Promise.resolve(null),
   ]);
   const social = socialAvailable();
-  const [likes, myLists, featuring] = social
+  const [likes, commentCounts, myLists, featuring] = social
     ? await Promise.all([
         getReviewLikes(
           db,
           reviews.map((r) => r.saveId),
           viewer?.id,
         ),
+        getCommentCounts(
+          db,
+          reviews.map((r) => r.saveId),
+        ),
         viewer ? getListsForGame(db, viewer.id, game.id) : Promise.resolve(null),
         listListsWithGame(db, game.id),
       ])
-    : [null, null, []];
+    : [null, null, null, []];
   const average = formatAverage(stats?.ratingAvg ?? null);
   const stores = storeLinksFor(game);
   const structured = {
@@ -265,6 +270,7 @@ export default async function GamePage({ params }: Props) {
                     <li key={r.saveId}>
                       <ReviewCard
                         review={r}
+                        comments={commentCounts?.get(r.saveId)}
                         like={
                           likes ? (
                             <ReviewLike

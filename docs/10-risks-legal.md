@@ -57,6 +57,8 @@ The DSA applies to any service hosting user content for EU users. Very small com
 - [ ] Tell a user why their content was removed or their account restricted
 - [ ] A point of contact for authorities and users
 
+Where people can post and report today: community threads and replies, and comments on reviews (reported comments go to the same moderation page). Reviews themselves, display names and shelf titles can't be reported yet. Still to do for the third point: a hidden comment simply disappears for its writer, with no notice of why, and its reports go away if the review's author deletes the comment or the review.
+
 We are generally not liable for what users post as long as we remove illegal content once we know about it. That makes the report-and-act loop (requirements S7, M1) a legal necessity, not a nicety.
 
 ## Payments (when we get there)

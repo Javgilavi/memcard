@@ -187,7 +187,8 @@
     "dismiss": "Dismiss",
     "hide": "Hide content",
     "lock": "Close discussion",
-    "loadMore": "More discussions"
+    "loadMore": "More discussions",
+    "discussionReports": "Discussions"
   },
   "search": {
     "title": "Search",
@@ -560,8 +561,10 @@
     "communityReplySpoiler": "{name} replied in a spoiler discussion you follow",
     "communityAccepted": "{name} accepted your reply",
     "emptyTitle": "Nothing new yet",
-    "emptyBody": "When someone likes your reviews, follows you or replies in a discussion you follow, you'll see it here.",
-    "unreadPrefix": "Unread:"
+    "emptyBody": "When someone likes or comments on your reviews, answers where you commented, follows you or replies in a discussion you follow, you'll see it here.",
+    "unreadPrefix": "Unread:",
+    "reviewComment": "{name} commented on your review of {title}",
+    "commentReply": "{name} answered in the comments on their review of {title}"
   },
   "account": {
     "title": "Your data",
@@ -773,5 +776,31 @@
     "metaDescription": "{title}: {count} games, a shelf by {name} on memcard.",
     "share": "Share shelf",
     "fullChip": "(full)"
+  },
+  "comments": {
+    "title": "Comments ({count})",
+    "empty": "No comments yet.",
+    "label": "Your comment",
+    "spoilers": "Contains spoilers",
+    "send": "Comment",
+    "edit": "Edit",
+    "saveEdit": "Save",
+    "edited": "edited",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this comment?",
+    "report": "Report",
+    "authorBadge": "review author",
+    "signIn": "Sign in to comment",
+    "count": "{count} comments",
+    "countOne": "1 comment",
+    "moderation": "Comments on reviews",
+    "moderationOn": "On a review of {title}",
+    "editLabel": "Edit your comment",
+    "spoilerHidden": "This comment contains spoilers.",
+    "showSpoiler": "Show comment",
+    "latestOnly": "Showing the latest {count}.",
+    "reportedBy": "Reported by @{handle} · {time}",
+    "reportedText": "When reported:",
+    "nowText": "Now:"
   }
 }
