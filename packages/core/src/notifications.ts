@@ -5,14 +5,16 @@ import {
   communityThreads,
   games,
   notifications,
+  reviewComments,
   saves,
   users,
 } from "@memcard/db/schema";
-import { and, count, desc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { visibleCommunityNotification } from "./community.ts";
 
 /**
- * A player's inbox: likes on their reviews, new followers and, where the
+ * A player's inbox: likes and comments on their reviews, answers where they
+ * commented (comments moderators hid: left out), new followers and, where the
  * community is on, replies in threads they follow (hidden by moderators: left out). Each event notifies once: liking
  * again or following twice adds nothing, and taking a like or follow back
  * removes its notification while it's still unread.
@@ -24,14 +26,23 @@ const visibleCommunity = visibleCommunityNotification;
 
 export async function notify(
   db: DbOrTx,
-  event: { userId: string; actorId: string; kind: Kind; saveId?: string | null },
+  event: {
+    userId: string;
+    actorId: string;
+    kind: Kind;
+    saveId?: string | null;
+    commentId?: string | null;
+  },
 ) {
   if (event.userId === event.actorId) return;
   await db
     .insert(notifications)
-    .values({ ...event, saveId: event.saveId ?? null })
+    .values({ ...event, saveId: event.saveId ?? null, commentId: event.commentId ?? null })
     .onConflictDoNothing();
 }
+
+/** Notifications about comments moderators hid are left out. Needs review_comments left-joined. */
+const visibleOwn = or(isNull(reviewComments.id), eq(reviewComments.isHidden, false));
 
 /** Takes back an unread notification when its like or follow is undone. */
 export async function withdrawNotification(
@@ -58,7 +69,11 @@ interface Actor {
 }
 
 export type InboxItem = { id: string; actor: Actor; createdAt: Date; read: boolean } & (
-  | { kind: "review_like"; saveId: string; game: { title: string; slug: string } }
+  | {
+      kind: "review_like" | "review_comment" | "comment_reply";
+      saveId: string;
+      game: { title: string; slug: string };
+    }
   | { kind: "follow" }
   | { kind: "community_reply" | "community_accepted"; threadId: string; threadTitle: string | null }
 );
@@ -87,7 +102,8 @@ export async function listInbox(
       .innerJoin(users, eq(users.id, notifications.actorId))
       .leftJoin(saves, eq(saves.id, notifications.saveId))
       .leftJoin(games, eq(games.id, saves.gameId))
-      .where(eq(notifications.userId, userId))
+      .leftJoin(reviewComments, eq(reviewComments.id, notifications.commentId))
+      .where(and(eq(notifications.userId, userId), visibleOwn))
       .orderBy(desc(notifications.createdAt))
       .limit(limit),
     options.community
@@ -118,7 +134,7 @@ export async function listInbox(
     const base = { id: row.id, actor: row.actor, createdAt: row.createdAt, read: !!row.readAt };
     if (row.kind === "follow") items.push({ ...base, kind: "follow" });
     else if (row.saveId && row.game?.slug)
-      items.push({ ...base, kind: "review_like", saveId: row.saveId, game: row.game });
+      items.push({ ...base, kind: row.kind, saveId: row.saveId, game: row.game });
   }
   for (const row of community) {
     items.push({
@@ -140,7 +156,8 @@ export async function countUnread(db: DbOrTx, userId: string, options: { communi
     db
       .select({ n: count() })
       .from(notifications)
-      .where(and(eq(notifications.userId, userId), isNull(notifications.readAt))),
+      .leftJoin(reviewComments, eq(reviewComments.id, notifications.commentId))
+      .where(and(eq(notifications.userId, userId), isNull(notifications.readAt), visibleOwn)),
     options.community
       ? db
           .select({ n: count() })

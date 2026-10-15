@@ -26,6 +26,16 @@ function describe(item: InboxItem): { href: string; text: string } {
         href: `/saves/${item.saveId}`,
         text: t("inbox.reviewLike", { name, title: item.game.title }),
       };
+    case "review_comment":
+      return {
+        href: `/saves/${item.saveId}#comments`,
+        text: t("inbox.reviewComment", { name, title: item.game.title }),
+      };
+    case "comment_reply":
+      return {
+        href: `/saves/${item.saveId}#comments`,
+        text: t("inbox.commentReply", { name, title: item.game.title }),
+      };
     case "follow":
       return {
         href: `/u/${encodeURIComponent(item.actor.handle)}`,
@@ -46,7 +56,7 @@ function describe(item: InboxItem): { href: string; text: string } {
   }
 }
 
-/** Everything that concerns the player: likes, new followers and community replies. */
+/** Everything that concerns the player: likes, comments, new followers and community replies. */
 export default async function NotificationsPage() {
   if (!socialAvailable()) notFound();
   const viewer = await requireViewer("/notifications");

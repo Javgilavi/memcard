@@ -1,4 +1,4 @@
-import { getReviewLikes, getSave } from "@memcard/core";
+import { getReviewLikes, getSave, isCommunityModerator, listComments } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -8,6 +8,7 @@ import { z } from "zod";
 import { GameCard } from "@/components/game/game-card";
 import { RatingBlocks } from "@/components/game/rating-blocks";
 import { Avatar } from "@/components/profile/avatar";
+import { Comments } from "@/components/save/comments";
 import { ReviewLike } from "@/components/save/review-like";
 import { SessionForm } from "@/components/save/session-form";
 import { Spoiler } from "@/components/save/spoiler";
@@ -81,8 +82,15 @@ export default async function SavePage({ params }: Props) {
   const save = await loadSave(id);
   if (!save) notFound();
   const viewer = await getViewer();
-  const likes =
-    save.review && socialAvailable() ? await getReviewLikes(getDb(), [save.id], viewer?.id) : null;
+  const db = getDb();
+  const social = Boolean(save.review) && socialAvailable();
+  const [likes, comments, moderator] = social
+    ? await Promise.all([
+        getReviewLikes(db, [save.id], viewer?.id),
+        listComments(db, save.id),
+        viewer ? isCommunityModerator(db, viewer.id) : Promise.resolve(false),
+      ])
+    : [null, null, false];
   const isOwner = viewer?.id === save.author.id;
   const structured = reviewData(save);
 
@@ -160,6 +168,16 @@ export default async function SavePage({ params }: Props) {
               </div>
             ) : null}
           </section>
+        ) : null}
+
+        {comments ? (
+          <Comments
+            saveId={save.id}
+            comments={comments}
+            viewer={viewer}
+            reviewAuthorId={save.author.id}
+            moderator={moderator}
+          />
         ) : null}
 
         <section>

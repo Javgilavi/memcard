@@ -7,6 +7,7 @@ import {
   deleteCommunityReply,
   deleteCommunityThread,
   markCommunityNotificationsRead,
+  moderateCommentReport,
   moderateCommunityReport,
   reportCommunityContent,
   toggleCommunityBookmark,
@@ -168,5 +169,14 @@ export async function moderateReportAction(reportId: string, data: FormData) {
   const action = formString(data, "decision");
   if (action !== "dismiss" && action !== "hide" && action !== "lock") notFound();
   await moderateCommunityReport(getDb(), viewer.id, reportId, action);
+  revalidatePath("/community/moderation");
+}
+
+export async function moderateCommentReportAction(reportId: string, data: FormData) {
+  available();
+  const viewer = await requireViewer("/community/moderation");
+  const action = formString(data, "decision");
+  if (action !== "dismiss" && action !== "hide") notFound();
+  await moderateCommentReport(getDb(), viewer.id, reportId, action);
   revalidatePath("/community/moderation");
 }

@@ -1,0 +1,268 @@
+import type { DbOrTx } from "@memcard/db";
+import {
+  games,
+  reviewCommentReports,
+  reviewComments,
+  reviews,
+  saves,
+  users,
+} from "@memcard/db/schema";
+import { and, asc, count, eq, gte, inArray, isNull, ne } from "drizzle-orm";
+import { z } from "zod";
+import { isCommunityModerator } from "./community.ts";
+import { CoreError, forbidden, notFound } from "./errors.ts";
+import { notify } from "./notifications.ts";
+import { parse } from "./validation.ts";
+
+/**
+ * Comments under written reviews. The review's author hears about each one;
+ * when the author answers, everyone who commented before hears about that.
+ * Anyone signed in can report a comment; moderators hide reported ones, and
+ * a review's author can remove any comment under their review.
+ */
+export const COMMENT_MAX = 2_000;
+export const COMMENTS_PER_HOUR = 30;
+
+const commentSchema = z.object({
+  body: z
+    .string()
+    .trim()
+    .min(1, "Write something first")
+    .max(COMMENT_MAX, `Keep it under ${COMMENT_MAX.toLocaleString("en")} characters`),
+  hasSpoilers: z.boolean().default(false),
+});
+export type CommentInput = z.input<typeof commentSchema>;
+
+const reasonSchema = z.enum(["spam", "harassment", "spoiler", "other"]);
+const isId = (id: string) => z.uuid().safeParse(id).success;
+
+/** The review's author, with the review locked until the transaction ends so it can't vanish mid-comment. */
+async function lockReview(tx: DbOrTx, saveId: string) {
+  if (!isId(saveId)) throw notFound("Review");
+  const [row] = await tx
+    .select({ authorId: saves.userId })
+    .from(reviews)
+    .innerJoin(saves, eq(saves.id, reviews.saveId))
+    .where(eq(reviews.saveId, saveId))
+    .for("share", { of: reviews });
+  if (!row) throw notFound("Review");
+  return row.authorId;
+}
+
+async function findComment(db: DbOrTx, commentId: string) {
+  if (!isId(commentId)) throw notFound("Comment");
+  const [comment] = await db
+    .select({
+      id: reviewComments.id,
+      saveId: reviewComments.saveId,
+      authorId: reviewComments.authorId,
+      isHidden: reviewComments.isHidden,
+      reviewAuthorId: saves.userId,
+    })
+    .from(reviewComments)
+    .innerJoin(saves, eq(saves.id, reviewComments.saveId))
+    .where(eq(reviewComments.id, commentId));
+  if (!comment) throw notFound("Comment");
+  return comment;
+}
+
+export async function addComment(db: DbOrTx, userId: string, saveId: string, raw: CommentInput) {
+  const input = parse(commentSchema, raw);
+  const [recent] = await db
+    .select({ n: count() })
+    .from(reviewComments)
+    .where(
+      and(
+        eq(reviewComments.authorId, userId),
+        gte(reviewComments.createdAt, new Date(Date.now() - 3_600_000)),
+      ),
+    );
+  if ((recent?.n ?? 0) >= COMMENTS_PER_HOUR)
+    throw new CoreError("invalid", `You can write ${COMMENTS_PER_HOUR} comments an hour.`);
+  return db.transaction(async (tx) => {
+    const reviewAuthorId = await lockReview(tx, saveId);
+    const [comment] = await tx
+      .insert(reviewComments)
+      .values({ saveId, authorId: userId, ...input })
+      .returning();
+    if (!comment) throw new Error("Comment was not created");
+    const event = { actorId: userId, saveId, commentId: comment.id };
+    if (userId !== reviewAuthorId) {
+      await notify(tx, { ...event, userId: reviewAuthorId, kind: "review_comment" });
+    } else {
+      // The author answering: tell everyone who commented before (once each).
+      const earlier = await tx
+        .selectDistinct({ authorId: reviewComments.authorId })
+        .from(reviewComments)
+        .where(
+          and(
+            eq(reviewComments.saveId, saveId),
+            ne(reviewComments.authorId, userId),
+            eq(reviewComments.isHidden, false),
+          ),
+        );
+      for (const { authorId } of earlier)
+        await notify(tx, { ...event, userId: authorId, kind: "comment_reply" });
+    }
+    return comment;
+  });
+}
+
+export async function editComment(
+  db: DbOrTx,
+  userId: string,
+  commentId: string,
+  raw: CommentInput,
+) {
+  const input = parse(commentSchema, raw);
+  const comment = await findComment(db, commentId);
+  if (comment.authorId !== userId) throw forbidden();
+  if (comment.isHidden) throw notFound("Comment");
+  await db.update(reviewComments).set(input).where(eq(reviewComments.id, commentId));
+}
+
+/** Its author, the review's author or a moderator can remove a comment. Gone already: nothing to do. */
+export async function deleteComment(db: DbOrTx, userId: string, commentId: string) {
+  const comment = await findComment(db, commentId).catch(() => null);
+  if (!comment) return;
+  const allowed =
+    comment.authorId === userId ||
+    comment.reviewAuthorId === userId ||
+    (await isCommunityModerator(db, userId));
+  if (!allowed) throw forbidden();
+  await db.delete(reviewComments).where(eq(reviewComments.id, commentId));
+}
+
+/** A review's visible comments, oldest first, with their authors. */
+export async function listComments(db: DbOrTx, saveId: string, limit = 200) {
+  if (!isId(saveId)) return [];
+  return db
+    .select({
+      id: reviewComments.id,
+      body: reviewComments.body,
+      hasSpoilers: reviewComments.hasSpoilers,
+      createdAt: reviewComments.createdAt,
+      updatedAt: reviewComments.updatedAt,
+      author: { id: users.id, handle: users.handle, name: users.name, image: users.image },
+    })
+    .from(reviewComments)
+    .innerJoin(users, eq(users.id, reviewComments.authorId))
+    .where(and(eq(reviewComments.saveId, saveId), eq(reviewComments.isHidden, false)))
+    .orderBy(asc(reviewComments.createdAt), asc(reviewComments.id))
+    .limit(limit);
+}
+
+export type ReviewComment = Awaited<ReturnType<typeof listComments>>[number];
+
+/** Visible comment counts for a set of reviews, in one query. Reviews without comments are absent. */
+export async function getCommentCounts(db: DbOrTx, saveIds: string[]) {
+  if (saveIds.length === 0) return new Map<string, number>();
+  const rows = await db
+    .select({ saveId: reviewComments.saveId, n: count() })
+    .from(reviewComments)
+    .where(
+      and(
+        inArray(reviewComments.saveId, [...new Set(saveIds)]),
+        eq(reviewComments.isHidden, false),
+      ),
+    )
+    .groupBy(reviewComments.saveId);
+  return new Map(rows.map((row) => [row.saveId, row.n]));
+}
+
+/** Reports a comment for moderators. Reporting your own, or the same one twice, does nothing new. */
+export async function reportComment(
+  db: DbOrTx,
+  reporterId: string,
+  commentId: string,
+  rawReason: unknown,
+) {
+  const reason = parse(reasonSchema, rawReason);
+  const comment = await findComment(db, commentId);
+  if (comment.isHidden) throw notFound("Comment");
+  if (comment.authorId === reporterId)
+    throw new CoreError("invalid", "You can't report your own comment.");
+  await db.transaction(async (tx) => {
+    // One open report per person and comment, even when sent twice at once.
+    await tx
+      .select({ id: reviewComments.id })
+      .from(reviewComments)
+      .where(eq(reviewComments.id, commentId))
+      .for("update");
+    const [open] = await tx
+      .select({ id: reviewCommentReports.id })
+      .from(reviewCommentReports)
+      .where(
+        and(
+          eq(reviewCommentReports.reporterId, reporterId),
+          eq(reviewCommentReports.commentId, commentId),
+          isNull(reviewCommentReports.resolvedAt),
+        ),
+      );
+    if (!open) await tx.insert(reviewCommentReports).values({ reporterId, commentId, reason });
+  });
+}
+
+/** Open comment reports, oldest first, for moderators. */
+export async function listCommentReports(db: DbOrTx, moderatorId: string) {
+  if (!(await isCommunityModerator(db, moderatorId))) throw forbidden();
+  return db
+    .select({
+      id: reviewCommentReports.id,
+      reason: reviewCommentReports.reason,
+      createdAt: reviewCommentReports.createdAt,
+      reporterHandle: users.handle,
+      commentId: reviewComments.id,
+      body: reviewComments.body,
+      saveId: reviewComments.saveId,
+      game: games.title,
+    })
+    .from(reviewCommentReports)
+    .innerJoin(users, eq(users.id, reviewCommentReports.reporterId))
+    .innerJoin(reviewComments, eq(reviewComments.id, reviewCommentReports.commentId))
+    .innerJoin(saves, eq(saves.id, reviewComments.saveId))
+    .innerJoin(games, eq(games.id, saves.gameId))
+    .where(isNull(reviewCommentReports.resolvedAt))
+    .orderBy(asc(reviewCommentReports.createdAt))
+    .limit(100);
+}
+
+/** Dismisses a report, or hides its comment (which closes every open report on it). */
+export async function moderateCommentReport(
+  db: DbOrTx,
+  moderatorId: string,
+  reportId: string,
+  action: "dismiss" | "hide",
+) {
+  if (!(await isCommunityModerator(db, moderatorId))) throw forbidden();
+  if (!isId(reportId)) throw notFound("Report");
+  await db.transaction(async (tx) => {
+    const [report] = await tx
+      .select()
+      .from(reviewCommentReports)
+      .where(and(eq(reviewCommentReports.id, reportId), isNull(reviewCommentReports.resolvedAt)))
+      .for("update");
+    if (!report) throw notFound("Report");
+    const now = new Date();
+    if (action === "hide") {
+      await tx
+        .update(reviewComments)
+        .set({ isHidden: true })
+        .where(eq(reviewComments.id, report.commentId));
+      await tx
+        .update(reviewCommentReports)
+        .set({ resolvedAt: now })
+        .where(
+          and(
+            eq(reviewCommentReports.commentId, report.commentId),
+            isNull(reviewCommentReports.resolvedAt),
+          ),
+        );
+    } else {
+      await tx
+        .update(reviewCommentReports)
+        .set({ resolvedAt: now })
+        .where(eq(reviewCommentReports.id, reportId));
+    }
+  });
+}

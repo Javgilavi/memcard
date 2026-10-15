@@ -561,7 +561,9 @@
     "communityAccepted": "{name} accepted your reply",
     "emptyTitle": "Nothing new yet",
     "emptyBody": "When someone likes your reviews, follows you or replies in a discussion you follow, you'll see it here.",
-    "unreadPrefix": "Unread:"
+    "unreadPrefix": "Unread:",
+    "reviewComment": "{name} commented on your review of {title}",
+    "commentReply": "{name} answered in the comments on their review of {title}"
   },
   "account": {
     "title": "Your data",
@@ -773,5 +775,25 @@
     "metaDescription": "{title}: {count} games, a shelf by {name} on memcard.",
     "share": "Share shelf",
     "fullChip": "(full)"
+  },
+  "comments": {
+    "title": "Comments ({count})",
+    "empty": "No comments yet.",
+    "label": "Your comment",
+    "spoilers": "Contains spoilers",
+    "send": "Comment",
+    "edit": "Edit",
+    "saveEdit": "Save",
+    "edited": "edited",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this comment?",
+    "report": "Report",
+    "authorBadge": "review author",
+    "signIn": "Sign in to comment",
+    "count": "{count} comments",
+    "countOne": "1 comment",
+    "moderation": "Comments on reviews",
+    "moderationOn": "On a review of {title}",
+    "editLabel": "Edit your comment"
   }
 }

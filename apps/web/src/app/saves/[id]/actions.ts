@@ -1,11 +1,15 @@
 "use server";
 
 import {
+  addComment,
   addSession,
+  deleteComment,
   deleteSave,
   deleteSession,
+  editComment,
   isCoreError,
   likeReview,
+  reportComment,
   unlikeReview,
   updateSave,
 } from "@memcard/core";
@@ -80,4 +84,62 @@ export async function setReviewLikedAction(saveId: string, liked: boolean) {
     throw error;
   }
   return { ok: true };
+}
+
+/** What a comment form gets back: on failure, the draft too, so nothing typed is lost. */
+export type CommentFormState = (NonNullable<FormState> & { draft?: string }) | null;
+
+function commentFields(data: FormData) {
+  return {
+    body: formString(data, "body") ?? "",
+    hasSpoilers: data.get("hasSpoilers") === "on",
+  };
+}
+
+export async function addCommentAction(
+  saveId: string,
+  _state: CommentFormState,
+  data: FormData,
+): Promise<CommentFormState> {
+  const viewer = await requireViewer(`/saves/${saveId}`);
+  if (!socialAvailable()) return { ok: false };
+  const input = commentFields(data);
+  const state = await toFormState(() => addComment(getDb(), viewer.id, saveId, input));
+  if (state?.ok) revalidatePath(`/saves/${saveId}`);
+  return state?.ok ? state : { ok: false, ...state, draft: input.body };
+}
+
+export async function editCommentAction(
+  commentId: string,
+  saveId: string,
+  _state: CommentFormState,
+  data: FormData,
+): Promise<CommentFormState> {
+  const viewer = await requireViewer(`/saves/${saveId}`);
+  const input = commentFields(data);
+  const state = await toFormState(() => editComment(getDb(), viewer.id, commentId, input));
+  if (state?.ok) revalidatePath(`/saves/${saveId}`);
+  return state?.ok ? state : { ok: false, ...state, draft: input.body };
+}
+
+export async function deleteCommentAction(commentId: string, saveId: string) {
+  const viewer = await requireViewer(`/saves/${saveId}`);
+  try {
+    await deleteComment(getDb(), viewer.id, commentId);
+  } catch (error) {
+    if (!isCoreError(error)) throw error;
+  }
+  revalidatePath(`/saves/${saveId}`);
+}
+
+export async function reportCommentAction(
+  commentId: string,
+  saveId: string,
+  _state: FormState,
+  data: FormData,
+): Promise<FormState> {
+  const viewer = await requireViewer(`/saves/${saveId}`);
+  return toFormState(() =>
+    reportComment(getDb(), viewer.id, commentId, formString(data, "reason")),
+  );
 }

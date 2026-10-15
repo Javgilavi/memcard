@@ -1,0 +1,145 @@
+import type { ReviewComment } from "@memcard/core";
+import Link from "next/link";
+import {
+  addCommentAction,
+  deleteCommentAction,
+  editCommentAction,
+  reportCommentAction,
+} from "@/app/saves/[id]/actions";
+import { formatRelative } from "@/lib/format";
+import { t } from "@/lib/i18n";
+import { Avatar } from "../profile/avatar";
+import { ConfirmButton } from "../ui/confirm-button";
+import { buttonClass, SectionTitle } from "../ui/primitives";
+import { CommentForm } from "./comment-form";
+import { ReportCommentForm } from "./report-comment-form";
+import { Spoiler } from "./spoiler";
+
+/** Edited, if changed more than a minute after it was written. */
+const edited = (comment: ReviewComment) =>
+  comment.updatedAt.getTime() - comment.createdAt.getTime() > 60_000;
+
+/** The conversation under a review: comments, and a form for signed-in players. */
+export function Comments({
+  saveId,
+  comments,
+  viewer,
+  reviewAuthorId,
+  moderator,
+}: {
+  saveId: string;
+  comments: ReviewComment[];
+  viewer: { id: string } | null;
+  reviewAuthorId: string;
+  moderator: boolean;
+}) {
+  return (
+    <section id="comments" aria-labelledby="comments-title" className="scroll-mt-24">
+      <SectionTitle>
+        <span id="comments-title">{t("comments.title", { count: comments.length })}</span>
+      </SectionTitle>
+      {comments.length === 0 ? (
+        <p className="mb-4 text-ink-muted">{t("comments.empty")}</p>
+      ) : (
+        <ol className="mb-6 space-y-5">
+          {comments.map((comment) => {
+            const mine = viewer?.id === comment.author.id;
+            const canDelete = mine || viewer?.id === reviewAuthorId || moderator;
+            return (
+              <li key={comment.id} className="flex gap-3">
+                <span aria-hidden="true" className="shrink-0">
+                  <Avatar user={comment.author} size={32} />
+                </span>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
+                    <Link
+                      href={`/u/${encodeURIComponent(comment.author.handle)}`}
+                      className="font-semibold hover:text-signal-text"
+                    >
+                      {comment.author.name}
+                    </Link>
+                    {comment.author.id === reviewAuthorId ? (
+                      <span className="font-mono text-[11px] text-ink-muted">
+                        {t("comments.authorBadge")}
+                      </span>
+                    ) : null}
+                    <time
+                      dateTime={comment.createdAt.toISOString()}
+                      className="font-mono text-xs text-ink-muted"
+                    >
+                      {formatRelative(comment.createdAt)}
+                    </time>
+                    {edited(comment) ? (
+                      <span className="font-mono text-xs text-ink-muted">
+                        {t("comments.edited")}
+                      </span>
+                    ) : null}
+                  </p>
+                  <div className="break-words whitespace-pre-line">
+                    <Spoiler hidden={comment.hasSpoilers && !mine}>{comment.body}</Spoiler>
+                  </div>
+                  {viewer ? (
+                    <div className="flex flex-wrap items-start gap-x-4 gap-y-2 text-sm">
+                      {mine ? (
+                        <details className="w-full sm:w-auto">
+                          <summary className="cursor-pointer text-ink-muted hover:text-ink">
+                            {t("comments.edit")}
+                          </summary>
+                          <div className="mt-2 min-w-72">
+                            <CommentForm
+                              action={editCommentAction.bind(null, comment.id, saveId)}
+                              id={`edit-${comment.id}`}
+                              initial={{ body: comment.body, hasSpoilers: comment.hasSpoilers }}
+                              submitLabel={t("comments.saveEdit")}
+                              label={t("comments.editLabel")}
+                            />
+                          </div>
+                        </details>
+                      ) : (
+                        <details>
+                          <summary className="cursor-pointer text-ink-muted hover:text-ink">
+                            {t("comments.report")}
+                          </summary>
+                          <div className="mt-2">
+                            <ReportCommentForm
+                              action={reportCommentAction.bind(null, comment.id, saveId)}
+                              id={`report-${comment.id}`}
+                            />
+                          </div>
+                        </details>
+                      )}
+                      {canDelete ? (
+                        <form action={deleteCommentAction.bind(null, comment.id, saveId)}>
+                          <ConfirmButton
+                            message={t("comments.deleteConfirm")}
+                            className="text-ink-muted underline hover:text-signal-text"
+                          >
+                            {t("comments.delete")}
+                          </ConfirmButton>
+                        </form>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {viewer ? (
+        <CommentForm
+          action={addCommentAction.bind(null, saveId)}
+          id="new-comment"
+          submitLabel={t("comments.send")}
+        />
+      ) : (
+        <Link
+          href={`/sign-in?next=${encodeURIComponent(`/saves/${saveId}`)}`}
+          className={buttonClass("secondary")}
+        >
+          {t("comments.signIn")}
+        </Link>
+      )}
+    </section>
+  );
+}

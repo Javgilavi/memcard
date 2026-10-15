@@ -457,9 +457,31 @@ export const reviewLikes = pgTable(
   ],
 );
 
+/** A comment under a written review. Moderators can hide one that was reported. */
+export const reviewComments = pgTable(
+  "review_comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    saveId: uuid("save_id")
+      .notNull()
+      .references(() => reviews.saveId, { onDelete: "cascade" }),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    hasSpoilers: boolean("has_spoilers").notNull().default(false),
+    isHidden: boolean("is_hidden").notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [
+    index("review_comments_save_idx").on(t.saveId, t.createdAt),
+    index("review_comments_author_idx").on(t.authorId, t.createdAt),
+  ],
+);
+
 /**
- * Someone did something that concerns a player: liked their review or
- * followed them. Community replies have their own table and are merged in
+ * Someone did something that concerns a player: liked or commented on their
+ * review, replied where they commented, or followed them. Community replies have their own table and are merged in
  * when the inbox is read.
  */
 export const notifications = pgTable(
@@ -472,9 +494,13 @@ export const notifications = pgTable(
     actorId: text("actor_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    kind: text("kind", { enum: ["review_like", "follow"] }).notNull(),
-    /** The liked review: removing the review takes its like notifications with it. */
+    kind: text("kind", {
+      enum: ["review_like", "follow", "review_comment", "comment_reply"],
+    }).notNull(),
+    /** The review: removing it takes its notifications with it. */
     saveId: uuid("save_id").references(() => reviews.saveId, { onDelete: "cascade" }),
+    /** The comment, for comment notifications: deleting it takes them back. */
+    commentId: uuid("comment_id").references(() => reviewComments.id, { onDelete: "cascade" }),
     readAt: timestamp("read_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -483,8 +509,11 @@ export const notifications = pgTable(
     // For deletes cascading from a user or a review.
     index("notifications_actor_idx").on(t.actorId),
     index("notifications_save_idx").on(t.saveId),
+    index("notifications_comment_idx").on(t.commentId),
     // Liking, unliking and liking again (or following twice) never stacks up notifications.
-    unique("notifications_once").on(t.userId, t.actorId, t.kind, t.saveId).nullsNotDistinct(),
+    unique("notifications_once")
+      .on(t.userId, t.actorId, t.kind, t.saveId, t.commentId)
+      .nullsNotDistinct(),
   ],
 );
 
@@ -692,6 +721,28 @@ export const communityReports = pgTable(
   (t) => [
     index("community_reports_open_idx").on(t.resolvedAt, t.createdAt),
     index("community_reports_thread_idx").on(t.threadId),
+  ],
+);
+
+/** A report of a comment, for moderators (the same reasons as community reports). */
+export const reviewCommentReports = pgTable(
+  "review_comment_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    reporterId: text("reporter_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    commentId: uuid("comment_id")
+      .notNull()
+      .references(() => reviewComments.id, { onDelete: "cascade" }),
+    reason: communityReportReason("reason").notNull(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("review_comment_reports_open_idx").on(t.resolvedAt, t.createdAt),
+    index("review_comment_reports_comment_idx").on(t.commentId),
+    index("review_comment_reports_reporter_idx").on(t.reporterId),
   ],
 );
 

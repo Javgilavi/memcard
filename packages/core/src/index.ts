@@ -5,6 +5,7 @@ export * from "./account.ts";
 export * from "./avatars.ts";
 export * from "./badges.ts";
 export * from "./browse.ts";
+export * from "./comments.ts";
 export * from "./community.ts";
 export * from "./daily.ts";
 export * from "./errors.ts";
