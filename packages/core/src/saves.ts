@@ -4,6 +4,7 @@ import { and, asc, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import { forbidden, notFound } from "./errors.ts";
 import { isGoty, primaryGenreSlug } from "./games.ts";
 import { setStatus } from "./library.ts";
+import { notBlocked, reviewShown, type SafetyOptions } from "./safety.ts";
 import { recomputeGameStats } from "./stats.ts";
 import {
   parse,
@@ -116,13 +117,17 @@ const saveListColumns = {
   review: { body: reviews.body, hasSpoilers: reviews.hasSpoilers },
 };
 
-/** A save with its game, review, sessions and owner. Saves are public. */
-export async function getSave(db: DbOrTx, saveId: string) {
+/**
+ * A save with its game, review, sessions and owner. Saves are public. A review
+ * moderators hid comes back as null, with `reviewHidden` set for its author.
+ */
+export async function getSave(db: DbOrTx, saveId: string, options: SafetyOptions = {}) {
   const [row] = await db
     .select({
       ...saveListColumns,
       platformId: saves.platformId,
       author: { id: users.id, handle: users.handle, name: users.name, image: users.image },
+      reviewHidden: options.safety === false ? sql<boolean>`false` : reviews.isHidden,
     })
     .from(saves)
     .innerJoin(games, eq(games.id, saves.gameId))
@@ -136,7 +141,14 @@ export async function getSave(db: DbOrTx, saveId: string) {
     .from(playSessions)
     .where(eq(playSessions.saveId, saveId))
     .orderBy(desc(playSessions.playedOn), desc(playSessions.createdAt));
-  return { ...row, review: row.review?.body ? row.review : null, sessions };
+  const { reviewHidden, ...save } = row;
+  const hidden = Boolean(reviewHidden);
+  return {
+    ...save,
+    review: row.review?.body && !hidden ? row.review : null,
+    reviewHidden: hidden,
+    sessions,
+  };
 }
 
 export type SaveDetail = NonNullable<Awaited<ReturnType<typeof getSave>>>;
@@ -151,7 +163,7 @@ export type SaveDetail = NonNullable<Awaited<ReturnType<typeof getSave>>>;
 export async function listDiary(
   db: DbOrTx,
   userId: string,
-  options: { before?: string; after?: string; limit?: number } = {},
+  options: { before?: string; after?: string; limit?: number } & SafetyOptions = {},
 ) {
   const day = sql<string>`coalesce(${saves.finishedOn}, ${saves.startedOn}, ${saves.createdAt}::date)`;
   const after = options.after
@@ -164,7 +176,7 @@ export async function listDiary(
     .from(saves)
     .innerJoin(games, eq(games.id, saves.gameId))
     .leftJoin(platforms, eq(platforms.id, saves.platformId))
-    .leftJoin(reviews, eq(reviews.saveId, saves.id))
+    .leftJoin(reviews, and(eq(reviews.saveId, saves.id), reviewShown(options)))
     .where(
       and(eq(saves.userId, userId), options.before ? lt(day, options.before) : undefined, after),
     )
@@ -175,8 +187,15 @@ export async function listDiary(
 
 export type DiaryEntry = Awaited<ReturnType<typeof listDiary>>[number];
 
-/** Recent saves with reviews for a game page. */
-export async function listGameReviews(db: DbOrTx, gameId: string, limit = 10) {
+/**
+ * Recent saves with reviews for a game page: not hidden by moderators, and
+ * not by someone the viewer blocked or who blocked them.
+ */
+export async function listGameReviews(
+  db: DbOrTx,
+  gameId: string,
+  options: { limit?: number; viewerId?: string | null } & SafetyOptions = {},
+) {
   return db
     .select({
       saveId: saves.id,
@@ -189,9 +208,15 @@ export async function listGameReviews(db: DbOrTx, gameId: string, limit = 10) {
     .from(reviews)
     .innerJoin(saves, eq(saves.id, reviews.saveId))
     .innerJoin(users, eq(users.id, saves.userId))
-    .where(eq(saves.gameId, gameId))
+    .where(
+      and(
+        eq(saves.gameId, gameId),
+        reviewShown(options),
+        notBlocked(options.viewerId, saves.userId, options),
+      ),
+    )
     .orderBy(desc(reviews.createdAt))
-    .limit(limit);
+    .limit(options.limit ?? 10);
 }
 
 /** The user's own saves for a game, for the game page. */
@@ -232,8 +257,11 @@ export async function deleteSession(db: DbOrTx, userId: string, sessionId: strin
   return session;
 }
 
-/** Newest reviews across the site, for the home page. */
-export async function listRecentReviews(db: DbOrTx, limit = 10) {
+/** Newest reviews across the site, for the home page (leaving out what listGameReviews does). */
+export async function listRecentReviews(
+  db: DbOrTx,
+  options: { limit?: number; viewerId?: string | null } & SafetyOptions = {},
+) {
   return (
     db
       .select({
@@ -256,8 +284,14 @@ export async function listRecentReviews(db: DbOrTx, limit = 10) {
       .innerJoin(users, eq(users.id, saves.userId))
       .innerJoin(games, eq(games.id, saves.gameId))
       // Imported reviews were written elsewhere, some time ago: not "recent".
-      .where(isNull(saves.importedAt))
+      .where(
+        and(
+          isNull(saves.importedAt),
+          reviewShown(options),
+          notBlocked(options.viewerId, saves.userId, options),
+        ),
+      )
       .orderBy(desc(reviews.createdAt))
-      .limit(limit)
+      .limit(options.limit ?? 10)
   );
 }

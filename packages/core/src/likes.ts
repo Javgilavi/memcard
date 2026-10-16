@@ -1,6 +1,7 @@
 import type { DbOrTx } from "@memcard/db";
 import { reviewLikes, reviews, saves } from "@memcard/db/schema";
 import { and, count, eq, inArray, sql } from "drizzle-orm";
+import { assertNotBlocked } from "./blocks.ts";
 import { CoreError, notFound } from "./errors.ts";
 import { notify, withdrawNotification } from "./notifications.ts";
 
@@ -10,7 +11,7 @@ async function reviewAuthor(db: DbOrTx, saveId: string) {
     .select({ authorId: saves.userId })
     .from(reviews)
     .innerJoin(saves, eq(saves.id, reviews.saveId))
-    .where(eq(reviews.saveId, saveId))
+    .where(and(eq(reviews.saveId, saveId), eq(reviews.isHidden, false)))
     .for("share", { of: reviews });
   if (!row) throw notFound("Review");
   return row.authorId;
@@ -21,6 +22,7 @@ export async function likeReview(db: DbOrTx, userId: string, saveId: string) {
   await db.transaction(async (tx) => {
     const authorId = await reviewAuthor(tx, saveId);
     if (authorId === userId) throw new CoreError("invalid", "You can't like your own review");
+    await assertNotBlocked(tx, userId, authorId);
     const added = await tx
       .insert(reviewLikes)
       .values({ saveId, userId })

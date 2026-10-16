@@ -398,6 +398,8 @@ export const reviews = pgTable("reviews", {
     .references(() => saves.id, { onDelete: "cascade" }),
   body: text("body").notNull(),
   hasSpoilers: boolean("has_spoilers").notNull().default(false),
+  /** Hidden by a moderator after a report: gone from every page, feed and count but its author's export. */
+  isHidden: boolean("is_hidden").notNull().default(false),
   ...timestamps,
 });
 
@@ -529,6 +531,8 @@ export const lists = pgTable(
     description: text("description").notNull().default(""),
     /** Ranked lists show their order as numbers (1, 2, 3…); others are just a collection. */
     ranked: boolean("ranked").notNull().default(false),
+    /** Hidden by a moderator after a report: only its owner still sees it, marked as hidden. */
+    isHidden: boolean("is_hidden").notNull().default(false),
     ...timestamps,
   },
   (t) => [index("lists_user_updated_idx").on(t.userId, t.updatedAt)],
@@ -750,6 +754,102 @@ export const reviewCommentReports = pgTable(
 
 // Daily puzzles are published once per UTC date. The answer never leaves the server
 // until a player has finished. "audio" is reserved for a future licensed source.
+export const contentReportKind = pgEnum("content_report_kind", ["review", "shelf", "profile"]);
+
+/**
+ * A report of a review, a shelf or a profile, for moderators (the same reasons
+ * as community reports). Exactly one target is set, matching `kind`; one open
+ * report per person per target.
+ */
+export const contentReports = pgTable(
+  "content_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    reporterId: text("reporter_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: contentReportKind("kind").notNull(),
+    saveId: uuid("save_id").references(() => reviews.saveId, { onDelete: "cascade" }),
+    listId: uuid("list_id").references(() => lists.id, { onDelete: "cascade" }),
+    profileId: text("profile_id").references(() => users.id, { onDelete: "cascade" }),
+    reason: communityReportReason("reason").notNull(),
+    /** The reported text as it read when reported, in case it's edited before a moderator looks. */
+    snapshot: jsonb("snapshot").$type<Record<string, string | null>>().notNull().default({}),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("content_reports_open_idx").on(t.resolvedAt, t.createdAt),
+    index("content_reports_reporter_idx").on(t.reporterId),
+    index("content_reports_save_idx").on(t.saveId),
+    index("content_reports_list_idx").on(t.listId),
+    index("content_reports_profile_idx").on(t.profileId),
+    uniqueIndex("content_reports_open_save_once")
+      .on(t.reporterId, t.saveId)
+      .where(sql`${t.resolvedAt} is null and ${t.saveId} is not null`),
+    uniqueIndex("content_reports_open_list_once")
+      .on(t.reporterId, t.listId)
+      .where(sql`${t.resolvedAt} is null and ${t.listId} is not null`),
+    uniqueIndex("content_reports_open_profile_once")
+      .on(t.reporterId, t.profileId)
+      .where(sql`${t.resolvedAt} is null and ${t.profileId} is not null`),
+    check(
+      "content_reports_one_target",
+      sql`(${t.kind} = 'review' and ${t.saveId} is not null and ${t.listId} is null and ${t.profileId} is null)
+        or (${t.kind} = 'shelf' and ${t.listId} is not null and ${t.saveId} is null and ${t.profileId} is null)
+        or (${t.kind} = 'profile' and ${t.profileId} is not null and ${t.saveId} is null and ${t.listId} is null)`,
+    ),
+  ],
+);
+
+/**
+ * One player blocking another. Private: never shown to the blocked person.
+ * Either direction stops follows, likes, comments and replies between them.
+ */
+export const userBlocks = pgTable(
+  "user_blocks",
+  {
+    blockerId: text("blocker_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    blockedId: text("blocked_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.blockerId, t.blockedId] }),
+    index("user_blocks_blocked_idx").on(t.blockedId),
+    check("user_blocks_not_self", sql`${t.blockerId} <> ${t.blockedId}`),
+  ],
+);
+
+/**
+ * Tells a writer that moderators hid something of theirs, what and why (the
+ * EU Digital Services Act's statement of reasons). Shown in their inbox. The
+ * title is copied, since the thing itself is hidden or reset.
+ */
+export const moderationNotices = pgTable(
+  "moderation_notices",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    subject: text("subject", {
+      enum: ["review", "shelf", "profile", "comment", "thread", "reply"],
+    }).notNull(),
+    reason: communityReportReason("reason").notNull(),
+    /** What it was about: the game, the shelf's or thread's title; null for a spoiler title. */
+    title: text("title"),
+    /** Where the writer can see it, if it still has a page. */
+    path: text("path"),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("moderation_notices_user_idx").on(t.userId, t.readAt, t.createdAt)],
+);
+
 export const dailyChallenges = pgTable("daily_challenges", {
   day: date("day").primaryKey(),
   kind: text("kind", { enum: ["wordle", "clues", "cover", "audio"] }).notNull(),

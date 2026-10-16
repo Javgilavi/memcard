@@ -12,6 +12,15 @@ import {
   users,
 } from "@memcard/db/schema";
 import { and, asc, count, desc, eq, sql } from "drizzle-orm";
+import { reviewShown, type SafetyOptions } from "./safety.ts";
+
+/**
+ * Reviews moderators didn't hide, for counting. Read through to_jsonb so it
+ * also works on a database without the is_hidden column yet (previews share
+ * production's and never migrate it), since every save writes these stats.
+ */
+const shownReview = (row: string) =>
+  sql.raw(`not coalesce((to_jsonb(${row}) ->> 'is_hidden')::boolean, false)`);
 
 /**
  * Recomputes one game's aggregates from its saves. Called after every write
@@ -29,7 +38,7 @@ export async function recomputeGameStats(db: DbOrTx, gameId: string) {
         left join ${saves} s2 on s2.game_id = ${gameId} and s2.rating = bucket
         group by bucket order by bucket
       )`,
-      reviewCount: sql<number>`count(${reviews.saveId})::int`,
+      reviewCount: sql<number>`(count(${reviews.saveId}) filter (where ${shownReview('"reviews"')}))::int`,
     })
     .from(saves)
     .leftJoin(reviews, eq(reviews.saveId, saves.id))
@@ -68,7 +77,7 @@ export async function recomputeGameStatsFor(db: DbOrTx, gameIds: string[]) {
   await db.execute(sql`
     insert into ${gameStats} (game_id, save_count, rating_count, rating_avg, histogram, review_count, updated_at)
     select ids.id, count(s.id)::int, count(s.rating)::int, avg(s.rating)::real,
-           array[${buckets}], count(r.save_id)::int, now()
+           array[${buckets}], (count(r.save_id) filter (where ${shownReview("r")}))::int, now()
       from (values ${list}) as ids(id)
       join ${games} g on g.id = ids.id
       left join ${saves} s on s.game_id = ids.id
@@ -104,7 +113,8 @@ export async function getGameStats(db: DbOrTx, gameId: string) {
  * The numbers in a profile's header. One query: every profile page shows them
  * next to its own data, and each extra query competes for the same connections.
  */
-export async function getUserCounts(db: DbOrTx, userId: string) {
+export async function getUserCounts(db: DbOrTx, userId: string, options: SafetyOptions = {}) {
+  const shown = reviewShown(options);
   const [row] = await db
     .select({
       saves: sql<number>`(select count(*)::int from ${saves} where ${saves.userId} = ${userId})`,
@@ -113,7 +123,8 @@ export async function getUserCounts(db: DbOrTx, userId: string) {
       queued: sql<number>`(select count(*)::int from ${libraryEntries}
         where ${libraryEntries.userId} = ${userId} and ${libraryEntries.status} = 'queued')`,
       reviews: sql<number>`(select count(*)::int from ${reviews}
-        join ${saves} on ${saves.id} = ${reviews.saveId} where ${saves.userId} = ${userId})`,
+        join ${saves} on ${saves.id} = ${reviews.saveId}
+        where ${saves.userId} = ${userId}${shown ? sql` and ${shown}` : sql``})`,
     })
     .from(users)
     .where(eq(users.id, userId));

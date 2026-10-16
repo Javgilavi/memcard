@@ -9,7 +9,8 @@ import { parse } from "./validation.ts";
 /**
  * Players' own lists of games ("Best roguelikes", "Played with my kids"),
  * called shelves in the interface (docs/09).
- * Lists are public, like the diary. Items keep an order (positions 1…n with
+ * Lists are public, like the diary, unless moderators hid one: then only its
+ * owner sees it (marked hidden), and it leaves game pages. Items keep an order (positions 1…n with
  * no gaps); a ranked list shows that order as numbers.
  */
 export const MAX_LISTS = 100;
@@ -225,8 +226,8 @@ export async function setListItemNote(
 
 export type ListItem = GameSummary & { position: number; note: string };
 
-/** A list with its owner and games in order, or null. */
-export async function getList(db: DbOrTx, listId: string) {
+/** A list with its owner and games in order, or null (also when it's hidden and the viewer isn't its owner). */
+export async function getList(db: DbOrTx, listId: string, viewerId?: string | null) {
   if (!isId(listId)) return null;
   const [list] = await db
     .select({
@@ -234,6 +235,7 @@ export async function getList(db: DbOrTx, listId: string) {
       title: lists.title,
       description: lists.description,
       ranked: lists.ranked,
+      isHidden: lists.isHidden,
       createdAt: lists.createdAt,
       updatedAt: lists.updatedAt,
       owner: { id: users.id, handle: users.handle, name: users.name, image: users.image },
@@ -241,7 +243,7 @@ export async function getList(db: DbOrTx, listId: string) {
     .from(lists)
     .innerJoin(users, eq(users.id, lists.userId))
     .where(eq(lists.id, listId));
-  if (!list) return null;
+  if (!list || (list.isHidden && list.owner.id !== viewerId)) return null;
   const items: ListItem[] = await db
     .select({ ...summaryColumns, position: listItems.position, note: listItems.note })
     .from(listItems)
@@ -253,14 +255,18 @@ export async function getList(db: DbOrTx, listId: string) {
 
 export type ListDetail = NonNullable<Awaited<ReturnType<typeof getList>>>;
 
-/** A player's lists, most recently changed first, each with its size and first four games. */
-export async function listUserLists(db: DbOrTx, userId: string) {
+/**
+ * A player's lists, most recently changed first, each with its size and first
+ * four games. Hidden ones only when the player is the viewer.
+ */
+export async function listUserLists(db: DbOrTx, userId: string, viewerId?: string | null) {
   const rows = await db
     .select({
       id: lists.id,
       title: lists.title,
       description: lists.description,
       ranked: lists.ranked,
+      isHidden: lists.isHidden,
       updatedAt: lists.updatedAt,
       count:
         sql<number>`(select count(*) from list_items i where i.list_id = ${outerListId})`.mapWith(
@@ -268,7 +274,9 @@ export async function listUserLists(db: DbOrTx, userId: string) {
         ),
     })
     .from(lists)
-    .where(eq(lists.userId, userId))
+    .where(
+      and(eq(lists.userId, userId), viewerId === userId ? undefined : eq(lists.isHidden, false)),
+    )
     .orderBy(desc(lists.updatedAt), asc(lists.id));
   if (rows.length === 0) return [];
   const previews = await db
@@ -327,7 +335,7 @@ export async function listListsWithGame(db: DbOrTx, gameId: string, limit = 4) {
     .from(listItems)
     .innerJoin(lists, eq(lists.id, listItems.listId))
     .innerJoin(users, eq(users.id, lists.userId))
-    .where(eq(listItems.gameId, gameId))
+    .where(and(eq(listItems.gameId, gameId), eq(lists.isHidden, false)))
     .orderBy(desc(lists.updatedAt), asc(lists.id))
     .limit(limit);
 }

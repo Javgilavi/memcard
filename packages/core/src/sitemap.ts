@@ -1,12 +1,13 @@
 import type { DbOrTx } from "@memcard/db";
 import { games, listItems, lists, reviews, saves, users } from "@memcard/db/schema";
-import { asc, count, desc, eq, max, ne, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, max, ne, sql } from "drizzle-orm";
 import { hasCover } from "./games.ts";
+import { reviewShown, type SafetyOptions } from "./safety.ts";
 
 /**
  * What search engines are told about. Only pages worth landing on: games with
  * cover art (the same ones Browse shows), people who have saved something,
- * written reviews and lists with games on them. Game pages come in fixed-size parts, since the catalogue
+ * written reviews and lists with games on them (none moderators hid). Game pages come in fixed-size parts, since the catalogue
  * is far bigger than one sitemap file may hold (50,000 addresses).
  */
 export const SITEMAP_GAMES_PER_PART = 10_000;
@@ -45,14 +46,17 @@ export async function listSitemapProfiles(db: DbOrTx, limit = 20_000) {
 }
 
 /** Saves with a written review, newest first. */
-export async function listSitemapReviews(db: DbOrTx, limit = 20_000) {
+export async function listSitemapReviews(
+  db: DbOrTx,
+  options: { limit?: number } & SafetyOptions = {},
+) {
   return db
     .select({ saveId: saves.id, updatedAt: reviews.updatedAt })
     .from(saves)
     .innerJoin(reviews, eq(reviews.saveId, saves.id))
-    .where(ne(reviews.body, ""))
+    .where(and(ne(reviews.body, ""), reviewShown(options)))
     .orderBy(desc(reviews.updatedAt))
-    .limit(limit);
+    .limit(options.limit ?? 20_000);
 }
 
 /** Lists with at least one game, most recently changed first. */
@@ -61,7 +65,12 @@ export async function listSitemapLists(db: DbOrTx, limit = 20_000) {
     .select({ id: lists.id, handle: users.handle, updatedAt: lists.updatedAt })
     .from(lists)
     .innerJoin(users, eq(users.id, lists.userId))
-    .where(sql`exists(select 1 from ${listItems} where ${listItems.listId} = ${lists.id})`)
+    .where(
+      and(
+        eq(lists.isHidden, false),
+        sql`exists(select 1 from ${listItems} where ${listItems.listId} = ${lists.id})`,
+      ),
+    )
     .orderBy(desc(lists.updatedAt))
     .limit(limit);
 }

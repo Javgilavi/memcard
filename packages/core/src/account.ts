@@ -11,12 +11,14 @@ import {
   communityThreadFollows,
   communityThreads,
   connectedAccounts,
+  contentReports,
   dailyProgress,
   follows,
   games,
   libraryEntries,
   listItems,
   lists,
+  moderationNotices,
   notifications,
   platforms,
   playSessions,
@@ -27,6 +29,7 @@ import {
   reviewLikes,
   reviews,
   saves,
+  userBlocks,
   users,
 } from "@memcard/db/schema";
 import { and, asc, count, eq, gt, isNotNull, like, lt, or, sql } from "drizzle-orm";
@@ -53,7 +56,7 @@ export async function exportAccountData(
   db: DbOrTx,
   userId: string,
   now = new Date(),
-  /** False where the tables for shelves and comments may not exist yet (previews). */
+  /** False where the tables for shelves, comments and blocks may not exist yet (previews). */
   options: { social?: boolean } = {},
 ) {
   const social = options.social ?? true;
@@ -86,6 +89,7 @@ export async function exportAccountData(
         reviewBody: reviews.body,
         reviewSpoilers: reviews.hasSpoilers,
         reviewWrittenAt: reviews.createdAt,
+        reviewHidden: social ? reviews.isHidden : sql<boolean>`false`,
       })
       .from(saves)
       .innerJoin(games, eq(games.id, saves.gameId))
@@ -240,6 +244,7 @@ export async function exportAccountData(
               title: lists.title,
               description: lists.description,
               ranked: lists.ranked,
+              hiddenByModerators: lists.isHidden,
               createdAt: lists.createdAt,
               updatedAt: lists.updatedAt,
             })
@@ -339,6 +344,40 @@ export async function exportAccountData(
       .where(eq(communityNotifications.userId, userId)),
   ]);
 
+  const [blocked, contentReportsFiled, moderation] = social
+    ? await Promise.all([
+        // Who they blocked. Never who blocked them: blocks are private to the blocker.
+        db
+          .select({ handle: users.handle, since: userBlocks.createdAt })
+          .from(userBlocks)
+          .innerJoin(users, eq(users.id, userBlocks.blockedId))
+          .where(eq(userBlocks.blockerId, userId))
+          .orderBy(asc(userBlocks.createdAt)),
+        db
+          .select({
+            kind: contentReports.kind,
+            review: contentReports.saveId,
+            shelf: contentReports.listId,
+            reason: contentReports.reason,
+            reportedAt: contentReports.createdAt,
+            resolvedAt: contentReports.resolvedAt,
+          })
+          .from(contentReports)
+          .where(eq(contentReports.reporterId, userId))
+          .orderBy(asc(contentReports.createdAt)),
+        db
+          .select({
+            subject: moderationNotices.subject,
+            reason: moderationNotices.reason,
+            title: moderationNotices.title,
+            createdAt: moderationNotices.createdAt,
+          })
+          .from(moderationNotices)
+          .where(eq(moderationNotices.userId, userId))
+          .orderBy(asc(moderationNotices.createdAt)),
+      ])
+    : [[], [], []];
+
   const sessionsBySave = new Map<string, Omit<(typeof sessionRows)[number], "saveId">[]>();
   for (const { saveId, ...session } of sessionRows) {
     const list = sessionsBySave.get(saveId) ?? [];
@@ -366,7 +405,12 @@ export async function exportAccountData(
       review:
         s.reviewBody === null
           ? null
-          : { body: s.reviewBody, hasSpoilers: s.reviewSpoilers, writtenAt: s.reviewWrittenAt },
+          : {
+              body: s.reviewBody,
+              hasSpoilers: s.reviewSpoilers,
+              writtenAt: s.reviewWrittenAt,
+              hiddenByModerators: Boolean(s.reviewHidden),
+            },
       sessions: sessionsBySave.get(s.id) ?? [],
     })),
     library,
@@ -378,6 +422,11 @@ export async function exportAccountData(
     likedReviews: likesGiven,
     comments: commentsWritten,
     commentReports,
+    /** Reviews, shelves and profiles they reported. */
+    reports: contentReportsFiled,
+    /** What moderators hid of theirs, and why. */
+    moderation,
+    blocked,
     notifications: inbox,
     following,
     followers,

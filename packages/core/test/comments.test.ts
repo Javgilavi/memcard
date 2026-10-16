@@ -79,7 +79,7 @@ describe("comments on reviews", () => {
     // The author isn't told about their own comment.
     expect(
       (await listInbox(db, author.id, { community: false })).filter(
-        (item) => item.actor.name === "Author",
+        (item) => "actor" in item && item.actor.name === "Author",
       ),
     ).toEqual([]);
   });
@@ -103,7 +103,10 @@ describe("comments on reviews", () => {
     const ana = await insertUser(db);
     const save = await reviewed(author.id);
     for (const body of ["one", "two", "three"]) await addComment(db, ana.id, save.id, say(body));
-    expect((await listComments(db, save.id, 2)).map((c) => c.body)).toEqual(["two", "three"]);
+    expect((await listComments(db, save.id, { limit: 2 })).map((c) => c.body)).toEqual([
+      "two",
+      "three",
+    ]);
   });
 
   it("lets only the writer edit, and the writer, the review's author or a moderator delete", async () => {
