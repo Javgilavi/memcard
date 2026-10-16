@@ -37,7 +37,7 @@ import { parse } from "./validation.ts";
 
 /** Kinds that stand on their own in lists; DLC and expansions only appear on their parent's page. */
 const LISTED_KINDS = ["main", "remake", "remaster", "port", "bundle", "other"] as const;
-const listed = inArray(games.kind, [...LISTED_KINDS]);
+export const listed = inArray(games.kind, [...LISTED_KINDS]);
 
 export const BROWSE_SORTS = ["popular", "newest", "upcoming", "oldest", "rating", "title"] as const;
 export type BrowseSort = (typeof BROWSE_SORTS)[number];

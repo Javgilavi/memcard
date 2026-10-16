@@ -1,0 +1,142 @@
+import type { DbOrTx } from "@memcard/db";
+import { games, listItems, lists, reviews, saves, users } from "@memcard/db/schema";
+import { and, asc, countDistinct, desc, eq, gt, inArray, isNull, lte, sql } from "drizzle-orm";
+import { listed, listPopularGames } from "./browse.ts";
+import { type GameSummary, hasCover, isGoty, primaryGenreSlug, summaryColumns } from "./games.ts";
+
+/**
+ * The front page's community rows: what people are playing this week, the
+ * newest reviews, and shelves people made. Everything here is public and the
+ * same for every visitor, so the web app caches it for a few minutes.
+ */
+
+const DAY_MS = 86_400_000;
+export const POPULAR_WINDOW_DAYS = 7;
+/** Fewer games logged this week than this, and the row is "popular" rather than "this week". */
+export const QUIET_WEEK_GAMES = 4;
+
+export interface PopularThisWeek {
+  games: GameSummary[];
+  /** False when the week was quiet and the row is mostly all-time popularity. */
+  thisWeek: boolean;
+}
+
+/**
+ * Games the most people logged in the last seven days, topped up with
+ * all-time popularity when the week is quiet. Counts people, not saves, so one
+ * player logging replays doesn't push a game up. Imported saves are left out:
+ * they were played long ago, elsewhere. Only games Browse would show (listed
+ * kinds with a cover).
+ */
+export async function popularThisWeek(
+  db: DbOrTx,
+  { limit = 18, now = new Date() }: { limit?: number; now?: Date } = {},
+): Promise<PopularThisWeek> {
+  const since = new Date(now.getTime() - POPULAR_WINDOW_DAYS * DAY_MS);
+  const players = countDistinct(saves.userId);
+  const week = await db
+    .select(summaryColumns)
+    .from(saves)
+    .innerJoin(games, eq(games.id, saves.gameId))
+    .where(
+      and(
+        gt(saves.createdAt, since),
+        lte(saves.createdAt, now),
+        isNull(saves.importedAt),
+        listed,
+        hasCover,
+      ),
+    )
+    .groupBy(games.id)
+    .orderBy(desc(players), desc(sql`count(*)`), desc(games.popularity), asc(games.id))
+    .limit(limit);
+  if (week.length >= limit) return { games: week, thisWeek: true };
+
+  // Ask for enough to fill the row after skipping this week's games.
+  const allTime = await listPopularGames(db, limit + week.length);
+  const seen = new Set(week.map((g) => g.id));
+  const topUp = allTime.filter((g) => !seen.has(g.id)).slice(0, limit - week.length);
+  return { games: [...week, ...topUp], thisWeek: week.length >= QUIET_WEEK_GAMES };
+}
+
+/**
+ * The newest written reviews for the front page. Imported reviews (written
+ * elsewhere, long ago) and blank ones are left out, and so are games the
+ * catalogue doesn't list. Spoilers are flagged for the card to mask.
+ */
+export async function listFrontPageReviews(db: DbOrTx, limit = 6) {
+  return db
+    .select({
+      saveId: saves.id,
+      rating: saves.rating,
+      body: reviews.body,
+      hasSpoilers: reviews.hasSpoilers,
+      createdAt: reviews.createdAt,
+      author: { id: users.id, handle: users.handle, name: users.name, image: users.image },
+      game: {
+        slug: games.slug,
+        title: games.title,
+        coverUrl: games.coverUrl,
+        primaryGenre: primaryGenreSlug,
+        goty: isGoty,
+      },
+    })
+    .from(reviews)
+    .innerJoin(saves, eq(saves.id, reviews.saveId))
+    .innerJoin(users, eq(users.id, saves.userId))
+    .innerJoin(games, eq(games.id, saves.gameId))
+    .where(and(isNull(saves.importedAt), sql`btrim(${reviews.body}) <> ''`, listed))
+    .orderBy(desc(reviews.createdAt), asc(saves.id))
+    .limit(limit);
+}
+
+export type FrontPageShelf = Awaited<ReturnType<typeof listRecentShelves>>[number];
+
+/**
+ * Recently changed shelves that hold at least one game, each with its owner,
+ * size and first four covers. At most one per player, so one busy player
+ * doesn't fill the row.
+ */
+export async function listRecentShelves(db: DbOrTx, limit = 6) {
+  const latestPerOwner = db
+    .selectDistinctOn([lists.userId], { id: lists.id })
+    .from(lists)
+    .where(sql`exists (select 1 from ${listItems} i where i.list_id = ${lists.id})`)
+    .orderBy(lists.userId, desc(lists.updatedAt), asc(lists.id));
+  const rows = await db
+    .select({
+      id: lists.id,
+      title: lists.title,
+      description: lists.description,
+      ranked: lists.ranked,
+      updatedAt: lists.updatedAt,
+      count: sql<number>`(select count(*) from list_items i where i.list_id = ${lists.id})`.mapWith(
+        Number,
+      ),
+      owner: { handle: users.handle, name: users.name },
+    })
+    .from(lists)
+    .innerJoin(users, eq(users.id, lists.userId))
+    .where(inArray(lists.id, latestPerOwner))
+    .orderBy(desc(lists.updatedAt), asc(lists.id))
+    .limit(limit);
+  if (rows.length === 0) return [];
+  const previews = await db
+    .select({ ...summaryColumns, listId: listItems.listId })
+    .from(listItems)
+    .innerJoin(games, eq(games.id, listItems.gameId))
+    .where(
+      and(
+        inArray(
+          listItems.listId,
+          rows.map((r) => r.id),
+        ),
+        lte(listItems.position, 4),
+      ),
+    )
+    .orderBy(asc(listItems.position));
+  return rows.map((row) => ({
+    ...row,
+    games: previews.filter((p) => p.listId === row.id).map(({ listId: _, ...game }) => game),
+  }));
+}
