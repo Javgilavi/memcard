@@ -32,7 +32,11 @@ export function ListCard({ list, href }: { list: ListPreview; href: string }) {
           {list.title}
         </h3>
         <Mono>
-          {[gameCount(list.count), list.ranked ? t("lists.rankedBadge") : null]
+          {[
+            gameCount(list.count),
+            list.ranked ? t("lists.rankedBadge") : null,
+            list.isHidden ? t("safety.hiddenBadge") : null,
+          ]
             .filter(Boolean)
             .join(" · ")}
         </Mono>

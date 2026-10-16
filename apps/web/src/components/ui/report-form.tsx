@@ -3,11 +3,11 @@
 import { useActionState } from "react";
 import type { FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
-import { FieldError, Select } from "../ui/primitives";
-import { SubmitButton } from "../ui/submit-button";
+import { FieldError, Select } from "./primitives";
+import { SubmitButton } from "./submit-button";
 
-/** Sends a comment to the moderators, with a reason. */
-export function ReportCommentForm({
+/** Sends a comment, review, shelf or profile to the moderators, with a reason. */
+export function ReportForm({
   action,
   id,
 }: {

@@ -10,6 +10,7 @@ import {
   isCoreError,
   likeReview,
   reportComment,
+  reportReview,
   unlikeReview,
   updateSave,
 } from "@memcard/core";
@@ -151,4 +152,14 @@ export async function reportCommentAction(
   return toFormState(() =>
     reportComment(getDb(), viewer.id, commentId, formString(data, "reason")),
   );
+}
+
+export async function reportReviewAction(
+  saveId: string,
+  _state: FormState,
+  data: FormData,
+): Promise<FormState> {
+  const viewer = await requireViewer(`/saves/${saveId}`);
+  if (!socialAvailable()) return { ok: false };
+  return toFormState(() => reportReview(getDb(), viewer.id, saveId, formString(data, "reason")));
 }

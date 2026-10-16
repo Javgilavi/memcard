@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
+import { socialAvailable } from "@/lib/social-availability";
 import { loadProfile } from "../load";
 
 const PAGE_SIZE = 50;
@@ -33,6 +34,7 @@ export default async function DiaryPage({ params, searchParams }: Props) {
     before: validBefore,
     after: validAfter,
     limit: PAGE_SIZE + 1,
+    safety: socialAvailable(),
   });
   const { page, next } = paginate(entries);
 

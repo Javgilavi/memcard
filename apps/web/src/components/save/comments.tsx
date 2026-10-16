@@ -11,8 +11,8 @@ import { t } from "@/lib/i18n";
 import { Avatar } from "../profile/avatar";
 import { ConfirmButton } from "../ui/confirm-button";
 import { buttonClass, SectionTitle } from "../ui/primitives";
+import { ReportForm } from "../ui/report-form";
 import { CommentForm } from "./comment-form";
-import { ReportCommentForm } from "./report-comment-form";
 import { Spoiler } from "./spoiler";
 
 /** Edited, if changed more than a minute after it was written. */
@@ -27,6 +27,7 @@ export function Comments({
   viewer,
   reviewAuthorId,
   moderator,
+  blocked = false,
 }: {
   saveId: string;
   comments: ReviewComment[];
@@ -35,6 +36,8 @@ export function Comments({
   viewer: { id: string } | null;
   reviewAuthorId: string;
   moderator: boolean;
+  /** The viewer and the review's author blocked each other: no commenting. */
+  blocked?: boolean;
 }) {
   return (
     <section id="comments" aria-labelledby="comments-title" className="scroll-mt-24">
@@ -115,7 +118,7 @@ export function Comments({
                             {t("comments.report")}
                           </summary>
                           <div className="mt-2">
-                            <ReportCommentForm
+                            <ReportForm
                               action={reportCommentAction.bind(null, comment.id, saveId)}
                               id={`report-${comment.id}`}
                             />
@@ -140,7 +143,9 @@ export function Comments({
           })}
         </ol>
       )}
-      {viewer ? (
+      {viewer && blocked ? (
+        <p className="text-ink-muted">{t("safety.cantInteract")}</p>
+      ) : viewer ? (
         <CommentForm
           action={addCommentAction.bind(null, saveId)}
           id="new-comment"

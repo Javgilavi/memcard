@@ -111,14 +111,15 @@ function DailyFeature() {
 export default async function HomePage() {
   const db = getDb();
   const viewer = await getViewer();
+  const safety = socialAvailable();
   const [{ popular, fresh, topRated }, reviews, playing, feed, discussions] = await Promise.all([
     cachedHomeRows(),
-    listRecentReviews(db, 6),
+    listRecentReviews(db, { limit: 6, viewerId: viewer?.id, safety }),
     viewer ? listByStatus(db, viewer.id, "playing", { limit: 12 }) : Promise.resolve([]),
-    viewer ? listFeed(db, viewer.id, { limit: 6 }) : Promise.resolve([]),
+    viewer ? listFeed(db, viewer.id, { limit: 6, safety }) : Promise.resolve([]),
     communityAvailable() ? listCommunityThreads(db, { limit: 3 }) : Promise.resolve(null),
   ]);
-  const likes = socialAvailable()
+  const likes = safety
     ? await getReviewLikes(
         db,
         reviews.map((r) => r.saveId),

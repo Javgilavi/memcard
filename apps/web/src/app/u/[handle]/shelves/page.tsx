@@ -28,7 +28,8 @@ export default async function ListsPage({ params, searchParams }: Props) {
   const profile = await loadProfile((await params).handle);
   if (!profile) notFound();
   const db = getDb();
-  const [lists, viewer] = await Promise.all([listUserLists(db, profile.id), getViewer()]);
+  const viewer = await getViewer();
+  const lists = await listUserLists(db, profile.id, viewer?.id);
   const isMe = viewer?.id === profile.id;
   const { add } = await searchParams;
   const [starting] = isMe && add ? await getGamesByIds(db, [add]).catch(() => []) : [];

@@ -561,14 +561,19 @@
     "communityReplySpoiler": "{name} replied in a spoiler discussion you follow",
     "communityAccepted": "{name} accepted your reply",
     "emptyTitle": "Nothing new yet",
-    "emptyBody": "When someone likes or comments on your reviews, answers where you commented, follows you or replies in a discussion you follow, you'll see it here.",
+    "emptyBody": "When someone likes or comments on your reviews, answers where you commented, follows you or replies in a discussion you follow, you'll see it here. So will any note from the moderators.",
     "unreadPrefix": "Unread:",
     "reviewComment": "{name} commented on your review of {title}",
-    "commentReply": "{name} answered in the comments on their review of {title}"
+    "commentReply": "{name} answered in the comments on their review of {title}",
+    "moderation": "Moderators hid your {subject}{about}. Reason: {reason}.",
+    "moderationProfile": "Moderators reset your profile's name, bio and picture. Reason: {reason}.",
+    "moderationAbout": " on {title}",
+    "moderationTitled": " “{title}”",
+    "moderationFrom": "From the moderators"
   },
   "account": {
     "title": "Your data",
-    "exportHint": "Download everything you've logged on memcard as a JSON file: saves, ratings, reviews, sessions, your lists and Slots, who you follow, community activity, connected accounts and where you're signed in.",
+    "exportHint": "Download everything you've logged on memcard as a JSON file: saves, ratings, reviews, sessions, your lists and Slots, who you follow, community activity, reports you sent, who you blocked, connected accounts and where you're signed in.",
     "export": "Download my data",
     "deleteOpen": "Delete my account",
     "deleteWarning": "This deletes your profile, saves, reviews, lists, follows, community posts and connected accounts, straight away and for good. Discussions you started go too, with everyone's replies in them. Download your data first if you want to keep a copy.",
@@ -802,5 +807,49 @@
     "reportedBy": "Reported by @{handle} · {time}",
     "reportedText": "When reported:",
     "nowText": "Now:"
+  },
+  "safety": {
+    "subjects": {
+      "review": "review",
+      "shelf": "shelf",
+      "profile": "profile",
+      "comment": "comment",
+      "thread": "discussion",
+      "reply": "reply"
+    },
+    "reasons": {
+      "spam": "spam",
+      "harassment": "harassment",
+      "spoiler": "an unmarked spoiler",
+      "other": "it breaks the community guidelines"
+    },
+    "reportReview": "Report review",
+    "reportShelf": "Report shelf",
+    "reportProfile": "Report profile",
+    "block": "Block",
+    "unblock": "Unblock",
+    "blockConfirm": "Block {name}? You won't see each other's reviews or comments, neither of you can follow, like or comment on the other, and follows between you are removed. They aren't told.",
+    "blocked": "You blocked {name}. They aren't told.",
+    "unblocked": "You unblocked {name}.",
+    "youBlocked": "You blocked this player. You don't see each other's reviews or comments.",
+    "cantInteract": "You can't like or comment on this review.",
+    "reviewHidden": "Moderators hid this review after a report, so only you can see that it exists. Your notifications say why.",
+    "shelfHidden": "Moderators hid this shelf after a report: only you can see it. Your notifications say why.",
+    "hiddenBadge": "Hidden by moderators",
+    "blockedTitle": "Blocked players",
+    "blockedHint": "Blocked players can't follow you, like or comment on your reviews, or reply in your discussions, and you don't see each other's reviews or comments. Blocks are private.",
+    "blockedEmpty": "You haven't blocked anyone.",
+    "blockedSince": "Blocked {date}",
+    "moderationReviews": "Reviews",
+    "moderationShelves": "Shelves",
+    "moderationProfiles": "Profiles",
+    "moderationReviewOn": "@{author}'s review of {title}",
+    "moderationShelfBy": "@{author}'s shelf “{title}”",
+    "moderationProfileOf": "@{author}'s profile",
+    "reportedPicture": "Picture when reported",
+    "currentPicture": "Picture now",
+    "hideReview": "Hide review",
+    "hideShelf": "Hide shelf",
+    "resetProfile": "Reset name, bio and picture"
   }
 }

@@ -119,7 +119,8 @@ const saveListColumns = {
 
 /**
  * A save with its game, review, sessions and owner. Saves are public. A review
- * moderators hid comes back as null, with `reviewHidden` set for its author.
+ * moderators hid comes back as null, with `reviewHidden` set and the text in
+ * `hiddenReview`, only for its author's edit form (so saving keeps it).
  */
 export async function getSave(db: DbOrTx, saveId: string, options: SafetyOptions = {}) {
   const [row] = await db
@@ -142,11 +143,13 @@ export async function getSave(db: DbOrTx, saveId: string, options: SafetyOptions
     .where(eq(playSessions.saveId, saveId))
     .orderBy(desc(playSessions.playedOn), desc(playSessions.createdAt));
   const { reviewHidden, ...save } = row;
-  const hidden = Boolean(reviewHidden);
+  const hidden = Boolean(reviewHidden) && Boolean(row.review?.body);
+  const review = row.review?.body ? row.review : null;
   return {
     ...save,
-    review: row.review?.body && !hidden ? row.review : null,
+    review: hidden ? null : review,
     reviewHidden: hidden,
+    hiddenReview: hidden ? review : null,
     sessions,
   };
 }

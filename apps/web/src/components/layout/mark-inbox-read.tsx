@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { INBOX_READ_EVENT } from "./bell-link";
 
-type Shown = { own: string[]; community: string[] };
+type Shown = { own: string[]; community: string[]; notices: string[] };
 
 /** Once the inbox is on screen, marks what it shows as read and clears the bell. */
 export function MarkInboxRead({

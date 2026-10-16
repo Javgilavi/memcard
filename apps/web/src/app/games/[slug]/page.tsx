@@ -70,9 +70,10 @@ export default async function GamePage({ params }: Props) {
   if (!game) notFound();
 
   const db = getDb();
+  const social = socialAvailable();
   const [stats, reviews, mySaves, myStatus, similar, community] = await Promise.all([
     getGameStats(db, game.id),
-    listGameReviews(db, game.id, 10),
+    listGameReviews(db, game.id, { limit: 10, viewerId: viewer?.id, safety: social }),
     viewer ? listUserSavesForGame(db, viewer.id, game.id) : Promise.resolve([]),
     viewer ? getStatus(db, viewer.id, game.id) : Promise.resolve(null),
     cachedSimilarGames(game.id),
@@ -80,7 +81,6 @@ export default async function GamePage({ params }: Props) {
       ? listCommunityThreads(db, { gameId: game.id, limit: 4 })
       : Promise.resolve(null),
   ]);
-  const social = socialAvailable();
   const [likes, commentCounts, myLists, featuring] = social
     ? await Promise.all([
         getReviewLikes(

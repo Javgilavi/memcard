@@ -17,8 +17,21 @@ import { markInboxReadAction } from "./actions";
 
 export const metadata: Metadata = { title: t("inbox.title"), robots: { index: false } };
 
+/** What a moderators' notice says: what was hidden, and why (the DSA's statement of reasons). */
+function describeNotice(item: Extract<InboxItem, { kind: "moderation" }>) {
+  const reason = t(`safety.reasons.${item.reason}`);
+  if (item.subject === "profile") return t("inbox.moderationProfile", { reason });
+  const about = !item.title
+    ? ""
+    : item.subject === "shelf" || item.subject === "thread"
+      ? t("inbox.moderationTitled", { title: item.title })
+      : t("inbox.moderationAbout", { title: item.title });
+  return t("inbox.moderation", { subject: t(`safety.subjects.${item.subject}`), about, reason });
+}
+
 /** Where a notification leads, and what it says. */
-function describe(item: InboxItem): { href: string; text: string } {
+function describe(item: InboxItem): { href: string | null; text: string } {
+  if (item.kind === "moderation") return { href: item.path, text: describeNotice(item) };
   const name = item.actor.name;
   switch (item.kind) {
     case "review_like":
@@ -88,18 +101,38 @@ export default async function NotificationsPage() {
                   className={`relative flex items-center gap-3 px-4 py-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-signal has-[:focus-visible]:ring-inset ${item.read ? "" : "bg-signal/10"}`}
                 >
                   <span aria-hidden="true">
-                    <Avatar user={item.actor} size={36} />
+                    {item.kind === "moderation" ? (
+                      <span className="grid size-9 place-items-center rounded-full border border-line font-mono text-sm">
+                        !
+                      </span>
+                    ) : (
+                      <Avatar user={item.actor} size={36} />
+                    )}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <Link
-                      href={href}
-                      className="font-medium break-words outline-none after:absolute after:inset-0 hover:text-signal-text"
-                    >
-                      {item.read ? null : (
-                        <span className="sr-only">{t("inbox.unreadPrefix")} </span>
-                      )}
-                      {text}
-                    </Link>
+                    {item.kind === "moderation" ? (
+                      <p className="font-mono text-xs text-ink-muted">
+                        {t("inbox.moderationFrom")}
+                      </p>
+                    ) : null}
+                    {href ? (
+                      <Link
+                        href={href}
+                        className="font-medium break-words outline-none after:absolute after:inset-0 hover:text-signal-text"
+                      >
+                        {item.read ? null : (
+                          <span className="sr-only">{t("inbox.unreadPrefix")} </span>
+                        )}
+                        {text}
+                      </Link>
+                    ) : (
+                      <p className="font-medium break-words">
+                        {item.read ? null : (
+                          <span className="sr-only">{t("inbox.unreadPrefix")} </span>
+                        )}
+                        {text}
+                      </p>
+                    )}
                     <p className="font-mono text-xs text-ink-muted">
                       <time dateTime={item.createdAt.toISOString()}>
                         {formatRelative(item.createdAt)}
