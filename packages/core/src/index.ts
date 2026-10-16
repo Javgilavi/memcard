@@ -1,6 +1,7 @@
 // Business rules for Memcard. Apps call these functions and never touch the database directly.
 // Client components may only import the pure modules through their own entry points:
-// `@memcard/core/ratings`, `@memcard/core/avatars`, `@memcard/core/stores` and `@memcard/core/genres`.
+// `@memcard/core/ratings`, `@memcard/core/avatars`, `@memcard/core/stores`, `@memcard/core/genres`
+// and `@memcard/core/import-choices`.
 export * from "./account.ts";
 export * from "./avatars.ts";
 export * from "./badges.ts";
@@ -13,6 +14,7 @@ export * from "./feed.ts";
 export * from "./follows.ts";
 export * from "./games.ts";
 export * from "./genres.ts";
+export * from "./import-choices.ts";
 export * from "./import-file.ts";
 export * from "./imports.ts";
 export * from "./library.ts";

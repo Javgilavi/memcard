@@ -23,10 +23,15 @@ export function SearchBox({
   onPick,
   autoFocus = false,
   className = "",
+  label = t("nav.search"),
+  inputId,
 }: {
   onPick?: (game: SearchHit) => void;
   autoFocus?: boolean;
   className?: string;
+  /** The input's accessible name, when several search boxes share a page. */
+  label?: string;
+  inputId?: string;
 }) {
   const router = useRouter();
   const listId = useId();
@@ -97,6 +102,7 @@ export function SearchBox({
 
   const input = (
     <input
+      id={inputId}
       type="search"
       name="q"
       value={query}
@@ -105,7 +111,7 @@ export function SearchBox({
       onFocus={() => hits.length > 0 && setOpen(true)}
       onBlur={() => setTimeout(() => setOpen(false), 150)}
       placeholder={t("search.placeholder")}
-      aria-label={t("nav.search")}
+      aria-label={label}
       role="combobox"
       aria-expanded={open && hits.length > 0}
       aria-controls={listId}

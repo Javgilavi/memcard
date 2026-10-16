@@ -21,7 +21,7 @@ Node 22 via nvm (`source ~/.nvm/nvm.sh && nvm use` in every new shell), pnpm 10,
 ## Rules
 
 - **Business logic lives in `packages/core`.** Pages, server actions, API routes and the worker call it.
-  Client components import only the pure entries `@memcard/core/{ratings,avatars,stores,genres}` or
+  Client components import only the pure entries `@memcard/core/{ratings,avatars,stores,genres,import-choices}` or
   `import type`.
 - Every core function gets a test in `packages/core/test` against the real test database.
 - External services (Steam, Riot, IGDB) are wrapped in `packages/catalogue` or `packages/integrations`

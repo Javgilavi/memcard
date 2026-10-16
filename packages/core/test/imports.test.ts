@@ -4,6 +4,7 @@ import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   follow,
+  getImportChoice,
   getStatus,
   getUserStats,
   getYearInReview,
@@ -17,6 +18,7 @@ import {
   normalizeTitle,
   ownedGameIds,
   recomputeGameStatsFor,
+  rowsToImport,
   setStatus,
 } from "../src/index.ts";
 
@@ -104,7 +106,7 @@ describe("importRows", () => {
       { gameId: owned.id, status: "finished", rating: 10, review: "Overwrite?" },
       { gameId: queued.id, status: "finished", rating: 10 },
     ]);
-    expect(result).toEqual({ saved: 2, listed: 1, alreadyThere: 3 });
+    expect(result).toEqual({ saved: 2, listed: 1, alreadyThere: 3, byHand: 0, unknown: 0 });
 
     const [hadesSave] = await db.select().from(saves).where(eq(saves.gameId, hades.id));
     expect(hadesSave).toMatchObject({ rating: 9, finishedOn: "2024-02-03", platformId: pc!.id });
@@ -207,7 +209,7 @@ describe("importRows", () => {
     const result = await importRows(db, user.id, [
       { gameId: "00000000-0000-4000-8000-000000000000", status: "finished" },
     ]);
-    expect(result).toEqual({ saved: 0, listed: 0, alreadyThere: 1 });
+    expect(result).toEqual({ saved: 0, listed: 0, alreadyThere: 0, byHand: 0, unknown: 1 });
     expect(await db.select().from(libraryEntries)).toEqual([]);
   });
 
@@ -230,5 +232,76 @@ describe("importRows", () => {
       histogram: [0, 0, 0, 1, 0, 0, 0, 0, 0, 1],
     });
     expect(rows.find((r) => r.gameId === b.id)).toMatchObject({ saveCount: 1, ratingAvg: null });
+  });
+});
+
+describe("games picked by hand", () => {
+  it("checks a picked id against the catalogue and says whether the player has it", async () => {
+    const user = await insertUser(db);
+    const game = await insertGame(db, { title: "Outer Wilds", firstReleasedOn: "2019-05-28" });
+    expect(await getImportChoice(db, user.id, game.id)).toMatchObject({
+      game: { id: game.id, title: "Outer Wilds" },
+      owned: false,
+    });
+    await setStatus(db, user.id, game.id, "queued");
+    expect(await getImportChoice(db, user.id, game.id)).toMatchObject({ owned: true });
+    await expect(getImportChoice(db, user.id, "not-an-id")).rejects.toMatchObject({
+      code: "invalid",
+    });
+    await expect(
+      getImportChoice(db, user.id, "00000000-0000-4000-8000-000000000000"),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("imports rows resolved by hand and skips skipped ones, never over the player's own", async () => {
+    const user = await insertUser(db);
+    const matched = await insertGame(db, { title: "Hades" });
+    const picked = await insertGame(db, { title: "Disco Elysium" });
+    const mine = await insertGame(db, { title: "Celeste" });
+    const skipped = await insertGame(db, { title: "Tunic" });
+    await logSave(db, user.id, { gameId: mine.id, rating: 9, finishedOn: "2023-01-01" });
+    const base = {
+      status: "finished" as const,
+      platform: null,
+      rating: 6,
+      startedOn: null,
+      finishedOn: null,
+      review: null,
+    };
+    const rows = [
+      { ...base, line: 2, match: { id: matched.id, exact: true, owned: false } },
+      { ...base, line: 3, match: null },
+      { ...base, line: 4, match: null },
+      { ...base, line: 5, match: { id: skipped.id, exact: false, owned: false } },
+      { ...base, line: 6, match: null },
+    ];
+    const decisions = new Map([
+      [3, { game: { id: picked.id, owned: false }, skip: false }],
+      // Picked by hand, but the player already has it: their save stays as it is.
+      [4, { game: { id: mine.id, owned: false }, skip: false }],
+      [5, { skip: true }],
+    ]);
+    const result = await importRows(db, user.id, rowsToImport(rows, decisions));
+    expect(result).toEqual({ saved: 2, listed: 0, alreadyThere: 1, byHand: 1, unknown: 0 });
+
+    const ratings = await db
+      .select({ gameId: saves.gameId, rating: saves.rating })
+      .from(saves)
+      .where(eq(saves.userId, user.id));
+    expect(Object.fromEntries(ratings.map((r) => [r.gameId, r.rating]))).toEqual({
+      [matched.id]: 6,
+      [picked.id]: 6,
+      [mine.id]: 9,
+    });
+  });
+
+  it("counts a picked game that left the catalogue as unknown, not imported", async () => {
+    const user = await insertUser(db);
+    const game = await insertGame(db);
+    const result = await importRows(db, user.id, [
+      { gameId: game.id, status: "queued", byHand: true },
+      { gameId: "00000000-0000-4000-8000-000000000000", status: "queued", byHand: true },
+    ]);
+    expect(result).toEqual({ saved: 0, listed: 1, alreadyThere: 0, byHand: 1, unknown: 1 });
   });
 });

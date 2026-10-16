@@ -4,7 +4,7 @@ import { ImportFlow } from "@/components/profile/import-flow";
 import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
 import { requireViewer } from "@/lib/session";
-import { importAction, previewImportAction } from "./actions";
+import { chooseImportGameAction, importAction, previewImportAction } from "./actions";
 
 export const metadata: Metadata = { title: t("import.title"), robots: { index: false } };
 
@@ -26,6 +26,7 @@ export default async function ImportPage() {
         <ImportFlow
           previewAction={previewImportAction}
           importAction={importAction}
+          chooseGameAction={chooseImportGameAction}
           handle={viewer.handle}
         />
       </div>

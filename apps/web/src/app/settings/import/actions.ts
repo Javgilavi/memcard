@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import {
   type ConfirmedImportRow,
   decodeImportFile,
+  getImportChoice,
   ImportFileError,
   impliedStatus,
   importRows,
@@ -19,7 +20,7 @@ import { getDb } from "@memcard/db";
 import { revalidatePath } from "next/cache";
 import { t } from "@/lib/i18n";
 import { requireViewer } from "@/lib/session";
-import type { ImportPreview, ImportPreviewState } from "./types";
+import type { ImportPreview, ImportPreviewGame, ImportPreviewState } from "./types";
 
 const FILE_ERRORS = {
   empty: "import.errorEmpty",
@@ -91,6 +92,29 @@ export async function previewImportAction(
     }),
   };
   return { ok: true, preview };
+}
+
+/** A game the player picked by hand for a row: checked, and whether they already have it. */
+export async function chooseImportGameAction(
+  gameId: string,
+): Promise<{ ok: true; game: ImportPreviewGame } | { ok: false; message: string }> {
+  const viewer = await requireViewer("/settings/import");
+  try {
+    const { game, owned } = await getImportChoice(getDb(), viewer.id, gameId);
+    return {
+      ok: true,
+      game: {
+        id: game.id,
+        title: game.title,
+        slug: game.slug,
+        year: game.firstReleasedOn?.slice(0, 4) ?? null,
+        owned,
+      },
+    };
+  } catch (error) {
+    if (isCoreError(error)) return { ok: false, message: t("import.pickFailed") };
+    throw error;
+  }
 }
 
 /** Writes the rows the player kept ticked. */
