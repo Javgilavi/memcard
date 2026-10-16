@@ -4,6 +4,7 @@ import {
   type ImportChoiceRow,
   type ImportDecision,
   importProgress,
+  leftOut,
   rowState,
   rowsToImport,
 } from "../src/import-choices.ts";
@@ -38,6 +39,8 @@ describe("import choices", () => {
       unresolved: 2,
     });
     expect(rowsToImport(rows, none).map((r) => r.gameId)).toEqual(["a", "b"]);
+    // The game the player already has is kept, not "left out" by them.
+    expect(leftOut(rows, none)).toEqual({ owned: 1, leftOut: 2 });
   });
 
   it("uses games picked by hand, in place of a close match too, and leaves skipped rows out", () => {

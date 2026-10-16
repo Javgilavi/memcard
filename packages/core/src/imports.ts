@@ -172,7 +172,10 @@ export interface ImportResult {
   listed: number;
   /** Rows left alone because the player already had the game, or repeated one. */
   alreadyThere: number;
-  /** Of the rows written, how many were games the player picked by hand. */
+  /**
+   * Of the rows written, how many were games the player picked by hand. A pick
+   * repeating a game an earlier row has counts as `alreadyThere` instead.
+   */
   byHand: number;
   /** Rows whose game isn't in the catalogue (removed since the preview, or a bad id). */
   unknown: number;

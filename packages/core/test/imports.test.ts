@@ -2,6 +2,7 @@ import { gameStats, libraryEntries, platforms, reviews, saves } from "@memcard/d
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { rowsToImport } from "../src/import-choices.ts";
 import {
   follow,
   getImportChoice,
@@ -18,7 +19,6 @@ import {
   normalizeTitle,
   ownedGameIds,
   recomputeGameStatsFor,
-  rowsToImport,
   setStatus,
 } from "../src/index.ts";
 

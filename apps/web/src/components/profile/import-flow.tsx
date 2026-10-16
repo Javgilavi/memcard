@@ -6,11 +6,12 @@ import {
   decisionFor,
   type ImportProgress,
   importProgress,
+  leftOut,
   rowsToImport,
 } from "@memcard/core/import-choices";
 import { formatBlocks } from "@memcard/core/ratings";
 import Link from "next/link";
-import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type {
   ImportPreview,
   ImportPreviewGame,
@@ -71,10 +72,14 @@ function PreviewRow({
   }, [focusNext]);
 
   const showSearch = searching || (!game && !decision.skip);
+  // The last game asked for: a slower answer for an earlier pick mustn't win.
+  const latestPick = useRef<string | null>(null);
   const pick = (hit: SearchHit) =>
     startTransition(async () => {
       setError(null);
+      latestPick.current = hit.id;
       const result = await chooseGame(hit.id);
+      if (latestPick.current !== hit.id) return;
       if (!result.ok) {
         setError(result.message);
         return;
@@ -115,7 +120,7 @@ function PreviewRow({
             <Link
               href={`/games/${row.match.slug}`}
               target="_blank"
-              className="underline hover:text-ink"
+              className="inline-flex min-h-6 items-center underline hover:text-ink"
             >
               {t("import.checkGame")}
             </Link>
@@ -132,7 +137,7 @@ function PreviewRow({
                 onDecide(null);
                 setFocusNext(`${id}-search`);
               }}
-              className="underline hover:text-ink"
+              className="inline-flex min-h-6 items-center underline hover:text-ink"
             >
               {t("import.undoSkip", { title: row.title })}
             </button>
@@ -178,7 +183,7 @@ function PreviewRow({
               type="button"
               id={`${id}-change`}
               onClick={() => setSearching(true)}
-              className="underline hover:text-ink"
+              className="inline-flex min-h-6 items-center underline hover:text-ink"
             >
               {t("import.pickOther", { title: row.title })}
             </button>
@@ -189,7 +194,7 @@ function PreviewRow({
                   onDecide(null);
                   setFocusNext(id);
                 }}
-                className="underline hover:text-ink"
+                className="inline-flex min-h-6 items-center underline hover:text-ink"
               >
                 {t("import.useSuggestion", { title: row.match.title })}
               </button>
@@ -259,7 +264,7 @@ function Preview({
   const notSearched = missing.filter((r) => r.notSearched).length;
   const [decisions, setDecisions] = useState<ReadonlyMap<number, Decision>>(new Map());
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
-  const [skippedAtImport, setSkippedAtImport] = useState(0);
+  const [leftAtImport, setLeftAtImport] = useState({ owned: 0, leftOut: 0 });
   const [pending, startTransition] = useTransition();
   const progress = importProgress(preview.rows, decisions);
   const rows = rowsToImport(preview.rows, decisions);
@@ -276,14 +281,14 @@ function Preview({
             {t("import.doneByHand", { count: result.byHand })}
           </p>
         ) : null}
-        {result.alreadyThere > 0 ? (
+        {result.alreadyThere + leftAtImport.owned > 0 ? (
           <p className="text-sm text-ink-muted">
-            {t("import.doneKept", { count: result.alreadyThere })}
+            {t("import.doneKept", { count: result.alreadyThere + leftAtImport.owned })}
           </p>
         ) : null}
-        {skippedAtImport > 0 ? (
+        {leftAtImport.leftOut > 0 ? (
           <p className="text-sm text-ink-muted">
-            {t("import.doneSkipped", { count: skippedAtImport })}
+            {t("import.doneSkipped", { count: leftAtImport.leftOut })}
           </p>
         ) : null}
         {result.unknown > 0 ? (
@@ -315,7 +320,7 @@ function Preview({
 
   const submit = () =>
     startTransition(async () => {
-      setSkippedAtImport(progress.skipped + progress.unresolved);
+      setLeftAtImport(leftOut(preview.rows, decisions));
       setOutcome(await importRows(rows));
     });
 

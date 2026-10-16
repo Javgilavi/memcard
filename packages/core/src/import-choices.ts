@@ -85,6 +85,24 @@ export function importProgress(
   return progress;
 }
 
+/**
+ * Rows the import won't send: games the player already has (left as they are)
+ * apart from the ones they skipped or found no game for.
+ */
+export function leftOut(
+  rows: Pick<ImportChoiceRow, "line" | "match">[],
+  decisions: ReadonlyMap<number, ImportDecision>,
+) {
+  let owned = 0;
+  let others = 0;
+  for (const row of rows) {
+    const state = rowState(row, decisions);
+    if (state === "skipped" && chosenGame(row, decisions)?.owned) owned++;
+    else if (state === "skipped" || state === "unresolved") others++;
+  }
+  return { owned, leftOut: others };
+}
+
 /** What the import sends: an id and the file's details for every matched or chosen row. */
 export function rowsToImport(
   rows: ImportChoiceRow[],
