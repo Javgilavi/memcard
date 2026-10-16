@@ -198,6 +198,7 @@ describe("lists", () => {
         title: "Best roguelikes",
         description: "",
         ranked: true,
+        hiddenByModerators: false,
         createdAt: expect.any(Date),
         updatedAt: expect.any(Date),
         games: [

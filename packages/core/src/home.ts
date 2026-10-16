@@ -11,6 +11,7 @@ import {
 import { and, asc, countDistinct, desc, eq, gt, inArray, isNull, lte, not, sql } from "drizzle-orm";
 import { listed, listPopularGames } from "./browse.ts";
 import { type GameSummary, hasCover, isGoty, primaryGenreSlug, summaryColumns } from "./games.ts";
+import { notBlocked, reviewShown, type SafetyOptions } from "./safety.ts";
 
 /**
  * The front page's community rows: what people are playing this week, the
@@ -99,9 +100,14 @@ export async function popularThisWeek(
  * The newest written reviews for the front page. Reviews that came in with an
  * import (written elsewhere, long ago) and blank ones are left out, and so are
  * games the catalogue doesn't list; a review written here later on an imported
- * save still shows. Spoilers are flagged for the card to mask.
+ * save still shows. Spoilers are flagged for the card to mask. Reviews moderators
+ * hid are left out, and for a signed-in viewer, those of anyone blocked either way.
  */
-export async function listFrontPageReviews(db: DbOrTx, limit = 6) {
+export async function listFrontPageReviews(
+  db: DbOrTx,
+  limit = 6,
+  options: { viewerId?: string | null } & SafetyOptions = {},
+) {
   return db
     .select({
       saveId: saves.id,
@@ -128,6 +134,8 @@ export async function listFrontPageReviews(db: DbOrTx, limit = 6) {
         sql`(${saves.importedAt} is null or ${reviews.createdAt} > ${saves.importedAt} + interval '1 hour')`,
         sql`btrim(${reviews.body}) <> ''`,
         listed,
+        reviewShown(options),
+        notBlocked(options.viewerId, saves.userId, options),
       ),
     )
     .orderBy(desc(reviews.createdAt), asc(saves.id))
@@ -139,13 +147,18 @@ export type FrontPageShelf = Awaited<ReturnType<typeof listRecentShelves>>[numbe
 /**
  * Recently changed shelves that hold at least one game, each with its owner,
  * size and first four covers. At most one per player, so one busy player
- * doesn't fill the row.
+ * doesn't fill the row. Shelves moderators hid are left out.
  */
 export async function listRecentShelves(db: DbOrTx, limit = 6) {
   const latestPerOwner = db
     .selectDistinctOn([lists.userId], { id: lists.id })
     .from(lists)
-    .where(sql`exists (select 1 from ${listItems} i where i.list_id = ${lists.id})`)
+    .where(
+      and(
+        eq(lists.isHidden, false),
+        sql`exists (select 1 from ${listItems} i where i.list_id = ${lists.id})`,
+      ),
+    )
     .orderBy(lists.userId, desc(lists.updatedAt), asc(lists.id));
   const rows = await db
     .select({

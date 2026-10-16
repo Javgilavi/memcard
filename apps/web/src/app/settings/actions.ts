@@ -9,6 +9,7 @@ import {
   reserveDeleteAttempt,
   setAvatar,
   setSlots,
+  unblockUser,
   updateProfile,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
@@ -21,6 +22,7 @@ import { auth } from "@/lib/auth";
 import { t } from "@/lib/i18n";
 import { deleteStoredAvatar, storeAvatar, UploadError } from "@/lib/media";
 import { refreshViewer, requireViewer } from "@/lib/session";
+import { socialAvailable } from "@/lib/social-availability";
 
 export async function updateProfileAction(_state: FormState, data: FormData): Promise<FormState> {
   const viewer = await requireViewer("/settings");
@@ -147,4 +149,11 @@ export async function sendResetLinkAction(_state: FormState, _data: FormData): P
     throw error;
   }
   return { ok: true };
+}
+
+export async function unblockAction(blockedId: string) {
+  const viewer = await requireViewer("/settings");
+  if (!socialAvailable()) return;
+  await unblockUser(getDb(), viewer.id, blockedId);
+  revalidatePath("/", "layout");
 }

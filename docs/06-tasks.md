@@ -74,7 +74,7 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 - [x] B5 · Steam link (OpenID) and owned-games import with playtime — L · `DATA` — *v0.1: plus playtime-delta sessions every 6 h, private profiles via the user's own key, and League of Legends via the Riot API. Untested against live Steam/Riot until keys are added.*
 - [ ] B6 · Backloggd export and generic CSV import with a preview-and-match step — L · `DATA` — *Generic CSV import done (Settings → Import your games), with a preview and close-match checks. Backloggd has no export API, so it comes in through any CSV a player makes.*
 - [x] B7 · Import progress interface and unmatched-games resolver — M · `UI` — *Each game not found (or only closely matched) gets a search to pick the right game by hand, or Skip; counts of matched / picked by hand / skipped / still to pick update as the player decides, and the summary links to the diary and queue.*
-- [ ] B8 · Reports, blocking, and the moderation queue — L · `BOTH`
+- [x] B8 · Reports, blocking, and the moderation queue — L · `BOTH` — *Reviews, shelves and profiles can be reported like comments and community posts; one moderation page; hiding tells the writer why; blocking from a profile, listed in Settings. Suspending accounts and appeals still to do (docs/10).*
 - [ ] B9 · Rate limiting on auth and write endpoints — S · `DATA`
 - [x] B10 · Data export and account deletion — M · `DATA` — *Settings → Your data: a JSON download and deletion confirmed by handle and password.*
 - [ ] B11 · Invite codes and waitlist batches — S · `DATA`

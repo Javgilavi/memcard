@@ -4,17 +4,21 @@ import {
   communityReplies,
   communityThreads,
   games,
+  moderationNotices,
   notifications,
   reviewComments,
+  reviews,
   saves,
   users,
 } from "@memcard/db/schema";
 import { and, count, desc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { visibleCommunityNotification } from "./community.ts";
+import { NOTICE_SUBJECTS, type NoticeReason, type NoticeSubject } from "./notices.ts";
 
 /**
  * A player's inbox: likes and comments on their reviews, answers where they
- * commented (comments moderators hid: left out), new followers and, where the
+ * commented (comments and reviews moderators hid: left out), new followers,
+ * notices that moderators hid something of theirs and why, and, where the
  * community is on, replies in threads they follow (hidden by moderators: left out). Each event notifies once: liking
  * again or following twice adds nothing, and taking a like or follow back
  * removes its notification while it's still unread.
@@ -44,12 +48,13 @@ export async function notify(
 /**
  * Kinds this version knows how to show (one added later, or seen by an older
  * deployment sharing the database, is left out rather than misread), and not
- * about comments moderators hid. Needs review_comments left-joined.
+ * about comments or reviews moderators hid. Needs review_comments and reviews left-joined.
  */
 const KINDS: Kind[] = ["review_like", "follow", "review_comment", "comment_reply"];
 const visibleOwn = and(
   inArray(notifications.kind, KINDS),
   or(isNull(reviewComments.id), eq(reviewComments.isHidden, false)),
+  or(isNull(notifications.saveId), eq(reviews.isHidden, false)),
 );
 
 /** Takes back an unread notification when its like or follow is undone. */
@@ -76,14 +81,28 @@ interface Actor {
   image: string | null;
 }
 
-export type InboxItem = { id: string; actor: Actor; createdAt: Date; read: boolean } & (
+export type InboxItem = { id: string; createdAt: Date; read: boolean } & (
   | {
       kind: "review_like" | "review_comment" | "comment_reply";
+      actor: Actor;
       saveId: string;
       game: { title: string; slug: string };
     }
-  | { kind: "follow" }
-  | { kind: "community_reply" | "community_accepted"; threadId: string; threadTitle: string | null }
+  | { kind: "follow"; actor: Actor }
+  | {
+      kind: "community_reply" | "community_accepted";
+      actor: Actor;
+      threadId: string;
+      threadTitle: string | null;
+    }
+  | {
+      /** Moderators hid something of the player's: no actor, moderators stay unnamed. */
+      kind: "moderation";
+      subject: NoticeSubject;
+      reason: NoticeReason;
+      title: string | null;
+      path: string | null;
+    }
 );
 
 const actorColumns = { handle: users.handle, name: users.name, image: users.image };
@@ -95,7 +114,7 @@ export async function listInbox(
   options: { community: boolean; limit?: number },
 ): Promise<InboxItem[]> {
   const limit = options.limit ?? 40;
-  const [own, community] = await Promise.all([
+  const [own, community, notices] = await Promise.all([
     db
       .select({
         id: notifications.id,
@@ -111,6 +130,7 @@ export async function listInbox(
       .leftJoin(saves, eq(saves.id, notifications.saveId))
       .leftJoin(games, eq(games.id, saves.gameId))
       .leftJoin(reviewComments, eq(reviewComments.id, notifications.commentId))
+      .leftJoin(reviews, eq(reviews.saveId, notifications.saveId))
       .where(and(eq(notifications.userId, userId), visibleOwn))
       .orderBy(desc(notifications.createdAt))
       .limit(limit),
@@ -135,6 +155,17 @@ export async function listInbox(
           .orderBy(desc(communityNotifications.createdAt))
           .limit(limit)
       : Promise.resolve([]),
+    db
+      .select()
+      .from(moderationNotices)
+      .where(
+        and(
+          eq(moderationNotices.userId, userId),
+          inArray(moderationNotices.subject, NOTICE_SUBJECTS),
+        ),
+      )
+      .orderBy(desc(moderationNotices.createdAt))
+      .limit(limit),
   ]);
 
   const items: InboxItem[] = [];
@@ -155,16 +186,29 @@ export async function listInbox(
       threadTitle: row.hasSpoilers ? null : row.title,
     });
   }
+  for (const row of notices) {
+    items.push({
+      id: row.id,
+      createdAt: row.createdAt,
+      read: !!row.readAt,
+      kind: "moderation",
+      subject: row.subject,
+      reason: row.reason,
+      title: row.title,
+      path: row.path,
+    });
+  }
   return items.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, limit);
 }
 
 /** Unread notifications, for the badge on the bell. */
 export async function countUnread(db: DbOrTx, userId: string, options: { community: boolean }) {
-  const [[own], [community]] = await Promise.all([
+  const [[own], [community], [notices]] = await Promise.all([
     db
       .select({ n: count() })
       .from(notifications)
       .leftJoin(reviewComments, eq(reviewComments.id, notifications.commentId))
+      .leftJoin(reviews, eq(reviews.saveId, notifications.saveId))
       .where(and(eq(notifications.userId, userId), isNull(notifications.readAt), visibleOwn)),
     options.community
       ? db
@@ -180,15 +224,30 @@ export async function countUnread(db: DbOrTx, userId: string, options: { communi
             ),
           )
       : Promise.resolve([{ n: 0 }]),
+    db
+      .select({ n: count() })
+      .from(moderationNotices)
+      .where(
+        and(
+          eq(moderationNotices.userId, userId),
+          isNull(moderationNotices.readAt),
+          inArray(moderationNotices.subject, NOTICE_SUBJECTS),
+        ),
+      ),
   ]);
-  return (own?.n ?? 0) + (community?.n ?? 0);
+  return (own?.n ?? 0) + (community?.n ?? 0) + (notices?.n ?? 0);
 }
 
 /** The ids of inbox items, split by where they're stored, for markInboxRead. */
 export function inboxIds(items: InboxItem[]) {
-  const ids = { own: [] as string[], community: [] as string[] };
+  const ids = { own: [] as string[], community: [] as string[], notices: [] as string[] };
   for (const item of items)
-    (item.kind.startsWith("community_") ? ids.community : ids.own).push(item.id);
+    (item.kind === "moderation"
+      ? ids.notices
+      : item.kind.startsWith("community_")
+        ? ids.community
+        : ids.own
+    ).push(item.id);
   return ids;
 }
 
@@ -202,10 +261,11 @@ export function inboxIds(items: InboxItem[]) {
 export async function markInboxRead(
   db: DbOrTx,
   userId: string,
-  shown: { own: string[]; community: string[] },
+  shown: { own: string[]; community: string[]; notices?: string[] },
   now = new Date(),
 ) {
-  if (shown.own.length === 0 && shown.community.length === 0) return;
+  const notices = shown.notices ?? [];
+  if (shown.own.length === 0 && shown.community.length === 0 && notices.length === 0) return;
   const newest = [
     shown.own.length
       ? sql`(select max(${notifications.createdAt}) from ${notifications}
@@ -215,6 +275,11 @@ export async function markInboxRead(
       ? sql`(select max(${communityNotifications.createdAt}) from ${communityNotifications}
           where ${communityNotifications.userId} = ${userId}
             and ${inArray(communityNotifications.id, shown.community)})`
+      : null,
+    notices.length
+      ? sql`(select max(${moderationNotices.createdAt}) from ${moderationNotices}
+          where ${moderationNotices.userId} = ${userId}
+            and ${inArray(moderationNotices.id, notices)})`
       : null,
   ].filter((part) => part !== null);
   const cutoff = sql`(select greatest(${sql.join(newest, sql`, `)}))`;
@@ -237,6 +302,16 @@ export async function markInboxRead(
           eq(communityNotifications.userId, userId),
           isNull(communityNotifications.readAt),
           lte(communityNotifications.createdAt, cutoff),
+        ),
+      ),
+    db
+      .update(moderationNotices)
+      .set({ readAt: now })
+      .where(
+        and(
+          eq(moderationNotices.userId, userId),
+          isNull(moderationNotices.readAt),
+          lte(moderationNotices.createdAt, cutoff),
         ),
       ),
   ]);

@@ -26,7 +26,9 @@ import {
   sql,
 } from "drizzle-orm";
 import { z } from "zod";
+import { assertNotBlocked, notBlockedWith } from "./blocks.ts";
 import { CoreError, forbidden, notFound } from "./errors.ts";
+import { tellWriter } from "./notices.ts";
 import { parse } from "./validation.ts";
 
 export const COMMUNITY_KINDS = ["debate", "question", "guide", "discovery"] as const;
@@ -209,7 +211,14 @@ export async function getCommunityThread(db: DbOrTx, id: string, viewerId?: stri
       })
       .from(communityReplies)
       .innerJoin(users, eq(users.id, communityReplies.authorId))
-      .where(and(eq(communityReplies.threadId, id), eq(communityReplies.isHidden, false)))
+      .where(
+        and(
+          eq(communityReplies.threadId, id),
+          eq(communityReplies.isHidden, false),
+          // Replies by someone the viewer blocked, or who blocked them, are left out.
+          notBlockedWith(viewerId, communityReplies.authorId),
+        ),
+      )
       .orderBy(desc(communityReplies.isAccepted), asc(communityReplies.createdAt)),
     db
       .select({ userId: communityHelpful.userId })
@@ -310,6 +319,8 @@ export async function createCommunityReply(
       .for("update");
     if (!thread || thread.isHidden) throw notFound("Discussion");
     if (thread.isLocked) throw new CoreError("forbidden", "This discussion is closed.");
+    // No replying in the threads of someone you blocked, or who blocked you.
+    await assertNotBlocked(tx, authorId, thread.authorId);
     const [reply] = await tx
       .insert(communityReplies)
       .values({ ...input, threadId, authorId })
@@ -322,7 +333,13 @@ export async function createCommunityReply(
     const subscribers = await tx
       .select({ userId: communityThreadFollows.userId })
       .from(communityThreadFollows)
-      .where(eq(communityThreadFollows.threadId, threadId));
+      .where(
+        and(
+          eq(communityThreadFollows.threadId, threadId),
+          // Nobody hears about a reply from someone they blocked, or who blocked them.
+          notBlockedWith(authorId, communityThreadFollows.userId),
+        ),
+      );
     const recipients = subscribers.map((r) => r.userId).filter((id) => id !== authorId);
     if (recipients.length)
       await tx
@@ -562,16 +579,44 @@ export async function moderateCommunityReport(
       .for("update");
     if (!report) throw notFound("Report");
     if (action === "hide") {
-      if (report.replyId)
-        await tx
+      const [thread] = await tx
+        .select({
+          authorId: communityThreads.authorId,
+          title: communityThreads.title,
+          hasSpoilers: communityThreads.hasSpoilers,
+        })
+        .from(communityThreads)
+        .where(eq(communityThreads.id, report.threadId));
+      // A spoiler title stays out of the notice too.
+      const title = thread && !thread.hasSpoilers ? thread.title : null;
+      if (report.replyId) {
+        const [reply] = await tx
           .update(communityReplies)
           .set({ isHidden: true })
-          .where(eq(communityReplies.id, report.replyId));
-      else
+          .where(eq(communityReplies.id, report.replyId))
+          .returning({ authorId: communityReplies.authorId });
+        if (reply)
+          await tellWriter(tx, {
+            userId: reply.authorId,
+            subject: "reply",
+            reason: report.reason,
+            title,
+            path: `/community/${report.threadId}`,
+          });
+      } else {
         await tx
           .update(communityThreads)
           .set({ isHidden: true })
           .where(eq(communityThreads.id, report.threadId));
+        if (thread)
+          await tellWriter(tx, {
+            userId: thread.authorId,
+            subject: "thread",
+            reason: report.reason,
+            title,
+            path: null,
+          });
+      }
     }
     if (action === "lock")
       await tx

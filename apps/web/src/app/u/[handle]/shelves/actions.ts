@@ -7,6 +7,7 @@ import {
   isCoreError,
   moveListItem,
   removeFromList,
+  reportShelf,
   setListItemNote,
   updateList,
 } from "@memcard/core";
@@ -15,6 +16,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { type FormState, formString, toFormState } from "@/lib/actions";
 import { requireViewer } from "@/lib/session";
+import { socialAvailable } from "@/lib/social-availability";
 
 function listFields(data: FormData) {
   return {
@@ -117,4 +119,15 @@ export async function toggleGameInListAction(
   );
   refresh(viewer.handle);
   revalidatePath(`/games/${slug}`);
+}
+
+export async function reportShelfAction(
+  listId: string,
+  handle: string,
+  _state: FormState,
+  data: FormData,
+): Promise<FormState> {
+  const viewer = await requireViewer(`/u/${handle}/shelves/${listId}`);
+  if (!socialAvailable()) return { ok: false };
+  return toFormState(() => reportShelf(getDb(), viewer.id, listId, formString(data, "reason")));
 }

@@ -14,7 +14,8 @@ export function ListCard({
   href,
   owner,
 }: {
-  list: ListPreview;
+  /** Hidden by moderators: only its owner's own listing has it. */
+  list: Omit<ListPreview, "isHidden"> & { isHidden?: boolean };
   href: string;
   owner?: { name: string };
 }) {
@@ -43,7 +44,11 @@ export function ListCard({
           <p className="text-sm text-ink-muted">{t("lists.by", { name: owner.name })}</p>
         ) : null}
         <Mono>
-          {[gameCount(list.count), list.ranked ? t("lists.rankedBadge") : null]
+          {[
+            gameCount(list.count),
+            list.ranked ? t("lists.rankedBadge") : null,
+            list.isHidden ? t("safety.hiddenBadge") : null,
+          ]
             .filter(Boolean)
             .join(" · ")}
         </Mono>

@@ -15,6 +15,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { type GameSummary, summaryColumns } from "./games.ts";
+import { shownReview } from "./safety.ts";
 
 /**
  * A player's year on memcard ("Wrapped"): what they played, finished, loved
@@ -153,7 +154,7 @@ function totals(db: DbOrTx, userId: string, year: number) {
       finished: sql<number>`count(distinct ${saves.gameId}) filter (where ${finishedIn(year)})::int`,
       rated: sql<number>`count(${saves.rating}) filter (where ${ratedIn(year)})::int`,
       ratingAvg: sql<number | null>`(avg(${saves.rating}) filter (where ${ratedIn(year)}))::real`,
-      reviews: sql<number>`count(${reviews.saveId})::int`,
+      reviews: sql<number>`(count(${reviews.saveId}) filter (where ${shownReview('"reviews"')}))::int`,
       minutes: sql<number>`(select coalesce(sum(ps.minutes), 0)::int
         from ${playSessions} ps join ${saves} s on s.id = ps.save_id
         where s.user_id = ${userId} and ps.played_on >= ${from} and ps.played_on < ${to})`,

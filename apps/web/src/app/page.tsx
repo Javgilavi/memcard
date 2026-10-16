@@ -184,19 +184,23 @@ function Reviews({
 export default async function HomePage() {
   const db = getDb();
   const viewer = await getViewer();
+  const safety = socialAvailable();
   const [{ popular, fresh, topRated }, visitor, playing, feed, discussions] = await Promise.all([
     cachedHomeRows(),
     // Visitors all see the same sections, so they come from a short cache; a
     // signed-in player sees their own new review at once.
     viewer
-      ? listFrontPageReviews(db, 6).then((reviews) => ({ reviews, shelves: [] }))
+      ? listFrontPageReviews(db, 6, { viewerId: viewer.id, safety }).then((reviews) => ({
+          reviews,
+          shelves: [],
+        }))
       : cachedVisitorSections(),
     viewer ? listByStatus(db, viewer.id, "playing", { limit: 12 }) : Promise.resolve([]),
-    viewer ? listFeed(db, viewer.id, { limit: 6 }) : Promise.resolve([]),
+    viewer ? listFeed(db, viewer.id, { limit: 6, safety }) : Promise.resolve([]),
     communityAvailable() ? listCommunityThreads(db, { limit: 3 }) : Promise.resolve(null),
   ]);
   const { reviews, shelves } = visitor;
-  const likes = socialAvailable()
+  const likes = safety
     ? await getReviewLikes(
         db,
         reviews.map((r) => r.saveId),

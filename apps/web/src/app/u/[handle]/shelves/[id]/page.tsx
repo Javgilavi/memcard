@@ -6,6 +6,7 @@ import { gameCount } from "@/components/list/list-card";
 import { JsonLd } from "@/components/seo/json-ld";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass, Mono } from "@/components/ui/primitives";
+import { ReportForm } from "@/components/ui/report-form";
 import { ShareButton } from "@/components/ui/share-button";
 import { PageTransition } from "@/components/ui/transitions";
 import { formatDate, formatYear } from "@/lib/format";
@@ -13,6 +14,7 @@ import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
 import { absoluteUrl, openGraphBase } from "@/lib/site";
 import { truncate } from "@/lib/text";
+import { reportShelfAction } from "../actions";
 import { loadList } from "../load";
 
 type Props = { params: Promise<{ handle: string; id: string }> };
@@ -35,7 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     alternates: { canonical: path },
     // An empty list is a thin page: not worth a search result yet.
-    ...(list.items.length === 0 ? { robots: { index: false } } : {}),
+    ...(list.items.length === 0 || list.isHidden ? { robots: { index: false } } : {}),
     openGraph: { ...openGraphBase, title: list.title, description, url: path },
   };
 }
@@ -103,6 +105,24 @@ export default async function ListPage({ params }: Props) {
           </Mono>
           {list.description ? (
             <p className="max-w-prose whitespace-pre-line">{list.description}</p>
+          ) : null}
+          {list.isHidden ? (
+            <p role="note" className="border-l-4 border-signal pl-3 text-sm">
+              {t("safety.shelfHidden")}
+            </p>
+          ) : null}
+          {viewer && !isMe ? (
+            <details className="text-sm">
+              <summary className="inline-flex min-h-6 cursor-pointer items-center text-ink-muted hover:text-ink">
+                {t("safety.reportShelf")}
+              </summary>
+              <div className="mt-2">
+                <ReportForm
+                  action={reportShelfAction.bind(null, list.id, profile.handle)}
+                  id="report-shelf"
+                />
+              </div>
+            </details>
           ) : null}
         </header>
 

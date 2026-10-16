@@ -1,8 +1,14 @@
-import { getProfileByHandle, hasPassword, listConnectedAccounts } from "@memcard/core";
+import {
+  getProfileByHandle,
+  hasPassword,
+  listBlockedUsers,
+  listConnectedAccounts,
+} from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Avatar } from "@/components/profile/avatar";
 import { AvatarPicker } from "@/components/profile/avatar-picker";
 import { ConnectedAccounts } from "@/components/profile/connected-accounts";
 import { DeleteAccountForm } from "@/components/profile/delete-account-form";
@@ -11,14 +17,17 @@ import { SlotsForm } from "@/components/profile/slots-form";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { emailAvailable } from "@/lib/email";
+import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { integrationsAvailable } from "@/lib/integrations";
 import { requireViewer } from "@/lib/session";
+import { socialAvailable } from "@/lib/social-availability";
 import {
   chooseAvatarAction,
   deleteAccountAction,
   sendResetLinkAction,
   setSlotsAction,
+  unblockAction,
   updateProfileAction,
   uploadAvatarAction,
 } from "./actions";
@@ -38,10 +47,12 @@ export default async function SettingsPage({
   searchParams: Promise<{ steam?: string }>;
 }) {
   const viewer = await requireViewer("/settings");
-  const [profile, accounts, needsPassword, { steam }] = await Promise.all([
+  const social = socialAvailable();
+  const [profile, accounts, needsPassword, blocked, { steam }] = await Promise.all([
     getProfileByHandle(getDb(), viewer.handle),
     listConnectedAccounts(getDb(), viewer.id),
     hasPassword(getDb(), viewer.id),
+    social ? listBlockedUsers(getDb(), viewer.id) : Promise.resolve([]),
     searchParams,
   ]);
   if (!profile) notFound();
@@ -97,6 +108,45 @@ export default async function SettingsPage({
             {t("import.open")}
           </Link>
         </section>
+        {social ? (
+          <section id="blocked" className="scroll-mt-24 space-y-4">
+            <SectionTitle>{t("safety.blockedTitle")}</SectionTitle>
+            <p className="text-sm text-ink-muted">{t("safety.blockedHint")}</p>
+            {blocked.length === 0 ? (
+              <p className="text-ink-muted">{t("safety.blockedEmpty")}</p>
+            ) : (
+              <ul className="divide-y divide-line border border-line bg-surface">
+                {blocked.map((person) => (
+                  <li key={person.id} className="flex items-center gap-3 px-4 py-3">
+                    <span aria-hidden="true">
+                      <Avatar user={person} size={32} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        href={`/u/${encodeURIComponent(person.handle)}`}
+                        className="font-semibold break-words hover:text-signal-text"
+                      >
+                        {person.name}
+                      </Link>
+                      <p className="font-mono text-xs text-ink-muted">
+                        {`@${person.handle} · ${t("safety.blockedSince", { date: formatDate(person.since, "short") })}`}
+                      </p>
+                    </div>
+                    <form action={unblockAction.bind(null, person.id)}>
+                      <button
+                        type="submit"
+                        className={buttonClass("secondary", "px-3 py-1.5")}
+                        aria-label={t("safety.unblockName", { name: person.name })}
+                      >
+                        {t("safety.unblock")}
+                      </button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ) : null}
         <section id="data" className="scroll-mt-24 space-y-4">
           <SectionTitle>{t("account.title")}</SectionTitle>
           <p className="text-sm text-ink-muted">{t("account.exportHint")}</p>

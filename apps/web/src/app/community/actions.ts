@@ -9,6 +9,7 @@ import {
   markCommunityNotificationsRead,
   moderateCommentReport,
   moderateCommunityReport,
+  moderateContentReport,
   reportCommunityContent,
   toggleCommunityBookmark,
   toggleCommunityFollow,
@@ -17,10 +18,12 @@ import {
   updateCommunityThread,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { type FormState, formString, toFormState } from "@/lib/actions";
+import { FRONT_PAGE_TAG } from "@/lib/catalogue-cache";
 import { communityAvailable } from "@/lib/community-availability";
+import { deleteStoredAvatar } from "@/lib/media";
 import { requireViewer } from "@/lib/session";
 
 function available() {
@@ -179,4 +182,21 @@ export async function moderateCommentReportAction(reportId: string, data: FormDa
   if (action !== "dismiss" && action !== "hide") notFound();
   await moderateCommentReport(getDb(), viewer.id, reportId, action);
   revalidatePath("/community/moderation");
+}
+
+export async function moderateContentReportAction(reportId: string, data: FormData) {
+  available();
+  const viewer = await requireViewer("/community/moderation");
+  const action = formString(data, "decision");
+  if (action !== "dismiss" && action !== "hide") notFound();
+  const { removedImage, ownerId } = await moderateContentReport(
+    getDb(),
+    viewer.id,
+    reportId,
+    action,
+  );
+  // A reset profile's uploaded picture would stay reachable at its address otherwise.
+  if (ownerId) await deleteStoredAvatar(ownerId, removedImage);
+  if (action === "hide") updateTag(FRONT_PAGE_TAG);
+  revalidatePath("/", "layout");
 }

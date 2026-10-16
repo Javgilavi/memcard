@@ -10,16 +10,20 @@ import {
 } from "@memcard/db/schema";
 import { and, asc, count, desc, eq, gte, inArray, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
+import { assertNotBlocked, notBlockedWith } from "./blocks.ts";
 import { isCommunityModerator } from "./community.ts";
 import { CoreError, forbidden, isCoreError, notFound } from "./errors.ts";
+import { tellWriter } from "./notices.ts";
 import { notify } from "./notifications.ts";
 import { parse } from "./validation.ts";
 
 /**
  * Comments under written reviews. The review's author hears about each one;
  * when the author answers, everyone who commented before hears about that.
- * Anyone signed in can report a comment; moderators hide reported ones, and
- * a review's author can remove any comment under their review.
+ * Anyone signed in can report a comment; moderators hide reported ones (and
+ * its writer is told why), and a review's author can remove any comment under
+ * their review. Players who blocked each other can't comment on each other's
+ * reviews, and don't see each other's comments.
  */
 export const COMMENT_MAX = 2_000;
 export const COMMENTS_PER_HOUR = 30;
@@ -44,7 +48,7 @@ async function lockReview(tx: DbOrTx, saveId: string) {
     .select({ authorId: saves.userId })
     .from(reviews)
     .innerJoin(saves, eq(saves.id, reviews.saveId))
-    .where(eq(reviews.saveId, saveId))
+    .where(and(eq(reviews.saveId, saveId), eq(reviews.isHidden, false)))
     .for("share", { of: reviews });
   if (!row) throw notFound("Review");
   return row.authorId;
@@ -84,6 +88,7 @@ export async function addComment(db: DbOrTx, userId: string, saveId: string, raw
     if ((recent?.n ?? 0) >= COMMENTS_PER_HOUR)
       throw new CoreError("invalid", `You can write ${COMMENTS_PER_HOUR} comments an hour.`);
     const reviewAuthorId = await lockReview(tx, saveId);
+    await assertNotBlocked(tx, userId, reviewAuthorId);
     const [comment] = await tx
       .insert(reviewComments)
       .values({ saveId, authorId: userId, ...input })
@@ -103,6 +108,7 @@ export async function addComment(db: DbOrTx, userId: string, saveId: string, raw
             eq(reviewComments.saveId, saveId),
             ne(reviewComments.authorId, userId),
             eq(reviewComments.isHidden, false),
+            notBlockedWith(userId, reviewComments.authorId),
             sql`not exists (select 1 from ${notifications} n
               where n.user_id = ${reviewComments.authorId} and n.actor_id = ${userId}
                 and n.kind = 'comment_reply' and n.save_id = ${saveId} and n.read_at is null)`,
@@ -160,9 +166,15 @@ export async function deleteComment(db: DbOrTx, userId: string, commentId: strin
 
 /**
  * A review's visible comments in the order they were written, with their
- * authors: the newest `limit` of them, so a new comment always shows.
+ * authors: the newest `limit` of them, so a new comment always shows. Comments
+ * by someone the viewer blocked, or who blocked them, are left out.
  */
-export async function listComments(db: DbOrTx, saveId: string, limit = 200) {
+export async function listComments(
+  db: DbOrTx,
+  saveId: string,
+  options: { viewerId?: string | null; limit?: number } = {},
+) {
+  const limit = options.limit ?? 200;
   if (!isId(saveId)) return [];
   const newest = await db
     .select({
@@ -175,7 +187,13 @@ export async function listComments(db: DbOrTx, saveId: string, limit = 200) {
     })
     .from(reviewComments)
     .innerJoin(users, eq(users.id, reviewComments.authorId))
-    .where(and(eq(reviewComments.saveId, saveId), eq(reviewComments.isHidden, false)))
+    .where(
+      and(
+        eq(reviewComments.saveId, saveId),
+        eq(reviewComments.isHidden, false),
+        notBlockedWith(options.viewerId, reviewComments.authorId),
+      ),
+    )
     .orderBy(desc(reviewComments.createdAt), desc(reviewComments.id))
     .limit(limit);
   return newest.reverse();
@@ -264,7 +282,7 @@ export async function listCommentReports(db: DbOrTx, moderatorId: string) {
     .limit(100);
 }
 
-/** Dismisses a report, or hides its comment (which closes every open report on it). */
+/** Dismisses a report, or hides its comment (which closes every open report on it and tells its writer why). */
 export async function moderateCommentReport(
   db: DbOrTx,
   moderatorId: string,
@@ -282,10 +300,26 @@ export async function moderateCommentReport(
     if (!report) throw notFound("Report");
     const now = new Date();
     if (action === "hide") {
-      await tx
+      const [hidden] = await tx
         .update(reviewComments)
         .set({ isHidden: true })
-        .where(eq(reviewComments.id, report.commentId));
+        .where(eq(reviewComments.id, report.commentId))
+        .returning({ authorId: reviewComments.authorId, saveId: reviewComments.saveId });
+      const [review] = hidden
+        ? await tx
+            .select({ game: games.title })
+            .from(saves)
+            .innerJoin(games, eq(games.id, saves.gameId))
+            .where(eq(saves.id, hidden.saveId))
+        : [];
+      if (hidden)
+        await tellWriter(tx, {
+          userId: hidden.authorId,
+          subject: "comment",
+          reason: report.reason,
+          title: review?.game ?? null,
+          path: `/saves/${hidden.saveId}#comments`,
+        });
       await tx
         .update(reviewCommentReports)
         .set({ resolvedAt: now })

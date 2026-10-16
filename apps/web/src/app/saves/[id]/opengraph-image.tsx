@@ -16,6 +16,7 @@ import {
   Title,
   truncate,
 } from "@/lib/share-card";
+import { socialAvailable } from "@/lib/social-availability";
 
 export const size = CARD_SIZE;
 export const contentType = "image/png";
@@ -24,7 +25,9 @@ export const alt = t("share.cardAlt");
 /** The card shown when a save is shared: whose it is, their rating and a slice of the review. */
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const save = z.uuid().safeParse(id).success ? await getSave(getDb(), id) : null;
+  const save = z.uuid().safeParse(id).success
+    ? await getSave(getDb(), id, { safety: socialAvailable() })
+    : null;
   if (!save) return cardNotFound();
   const cover = await coverForCard(save.game.coverUrl, 330);
   return renderCard((text) => {

@@ -2,6 +2,7 @@ import {
   getCommentCounts,
   getReviewLikes,
   getSave,
+  isBlockedEitherWay,
   isCommunityModerator,
   listComments,
 } from "@memcard/core";
@@ -22,6 +23,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass, Mono, SectionTitle } from "@/components/ui/primitives";
+import { ReportForm } from "@/components/ui/report-form";
 import { ShareButton } from "@/components/ui/share-button";
 import { PageTransition } from "@/components/ui/transitions";
 import { formatDate, formatMinutes } from "@/lib/format";
@@ -30,12 +32,17 @@ import { getViewer } from "@/lib/session";
 import { absoluteUrl, openGraphBase } from "@/lib/site";
 import { socialAvailable } from "@/lib/social-availability";
 import { truncate } from "@/lib/text";
-import { addSessionAction, deleteSaveAction, deleteSessionAction } from "./actions";
+import {
+  addSessionAction,
+  deleteSaveAction,
+  deleteSessionAction,
+  reportReviewAction,
+} from "./actions";
 
 type Props = { params: Promise<{ id: string }> };
 
 const loadSave = cache(async (id: string) =>
-  z.uuid().safeParse(id).success ? getSave(getDb(), id) : null,
+  z.uuid().safeParse(id).success ? getSave(getDb(), id, { safety: socialAvailable() }) : null,
 );
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -90,15 +97,16 @@ export default async function SavePage({ params }: Props) {
   const viewer = await getViewer();
   const db = getDb();
   const social = Boolean(save.review) && socialAvailable();
-  const [likes, comments, commentCounts, moderator] = social
+  const isOwner = viewer?.id === save.author.id;
+  const [likes, comments, commentCounts, moderator, blocked] = social
     ? await Promise.all([
         getReviewLikes(db, [save.id], viewer?.id),
-        listComments(db, save.id),
+        listComments(db, save.id, { viewerId: viewer?.id }),
         getCommentCounts(db, [save.id]),
         viewer ? isCommunityModerator(db, viewer.id) : Promise.resolve(false),
+        viewer && !isOwner ? isBlockedEitherWay(db, viewer.id, save.author.id) : false,
       ])
-    : [null, null, null, false];
-  const isOwner = viewer?.id === save.author.id;
+    : [null, null, null, false, false];
   const structured = reviewData(save);
 
   return (
@@ -164,7 +172,7 @@ export default async function SavePage({ params }: Props) {
         {save.review ? (
           <section className="prose-review border-l-4 border-signal pl-4">
             <Spoiler hidden={save.review.hasSpoilers && !isOwner}>{save.review.body}</Spoiler>
-            {likes ? (
+            {likes && !blocked ? (
               <div className="mt-3">
                 <ReviewLike
                   saveId={save.id}
@@ -174,7 +182,21 @@ export default async function SavePage({ params }: Props) {
                 />
               </div>
             ) : null}
+            {social && viewer && !isOwner ? (
+              <details className="mt-3 text-sm">
+                <summary className="inline-flex min-h-6 cursor-pointer items-center text-ink-muted hover:text-ink">
+                  {t("safety.reportReview")}
+                </summary>
+                <div className="mt-2">
+                  <ReportForm action={reportReviewAction.bind(null, save.id)} id="report-review" />
+                </div>
+              </details>
+            ) : null}
           </section>
+        ) : isOwner && save.reviewHidden ? (
+          <p role="note" className="border-l-4 border-signal pl-4 text-sm">
+            {t("safety.reviewHidden")}
+          </p>
         ) : null}
 
         {comments ? (
@@ -185,6 +207,7 @@ export default async function SavePage({ params }: Props) {
             viewer={viewer}
             reviewAuthorId={save.author.id}
             moderator={moderator}
+            blocked={blocked}
           />
         ) : null}
 

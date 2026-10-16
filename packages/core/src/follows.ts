@@ -1,23 +1,30 @@
 import type { DbOrTx } from "@memcard/db";
 import { follows, users } from "@memcard/db/schema";
 import { and, desc, eq, sql } from "drizzle-orm";
+import { assertNotBlocked } from "./blocks.ts";
 import { CoreError, notFound } from "./errors.ts";
 import { notify, withdrawNotification } from "./notifications.ts";
 
 /**
- * `notify` tells the followed player (off where the notifications table may
- * not exist yet, e.g. previews without migrations).
+ * `notify` tells the followed player, and `blocks` refuses a follow between
+ * players who blocked each other (both off where those tables may not exist
+ * yet, e.g. previews without migrations).
  */
 export async function follow(
   db: DbOrTx,
   followerId: string,
   followedId: string,
-  options: { notify?: boolean } = {},
+  options: { notify?: boolean; blocks?: boolean } = {},
 ) {
   if (followerId === followedId) throw new CoreError("invalid", "You can't follow yourself");
   const [target] = await db.select({ id: users.id }).from(users).where(eq(users.id, followedId));
   if (!target) throw notFound("User");
   await db.transaction(async (tx) => {
+    if (options.blocks !== false) {
+      // Serialised with blockUser on the followed row, so a block can't land between check and insert.
+      await tx.select({ id: users.id }).from(users).where(eq(users.id, followedId)).for("share");
+      await assertNotBlocked(tx, followerId, followedId);
+    }
     const added = await tx
       .insert(follows)
       .values({ followerId, followedId })

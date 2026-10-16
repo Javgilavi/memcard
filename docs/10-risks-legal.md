@@ -54,10 +54,15 @@ The DSA applies to any service hosting user content for EU users. Very small com
 
 - [ ] Clear terms of service that explain what is not allowed and how we moderate
 - [ ] An easy way to report illegal content, and we act on reports
-- [ ] Tell a user why their content was removed or their account restricted
+- [x] Tell a user why their content was removed — *in-app notice with what and the reason*
+- [ ] Tell a user why their account was restricted, and how to appeal a decision
 - [ ] A point of contact for authorities and users
 
-Where people can post and report today: community threads and replies, and comments on reviews (reported comments go to the same moderation page). Reviews themselves, display names and shelf titles can't be reported yet. Still to do for the third point: a hidden comment simply disappears for its writer, with no notice of why, and its reports go away if the review's author deletes the comment or the review.
+Where people can post and report today: everything they write. Community threads and replies, comments on reviews, reviews, shelves (title, description and notes) and profiles (name, bio and picture) all have a Report link with the same four reasons, and all reports go to one moderation page (admins only), which keeps a copy of what was reported in case it's edited before anyone looks. Moderators dismiss a report or act on it: hide the thread, reply, comment, review or shelf, or reset the profile's name, bio and picture to the defaults.
+
+When moderators hide something, its writer gets a notification saying what was hidden and why (the report's reason), which is the DSA's statement of reasons in its simplest form. Still missing: a reason for illegal content with room to explain (reasons today are spam, harassment, unmarked spoiler, other), telling the person who reported what was decided, a way for the writer to appeal, and any account restriction (there is no suspension yet, so the account line stays open). Reports on a comment still go away if the review's author deletes the comment or the review.
+
+Players can also block each other (from a profile; listed and undone in Settings). Blocks are private, go in the blocker's data export, and stop follows, likes, comments and replies between the two in both directions.
 
 We are generally not liable for what users post as long as we remove illegal content once we know about it. That makes the report-and-act loop (requirements S7, M1) a legal necessity, not a nicety.
 

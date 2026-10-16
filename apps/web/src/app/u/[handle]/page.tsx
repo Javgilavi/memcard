@@ -14,6 +14,7 @@ import { communityAvailable } from "@/lib/community-availability";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
 import { openGraphBase } from "@/lib/site";
+import { socialAvailable } from "@/lib/social-availability";
 import { truncate } from "@/lib/text";
 import { loadCounts, loadProfile } from "./load";
 
@@ -45,7 +46,7 @@ export default async function ProfilePage({ params }: Props) {
   const profile = await loadProfile((await params).handle);
   if (!profile) notFound();
   const [recent, viewer, discussions, badges] = await Promise.all([
-    listDiary(getDb(), profile.id, { limit: 8 }),
+    listDiary(getDb(), profile.id, { limit: 8, safety: socialAvailable() }),
     getViewer(),
     communityAvailable()
       ? listCommunityThreads(getDb(), { authorId: profile.id, limit: 4 })

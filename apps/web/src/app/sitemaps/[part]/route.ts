@@ -30,7 +30,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ par
 
   const [profiles, reviews, lists] = await Promise.all([
     listSitemapProfiles(db),
-    listSitemapReviews(db),
+    listSitemapReviews(db, { safety: socialAvailable() }),
     socialAvailable() ? listSitemapLists(db) : Promise.resolve([]),
   ]);
   return xmlResponse(

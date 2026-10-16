@@ -1,16 +1,18 @@
-import { getFollowCounts, isFollowing } from "@memcard/core";
+import { getFollowCounts, hasBlocked, isFollowing } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/profile/avatar";
+import { BlockButton } from "@/components/profile/block-button";
 import { FollowButton } from "@/components/profile/follow-button";
 import { buttonClass, Mono } from "@/components/ui/primitives";
+import { ReportForm } from "@/components/ui/report-form";
 import { ShareButton } from "@/components/ui/share-button";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
-import { setFollowingAction } from "./actions";
+import { reportProfileAction, setBlockedAction, setFollowingAction } from "./actions";
 import { loadCounts, loadProfile } from "./load";
 import { ProfileTabs } from "./profile-tabs";
 
@@ -26,12 +28,14 @@ export default async function ProfileLayout({
   if (!profile) notFound();
   const db = getDb();
   const viewer = await getViewer();
-  const [counts, network, following] = await Promise.all([
+  const other = viewer && viewer.id !== profile.id ? viewer : null;
+  const social = socialAvailable();
+  const [counts, network, following, blocked] = await Promise.all([
     loadCounts(profile.id),
     getFollowCounts(db, profile.id),
-    viewer && viewer.id !== profile.id
-      ? isFollowing(db, viewer.id, profile.id)
-      : Promise.resolve(false),
+    other ? isFollowing(db, other.id, profile.id) : Promise.resolve(false),
+    // Only whether the viewer blocked them: being blocked is never shown.
+    other && social ? hasBlocked(db, other.id, profile.id) : Promise.resolve(false),
   ]);
   const base = `/u/${profile.handle}`;
   const isMe = viewer?.id === profile.id;
@@ -64,16 +68,45 @@ export default async function ProfileLayout({
               <Link href="/settings" className={buttonClass("secondary", "px-3 py-1.5")}>
                 {t("profile.editProfile")}
               </Link>
-            ) : viewer ? (
-              <FollowButton
-                following={following}
-                name={profile.name}
-                toggle={setFollowingAction.bind(null, profile.id, profile.handle)}
-              />
+            ) : other ? (
+              <>
+                {blocked ? null : (
+                  <FollowButton
+                    following={following}
+                    name={profile.name}
+                    toggle={setFollowingAction.bind(null, profile.id, profile.handle)}
+                  />
+                )}
+                {social ? (
+                  <BlockButton
+                    blocked={blocked}
+                    name={profile.name}
+                    toggle={setBlockedAction.bind(null, profile.id, profile.handle)}
+                  />
+                ) : null}
+              </>
             ) : null}
           </div>
         </div>
+        {blocked ? (
+          <p role="note" className="text-sm text-ink-muted">
+            {t("safety.youBlocked")}
+          </p>
+        ) : null}
         {profile.bio ? <p className="max-w-prose">{profile.bio}</p> : null}
+        {other && social ? (
+          <details className="text-sm">
+            <summary className="inline-flex min-h-6 cursor-pointer items-center text-ink-muted hover:text-ink">
+              {t("safety.reportProfile")}
+            </summary>
+            <div className="mt-2">
+              <ReportForm
+                action={reportProfileAction.bind(null, profile.id, profile.handle)}
+                id="report-profile"
+              />
+            </div>
+          </details>
+        ) : null}
         <dl className="grid grid-cols-4 gap-2 sm:max-w-lg">
           {(["saves", "finishedThisYear", "queued", "reviews"] as const).map((key) => (
             <div
@@ -87,7 +120,7 @@ export default async function ProfileLayout({
             </div>
           ))}
         </dl>
-        <ProfileTabs handle={profile.handle} lists={socialAvailable()} />
+        <ProfileTabs handle={profile.handle} lists={social} />
       </header>
       {children}
     </div>

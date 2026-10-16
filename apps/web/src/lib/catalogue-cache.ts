@@ -67,17 +67,20 @@ export const cachedHomeRows = unstable_cache(
   { revalidate: 300 },
 );
 
+/** Tags the visitors' front page sections, so a moderator hiding a review or shelf clears them at once. */
+export const FRONT_PAGE_TAG = "front-page-sections";
+
 const visitorSections = unstable_cache(
   async () => {
     const db = getDb();
     const [reviews, shelves] = await Promise.all([
-      listFrontPageReviews(db, 6),
+      listFrontPageReviews(db, 6, { safety: socialAvailable() }),
       socialAvailable() ? listRecentShelves(db, 6) : Promise.resolve([]),
     ]);
     return { reviews, shelves };
   },
   ["front-page-sections"],
-  { revalidate: 300 },
+  { revalidate: 300, tags: [FRONT_PAGE_TAG] },
 );
 
 /**

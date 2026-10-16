@@ -13,6 +13,7 @@ import {
 } from "@memcard/db/schema";
 import { eq, sql } from "drizzle-orm";
 import { gotyTagCondition } from "./games.ts";
+import { shownReview } from "./safety.ts";
 
 /**
  * Badges for milestones, worked out from what a player has logged: nothing
@@ -83,7 +84,8 @@ export async function getBadgeCounts(db: DbOrTx, userId: string): Promise<BadgeC
     .select({
       saves: sql<number>`(select count(*)::int from ${saves} where ${saves.userId} = ${userId})`,
       reviews: sql<number>`(select count(*)::int from ${reviews}
-        join ${saves} on ${saves.id} = ${reviews.saveId} where ${saves.userId} = ${userId})`,
+        join ${saves} on ${saves.id} = ${reviews.saveId}
+        where ${saves.userId} = ${userId} and ${shownReview('"reviews"')})`,
       hours: sql<number>`(select coalesce(sum(ps.minutes), 0)::int / 60 from ${playSessions} ps
         join ${saves} s on s.id = ps.save_id where s.user_id = ${userId})`,
       likesReceived: sql<number>`(select count(*)::int from ${reviewLikes} rl
