@@ -1,6 +1,6 @@
 import type { DbOrTx } from "@memcard/db";
 import { games, platforms, playSessions, reviews, saves, users } from "@memcard/db/schema";
-import { and, asc, desc, eq, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, lt, sql } from "drizzle-orm";
 import { forbidden, notFound } from "./errors.ts";
 import { isGoty, primaryGenreSlug } from "./games.ts";
 import { setStatus } from "./library.ts";
@@ -258,43 +258,4 @@ export async function deleteSession(db: DbOrTx, userId: string, sessionId: strin
   await getOwnedSave(db, userId, session.saveId);
   await db.delete(playSessions).where(eq(playSessions.id, sessionId));
   return session;
-}
-
-/** Newest reviews across the site, for the home page (leaving out what listGameReviews does). */
-export async function listRecentReviews(
-  db: DbOrTx,
-  options: { limit?: number; viewerId?: string | null } & SafetyOptions = {},
-) {
-  return (
-    db
-      .select({
-        saveId: saves.id,
-        rating: saves.rating,
-        body: reviews.body,
-        hasSpoilers: reviews.hasSpoilers,
-        createdAt: reviews.createdAt,
-        author: { id: users.id, handle: users.handle, name: users.name, image: users.image },
-        game: {
-          slug: games.slug,
-          title: games.title,
-          coverUrl: games.coverUrl,
-          primaryGenre: primaryGenreSlug,
-          goty: isGoty,
-        },
-      })
-      .from(reviews)
-      .innerJoin(saves, eq(saves.id, reviews.saveId))
-      .innerJoin(users, eq(users.id, saves.userId))
-      .innerJoin(games, eq(games.id, saves.gameId))
-      // Imported reviews were written elsewhere, some time ago: not "recent".
-      .where(
-        and(
-          isNull(saves.importedAt),
-          reviewShown(options),
-          notBlocked(options.viewerId, saves.userId, options),
-        ),
-      )
-      .orderBy(desc(reviews.createdAt))
-      .limit(options.limit ?? 10)
-  );
 }

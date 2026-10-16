@@ -10,7 +10,7 @@ import {
   importRows,
   listDiary,
   listFeed,
-  listRecentReviews,
+  listFrontPageReviews,
   listWrappedYears,
   logSave,
   matchImportRows,
@@ -145,7 +145,7 @@ describe("importRows", () => {
       { gameId: dated.id, status: "finished", finishedOn: "2019-05-01" },
     ]);
     expect(await listFeed(db, friend.id)).toEqual([]);
-    expect(await listRecentReviews(db)).toEqual([]);
+    expect(await listFrontPageReviews(db)).toEqual([]);
     const thisYear = new Date().getUTCFullYear();
     expect((await getYearInReview(db, player.id, thisYear)).games).toBe(0);
     // A dated import still belongs to its own year.

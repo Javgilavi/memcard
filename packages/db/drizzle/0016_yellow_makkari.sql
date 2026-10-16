@@ -52,4 +52,6 @@ CREATE UNIQUE INDEX "content_reports_open_save_once" ON "content_reports" USING 
 CREATE UNIQUE INDEX "content_reports_open_list_once" ON "content_reports" USING btree ("reporter_id","list_id") WHERE "content_reports"."resolved_at" is null and "content_reports"."list_id" is not null;--> statement-breakpoint
 CREATE UNIQUE INDEX "content_reports_open_profile_once" ON "content_reports" USING btree ("reporter_id","profile_id") WHERE "content_reports"."resolved_at" is null and "content_reports"."profile_id" is not null;--> statement-breakpoint
 CREATE INDEX "moderation_notices_user_idx" ON "moderation_notices" USING btree ("user_id","read_at","created_at");--> statement-breakpoint
-CREATE INDEX "user_blocks_blocked_idx" ON "user_blocks" USING btree ("blocked_id");
+CREATE INDEX "user_blocks_blocked_idx" ON "user_blocks" USING btree ("blocked_id");--> statement-breakpoint
+CREATE INDEX "reviews_created_idx" ON "reviews" USING btree ("created_at");--> statement-breakpoint
+CREATE INDEX "saves_created_idx" ON "saves" USING btree ("created_at");

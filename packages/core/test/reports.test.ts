@@ -22,10 +22,11 @@ import {
   listContentReports,
   listDiary,
   listFeed,
+  listFrontPageReviews,
   listGameReviews,
   listInbox,
   listListsWithGame,
-  listRecentReviews,
+  listRecentShelves,
   listSitemapLists,
   listSitemapReviews,
   listUserLists,
@@ -188,7 +189,7 @@ describe("moderating reports", () => {
     const page = await getSave(db, save.id);
     expect(page).toMatchObject({ review: null, reviewHidden: true, rating: 9 });
     expect(await listGameReviews(db, game.id)).toEqual([]);
-    expect(await listRecentReviews(db)).toEqual([]);
+    expect(await listFrontPageReviews(db)).toEqual([]);
     expect((await listFeed(db, fan.id))[0]?.review).toBeNull();
     expect((await listDiary(db, author.id))[0]?.review).toBeNull();
     expect((await getUserCounts(db, author.id)).reviews).toBe(0);
@@ -237,6 +238,7 @@ describe("moderating reports", () => {
     expect(await listUserLists(db, owner.id, owner.id)).toMatchObject([{ isHidden: true }]);
     expect(await listListsWithGame(db, game.id)).toEqual([]);
     expect(await listSitemapLists(db)).toEqual([]);
+    expect(await listRecentShelves(db)).toEqual([]);
     await expect(reportShelf(db, ana.id, list.id, "spam")).rejects.toMatchObject({
       code: "not_found",
     });

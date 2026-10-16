@@ -1,5 +1,5 @@
 {
-  "id": "dfcce6fa-0a63-4112-b9d6-f93e3d53337e",
+  "id": "35145510-a334-487f-bcbd-399be6e6426d",
   "prevId": "742a27bf-60d4-493e-b780-dbe4b8083e50",
   "version": "7",
   "dialect": "postgresql",
@@ -4132,7 +4132,23 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "reviews_created_idx": {
+          "name": "reviews_created_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "reviews_save_id_saves_id_fk": {
           "name": "reviews_save_id_saves_id_fk",
@@ -4256,6 +4272,21 @@
           "columns": [
             {
               "expression": "game_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "saves_created_idx": {
+          "name": "saves_created_idx",
+          "columns": [
+            {
+              "expression": "created_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

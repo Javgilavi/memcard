@@ -362,6 +362,8 @@ export const saves = pgTable(
   (t) => [
     index("saves_user_created_idx").on(t.userId, t.createdAt),
     index("saves_game_idx").on(t.gameId),
+    /** "Popular this week" filters every save by when it was logged. */
+    index("saves_created_idx").on(t.createdAt),
     check("saves_rating_range", sql`${t.rating} between 1 and 10`),
   ],
 );
@@ -392,16 +394,21 @@ export const playSessions = pgTable(
   ],
 );
 
-export const reviews = pgTable("reviews", {
-  saveId: uuid("save_id")
-    .primaryKey()
-    .references(() => saves.id, { onDelete: "cascade" }),
-  body: text("body").notNull(),
-  hasSpoilers: boolean("has_spoilers").notNull().default(false),
-  /** Hidden by a moderator after a report: gone from every page, feed and count but its author's export. */
-  isHidden: boolean("is_hidden").notNull().default(false),
-  ...timestamps,
-});
+export const reviews = pgTable(
+  "reviews",
+  {
+    saveId: uuid("save_id")
+      .primaryKey()
+      .references(() => saves.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    hasSpoilers: boolean("has_spoilers").notNull().default(false),
+    /** Hidden by a moderator after a report: gone from every page, feed and count but its author's export. */
+    isHidden: boolean("is_hidden").notNull().default(false),
+    ...timestamps,
+  },
+  // The front page lists the newest reviews.
+  (t) => [index("reviews_created_idx").on(t.createdAt)],
+);
 
 /** The four games pinned to the top of a profile. */
 export const profileSlots = pgTable(

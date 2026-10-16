@@ -15,9 +15,9 @@ import {
   listBlockedUsers,
   listComments,
   listFeed,
+  listFrontPageReviews,
   listGameReviews,
   listInbox,
-  listRecentReviews,
   logSave,
   unblockUser,
 } from "../src/index.ts";
@@ -135,7 +135,7 @@ describe("blocking", () => {
       [theirs.id, friends.id].sort(),
     );
     expect(ids(await listGameReviews(db, game.id))).toHaveLength(3);
-    expect(ids(await listRecentReviews(db, { viewerId: them.id }))).not.toContain(mine.id);
+    expect(ids(await listFrontPageReviews(db, 10, { viewerId: them.id }))).not.toContain(mine.id);
 
     const bodies = async (viewerId: string) =>
       (await listComments(db, friends.id, { viewerId })).map((c) => c.body);
