@@ -19,6 +19,7 @@ import {
   listGameReviews,
   listInbox,
   logSave,
+  toggleCommunityFollow,
   unblockUser,
 } from "../src/index.ts";
 
@@ -150,6 +151,24 @@ describe("blocking", () => {
 
     // The friend's save stays in my feed; nothing of theirs could reach it.
     expect((await listFeed(db, me.id)).map((f) => f.saveId)).toEqual([friends.id]);
+  });
+
+  it("doesn't tell a thread's followers about replies from someone they blocked", async () => {
+    const host = await insertUser(db);
+    const me = await insertUser(db);
+    const them = await insertUser(db);
+    const game = await insertGame(db);
+    const thread = await createCommunityThread(db, host.id, {
+      gameId: game.id,
+      kind: "debate",
+      title: "Best ending of the game?",
+      body: "Let's argue about it properly this time, please.",
+    });
+    await toggleCommunityFollow(db, me.id, thread.id);
+    await blockUser(db, me.id, them.id);
+    await createCommunityReply(db, them.id, thread.id, { body: "Hello there" });
+    expect(await listInbox(db, me.id, { community: true })).toEqual([]);
+    expect(await listInbox(db, host.id, { community: true })).toHaveLength(1);
   });
 
   it("doesn't tell blocked commenters when the review's author answers", async () => {

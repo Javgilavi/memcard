@@ -74,7 +74,8 @@ export async function blockUser(db: DbOrTx, blockerId: string, blockedId: string
       .from(users)
       .where(inArray(users.id, [blockerId, blockedId]))
       .orderBy(asc(users.id))
-      .for("update");
+      // Not plain "update": that would also wait on (and deadlock with) a follow's foreign-key checks.
+      .for("no key update");
     if (!locked.some((user) => user.id === blockedId)) throw notFound("User");
     await tx.insert(userBlocks).values({ blockerId, blockedId }).onConflictDoNothing();
     const between = (a: AnyColumn, b: AnyColumn) =>

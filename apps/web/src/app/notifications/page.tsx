@@ -21,12 +21,9 @@ export const metadata: Metadata = { title: t("inbox.title"), robots: { index: fa
 function describeNotice(item: Extract<InboxItem, { kind: "moderation" }>) {
   const reason = t(`safety.reasons.${item.reason}`);
   if (item.subject === "profile") return t("inbox.moderationProfile", { reason });
-  const about = !item.title
-    ? ""
-    : item.subject === "shelf" || item.subject === "thread"
-      ? t("inbox.moderationTitled", { title: item.title })
-      : t("inbox.moderationAbout", { title: item.title });
-  return t("inbox.moderation", { subject: t(`safety.subjects.${item.subject}`), about, reason });
+  return item.title
+    ? t(`inbox.notice.${item.subject}`, { title: item.title, reason })
+    : t(`inbox.notice.${item.subject}Untitled`, { reason });
 }
 
 /** Where a notification leads, and what it says. */

@@ -73,7 +73,21 @@ export async function updateSave(db: DbOrTx, userId: string, saveId: string, inp
     await tx.update(saves).set(next).where(eq(saves.id, saveId));
 
     if (data.review === null) {
-      await tx.delete(reviews).where(eq(reviews.saveId, saveId));
+      // A review moderators hid keeps its row, emptied: deleting it would drop its reports
+      // and let the same text come back as a new, visible review. Read through to_jsonb
+      // so this works where the column doesn't exist yet (previews).
+      const [row] = await tx
+        .select({
+          hidden: sql<boolean>`coalesce((to_jsonb(${reviews}) ->> 'is_hidden')::boolean, false)`,
+        })
+        .from(reviews)
+        .where(eq(reviews.saveId, saveId));
+      if (row?.hidden)
+        await tx
+          .update(reviews)
+          .set({ body: "", hasSpoilers: false })
+          .where(eq(reviews.saveId, saveId));
+      else await tx.delete(reviews).where(eq(reviews.saveId, saveId));
     } else if (data.review) {
       await tx
         .insert(reviews)

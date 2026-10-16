@@ -62,7 +62,7 @@ test("reported review and profile: a moderator acts and the writer is told why",
   await writer.page.goto("/notifications");
   await expect(
     writer.page.getByRole("link", {
-      name: "Unread: Moderators hid your review on Hades. Reason: harassment.",
+      name: "Unread: Moderators hid your review of Hades. Reason: harassment.",
     }),
   ).toBeVisible();
   await expect(
@@ -141,9 +141,7 @@ test("blocking: no follows, likes or comments either way, and listed in settings
   await me.page.goto(`/u/${them.handle}`);
   me.page.once("dialog", (dialog) => dialog.accept());
   await me.page.getByRole("button", { name: "Block", exact: true }).click();
-  await expect(
-    me.page.getByText(`You blocked Player ${them.handle}. They aren't told.`),
-  ).toBeVisible();
+  await expect(me.page.getByText(`You blocked Player ${them.handle}.`)).toBeVisible();
   await expect(me.page.getByText(/You blocked this player/)).toBeVisible();
   await expect(me.page.getByRole("button", { name: "Follow" })).toHaveCount(0);
   await expect(me.page.getByRole("button", { name: "Unblock" })).toBeVisible();

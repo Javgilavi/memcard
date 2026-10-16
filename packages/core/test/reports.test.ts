@@ -11,6 +11,7 @@ import {
   createList,
   exportAccountData,
   follow,
+  getBadgeCounts,
   getGameStats,
   getList,
   getSave,
@@ -40,6 +41,7 @@ import {
   reportProfile,
   reportReview,
   reportShelf,
+  updateSave,
 } from "../src/index.ts";
 
 const db = createTestDb();
@@ -220,6 +222,25 @@ describe("moderating reports", () => {
       body: "Every run felt different.",
       hiddenByModerators: true,
     });
+  });
+
+  it("keeps a hidden review hidden when its writer clears it and writes it again", async () => {
+    const author = await insertUser(db);
+    const ana = await insertUser(db);
+    const mod = await admin();
+    const { game, save } = await reviewed(author.id);
+    await reportReview(db, ana.id, save.id, "spam");
+    const [report] = await listContentReports(db, mod.id);
+    await moderateContentReport(db, mod.id, report!.id, "hide");
+
+    await updateSave(db, author.id, save.id, { review: null });
+    expect(await db.select().from(contentReports)).toHaveLength(1);
+    await updateSave(db, author.id, save.id, {
+      review: { body: "Every run felt different.", hasSpoilers: false },
+    });
+    expect(await getSave(db, save.id)).toMatchObject({ review: null, reviewHidden: true });
+    expect(await listGameReviews(db, game.id)).toEqual([]);
+    expect((await getBadgeCounts(db, author.id)).reviews).toBe(0);
   });
 
   it("hides a shelf from everyone but its owner, and tells them", async () => {

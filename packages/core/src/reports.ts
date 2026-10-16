@@ -263,6 +263,19 @@ export async function moderateContentReport(
   if (!(await isCommunityModerator(db, moderatorId))) throw forbidden();
   if (!isId(reportId)) throw notFound("Report");
   return db.transaction(async (tx) => {
+    // One moderator at a time per reported thing: acting on two of its reports at once
+    // would each lock their own report, then wait on the other's to close it.
+    const [target] = await tx
+      .select({
+        saveId: contentReports.saveId,
+        listId: contentReports.listId,
+        profileId: contentReports.profileId,
+      })
+      .from(contentReports)
+      .where(eq(contentReports.id, reportId));
+    if (!target) throw notFound("Report");
+    const key = `moderate:${target.saveId ?? target.listId ?? target.profileId}`;
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${key}))`);
     const [report] = await tx
       .select()
       .from(contentReports)

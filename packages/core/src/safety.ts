@@ -1,5 +1,5 @@
 import { reviews } from "@memcard/db/schema";
-import { type AnyColumn, eq } from "drizzle-orm";
+import { type AnyColumn, eq, sql } from "drizzle-orm";
 import { notBlockedWith } from "./blocks.ts";
 
 /**
@@ -16,6 +16,14 @@ export interface SafetyOptions {
 /** Reviews moderators didn't hide. */
 export const reviewShown = (options: SafetyOptions = {}) =>
   options.safety === false ? undefined : eq(reviews.isHidden, false);
+
+/**
+ * Reviews moderators didn't hide, for counting, on a `reviews` row named
+ * `row`. Read through to_jsonb so it also works on a database without the
+ * is_hidden column yet: game stats, badges and Wrapped run in previews too.
+ */
+export const shownReview = (row: string) =>
+  sql.raw(`not coalesce((to_jsonb(${row}) ->> 'is_hidden')::boolean, false)`);
 
 /** Not by someone the viewer blocked, or who blocked the viewer. */
 export const notBlocked = (

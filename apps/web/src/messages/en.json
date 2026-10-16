@@ -575,11 +575,20 @@
     "unreadPrefix": "Unread:",
     "reviewComment": "{name} commented on your review of {title}",
     "commentReply": "{name} answered in the comments on their review of {title}",
-    "moderation": "Moderators hid your {subject}{about}. Reason: {reason}.",
     "moderationProfile": "Moderators reset your profile's name, bio and picture. Reason: {reason}.",
-    "moderationAbout": " on {title}",
-    "moderationTitled": " “{title}”",
-    "moderationFrom": "From the moderators"
+    "moderationFrom": "From the moderators",
+    "notice": {
+      "review": "Moderators hid your review of {title}. Reason: {reason}.",
+      "reviewUntitled": "Moderators hid one of your reviews. Reason: {reason}.",
+      "comment": "Moderators hid your comment on a review of {title}. Reason: {reason}.",
+      "commentUntitled": "Moderators hid one of your comments. Reason: {reason}.",
+      "shelf": "Moderators hid your shelf “{title}”. Reason: {reason}.",
+      "shelfUntitled": "Moderators hid one of your shelves. Reason: {reason}.",
+      "thread": "Moderators hid your discussion “{title}”. Reason: {reason}.",
+      "threadUntitled": "Moderators hid one of your discussions. Reason: {reason}.",
+      "reply": "Moderators hid your reply in “{title}”. Reason: {reason}.",
+      "replyUntitled": "Moderators hid one of your replies in a discussion. Reason: {reason}."
+    }
   },
   "account": {
     "title": "Your data",
@@ -819,14 +828,6 @@
     "nowText": "Now:"
   },
   "safety": {
-    "subjects": {
-      "review": "review",
-      "shelf": "shelf",
-      "profile": "profile",
-      "comment": "comment",
-      "thread": "discussion",
-      "reply": "reply"
-    },
     "reasons": {
       "spam": "spam",
       "harassment": "harassment",
@@ -838,8 +839,8 @@
     "reportProfile": "Report profile",
     "block": "Block",
     "unblock": "Unblock",
-    "blockConfirm": "Block {name}? You won't see each other's reviews or comments, neither of you can follow, like or comment on the other, and follows between you are removed. They aren't told.",
-    "blocked": "You blocked {name}. They aren't told.",
+    "blockConfirm": "Block {name}? You won't see each other's reviews or comments, neither of you can follow, like or comment on the other, and follows between you are removed. They won't get a notification.",
+    "blocked": "You blocked {name}.",
     "unblocked": "You unblocked {name}.",
     "youBlocked": "You blocked this player. You don't see each other's reviews or comments.",
     "cantInteract": "You can't like or comment on this review.",
@@ -860,6 +861,7 @@
     "currentPicture": "Picture now",
     "hideReview": "Hide review",
     "hideShelf": "Hide shelf",
-    "resetProfile": "Reset name, bio and picture"
+    "resetProfile": "Reset name, bio and picture",
+    "unblockName": "Unblock {name}"
   }
 }

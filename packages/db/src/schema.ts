@@ -759,8 +759,6 @@ export const reviewCommentReports = pgTable(
   ],
 );
 
-// Daily puzzles are published once per UTC date. The answer never leaves the server
-// until a player has finished. "audio" is reserved for a future licensed source.
 export const contentReportKind = pgEnum("content_report_kind", ["review", "shelf", "profile"]);
 
 /**
@@ -857,6 +855,8 @@ export const moderationNotices = pgTable(
   (t) => [index("moderation_notices_user_idx").on(t.userId, t.readAt, t.createdAt)],
 );
 
+// Daily puzzles are published once per UTC date. The answer never leaves the server
+// until a player has finished. "audio" is reserved for a future licensed source.
 export const dailyChallenges = pgTable("daily_challenges", {
   day: date("day").primaryKey(),
   kind: text("kind", { enum: ["wordle", "clues", "cover", "audio"] }).notNull(),

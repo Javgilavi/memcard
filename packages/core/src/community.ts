@@ -333,7 +333,13 @@ export async function createCommunityReply(
     const subscribers = await tx
       .select({ userId: communityThreadFollows.userId })
       .from(communityThreadFollows)
-      .where(eq(communityThreadFollows.threadId, threadId));
+      .where(
+        and(
+          eq(communityThreadFollows.threadId, threadId),
+          // Nobody hears about a reply from someone they blocked, or who blocked them.
+          notBlockedWith(authorId, communityThreadFollows.userId),
+        ),
+      );
     const recipients = subscribers.map((r) => r.userId).filter((id) => id !== authorId);
     if (recipients.length)
       await tx

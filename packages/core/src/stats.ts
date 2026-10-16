@@ -12,15 +12,7 @@ import {
   users,
 } from "@memcard/db/schema";
 import { and, asc, count, desc, eq, sql } from "drizzle-orm";
-import { reviewShown, type SafetyOptions } from "./safety.ts";
-
-/**
- * Reviews moderators didn't hide, for counting. Read through to_jsonb so it
- * also works on a database without the is_hidden column yet (previews share
- * production's and never migrate it), since every save writes these stats.
- */
-const shownReview = (row: string) =>
-  sql.raw(`not coalesce((to_jsonb(${row}) ->> 'is_hidden')::boolean, false)`);
+import { reviewShown, type SafetyOptions, shownReview } from "./safety.ts";
 
 /**
  * Recomputes one game's aggregates from its saves. Called after every write

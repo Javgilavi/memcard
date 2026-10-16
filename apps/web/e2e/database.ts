@@ -14,6 +14,10 @@ if (!process.env.DATABASE_URL && existsSync(rootEnv)) process.loadEnvFile(rootEn
 export async function makeModerator(handle: string) {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");
+  // Never hand out admin on a remote database (the .env may point at one for bulk imports).
+  const host = new URL(url).hostname;
+  if (host !== "localhost" && host !== "127.0.0.1")
+    throw new Error(`Refusing to make a moderator on ${host}: e2e needs a local database`);
   const db = createDb(url, { max: 1 });
   try {
     await db.update(users).set({ role: "admin" }).where(eq(users.handle, handle));

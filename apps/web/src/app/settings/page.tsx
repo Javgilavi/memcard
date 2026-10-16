@@ -136,7 +136,7 @@ export default async function SettingsPage({
                       <button
                         type="submit"
                         className={buttonClass("secondary", "px-3 py-1.5")}
-                        aria-label={`${t("safety.unblock")} ${person.name}`}
+                        aria-label={t("safety.unblockName", { name: person.name })}
                       >
                         {t("safety.unblock")}
                       </button>
