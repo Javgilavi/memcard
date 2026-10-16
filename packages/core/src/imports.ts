@@ -2,6 +2,7 @@ import type { DbOrTx } from "@memcard/db";
 import { games, libraryEntries, platforms, reviews, saves } from "@memcard/db/schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
+import { notFound } from "./errors.ts";
 import { type GameSummary, getGamesByIds } from "./games.ts";
 import type { ImportRow, ImportStatus } from "./import-file.ts";
 import { recomputeGameStatsFor } from "./stats.ts";
@@ -145,6 +146,8 @@ export const confirmedImportRowSchema = z
     startedOn: isoDate.nullish(),
     finishedOn: isoDate.nullish(),
     review: z.string().trim().max(20_000).nullish(),
+    /** The player picked this game in the preview, rather than matching finding it. */
+    byHand: z.boolean().optional(),
   })
   // The same rule as logging by hand, so an imported save stays editable.
   .refine((row) => [row.startedOn, row.finishedOn].every((d) => !d || d <= latestAllowedDate()), {
@@ -167,8 +170,15 @@ export interface ImportResult {
   saved: number;
   /** Games filed in the queue or wishlist without a save. */
   listed: number;
-  /** Rows left alone because the player already had the game. */
+  /** Rows left alone because the player already had the game, or repeated one. */
   alreadyThere: number;
+  /**
+   * Of the rows written, how many were games the player picked by hand. A pick
+   * repeating a game an earlier row has counts as `alreadyThere` instead.
+   */
+  byHand: number;
+  /** Rows whose game isn't in the catalogue (removed since the preview, or a bad id). */
+  unknown: number;
 }
 
 /**
@@ -187,7 +197,8 @@ export async function importRows(
   for (const row of rows) if (!firstPerGame.has(row.gameId)) firstPerGame.set(row.gameId, row);
   const unique = [...firstPerGame.values()];
   const now = new Date();
-  if (unique.length === 0) return { saved: 0, listed: 0, alreadyThere: rows.length };
+  if (unique.length === 0)
+    return { saved: 0, listed: 0, alreadyThere: rows.length, byHand: 0, unknown: 0 };
 
   return db.transaction(async (tx) => {
     // One import per player at a time: two at once (two tabs, a retry) would both see
@@ -265,12 +276,32 @@ export async function importRows(
       played.map((r) => r.gameId),
     );
 
+    const unknown = rows.filter((r) => !exists.has(r.gameId)).length;
     return {
       saved: played.length,
       listed: fresh.length - played.length,
-      alreadyThere: rows.length - fresh.length,
+      alreadyThere: rows.length - fresh.length - unknown,
+      byHand: fresh.filter((r) => r.byHand).length,
+      unknown,
     };
   });
+}
+
+/**
+ * A game the player picked by hand in a preview: the id is checked against
+ * the catalogue (it came from the browser), and the preview learns whether
+ * they already have it.
+ */
+export async function getImportChoice(
+  db: DbOrTx,
+  userId: string,
+  gameId: string,
+): Promise<{ game: GameSummary; owned: boolean }> {
+  const id = parse(z.uuid(), gameId);
+  const [game] = await getGamesByIds(db, [id]);
+  if (!game) throw notFound("Game");
+  const owned = await ownedGameIds(db, userId, [id]);
+  return { game, owned: owned.has(id) };
 }
 
 /** Which of these games the player already has (a save or a list entry), so a preview can say so. */

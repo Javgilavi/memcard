@@ -11,16 +11,22 @@ export interface ImportPreviewRow {
   review: string | null;
   /** Past the limit of close-match searches per file: not looked for. */
   notSearched: boolean;
-  match: {
-    id: string;
-    title: string;
-    slug: string;
-    year: string | null;
-    /** False for a close match the player should check. */
-    exact: boolean;
-    /** Already in the player's games: it will be left as it is. */
-    owned: boolean;
-  } | null;
+  match:
+    | (ImportPreviewGame & {
+        /** False for a close match the player should check. */
+        exact: boolean;
+      })
+    | null;
+}
+
+/** A game in the preview, found by matching or picked by hand. */
+export interface ImportPreviewGame {
+  id: string;
+  title: string;
+  slug: string;
+  year: string | null;
+  /** Already in the player's games: it will be left as it is. */
+  owned: boolean;
 }
 
 export interface ImportPreview {
