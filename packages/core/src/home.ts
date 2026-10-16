@@ -1,6 +1,14 @@
 import type { DbOrTx } from "@memcard/db";
-import { games, listItems, lists, reviews, saves, users } from "@memcard/db/schema";
-import { and, asc, countDistinct, desc, eq, gt, inArray, isNull, lte, sql } from "drizzle-orm";
+import {
+  games,
+  listItems,
+  lists,
+  playtimeSnapshots,
+  reviews,
+  saves,
+  users,
+} from "@memcard/db/schema";
+import { and, asc, countDistinct, desc, eq, gt, inArray, isNull, lte, not, sql } from "drizzle-orm";
 import { listed, listPopularGames } from "./browse.ts";
 import { type GameSummary, hasCover, isGoty, primaryGenreSlug, summaryColumns } from "./games.ts";
 
@@ -12,57 +20,86 @@ import { type GameSummary, hasCover, isGoty, primaryGenreSlug, summaryColumns } 
 
 const DAY_MS = 86_400_000;
 export const POPULAR_WINDOW_DAYS = 7;
-/** Fewer games logged this week than this, and the row is "popular" rather than "this week". */
-export const QUIET_WEEK_GAMES = 4;
+/** A week needs this many games, logged by at least two people, to be called "this week". */
+export const QUIET_WEEK_GAMES = 6;
 
 export interface PopularThisWeek {
   games: GameSummary[];
-  /** False when the week was quiet and the row is mostly all-time popularity. */
+  /** False when the week was quiet and the row is all-time popularity (after any games from this week). */
   thisWeek: boolean;
 }
 
 /**
- * Games the most people logged in the last seven days, topped up with
- * all-time popularity when the week is quiet. Counts people, not saves, so one
- * player logging replays doesn't push a game up. Imported saves are left out:
- * they were played long ago, elsewhere. Only games Browse would show (listed
- * kinds with a cover).
+ * Saves a Steam sync made for a game the player already owned: bare (nothing
+ * the player typed) and for a game whose playtime we track. Connecting Steam
+ * makes hundreds at once, for games played years ago, so they aren't "logged
+ * this week".
+ */
+const syncedSave = sql`(${saves.rating} is null and ${saves.startedOn} is null
+  and ${saves.finishedOn} is null and ${saves.platformId} is null
+  and not exists (select 1 from ${reviews} r where r.save_id = ${saves.id})
+  and exists (select 1 from ${playtimeSnapshots} ps
+              where ps.user_id = ${saves.userId} and ps.game_id = ${saves.gameId}))`;
+
+/**
+ * Games the most people logged in the last seven days. Counts people, not
+ * saves, so one player logging replays doesn't push a game up. Imported saves
+ * (played long ago, elsewhere) and Steam's baseline saves are left out. Only
+ * games Browse would show (listed kinds with a cover).
+ *
+ * A quiet week (fewer than QUIET_WEEK_GAMES games, or one player) is topped up
+ * with all-time popularity and isn't called "this week"; a busy one shows only
+ * this week's games.
  */
 export async function popularThisWeek(
   db: DbOrTx,
   { limit = 18, now = new Date() }: { limit?: number; now?: Date } = {},
 ): Promise<PopularThisWeek> {
   const since = new Date(now.getTime() - POPULAR_WINDOW_DAYS * DAY_MS);
-  const players = countDistinct(saves.userId);
-  const week = await db
-    .select(summaryColumns)
-    .from(saves)
-    .innerJoin(games, eq(games.id, saves.gameId))
-    .where(
-      and(
-        gt(saves.createdAt, since),
-        lte(saves.createdAt, now),
-        isNull(saves.importedAt),
-        listed,
-        hasCover,
-      ),
-    )
-    .groupBy(games.id)
-    .orderBy(desc(players), desc(sql`count(*)`), desc(games.popularity), asc(games.id))
-    .limit(limit);
-  if (week.length >= limit) return { games: week, thisWeek: true };
+  const inWeek = and(
+    gt(saves.createdAt, since),
+    lte(saves.createdAt, now),
+    isNull(saves.importedAt),
+    not(syncedSave),
+    listed,
+    hasCover,
+  );
+  const [week, [activity]] = await Promise.all([
+    db
+      .select(summaryColumns)
+      .from(saves)
+      .innerJoin(games, eq(games.id, saves.gameId))
+      .where(inWeek)
+      .groupBy(games.id)
+      .orderBy(
+        desc(countDistinct(saves.userId)),
+        desc(sql`count(*)`),
+        desc(games.popularity),
+        asc(games.id),
+      )
+      .limit(limit),
+    db
+      .select({ players: countDistinct(saves.userId) })
+      .from(saves)
+      .innerJoin(games, eq(games.id, saves.gameId))
+      .where(inWeek),
+  ]);
+  if (week.length >= QUIET_WEEK_GAMES && (activity?.players ?? 0) >= 2) {
+    return { games: week, thisWeek: true };
+  }
 
   // Ask for enough to fill the row after skipping this week's games.
   const allTime = await listPopularGames(db, limit + week.length);
   const seen = new Set(week.map((g) => g.id));
   const topUp = allTime.filter((g) => !seen.has(g.id)).slice(0, limit - week.length);
-  return { games: [...week, ...topUp], thisWeek: week.length >= QUIET_WEEK_GAMES };
+  return { games: [...week, ...topUp], thisWeek: false };
 }
 
 /**
- * The newest written reviews for the front page. Imported reviews (written
- * elsewhere, long ago) and blank ones are left out, and so are games the
- * catalogue doesn't list. Spoilers are flagged for the card to mask.
+ * The newest written reviews for the front page. Reviews that came in with an
+ * import (written elsewhere, long ago) and blank ones are left out, and so are
+ * games the catalogue doesn't list; a review written here later on an imported
+ * save still shows. Spoilers are flagged for the card to mask.
  */
 export async function listFrontPageReviews(db: DbOrTx, limit = 6) {
   return db
@@ -85,7 +122,14 @@ export async function listFrontPageReviews(db: DbOrTx, limit = 6) {
     .innerJoin(saves, eq(saves.id, reviews.saveId))
     .innerJoin(users, eq(users.id, saves.userId))
     .innerJoin(games, eq(games.id, saves.gameId))
-    .where(and(isNull(saves.importedAt), sql`btrim(${reviews.body}) <> ''`, listed))
+    .where(
+      and(
+        // An import writes its reviews in the same transaction; an hour clears any clock skew.
+        sql`(${saves.importedAt} is null or ${reviews.createdAt} > ${saves.importedAt} + interval '1 hour')`,
+        sql`btrim(${reviews.body}) <> ''`,
+        listed,
+      ),
+    )
     .orderBy(desc(reviews.createdAt), asc(saves.id))
     .limit(limit);
 }

@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   addToList,
+  applyPlaytime,
   createList,
   listFrontPageReviews,
   listRecentShelves,
@@ -29,6 +30,12 @@ async function logged(userId: string, gameId: string, days: number, review?: str
     .update(saves)
     .set({ createdAt: daysAgo(days) })
     .where(eq(saves.id, save.id));
+  if (review) {
+    await db
+      .update(reviews)
+      .set({ createdAt: daysAgo(days) })
+      .where(eq(reviews.saveId, save.id));
+  }
   return save;
 }
 
@@ -70,16 +77,54 @@ describe("popularThisWeek", () => {
     expect(result.thisWeek).toBe(false);
   });
 
-  it("calls a week with enough games 'this week'", async () => {
-    const ana = await insertUser(db);
-    for (let i = 0; i < 4; i++) {
+  it("calls a busy week 'this week' and shows only its games", async () => {
+    const [ana, ben] = [await insertUser(db), await insertUser(db)];
+    for (let i = 0; i < 6; i++) {
       const game = await insertGame(db, { title: `Week ${i}` });
-      await logged(ana.id, game.id, 1);
+      await logged(i === 0 ? ben.id : ana.id, game.id, 1);
     }
-    await insertGame(db, { title: "Filler" });
+    await insertGame(db, { title: "Filler", popularity: 999 });
     const result = await popularThisWeek(db, { now: NOW, limit: 10 });
     expect(result.thisWeek).toBe(true);
-    expect(result.games).toHaveLength(5);
+    expect(result.games).toHaveLength(6);
+    expect(titles(result.games)).not.toContain("Filler");
+  });
+
+  it("needs more than one player for 'this week'", async () => {
+    const ana = await insertUser(db);
+    for (let i = 0; i < 6; i++) {
+      const game = await insertGame(db, { title: `Solo ${i}` });
+      await logged(ana.id, game.id, 1);
+    }
+    expect((await popularThisWeek(db, { now: NOW, limit: 10 })).thisWeek).toBe(false);
+  });
+
+  it("doesn't count the saves a Steam sync makes for games already owned", async () => {
+    const [ana, ben] = [await insertUser(db), await insertUser(db)];
+    const backlog = [];
+    for (let i = 0; i < 8; i++) backlog.push(await insertGame(db, { title: `Backlog ${i}` }));
+    await applyPlaytime(
+      db,
+      ana.id,
+      "steam",
+      backlog.map((g, i) => ({
+        gameId: g.id,
+        externalGameId: String(i),
+        minutesTotal: 600,
+        lastPlayedAt: new Date("2019-01-01T00:00:00Z"),
+      })),
+      NOW,
+    );
+    await db.update(saves).set({ createdAt: daysAgo(1) });
+    const logged1 = await insertGame(db, { title: "Really logged" });
+    await logged(ben.id, logged1.id, 1);
+    // Ana logs one of her Steam games properly: that counts.
+    await logged(ana.id, backlog[3]!.id, 1, "Finally finished it.");
+    await logged(ben.id, backlog[3]!.id, 1);
+
+    const result = await popularThisWeek(db, { now: NOW, limit: 2 });
+    expect(result.thisWeek).toBe(false);
+    expect(titles(result.games)).toEqual(["Backlog 3", "Really logged"]);
   });
 
   it("shows only games Browse shows and ignores imported saves", async () => {
@@ -109,15 +154,28 @@ describe("listFrontPageReviews", () => {
     const spoiler = await logged(ana.id, game.id, 1, "The sun explodes");
     await db.update(reviews).set({ hasSpoilers: true }).where(eq(reviews.saveId, spoiler.id));
     const imported = await logged(ana.id, game.id, 0.5, "From another site");
-    await db.update(saves).set({ importedAt: NOW }).where(eq(saves.id, imported.id));
+    await db
+      .update(saves)
+      .set({ importedAt: daysAgo(0.5) })
+      .where(eq(saves.id, imported.id));
+    // A review written here days after importing the save is new.
+    const later = await logged(ana.id, game.id, 0.4, "Wrote this here, later");
+    await db
+      .update(saves)
+      .set({ importedAt: daysAgo(2) })
+      .where(eq(saves.id, later.id));
+    // Inserted last but written earliest: order follows when the review was written.
+    await logged(ana.id, game.id, 5, "Oldest review");
     const blank = await logged(ana.id, game.id, 0.2, "x");
     await db.update(reviews).set({ body: "   " }).where(eq(reviews.saveId, blank.id));
     await logged(ana.id, dlc.id, 0.1, "Expansion review");
 
     const rows = await listFrontPageReviews(db, 10);
     expect(rows.map((r) => [r.body, r.hasSpoilers])).toEqual([
+      ["Wrote this here, later", false],
       ["The sun explodes", true],
       ["Older review", false],
+      ["Oldest review", false],
     ]);
     expect(rows[0]?.author.handle).toBe(ana.handle);
     expect(rows[0]?.game.slug).toBe(game.slug);
