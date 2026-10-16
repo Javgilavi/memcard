@@ -8,8 +8,16 @@ import { Mono } from "../ui/primitives";
 export const gameCount = (count: number) =>
   count === 1 ? t("lists.countOne") : t("lists.count", { count });
 
-/** A list on its owner's Lists page: its first four covers, name and size. */
-export function ListCard({ list, href }: { list: ListPreview; href: string }) {
+/** A shelf as a card: its first four covers, name and size, and who made it when shown away from their profile. */
+export function ListCard({
+  list,
+  href,
+  owner,
+}: {
+  list: ListPreview;
+  href: string;
+  owner?: { name: string };
+}) {
   // Always four places, like a memory card's slots; unused ones stay empty.
   const slots = [0, 1, 2, 3].map((i) => list.games[i]);
   return (
@@ -31,6 +39,9 @@ export function ListCard({ list, href }: { list: ListPreview; href: string }) {
         <h3 className="font-semibold leading-tight break-words group-hover:text-signal-text">
           {list.title}
         </h3>
+        {owner ? (
+          <p className="text-sm text-ink-muted">{t("lists.by", { name: owner.name })}</p>
+        ) : null}
         <Mono>
           {[gameCount(list.count), list.ranked ? t("lists.rankedBadge") : null]
             .filter(Boolean)

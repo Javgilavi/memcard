@@ -4,7 +4,7 @@ import {
   listByStatus,
   listCommunityThreads,
   listFeed,
-  listRecentReviews,
+  listFrontPageReviews,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
@@ -12,20 +12,25 @@ import Link from "next/link";
 import { ThreadCard } from "@/components/community/thread-card";
 import { GameCard } from "@/components/game/game-card";
 import { GameRow } from "@/components/game/game-row";
+import { ListCard } from "@/components/list/list-card";
 import { ActivityCard } from "@/components/save/activity-card";
 import { ReviewCard } from "@/components/save/review-card";
 import { ReviewLike } from "@/components/save/review-like";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
-import { cachedHomeRows } from "@/lib/catalogue-cache";
+import { cachedHomeRows, cachedVisitorSections } from "@/lib/catalogue-cache";
 import { communityAvailable } from "@/lib/community-availability";
 import { dailyAvailable } from "@/lib/daily-availability";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export const metadata: Metadata = {
+  title: { absolute: t("home.metaTitle") },
+  description: t("home.metaDescription"),
+  alternates: { canonical: "/" },
+};
 
 /** A titled, scrollable row of cards; the first few load immediately. */
 function CardRow({ title, games, href }: { title: string; games: GameSummary[]; href?: string }) {
@@ -91,6 +96,35 @@ function Hero({ covers }: { covers: GameSummary[] }) {
   );
 }
 
+/** Why sign up, for visitors who scrolled past everything else. */
+function Pitch() {
+  return (
+    <section
+      aria-labelledby="pitch-title"
+      className="notch border border-line bg-surface px-6 py-8 sm:px-10"
+    >
+      <h2 id="pitch-title" className="text-2xl font-bold sm:text-3xl">
+        {t("home.pitchTitle")}
+      </h2>
+      <ul className="mt-4 grid gap-3 text-ink-muted sm:grid-cols-3">
+        {(["pitchLog", "pitchRate", "pitchShelves"] as const).map((key) => (
+          <li key={key} className="border-l-2 border-signal pl-3">
+            {t(`home.${key}`)}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Link href="/sign-up" className={buttonClass("primary")}>
+          {t("home.pitchCta")}
+        </Link>
+        <Link href="/sign-in" className={buttonClass("secondary")}>
+          {t("home.pitchSignIn")}
+        </Link>
+      </div>
+    </section>
+  );
+}
+
 function DailyFeature() {
   return (
     <section className="notch flex flex-wrap items-center justify-between gap-5 border border-line bg-surface px-6 py-5">
@@ -108,16 +142,60 @@ function DailyFeature() {
   );
 }
 
+type FrontPageReview = Awaited<ReturnType<typeof listFrontPageReviews>>[number];
+
+function Reviews({
+  reviews,
+  likes,
+  viewer,
+}: {
+  reviews: FrontPageReview[];
+  likes: Awaited<ReturnType<typeof getReviewLikes>> | null;
+  viewer: Awaited<ReturnType<typeof getViewer>>;
+}) {
+  if (reviews.length === 0) return null;
+  return (
+    <section>
+      <SectionTitle>{t("home.newReviews")}</SectionTitle>
+      <ul className="grid gap-4 md:grid-cols-2">
+        {reviews.map((r) => (
+          <li key={r.saveId}>
+            <ReviewCard
+              review={r}
+              showGame
+              like={
+                likes ? (
+                  <ReviewLike
+                    saveId={r.saveId}
+                    author={r.author}
+                    likes={likes.get(r.saveId)}
+                    viewer={viewer}
+                  />
+                ) : null
+              }
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default async function HomePage() {
   const db = getDb();
   const viewer = await getViewer();
-  const [{ popular, fresh, topRated }, reviews, playing, feed, discussions] = await Promise.all([
+  const [{ popular, fresh, topRated }, visitor, playing, feed, discussions] = await Promise.all([
     cachedHomeRows(),
-    listRecentReviews(db, 6),
+    // Visitors all see the same sections, so they come from a short cache; a
+    // signed-in player sees their own new review at once.
+    viewer
+      ? listFrontPageReviews(db, 6).then((reviews) => ({ reviews, shelves: [] }))
+      : cachedVisitorSections(),
     viewer ? listByStatus(db, viewer.id, "playing", { limit: 12 }) : Promise.resolve([]),
     viewer ? listFeed(db, viewer.id, { limit: 6 }) : Promise.resolve([]),
     communityAvailable() ? listCommunityThreads(db, { limit: 3 }) : Promise.resolve(null),
   ]);
+  const { reviews, shelves } = visitor;
   const likes = socialAvailable()
     ? await getReviewLikes(
         db,
@@ -165,7 +243,7 @@ export default async function HomePage() {
             )}
           </section>
         ) : (
-          <Hero covers={popular} />
+          <Hero covers={popular.games} />
         )}
 
         {viewer ? (
@@ -198,7 +276,28 @@ export default async function HomePage() {
           </section>
         ) : null}
 
-        <CardRow title={t("home.popular")} games={popular} href="/games" />
+        <CardRow
+          title={popular.thisWeek ? t("home.popularWeek") : t("home.popular")}
+          games={popular.games}
+          href="/games"
+        />
+        {viewer ? null : <Reviews reviews={reviews} likes={likes} viewer={viewer} />}
+        {shelves.length > 0 ? (
+          <section>
+            <SectionTitle>{t("home.shelves")}</SectionTitle>
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {shelves.map((shelf) => (
+                <li key={shelf.id}>
+                  <ListCard
+                    list={shelf}
+                    owner={shelf.owner}
+                    href={`/u/${shelf.owner.handle}/shelves/${shelf.id}`}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
         {discussions ? (
           <section className="community-home-section">
             <SectionTitle
@@ -231,31 +330,7 @@ export default async function HomePage() {
         <CardRow title={t("home.newReleases")} games={fresh} href="/games?sort=newest" />
         <CardRow title={t("home.topRated")} games={topRated} href="/games?sort=rating" />
 
-        {reviews.length > 0 ? (
-          <section>
-            <SectionTitle>{t("home.recentReviews")}</SectionTitle>
-            <ul className="grid gap-4 md:grid-cols-2">
-              {reviews.map((r, _i) => (
-                <li key={r.saveId}>
-                  <ReviewCard
-                    review={r}
-                    showGame
-                    like={
-                      likes ? (
-                        <ReviewLike
-                          saveId={r.saveId}
-                          author={r.author}
-                          likes={likes.get(r.saveId)}
-                          viewer={viewer}
-                        />
-                      ) : null
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
+        {viewer ? <Reviews reviews={reviews} likes={likes} viewer={viewer} /> : <Pitch />}
       </div>
     </PageTransition>
   );

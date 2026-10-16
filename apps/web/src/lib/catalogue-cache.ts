@@ -4,13 +4,16 @@ import {
   browseGames,
   getGameBySlug,
   listBrowseFilters,
+  listFrontPageReviews,
   listNewReleases,
-  listPopularGames,
+  listRecentShelves,
   listSimilarGames,
   listTopRated,
+  popularThisWeek,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { unstable_cache } from "next/cache";
+import { socialAvailable } from "./social-availability";
 
 // Catalogue reads shared between visitors. The catalogue changes a few times a
 // day (imports) and its listings sort tens of thousands of games, so each
@@ -46,20 +49,49 @@ export const cachedBrowsePage = unstable_cache(
   { revalidate: 600 },
 );
 
-/** The home page's catalogue rows. Popularity moves slowly; kept 10 minutes. */
+/**
+ * The home page's game rows: popular this week (all-time when the week is
+ * quiet), new releases and top rated. Popularity moves slowly; kept 5 minutes.
+ */
 export const cachedHomeRows = unstable_cache(
   async () => {
     const db = getDb();
     const [popular, fresh, topRated] = await Promise.all([
-      listPopularGames(db, 18),
+      popularThisWeek(db, { limit: 18 }),
       listNewReleases(db, 18),
       listTopRated(db, 18),
     ]);
     return { popular, fresh, topRated };
   },
-  ["home-rows"],
-  { revalidate: 600 },
+  ["home-rows-weekly"],
+  { revalidate: 300 },
 );
+
+const visitorSections = unstable_cache(
+  async () => {
+    const db = getDb();
+    const [reviews, shelves] = await Promise.all([
+      listFrontPageReviews(db, 6),
+      socialAvailable() ? listRecentShelves(db, 6) : Promise.resolve([]),
+    ]);
+    return { reviews, shelves };
+  },
+  ["front-page-sections"],
+  { revalidate: 300 },
+);
+
+/**
+ * The front page's community sections for signed-out visitors: new reviews and
+ * shelves people made. The same for everyone, so kept 5 minutes. The cache
+ * stores JSON, so dates come back as strings and are turned back into dates.
+ */
+export async function cachedVisitorSections() {
+  const { reviews, shelves } = await visitorSections();
+  return {
+    reviews: reviews.map((r) => ({ ...r, createdAt: new Date(r.createdAt) })),
+    shelves: shelves.map((s) => ({ ...s, updatedAt: new Date(s.updatedAt) })),
+  };
+}
 
 /**
  * A game page's catalogue data, kept an hour. Its stats (ratings, saves) are
