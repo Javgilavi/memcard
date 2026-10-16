@@ -21,11 +21,13 @@ test("import a games list from a CSV, checking what was found first", async ({ p
   });
   await page.getByRole("button", { name: "Find my games" }).click();
 
-  await expect(page.getByText("Found 3 of 4 games.")).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: "3 matched, 0 picked by hand" }),
+  ).toBeAttached();
   // A close match asks to be checked; untick it.
   await expect(page.getByText("Close match for “Celest”")).toBeVisible();
   await page.getByRole("checkbox", { name: /^Celeste/ }).uncheck();
-  await page.getByText("Not found (1)").click();
+  await expect(page.getByRole("heading", { name: "Not found (1)" })).toBeVisible();
   await expect(page.getByText("Definitely Not A Real Game")).toBeVisible();
   await audit(page);
 

@@ -8,7 +8,8 @@
     "./ratings": "./src/ratings.ts",
     "./avatars": "./src/avatars.ts",
     "./stores": "./src/stores.ts",
-    "./genres": "./src/genres.ts"
+    "./genres": "./src/genres.ts",
+    "./import-choices": "./src/import-choices.ts"
   },
   "scripts": {
     "typecheck": "tsc",

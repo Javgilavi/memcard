@@ -1,15 +1,25 @@
 "use client";
 
 import type { ConfirmedImportRow, ImportResult } from "@memcard/core";
+import {
+  chooseGame as chooseImportGame,
+  decisionFor,
+  type ImportProgress,
+  importProgress,
+  leftOut,
+  rowsToImport,
+} from "@memcard/core/import-choices";
 import { formatBlocks } from "@memcard/core/ratings";
 import Link from "next/link";
-import { useActionState, useMemo, useState, useTransition } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type {
   ImportPreview,
+  ImportPreviewGame,
   ImportPreviewRow,
   ImportPreviewState,
 } from "@/app/settings/import/types";
 import { t } from "@/lib/i18n";
+import { SearchBox, type SearchHit } from "../layout/search-box";
 import { buttonClass, Label } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
 
@@ -25,76 +35,312 @@ function summary(row: ImportPreviewRow) {
   return parts.join(" · ");
 }
 
+type Decision = { game?: ImportPreviewGame; skip: boolean };
+type ChooseGame = (
+  gameId: string,
+) => Promise<{ ok: true; game: ImportPreviewGame } | { ok: false; message: string }>;
+
+const gameName = (game: ImportPreviewGame) => `${game.title}${game.year ? ` (${game.year})` : ""}`;
+
+/**
+ * One row of the file: the game it will import as (ticked to include it), or,
+ * when there's none yet, a search to pick it by hand and a way to skip it.
+ */
+function PreviewRow({
+  row,
+  decision,
+  onDecide,
+  chooseGame,
+}: {
+  row: ImportPreviewRow;
+  decision: Decision;
+  onDecide: (decision: Decision | null) => void;
+  chooseGame: ChooseGame;
+}) {
+  const id = `import-row-${row.line}`;
+  const game = decision.game ?? row.match;
+  const byHand = Boolean(decision.game);
+  const [searching, setSearching] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  // Where focus goes after the row changes shape, so keyboard users aren't dropped on the page.
+  const [focusNext, setFocusNext] = useState<string | null>(null);
+  useEffect(() => {
+    if (!focusNext) return;
+    document.getElementById(focusNext)?.focus();
+    setFocusNext(null);
+  }, [focusNext]);
+
+  const showSearch = searching || (!game && !decision.skip);
+  // The last game asked for: a slower answer for an earlier pick mustn't win.
+  const latestPick = useRef<string | null>(null);
+  const pick = (hit: SearchHit) =>
+    startTransition(async () => {
+      setError(null);
+      latestPick.current = hit.id;
+      const result = await chooseGame(hit.id);
+      if (latestPick.current !== hit.id) return;
+      if (!result.ok) {
+        setError(result.message);
+        return;
+      }
+      onDecide(chooseImportGame(result.game));
+      setSearching(false);
+      setFocusNext(id);
+    });
+
+  return (
+    <li className="space-y-1 px-4 py-3">
+      {game ? (
+        <div className="flex items-start gap-3">
+          <input
+            id={id}
+            type="checkbox"
+            className="mt-1 size-5 shrink-0 accent-signal"
+            checked={!decision.skip}
+            onChange={() => onDecide({ ...decision, skip: !decision.skip })}
+          />
+          <Label htmlFor={id}>
+            <span className="font-semibold break-words">{gameName(game)}</span>
+          </Label>
+        </div>
+      ) : (
+        <p className="font-semibold break-words">
+          {row.title}{" "}
+          <span className="font-normal text-ink-muted">{t("import.line", { line: row.line })}</span>
+        </p>
+      )}
+      <div className={game ? "space-y-1 pl-8" : "space-y-1"}>
+        <p className="text-sm text-ink-muted">{summary(row)}</p>
+        {byHand ? (
+          <p className="text-sm text-ink-muted">{t("import.pickedFor", { title: row.title })}</p>
+        ) : row.match && !row.match.exact ? (
+          <p className="text-sm text-signal-text">
+            {t("import.closeMatch", { title: row.title })}{" "}
+            <Link
+              href={`/games/${row.match.slug}`}
+              target="_blank"
+              className="inline-flex min-h-6 items-center underline hover:text-ink"
+            >
+              {t("import.checkGame")}
+            </Link>
+          </p>
+        ) : null}
+        {game?.owned ? <p className="text-sm text-ink-muted">{t("import.owned")}</p> : null}
+        {!game && decision.skip ? (
+          <p className="flex flex-wrap items-center gap-3 text-sm text-ink-muted">
+            {t("import.skipped")}
+            <button
+              type="button"
+              id={`${id}-undo`}
+              onClick={() => {
+                onDecide(null);
+                setFocusNext(`${id}-search`);
+              }}
+              className="inline-flex min-h-6 items-center underline hover:text-ink"
+            >
+              {t("import.undoSkip", { title: row.title })}
+            </button>
+          </p>
+        ) : null}
+        {showSearch ? (
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <SearchBox
+              inputId={`${id}-search`}
+              label={t("import.pickLabel", { title: row.title })}
+              onPick={pick}
+              autoFocus={searching}
+              className="min-w-0 flex-1 basis-56"
+            />
+            {searching ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearching(false);
+                  setFocusNext(`${id}-change`);
+                }}
+                className={buttonClass("secondary")}
+              >
+                {t("import.cancelPick")}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  onDecide({ skip: true });
+                  setFocusNext(`${id}-undo`);
+                }}
+                className={buttonClass("secondary")}
+                aria-label={t("import.skipLabel", { title: row.title })}
+              >
+                {t("import.skip")}
+              </button>
+            )}
+          </div>
+        ) : game && (byHand || !row.match?.exact) ? (
+          <p className="flex flex-wrap gap-3 text-sm">
+            <button
+              type="button"
+              id={`${id}-change`}
+              onClick={() => setSearching(true)}
+              className="inline-flex min-h-6 items-center underline hover:text-ink"
+            >
+              {t("import.pickOther", { title: row.title })}
+            </button>
+            {byHand && row.match ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onDecide(null);
+                  setFocusNext(id);
+                }}
+                className="inline-flex min-h-6 items-center underline hover:text-ink"
+              >
+                {t("import.useSuggestion", { title: row.match.title })}
+              </button>
+            ) : null}
+          </p>
+        ) : null}
+        {pending ? (
+          <p role="status" className="text-sm text-ink-muted">
+            {t("import.picking")}
+          </p>
+        ) : null}
+        {error ? (
+          <p role="alert" className="text-sm text-signal-text">
+            {error}
+          </p>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
+/** Counts of where the file's rows stand, updated as the player decides. */
+function Progress({ progress, total }: { progress: ImportProgress; total: number }) {
+  const items = [
+    ["matched", t("import.progressMatched")],
+    ["chosen", t("import.progressChosen")],
+    ["skipped", t("import.progressSkipped")],
+    ["unresolved", t("import.progressUnresolved")],
+  ] as const;
+  return (
+    <div className="space-y-2">
+      <p role="status" className="sr-only">
+        {t("import.progress", {
+          total,
+          matched: progress.matched,
+          chosen: progress.chosen,
+          skipped: progress.skipped,
+          unresolved: progress.unresolved,
+        })}
+      </p>
+      <dl className="grid grid-cols-2 gap-px border border-line bg-line sm:grid-cols-4">
+        {items.map(([key, label]) => (
+          <div key={key} className="bg-surface px-3 py-2">
+            <dt className="text-xs text-ink-muted">{label}</dt>
+            <dd className="font-mono text-2xl font-bold">{progress[key]}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
 function Preview({
   preview,
   importRows,
+  chooseGame,
   handle,
 }: {
   preview: ImportPreview;
   importRows: (rows: ConfirmedImportRow[]) => Promise<ImportOutcome>;
+  chooseGame: ChooseGame;
   handle: string;
 }) {
-  const matched = useMemo(() => preview.rows.filter((r) => r.match), [preview]);
-  const notFound = preview.rows.filter((r) => !r.match && !r.notSearched);
-  const notSearched = preview.rows.filter((r) => r.notSearched);
-  const unmatched = notFound.length + notSearched.length;
-  // Ticked by default: everything matched that isn't already in the player's games.
-  const [picked, setPicked] = useState(
-    () => new Set(matched.filter((r) => !r.match?.owned).map((r) => r.line)),
-  );
+  // Which list a row sits in never changes, so rows don't jump as the player decides.
+  const found = useMemo(() => preview.rows.filter((r) => r.match), [preview]);
+  const missing = useMemo(() => preview.rows.filter((r) => !r.match), [preview]);
+  const notSearched = missing.filter((r) => r.notSearched).length;
+  const [decisions, setDecisions] = useState<ReadonlyMap<number, Decision>>(new Map());
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
+  const [leftAtImport, setLeftAtImport] = useState({ owned: 0, leftOut: 0 });
   const [pending, startTransition] = useTransition();
+  const progress = importProgress(preview.rows, decisions);
+  const rows = rowsToImport(preview.rows, decisions);
 
-  if (outcome?.ok)
+  if (outcome?.ok) {
+    const result = outcome.result;
     return (
       <div role="status" className="space-y-3 border border-line bg-surface p-4">
         <p className="font-semibold">
-          {t("import.done", {
-            saved: outcome.result.saved,
-            listed: outcome.result.listed,
-          })}
+          {t("import.done", { saved: result.saved, listed: result.listed })}
         </p>
-        {outcome.result.alreadyThere > 0 ? (
+        {result.byHand > 0 ? (
           <p className="text-sm text-ink-muted">
-            {t("import.doneKept", { count: outcome.result.alreadyThere })}
+            {t("import.doneByHand", { count: result.byHand })}
           </p>
         ) : null}
-        <Link href={`/u/${handle}/diary`} className={buttonClass("primary")}>
-          {t("import.openDiary")}
-        </Link>
+        {result.alreadyThere + leftAtImport.owned > 0 ? (
+          <p className="text-sm text-ink-muted">
+            {t("import.doneKept", { count: result.alreadyThere + leftAtImport.owned })}
+          </p>
+        ) : null}
+        {leftAtImport.leftOut > 0 ? (
+          <p className="text-sm text-ink-muted">
+            {t("import.doneSkipped", { count: leftAtImport.leftOut })}
+          </p>
+        ) : null}
+        {result.unknown > 0 ? (
+          <p className="text-sm text-ink-muted">
+            {t("import.doneUnknown", { count: result.unknown })}
+          </p>
+        ) : null}
+        <div className="flex flex-wrap gap-3">
+          <Link href={`/u/${handle}/diary`} className={buttonClass("primary")}>
+            {t("import.openDiary")}
+          </Link>
+          {result.listed > 0 ? (
+            <Link href={`/u/${handle}/queue`} className={buttonClass("secondary")}>
+              {t("import.openQueue")}
+            </Link>
+          ) : null}
+        </div>
       </div>
     );
+  }
 
-  const toggle = (line: number) =>
-    setPicked((current) => {
-      const next = new Set(current);
-      if (next.has(line)) next.delete(line);
-      else next.add(line);
+  const decide = (line: number, decision: Decision | null) =>
+    setDecisions((current) => {
+      const next = new Map(current);
+      if (decision) next.set(line, decision);
+      else next.delete(line);
       return next;
     });
 
   const submit = () =>
     startTransition(async () => {
-      const rows = matched
-        .filter((r) => picked.has(r.line) && r.match)
-        .map((r) => ({
-          gameId: r.match?.id as string,
-          status: r.status,
-          platform: r.platform,
-          rating: r.rating,
-          startedOn: r.startedOn,
-          finishedOn: r.finishedOn,
-          review: r.review,
-        }));
+      setLeftAtImport(leftOut(preview.rows, decisions));
       setOutcome(await importRows(rows));
     });
 
+  const list = (items: ImportPreviewRow[]) => (
+    <ul className="divide-y divide-line border border-line bg-surface">
+      {items.map((row) => (
+        <PreviewRow
+          key={row.line}
+          row={row}
+          decision={decisionFor(row, decisions)}
+          onDecide={(decision) => decide(row.line, decision)}
+          chooseGame={chooseGame}
+        />
+      ))}
+    </ul>
+  );
+
   return (
-    <div className="space-y-4">
-      <p role="status">
-        {t("import.found", { matched: matched.length, total: preview.rows.length })}
-        {notFound.length > 0 ? ` ${t("import.notFound", { count: notFound.length })}` : ""}
-      </p>
+    <div className="space-y-6">
+      <Progress progress={progress} total={preview.rows.length} />
       {preview.ratingScale ? (
         <p className="text-sm text-ink-muted">
           {t("import.scaleRead", { scale: preview.ratingScale })}
@@ -105,87 +351,48 @@ function Preview({
           {t("import.tooMany", { count: preview.tooMany })}
         </p>
       ) : null}
-      {notSearched.length > 0 ? (
-        <p className="text-sm text-signal-text">
-          {t("import.notSearched", { count: notSearched.length })}
-        </p>
+      {missing.length > 0 ? (
+        <section aria-labelledby="import-missing" className="space-y-2">
+          <h2 id="import-missing" className="text-xl font-bold">
+            {t("import.notFoundList", { count: missing.length })}
+          </h2>
+          <p className="text-sm text-ink-muted">{t("import.notFoundHint")}</p>
+          {notSearched > 0 ? (
+            <p className="text-sm text-signal-text">
+              {t("import.notSearched", { count: notSearched })}
+            </p>
+          ) : null}
+          {list(missing)}
+        </section>
       ) : null}
-      {matched.length > 0 ? (
-        <fieldset className="border border-line bg-surface">
-          <legend className="sr-only">{t("import.choose")}</legend>
-          <ul className="divide-y divide-line">
-            {matched.map((row) => {
-              const match = row.match;
-              if (!match) return null;
-              const id = `import-row-${row.line}`;
-              return (
-                <li key={row.line} className="flex items-start gap-3 px-4 py-3">
-                  <input
-                    id={id}
-                    type="checkbox"
-                    className="mt-1 size-5 shrink-0 accent-signal"
-                    checked={picked.has(row.line)}
-                    onChange={() => toggle(row.line)}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <Label htmlFor={id}>
-                      <span className="font-semibold break-words">
-                        {match.title}
-                        {match.year ? ` (${match.year})` : ""}
-                      </span>
-                    </Label>
-                    <p className="text-sm text-ink-muted">{summary(row)}</p>
-                    {!match.exact ? (
-                      <p className="text-sm text-signal-text">
-                        {t("import.closeMatch", { title: row.title })}{" "}
-                        <Link
-                          href={`/games/${match.slug}`}
-                          target="_blank"
-                          className="underline hover:text-ink"
-                        >
-                          {t("import.checkGame")}
-                        </Link>
-                      </p>
-                    ) : null}
-                    {match.owned ? (
-                      <p className="text-sm text-ink-muted">{t("import.owned")}</p>
-                    ) : null}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </fieldset>
-      ) : null}
-      {unmatched > 0 ? (
-        <details className="text-sm">
-          <summary className="cursor-pointer text-ink-muted hover:text-ink">
-            {t("import.notFoundList", { count: unmatched })}
-          </summary>
-          <ul className="mt-2 list-disc space-y-1 pl-5">
-            {[...notFound, ...notSearched].map((r) => (
-              <li key={r.line}>
-                {r.title}{" "}
-                <span className="text-ink-muted">{t("import.line", { line: r.line })}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 text-ink-muted">{t("import.notFoundHint")}</p>
-        </details>
+      {found.length > 0 ? (
+        <section aria-labelledby="import-found" className="space-y-2">
+          <h2 id="import-found" className="text-xl font-bold">
+            {t("import.foundList", { count: found.length })}
+          </h2>
+          {list(found)}
+        </section>
       ) : null}
       {outcome && !outcome.ok ? (
         <p role="alert" className="text-sm text-signal-text">
           {outcome.message}
         </p>
       ) : null}
-      <button
-        type="button"
-        onClick={submit}
-        disabled={pending || picked.size === 0}
-        className={buttonClass("primary")}
-      >
-        {pending ? t("import.importing") : t("import.submit", { count: picked.size })}
-      </button>
+      <div className="space-y-2">
+        {progress.unresolved > 0 ? (
+          <p className="text-sm text-ink-muted">
+            {t("import.leftOut", { count: progress.unresolved })}
+          </p>
+        ) : null}
+        <button
+          type="button"
+          onClick={submit}
+          disabled={pending || rows.length === 0}
+          className={buttonClass("primary")}
+        >
+          {pending ? t("import.importing") : t("import.submit", { count: rows.length })}
+        </button>
+      </div>
     </div>
   );
 }
@@ -194,10 +401,12 @@ function Preview({
 export function ImportFlow({
   previewAction,
   importAction,
+  chooseGameAction,
   handle,
 }: {
   previewAction: (state: ImportPreviewState, data: FormData) => Promise<ImportPreviewState>;
   importAction: (rows: ConfirmedImportRow[]) => Promise<ImportOutcome>;
+  chooseGameAction: ChooseGame;
   handle: string;
 }) {
   const [state, formAction] = useActionState(previewAction, null);
@@ -247,6 +456,7 @@ export function ImportFlow({
             key={state.preview.id}
             preview={state.preview}
             importRows={importAction}
+            chooseGame={chooseGameAction}
             handle={handle}
           />
         </section>
