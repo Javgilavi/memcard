@@ -55,7 +55,7 @@ export function LikeButton({
   authorName: string;
   count: number;
   liked: boolean;
-  toggle?: (like: boolean) => Promise<{ ok: boolean }>;
+  toggle?: (like: boolean) => Promise<{ ok: boolean; message?: string }>;
   signedIn: boolean;
 }) {
   const toast = useToast();
@@ -98,10 +98,10 @@ export function LikeButton({
             const before = state;
             const next = !state.liked;
             setState({ liked: next, count: state.count + (next ? 1 : -1) });
-            const result = await toggle(next).catch(() => ({ ok: false }));
+            const result = await toggle(next).catch(() => ({ ok: false, message: undefined }));
             if (!result.ok) {
               setState(before);
-              toast(t("errors.generic"), "error");
+              toast(result.message ?? t("errors.generic"), "error");
             }
           });
         }}

@@ -11,8 +11,10 @@ export function LogSaveDialog({
   gameTitle,
   platforms,
   action,
+  reviewLocked,
 }: {
   gameTitle: string;
+  reviewLocked?: boolean;
   platforms: { id: string; name: string }[];
   action: (state: FormState, data: FormData) => Promise<FormState>;
 }) {
@@ -35,7 +37,12 @@ export function LogSaveDialog({
           {t("save.title")}
         </h2>
         <p className="mb-5 text-sm text-ink-muted">{gameTitle}</p>
-        <SaveForm action={action} platforms={platforms} onCancel={() => dialog.current?.close()} />
+        <SaveForm
+          action={action}
+          platforms={platforms}
+          reviewLocked={reviewLocked}
+          onCancel={() => dialog.current?.close()}
+        />
       </dialog>
     </>
   );

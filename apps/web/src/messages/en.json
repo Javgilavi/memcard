@@ -392,7 +392,9 @@
     "errorBody": "Something went wrong on our side. Try again.",
     "retry": "Try again",
     "home": "Back home",
-    "generic": "That didn't save. Try again."
+    "generic": "That didn't save. Try again.",
+    "rateLimited": "That's a lot in one hour. Take a short break and try again later.",
+    "unverified": "Verify your email first: follow the link we sent you, then try again."
   },
   "browse": {
     "title": "Browse",
@@ -882,5 +884,22 @@
     "hideShelf": "Hide shelf",
     "resetProfile": "Reset name, bio and picture",
     "unblockName": "Unblock {name}"
+  },
+  "verify": {
+    "bannerTitle": "Check your inbox",
+    "bannerBody": "We sent a link to {email}. Until you follow it you can log and rate games, but reviews, comments, shelves and posts wait.",
+    "resend": "Resend email",
+    "resent": "Sent. It can take a minute; check your spam folder too.",
+    "reviewLocked": "Reviews are public: verify your email to write one. You can save this play now.",
+    "doneTitle": "Email verified",
+    "doneBody": "Thanks. You can now write reviews, comments and shelves.",
+    "doneLink": "Back to memcard",
+    "failedTitle": "That link didn't work",
+    "failedBody": "It has expired or was already used. Sign in and send a new one from the banner at the top.",
+    "emailSubject": "Verify your memcard email",
+    "emailGreeting": "Hi,",
+    "emailIntro": "Welcome to memcard. Follow this link to confirm your email address, so you can write reviews, comments and shelves.",
+    "emailButton": "Verify my email",
+    "emailExpiry": "The link works for 24 hours. If you didn't create a memcard account, ignore this email."
   }
 }

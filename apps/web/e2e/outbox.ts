@@ -15,27 +15,29 @@ interface OutboxEmail {
   html: string;
 }
 
-async function emailsTo(address: string): Promise<OutboxEmail[]> {
+async function emailsTo(address: string, subject?: string): Promise<OutboxEmail[]> {
   const dir = outboxDir();
   const files = await readdir(dir).catch(() => [] as string[]);
   const emails = await Promise.all(
     files.sort().map(async (f) => JSON.parse(await readFile(join(dir, f), "utf8"))),
   );
-  return emails.filter((e: OutboxEmail) => e.to === address);
+  return emails.filter(
+    (e: OutboxEmail) => e.to === address && (subject === undefined || e.subject === subject),
+  );
 }
 
-/** Waits for the newest email to `address` and returns it. */
-export async function latestEmailTo(address: string) {
+/** Waits for the newest email to `address` (with this subject, if given) and returns it. */
+export async function latestEmailTo(address: string, subject?: string) {
   let found: OutboxEmail | undefined;
   await expect
     .poll(async () => {
-      found = (await emailsTo(address)).at(-1);
+      found = (await emailsTo(address, subject)).at(-1);
       return Boolean(found);
     })
     .toBe(true);
   return found as OutboxEmail;
 }
 
-export async function countEmailsTo(address: string) {
-  return (await emailsTo(address)).length;
+export async function countEmailsTo(address: string, subject?: string) {
+  return (await emailsTo(address, subject)).length;
 }

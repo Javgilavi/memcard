@@ -14,7 +14,7 @@ export function BlockButton({
 }: {
   blocked: boolean;
   name: string;
-  toggle: (block: boolean) => Promise<{ ok: boolean }>;
+  toggle: (block: boolean) => Promise<{ ok: boolean; message?: string }>;
 }) {
   const toast = useToast();
   const router = useRouter();
@@ -29,7 +29,7 @@ export function BlockButton({
         if (next && !window.confirm(t("safety.blockConfirm", { name }))) return;
         startTransition(async () => {
           const result = await toggle(next);
-          if (!result.ok) return toast(t("errors.generic"), "error");
+          if (!result.ok) return toast(result.message ?? t("errors.generic"), "error");
           toast(next ? t("safety.blocked", { name }) : t("safety.unblocked", { name }));
           router.refresh();
         });

@@ -4,7 +4,7 @@ import { isCoreError, type LibraryStatus, logSave, setStatus } from "@memcard/co
 import { getDb } from "@memcard/db";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { type FormState, saveFieldsFromForm, toFormState } from "@/lib/actions";
+import { coreErrorMessage, type FormState, saveFieldsFromForm, toFormState } from "@/lib/actions";
 import { requireViewer } from "@/lib/session";
 
 export async function setStatusAction(gameId: string, slug: string, status: LibraryStatus | null) {
@@ -12,7 +12,7 @@ export async function setStatusAction(gameId: string, slug: string, status: Libr
   try {
     await setStatus(getDb(), viewer.id, gameId, status);
   } catch (error) {
-    if (isCoreError(error)) return { ok: false };
+    if (isCoreError(error)) return { ok: false, message: coreErrorMessage(error) };
     throw error;
   }
   revalidatePath(`/games/${slug}`);

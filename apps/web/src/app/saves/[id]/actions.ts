@@ -19,6 +19,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import {
+  coreErrorMessage,
   type FormState,
   formNumber,
   formString,
@@ -81,7 +82,7 @@ export async function setReviewLikedAction(saveId: string, liked: boolean) {
     if (liked) await likeReview(getDb(), viewer.id, saveId);
     else await unlikeReview(getDb(), viewer.id, saveId);
   } catch (error) {
-    if (isCoreError(error)) return { ok: false };
+    if (isCoreError(error)) return { ok: false, message: coreErrorMessage(error) };
     throw error;
   }
   return { ok: true };

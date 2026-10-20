@@ -13,7 +13,7 @@ export function FollowButton({
 }: {
   following: boolean;
   name: string;
-  toggle: (follow: boolean) => Promise<{ ok: boolean }>;
+  toggle: (follow: boolean) => Promise<{ ok: boolean; message?: string }>;
 }) {
   const toast = useToast();
   const [optimistic, setOptimistic] = useOptimistic(following);
@@ -29,7 +29,7 @@ export function FollowButton({
           const next = !optimistic;
           setOptimistic(next);
           const result = await toggle(next);
-          if (!result.ok) toast(t("errors.generic"), "error");
+          if (!result.ok) toast(result.message ?? t("errors.generic"), "error");
           else if (next) toast(t("profile.nowFollowing", { name }));
         })
       }

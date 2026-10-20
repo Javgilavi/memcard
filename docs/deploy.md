@@ -114,10 +114,12 @@ verify it (with Vercel, the **HTML tag** method is easiest: send the tag to whoe
 then under **Sitemaps** submit `sitemap-index.xml`. It's worth doing once the site has its own
 domain, since a `vercel.app` address is harder to rank.
 
-## Password reset emails
+## Password reset and verification emails
 
 Until an email provider is set, the site can't send "reset your password" links, so the
-**Forgot your password?** link stays hidden. Brevo's free plan (300 emails a day) works without
+**Forgot your password?** link stays hidden, and new accounts aren't asked to verify their
+address. Once it's set, every new email sign-up gets a verification link and can't post reviews,
+comments or shelves until it's followed (older accounts aren't affected). Brevo's free plan (300 emails a day) works without
 owning a domain:
 
 1. Sign up at [brevo.com](https://www.brevo.com) (free plan).
@@ -128,7 +130,8 @@ owning a domain:
    `EMAIL_FROM` (for example `memcard <you@gmail.com>`, the sender you verified), then redeploy.
 
 Paste the key only into Vercel, never into a chat or a commit. Emails from a Gmail sender sent
-through Brevo can land in spam; once memcard has its own domain, verify the domain in Brevo (or
+through Brevo can land in spam (new players then use **Resend email** in the banner, or
+check their spam folder); once memcard has its own domain, verify the domain in Brevo (or
 switch to Resend with `RESEND_API_KEY`) and they'll arrive reliably.
 
 ## Optional settings

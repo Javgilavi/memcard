@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter, JetBrains_Mono, Pixelify_Sans } from "next/font/google";
+import { Suspense } from "react";
 import { Header } from "@/components/layout/header";
 import { ServiceWorker } from "@/components/layout/service-worker";
+import { VerifyEmailBanner } from "@/components/layout/verify-email-banner";
 import { ToastProvider } from "@/components/ui/toast";
 import { t } from "@/lib/i18n";
 import { openGraphBase, siteOrigin } from "@/lib/site";
@@ -44,6 +46,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-dvh overflow-x-clip">
         <ToastProvider>
           <Header />
+          {/* Streams in, so the check never holds up a page. Only unverified new accounts see it. */}
+          <Suspense fallback={null}>
+            <VerifyEmailBanner />
+          </Suspense>
           {/* Bottom padding leaves room for the phone tab bar. */}
           <main className="mx-auto max-w-5xl px-4 pt-8 pb-28 sm:pb-12">{children}</main>
         </ToastProvider>

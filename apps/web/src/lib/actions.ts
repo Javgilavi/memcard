@@ -1,5 +1,5 @@
 import "server-only";
-import { isCoreError } from "@memcard/core";
+import { type CoreError, isCoreError } from "@memcard/core";
 import { t } from "./i18n";
 
 /** What a form action returns to its form. */
@@ -8,6 +8,13 @@ export type FormState = {
   message?: string;
   fields?: Record<string, string>;
 } | null;
+
+/** What to tell the player about an expected failure: limits and verification get our own wording. */
+export function coreErrorMessage(error: CoreError) {
+  if (error.code === "rate_limited") return t("errors.rateLimited");
+  if (error.code === "unverified") return t("errors.unverified");
+  return error.message;
+}
 
 /**
  * Runs a mutation and turns expected failures (validation, permissions) into
@@ -18,7 +25,8 @@ export async function toFormState(run: () => Promise<unknown>): Promise<FormStat
     await run();
     return { ok: true };
   } catch (error) {
-    if (isCoreError(error)) return { ok: false, message: error.message, fields: error.fields };
+    if (isCoreError(error))
+      return { ok: false, message: coreErrorMessage(error), fields: error.fields };
     console.error(error);
     return { ok: false, message: t("errors.generic") };
   }

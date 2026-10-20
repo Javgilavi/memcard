@@ -10,7 +10,7 @@ import {
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { revalidatePath } from "next/cache";
-import { type FormState, formString, toFormState } from "@/lib/actions";
+import { coreErrorMessage, type FormState, formString, toFormState } from "@/lib/actions";
 import { requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 
@@ -21,7 +21,7 @@ export async function setFollowingAction(targetId: string, handle: string, follo
     if (following) await follow(getDb(), viewer.id, targetId, options);
     else await unfollow(getDb(), viewer.id, targetId, options);
   } catch (error) {
-    if (isCoreError(error)) return { ok: false };
+    if (isCoreError(error)) return { ok: false, message: coreErrorMessage(error) };
     throw error;
   }
   revalidatePath(`/u/${handle}`, "layout");
@@ -35,7 +35,7 @@ export async function setBlockedAction(targetId: string, handle: string, blocked
     if (blocked) await blockUser(getDb(), viewer.id, targetId);
     else await unblockUser(getDb(), viewer.id, targetId);
   } catch (error) {
-    if (isCoreError(error)) return { ok: false };
+    if (isCoreError(error)) return { ok: false, message: coreErrorMessage(error) };
     throw error;
   }
   // Follows between the two are gone, so both profiles' counts change.

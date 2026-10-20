@@ -18,6 +18,7 @@ import {
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { revalidatePath } from "next/cache";
+import { coreErrorMessage } from "@/lib/actions";
 import { t } from "@/lib/i18n";
 import { requireViewer } from "@/lib/session";
 import type { ImportPreview, ImportPreviewGame, ImportPreviewState } from "./types";
@@ -125,7 +126,14 @@ export async function importAction(rows: ConfirmedImportRow[]) {
     revalidatePath(`/u/${viewer.handle}`, "layout");
     return { ok: true as const, result };
   } catch (error) {
-    if (isCoreError(error)) return { ok: false as const, message: t("import.failed") };
+    if (isCoreError(error))
+      return {
+        ok: false as const,
+        message:
+          error.code === "rate_limited" || error.code === "unverified"
+            ? coreErrorMessage(error)
+            : t("import.failed"),
+      };
     throw error;
   }
 }

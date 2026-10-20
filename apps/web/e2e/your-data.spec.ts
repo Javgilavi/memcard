@@ -40,7 +40,9 @@ test("download your data, then delete the account for good", async ({ page }) =>
   // A forgotten password isn't a dead end: Settings emails a reset link.
   await page.getByRole("button", { name: /Forgot your password\?/ }).click();
   await expect(page.getByText(/Sent\. Check your email/)).toBeVisible();
-  await expect.poll(() => countEmailsTo(`${handle}@example.test`)).toBe(1);
+  await expect
+    .poll(() => countEmailsTo(`${handle}@example.test`, "Reset your memcard password"))
+    .toBe(1);
 
   await page.getByLabel("Your password").fill("correct-horse-battery");
   await remove.click();
