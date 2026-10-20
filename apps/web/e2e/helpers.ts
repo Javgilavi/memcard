@@ -63,13 +63,39 @@ export async function logFinished(page: Page, blocks: number, review?: string) {
 export const gameCardLinks = (page: Page) => page.locator('main .game-card > a[href^="/games/"]');
 
 /**
+ * Waits for finite animations (staggered list rises, page fades, dialog
+ * sheets) to finish. Endless ones (the floating empty-state art, card sheen)
+ * and scroll-driven ones (the header shadow) never finish on their own, so
+ * they're skipped. A short floor catches animations that start just after
+ * the page settles; a ceiling keeps a stuck animation from hanging the test.
+ */
+export async function settle(page: Page) {
+  await page.waitForTimeout(100);
+  await page.evaluate(() =>
+    Promise.race([
+      Promise.all(
+        document
+          .getAnimations()
+          .filter(
+            (a) =>
+              a.timeline === document.timeline &&
+              a.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY,
+          )
+          .map((a) => a.finished.catch(() => undefined)),
+      ),
+      new Promise((resolve) => setTimeout(resolve, 2000)),
+    ]),
+  );
+}
+
+/**
  * Automated accessibility audit (WCAG 2.2 A/AA rules from axe-core). It can't
  * catch everything — keyboard flow and wording still need a human — but it
  * stops regressions like unlabeled inputs, missing alt text or low contrast.
  */
 export async function audit(page: Page) {
-  // Let entrance animations finish so contrast is measured on final colours.
-  await page.waitForTimeout(400);
+  // Contrast is measured on final colours.
+  await settle(page);
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();

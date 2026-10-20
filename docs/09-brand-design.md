@@ -107,16 +107,23 @@ Short, functional, and never required to understand anything. All of it turns of
 | Moment | Motion |
 |--------|--------|
 | Opening a game | The cover morphs from its card into the game page (view transition). |
-| Changing page | The old page fades out quickly; the new one fades in. The header stays still. |
+| Changing page | The old page fades out quickly; the new one fades in while rising 10 px. The header stays still. |
 | Header and phone tabs | An elastic red underline: on click, its edge facing the new tab leaps ahead (220 ms) and the other edge catches up (420 ms), so it stretches over and settles. A soft grey pill follows the pointer across header tabs; the chosen phone icon gives one small pop. The header and phone bar never fade or move during page changes. |
+| Scrolling | The header gains a soft shadow over the first 96 px of scroll, so it reads as floating above the page (only where scroll-driven animation exists). |
 | Slow pages | Only if a page takes over 300 ms: a short segment drifts along the header's bottom edge until it arrives. Fast pages show nothing. |
-| Rows that don't fit | ‹ › buttons appear on the side with more to see, and that edge fades out. Phones swipe. |
+| Rows that don't fit | ‹ › buttons appear on the side with more to see, and that edge fades out. Phones swipe; the arrows shrink a little when pressed. |
 | Switching tabs or filters | The indicator slides; cards that stay put don't move, new ones fade in. No card ever flies across the grid. |
-| Hovering a card | It lifts 4 px with a slight tilt and a soft shadow; the art zooms a touch. |
-| Lists appearing | Items rise in sequence, 35 ms apart, capped at 12. |
-| Rating | Each block "writes" with a small pop as it fills. |
-| Dialogs | Bottom sheet slides up on phones; pops in on larger screens. |
-| Confirmations | A toast slides up from the bottom and leaves after three seconds. |
+| Hovering a card | It lifts 4 px with a slight tilt and a soft shadow; the art zooms a touch. Pressing it settles it back down for a moment, like pushing a cartridge in. |
+| Buttons | Primary buttons sit on a solid ledge (a darker edge under them, like a console button); outlined ones stay flat. Where there's a pointer, hover raises them 1 px; pressing pushes them down (60 ms). |
+| Choosing a status | The chosen status fills with its colour and gives one springy pop (only when picked, not on every visit). |
+| Lists appearing | The first 12 items fade and grow into place in sequence, 35 ms apart; the rest (below the fold) just appear, so long lists stay smooth. No vertical travel, since the page itself rises. |
+| Focus | On buttons and links, the keyboard focus ring snaps in from slightly further out (text fields just show it). |
+| Rating | Each block "writes" with a small springy pop as it fills. |
+| Dialogs | Bottom sheet slides up on phones; pops in with a slight spring on larger screens. |
+| Confirmations | A toast springs up from the bottom, stays three seconds, then drops away (220 ms) instead of vanishing. |
+| Empty states | The illustration floats gently up and down. |
+
+Timing tokens live on `:root` in `globals.css`: `--dur-quick` 120 ms, `--dur` 220 ms, `--dur-slow` 360 ms, with `--ease-out`, `--ease-in` and `--ease-spring` (a small overshoot, for things that "click" into place). A staggered list finishes within about 750 ms; everything else within 420 ms, except the idle float.
 
 ## Layout
 

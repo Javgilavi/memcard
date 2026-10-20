@@ -32,6 +32,8 @@ const reportRow = (page: Page, text: string) =>
 test("reported review and profile: a moderator acts and the writer is told why", async ({
   browser,
 }) => {
+  // Several players, a moderator and many pages: well past the default 30 s on a slow runner.
+  test.slow();
   const writer = await player(browser, "rude");
   // Unique per run: the local database keeps earlier runs' reviews and reports.
   const text = `A needlessly unkind review by ${writer.handle}.`;
@@ -126,6 +128,8 @@ test("reported shelf: hidden from everyone but its owner, who is told why", asyn
 test("blocking: no follows, likes or comments either way, and listed in settings", async ({
   browser,
 }) => {
+  // Several players, a moderator and many pages: well past the default 30 s on a slow runner.
+  test.slow();
   const me = await player(browser, "blocker");
   const them = await player(browser, "pest");
   const text = `A thoughtful review by ${me.handle}.`;
