@@ -7,6 +7,9 @@ A test deployment you can open from any phone or computer, at no cost:
 
 Everything below works from a phone browser. It takes about ten minutes.
 
+For other hosts (when more people deploy, or the site starts making money) and buying a domain,
+see [hosting-options.md](hosting-options.md).
+
 ## 1. Create the Vercel project
 
 1. Go to [vercel.com/signup](https://vercel.com/signup) and sign up with GitHub (Hobby plan).

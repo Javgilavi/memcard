@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, Inter, JetBrains_Mono, Pixelify_Sans } from "next/
 import { Suspense } from "react";
 import { Header } from "@/components/layout/header";
 import { ServiceWorker } from "@/components/layout/service-worker";
+import { SiteFooter } from "@/components/layout/site-footer";
 import { VerifyEmailBanner } from "@/components/layout/verify-email-banner";
 import { ToastProvider } from "@/components/ui/toast";
 import { t } from "@/lib/i18n";
@@ -50,8 +51,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Suspense fallback={null}>
             <VerifyEmailBanner />
           </Suspense>
-          {/* Bottom padding leaves room for the phone tab bar. */}
-          <main className="mx-auto max-w-5xl px-4 pt-8 pb-28 sm:pb-12">{children}</main>
+          <main className="mx-auto max-w-5xl px-4 pt-8 pb-12">{children}</main>
+          <SiteFooter />
         </ToastProvider>
         <ServiceWorker />
       </body>

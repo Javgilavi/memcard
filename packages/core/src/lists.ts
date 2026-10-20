@@ -2,6 +2,7 @@ import type { DbOrTx } from "@memcard/db";
 import { games, listItems, lists, users } from "@memcard/db/schema";
 import { and, asc, count, desc, eq, gt, gte, inArray, lt, lte, sql } from "drizzle-orm";
 import { z } from "zod";
+import { notBlockedWith } from "./blocks.ts";
 import { assertCanPostPublicly } from "./email-verification.ts";
 import { CoreError, forbidden, notFound } from "./errors.ts";
 import { type GameSummary, summaryColumns } from "./games.ts";
@@ -331,8 +332,15 @@ export async function getListsForGame(db: DbOrTx, userId: string, gameId: string
     .orderBy(desc(lists.updatedAt), asc(lists.id));
 }
 
-/** Lists that feature a game, for its page: most recently changed first. */
-export async function listListsWithGame(db: DbOrTx, gameId: string, limit = 4) {
+/**
+ * Lists that feature a game, for its page: most recently changed first.
+ * Leaves out shelves by people the viewer blocked or who blocked them.
+ */
+export async function listListsWithGame(
+  db: DbOrTx,
+  gameId: string,
+  options: { viewerId?: string | null; limit?: number } = {},
+) {
   return db
     .select({
       id: lists.id,
@@ -346,7 +354,13 @@ export async function listListsWithGame(db: DbOrTx, gameId: string, limit = 4) {
     .from(listItems)
     .innerJoin(lists, eq(lists.id, listItems.listId))
     .innerJoin(users, eq(users.id, lists.userId))
-    .where(and(eq(listItems.gameId, gameId), eq(lists.isHidden, false)))
+    .where(
+      and(
+        eq(listItems.gameId, gameId),
+        eq(lists.isHidden, false),
+        notBlockedWith(options.viewerId, lists.userId),
+      ),
+    )
     .orderBy(desc(lists.updatedAt), asc(lists.id))
-    .limit(limit);
+    .limit(options.limit ?? 4);
 }

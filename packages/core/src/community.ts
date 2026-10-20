@@ -86,9 +86,13 @@ export async function listCommunityThreads(
   const limit = Math.max(1, Math.min(options.limit ?? 16, 40));
   const page = Math.max(1, Math.min(options.page ?? 1, 1000));
   const query = options.query?.trim().slice(0, 100);
-  const replyCount = sql<number>`(select count(*)::int from community_replies r where r.thread_id = ${communityThreads.id} and not r.is_hidden)`;
+  // Replies from people the viewer blocked (or who blocked them) are left out of the thread, so out of its count too.
+  const hiddenReplies = notBlockedWith(options.viewerId, sql`r.author_id`);
+  const replyCount = sql<number>`(select count(*)::int from community_replies r where r.thread_id = ${communityThreads.id} and not r.is_hidden${hiddenReplies ? sql` and ${hiddenReplies}` : sql``})`;
   const helpfulCount = sql<number>`(select count(*)::int from community_helpful h where h.thread_id = ${communityThreads.id})`;
   const filters = [eq(communityThreads.isHidden, false)];
+  const notBlocked = notBlockedWith(options.viewerId, communityThreads.authorId);
+  if (notBlocked) filters.push(notBlocked);
   if (options.gameId) filters.push(eq(communityThreads.gameId, options.gameId));
   if (options.authorId) filters.push(eq(communityThreads.authorId, options.authorId));
   if (options.kind) filters.push(eq(communityThreads.kind, options.kind));
