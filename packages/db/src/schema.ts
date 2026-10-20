@@ -971,3 +971,25 @@ export const catalogueExclusions = pgTable(
   },
   (t) => [primaryKey({ columns: [t.provider, t.externalId] })],
 );
+
+// ---------------------------------------------------------------------------
+// Weekly email digest. Opt-in: no row (or `weekly` false) means no email.
+
+export const emailDigests = pgTable(
+  "email_digests",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    weekly: boolean("weekly").notNull().default(false),
+    /** When this week's digest was claimed (sent or skipped for having nothing to say): once a week. */
+    checkedAt: timestamp("checked_at", { withTimezone: true }),
+    /** When one was last sent, for the daily cap. */
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index("email_digests_due_idx").on(t.weekly, t.checkedAt),
+    index("email_digests_sent_idx").on(t.sentAt),
+  ],
+);

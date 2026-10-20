@@ -1,4 +1,5 @@
 import {
+  getDigestPreference,
   getProfileByHandle,
   hasPassword,
   listBlockedUsers,
@@ -16,6 +17,7 @@ import { ProfileForm } from "@/components/profile/profile-form";
 import { SlotsForm } from "@/components/profile/slots-form";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
+import { digestAvailable } from "@/lib/digest";
 import { emailAvailable } from "@/lib/email";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
@@ -27,6 +29,7 @@ import {
   deleteAccountAction,
   sendResetLinkAction,
   setSlotsAction,
+  setWeeklyEmailAction,
   unblockAction,
   updateProfileAction,
   uploadAvatarAction,
@@ -48,11 +51,13 @@ export default async function SettingsPage({
 }) {
   const viewer = await requireViewer("/settings");
   const social = socialAvailable();
-  const [profile, accounts, needsPassword, blocked, { steam }] = await Promise.all([
+  const digest = digestAvailable();
+  const [profile, accounts, needsPassword, blocked, weeklyEmail, { steam }] = await Promise.all([
     getProfileByHandle(getDb(), viewer.handle),
     listConnectedAccounts(getDb(), viewer.id),
     hasPassword(getDb(), viewer.id),
     social ? listBlockedUsers(getDb(), viewer.id) : Promise.resolve([]),
+    digest ? getDigestPreference(getDb(), viewer.id) : Promise.resolve(false),
     searchParams,
   ]);
   if (!profile) notFound();
@@ -101,6 +106,30 @@ export default async function SettingsPage({
             )}
           />
         </section>
+        {digest ? (
+          <section id="email" className="scroll-mt-24 space-y-4">
+            <SectionTitle>{t("digest.settingsTitle")}</SectionTitle>
+            <p className="text-sm text-ink-muted">{t("digest.settingsHint")}</p>
+            {emailAvailable() ? (
+              <form
+                action={setWeeklyEmailAction.bind(null, !weeklyEmail)}
+                className="flex flex-wrap items-center gap-3"
+              >
+                <p role="status" className="font-semibold">
+                  {weeklyEmail ? t("digest.on") : t("digest.off")}
+                </p>
+                <button
+                  type="submit"
+                  className={buttonClass(weeklyEmail ? "secondary" : "primary")}
+                >
+                  {weeklyEmail ? t("digest.turnOff") : t("digest.turnOn")}
+                </button>
+              </form>
+            ) : (
+              <p className="text-ink-muted">{t("digest.unavailable")}</p>
+            )}
+          </section>
+        ) : null}
         <section id="import" className="scroll-mt-24 space-y-4">
           <SectionTitle>{t("import.title")}</SectionTitle>
           <p className="text-sm text-ink-muted">{t("import.settingsHint")}</p>

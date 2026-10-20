@@ -10,6 +10,7 @@ export * from "./browse.ts";
 export * from "./comments.ts";
 export * from "./community.ts";
 export * from "./daily.ts";
+export * from "./digest.ts";
 export * from "./errors.ts";
 export * from "./feed.ts";
 export * from "./follows.ts";

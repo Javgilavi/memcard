@@ -13,6 +13,7 @@ interface OutboxEmail {
   subject: string;
   text: string;
   html: string;
+  headers?: Record<string, string>;
 }
 
 async function emailsTo(address: string): Promise<OutboxEmail[]> {

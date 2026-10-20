@@ -29,6 +29,10 @@ export default defineConfig({
       AUTH_RATE_LIMIT: "off",
       // Emails (password resets) are written to apps/web/.e2e-outbox instead of sent (e2e/outbox.ts).
       EMAIL_OUTBOX_DIR: ".e2e-outbox",
+      // Lets digest.spec.ts run the weekly email's cron by hand.
+      CRON_SECRET: "e2e-cron-secret",
+      // Earlier local runs' subscribers count towards the daily cap too.
+      DIGEST_DAILY_LIMIT: "100000",
     },
   },
 });
