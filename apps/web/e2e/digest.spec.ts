@@ -53,12 +53,17 @@ test("the weekly email: opt in, receive the week, unsubscribe in one click", asy
   const strangerContext = await browser.newContext();
   const stranger = await strangerContext.newPage();
   await stranger.goto(new URL(link as string).pathname);
-  await expect(stranger.getByRole("heading", { name: "You're unsubscribed" })).toBeVisible();
+  // Opening it changes nothing (mail scanners open every link); the button does.
+  await expect(stranger.getByRole("heading", { name: "Stop the weekly email?" })).toBeVisible();
   await audit(stranger);
+  await page.reload();
+  await expect(section.getByRole("status")).toHaveText("The weekly email is on.");
+  await stranger.getByRole("button", { name: "Unsubscribe" }).click();
+  await expect(stranger.getByRole("heading", { name: "You're unsubscribed" })).toBeVisible();
   await page.reload();
   await expect(section.getByRole("status")).toHaveText("The weekly email is off.");
 
-  // Changed their mind (or a mail app's link checker opened it).
+  // Changed their mind.
   await stranger.getByRole("button", { name: "Turn it back on" }).click();
   await expect(
     stranger.getByRole("heading", { name: "The weekly email is back on" }),

@@ -5,9 +5,9 @@ import { getDb } from "@memcard/db";
 import { redirect } from "next/navigation";
 import { digestAvailable, digestSecret, unsubscribePath } from "@/lib/digest";
 
-/** "Turn it back on" after unsubscribing: the token alone says whose email it is. */
-export async function resubscribeAction(token: string) {
+/** Turns the weekly email off or back on: the signed token alone says whose it is. */
+export async function setWeeklyEmailByTokenAction(token: string, weekly: boolean) {
   if (!digestAvailable()) return;
-  const done = await setDigestPreferenceByToken(getDb(), digestSecret(), token, true);
-  redirect(`${unsubscribePath(token)}${done ? "?on=1" : ""}`);
+  const done = await setDigestPreferenceByToken(getDb(), digestSecret(), token, weekly === true);
+  redirect(`${unsubscribePath(token)}?done=${done ? (weekly ? "on" : "off") : "invalid"}`);
 }

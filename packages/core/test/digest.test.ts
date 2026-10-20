@@ -288,6 +288,54 @@ describe("sending the digests", () => {
     expect(working.sent[0]?.to.userId).toBe(reader.id);
   });
 
+  it("a failure mid-batch stops the run and gives every unused claim back", async () => {
+    for (let i = 0; i < 4; i++) await subscriberWithNews();
+    let calls = 0;
+    const flaky = async () => {
+      calls += 1;
+      if (calls === 2) throw new Error("provider down");
+    };
+    const failed = await sendWeeklyDigests(db, {
+      send: flaky,
+      dailyLimit: 50,
+      community: false,
+      batchSize: 4,
+    });
+    expect(failed).toMatchObject({ sent: 1, failed: 1, due: 3 });
+    expect(calls).toBe(2);
+
+    const working = fakeSender();
+    const retry = await sendWeeklyDigests(db, { ...working, dailyLimit: 50, community: false });
+    expect(retry).toMatchObject({ sent: 3, failed: 0, due: 0 });
+  });
+
+  it("overlapping runs together stay under the daily cap", async () => {
+    for (let i = 0; i < 6; i++) await subscriberWithNews();
+    const sender = fakeSender();
+    const options = { ...sender, dailyLimit: 3, community: false, batchSize: 3 };
+    const runs = await Promise.all([
+      sendWeeklyDigests(db, options),
+      sendWeeklyDigests(db, options),
+    ]);
+    expect(runs[0].sent + runs[1].sent).toBe(3);
+    expect(sender.sent).toHaveLength(3);
+    const [after] = await Promise.all([sendWeeklyDigests(db, options)]);
+    expect(after).toMatchObject({ sent: 0, due: 3 });
+  });
+
+  it("counts the cap by UTC day, so a late run doesn't eat the next day's", async () => {
+    for (let i = 0; i < 4; i++) await subscriberWithNews();
+    await db.update(saves).set({ createdAt: new Date("2026-10-12T00:30:00Z") });
+    const sender = fakeSender();
+    const options = { ...sender, dailyLimit: 2, community: false };
+    await sendWeeklyDigests(db, { ...options, now: new Date("2026-10-12T08:55:00Z") });
+    const nextDay = await sendWeeklyDigests(db, {
+      ...options,
+      now: new Date("2026-10-13T08:05:00Z"),
+    });
+    expect(nextDay).toMatchObject({ sent: 2, due: 0 });
+  });
+
   it("sends nothing to someone who unsubscribed", async () => {
     const { reader } = await subscriberWithNews();
     await setDigestPreferenceByToken(db, "s", digestUnsubscribeToken("s", reader.id), false);

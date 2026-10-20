@@ -12,7 +12,8 @@ import { absoluteUrl } from "./site";
  * and don't migrate it, so it's off there, like the social tables.
  */
 export function digestAvailable() {
-  return process.env.VERCEL_ENV !== "preview";
+  // Unsubscribe links are signed with the auth secret: without it they could be forged.
+  return process.env.VERCEL_ENV !== "preview" && Boolean(process.env.BETTER_AUTH_SECRET);
 }
 
 /** The free Brevo plan sends 300 a day; password resets may use up to 250 of them. */

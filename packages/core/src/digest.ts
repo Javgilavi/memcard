@@ -9,7 +9,7 @@ import {
   saves,
   users,
 } from "@memcard/db/schema";
-import { and, count, desc, eq, gt, gte, inArray, isNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { notBlockedWith } from "./blocks.ts";
 import { summarizeUnread, type UnreadSummary } from "./notifications.ts";
@@ -199,14 +199,57 @@ export function digestWeekStart(now: Date) {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - day));
 }
 
+/** Midnight UTC of `now`'s day: the email providers' daily quotas reset then. */
+const utcDayStart = (now: Date) =>
+  new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+
 /**
- * Sends this week's digests, at most `dailyLimit` in any 24 hours. Each
- * subscriber is claimed (checked_at) before anything is sent, so two runs at
- * once, or a second run the same week, never email anyone twice; the claim is
- * given back when sending fails, so the next run tries again. Six days must
- * pass between two emails to the same player, even across a week boundary
- * (someone carried over to Sunday isn't emailed again on Monday).
- * A failed send stops the run: the provider is likely down or over its limit.
+ * Takes one of the day's sends for a player, marking them sent before the email goes out.
+ * One run at a time counts (an advisory lock), so overlapping runs can't pass the cap together.
+ * "unsubscribed": they turned the email off since being claimed.
+ */
+async function reserveSend(
+  db: DbOrTx,
+  userId: string,
+  options: { now: Date; dailyLimit: number },
+): Promise<"ok" | "cap" | "unsubscribed"> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('email-digest-daily-cap'))`);
+    const [today] = await tx
+      .select({ n: count() })
+      .from(emailDigests)
+      .where(gte(emailDigests.sentAt, utcDayStart(options.now)));
+    if ((today?.n ?? 0) >= options.dailyLimit) return "cap";
+    const reserved = await tx
+      .update(emailDigests)
+      .set({ sentAt: options.now })
+      .where(and(eq(emailDigests.userId, userId), eq(emailDigests.weekly, true)))
+      .returning({ userId: emailDigests.userId });
+    return reserved.length ? "ok" : "unsubscribed";
+  });
+}
+
+type Claim = { user_id: string; previous: Date | string | null; sent_at: Date | string | null };
+const asDate = (value: Date | string | null) => (value ? new Date(value) : null);
+
+/** Hands claims back untouched, so the next run picks those players up again. */
+async function releaseClaims(db: DbOrTx, claims: Claim[]) {
+  for (const claim of claims)
+    await db
+      .update(emailDigests)
+      .set({ checkedAt: asDate(claim.previous), sentAt: asDate(claim.sent_at) })
+      .where(eq(emailDigests.userId, claim.user_id));
+}
+
+/**
+ * Sends this week's digests, at most `dailyLimit` a day (UTC, like the
+ * providers' quotas). Each subscriber is claimed (checked_at) before anything
+ * is sent, so two runs at once, or a second run the same week, never email
+ * anyone twice. Six days must pass between two emails to the same player,
+ * even across a week boundary (someone carried over to Sunday isn't emailed
+ * again on Monday). When the cap is reached or a send fails (the provider is
+ * likely down or over its limit), the run stops and every claim it hasn't
+ * used is given back for the next run.
  */
 export async function sendWeeklyDigests(
   db: DbOrTx,
@@ -221,31 +264,31 @@ export async function sendWeeklyDigests(
   },
 ): Promise<DigestRunResult> {
   const now = options.now ?? new Date();
-  const weekStart = digestWeekStart(now);
-  const recentlySent = new Date(now.getTime() - 6 * DAY);
+  const weekStart = digestWeekStart(now).toISOString();
+  const recentlySent = new Date(now.getTime() - 6 * DAY).toISOString();
+  const weekAgo = new Date(now.getTime() - 7 * DAY);
+  const dueRows = sql`weekly
+    and (checked_at is null or checked_at < ${weekStart})
+    and (sent_at is null or sent_at < ${recentlySent})`;
   const result: DigestRunResult = { sent: 0, skipped: 0, failed: 0, due: 0 };
-  const [today] = await db
-    .select({ n: count() })
-    .from(emailDigests)
-    .where(gt(emailDigests.sentAt, new Date(now.getTime() - DAY)));
-  let allowance = options.dailyLimit - (today?.n ?? 0);
+  let stopped = false;
 
-  while (allowance > 0 && result.failed === 0) {
+  while (!stopped) {
     if (options.deadline !== undefined && Date.now() > options.deadline) break;
-    const limit = Math.min(options.batchSize ?? 25, allowance);
+    // A first look at the cap, to size the batch; reserveSend has the last word.
+    const [today] = await db
+      .select({ n: count() })
+      .from(emailDigests)
+      .where(gte(emailDigests.sentAt, utcDayStart(now)));
+    const allowance = options.dailyLimit - (today?.n ?? 0);
+    if (allowance <= 0) break;
     // Claimed in one statement; rows another run holds are skipped, not waited on.
-    const claimed = await db.execute<{
-      user_id: string;
-      previous: Date | string | null;
-      sent_at: Date | string | null;
-    }>(sql`
+    const claimed = await db.execute<Claim>(sql`
       with due as (
         select user_id, checked_at from ${emailDigests}
-        where weekly
-          and (checked_at is null or checked_at < ${weekStart.toISOString()})
-          and (sent_at is null or sent_at < ${recentlySent.toISOString()})
+        where ${dueRows}
         order by checked_at nulls first, user_id
-        limit ${limit}
+        limit ${Math.min(options.batchSize ?? 25, allowance)}
         for update skip locked
       )
       update ${emailDigests} d set checked_at = ${now.toISOString()}
@@ -262,12 +305,11 @@ export async function sendWeeklyDigests(
           claimed.map((row) => row.user_id),
         ),
       );
-    for (const row of claimed) {
+    for (const [index, row] of claimed.entries()) {
       const person = people.find((p) => p.userId === row.user_id);
       if (!person) continue;
       // Nothing from before the last email, even when it went out less than a week ago.
-      const lastSent = row.sent_at ? new Date(row.sent_at) : null;
-      const weekAgo = new Date(now.getTime() - 7 * DAY);
+      const lastSent = asDate(row.sent_at);
       const since = lastSent && lastSent > weekAgo ? lastSent : weekAgo;
       const digest = await buildWeeklyDigest(db, person.userId, {
         since,
@@ -277,34 +319,29 @@ export async function sendWeeklyDigests(
         result.skipped += 1;
         continue;
       }
+      const reserved = await reserveSend(db, person.userId, {
+        now,
+        dailyLimit: options.dailyLimit,
+      });
+      if (reserved === "unsubscribed") continue;
+      if (reserved === "cap") {
+        await releaseClaims(db, claimed.slice(index));
+        stopped = true;
+        break;
+      }
       try {
         await options.send(person, digest);
+        result.sent += 1;
       } catch {
         result.failed += 1;
-        await db
-          .update(emailDigests)
-          .set({ checkedAt: row.previous ? new Date(row.previous) : null })
-          .where(eq(emailDigests.userId, person.userId));
-        continue;
+        await releaseClaims(db, claimed.slice(index));
+        stopped = true;
+        break;
       }
-      result.sent += 1;
-      allowance -= 1;
-      await db
-        .update(emailDigests)
-        .set({ sentAt: now })
-        .where(eq(emailDigests.userId, person.userId));
     }
   }
 
-  const [due] = await db
-    .select({ n: count() })
-    .from(emailDigests)
-    .where(
-      and(
-        eq(emailDigests.weekly, true),
-        sql`(${emailDigests.checkedAt} is null or ${emailDigests.checkedAt} < ${weekStart.toISOString()})`,
-      ),
-    );
+  const [due] = await db.select({ n: count() }).from(emailDigests).where(dueRows);
   result.due = due?.n ?? 0;
   return result;
 }
