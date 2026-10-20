@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.webp" alt="memcard — Save what you played. A diary for the games you play." width="100%">
+  <img src="docs/assets/banner.webp" alt="memcard: Save what you played. A diary for the games you play." width="100%">
 </p>
 
 <p align="center">
@@ -8,81 +8,104 @@
 </p>
 
 <p align="center">
-  <img alt="Status: early prototype" src="https://img.shields.io/badge/status-early%20prototype-e5482d?style=flat-square">
-  <img alt="Version 0.1" src="https://img.shields.io/badge/version-0.1-1b1a17?style=flat-square">
-  <img alt="Private preview" src="https://img.shields.io/badge/access-private%20preview-1f7a74?style=flat-square">
+  <img alt="Status: early access" src="https://img.shields.io/badge/status-early%20access-cf3c22?style=flat-square">
   <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-1b1a17?style=flat-square">
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-17-1f7a74?style=flat-square">
+  <img alt="Phone first" src="https://img.shields.io/badge/phone-first-e0a100?style=flat-square">
 </p>
 
 ---
 
-> [!WARNING]
-> **This is an early prototype (v0.1), not a finished product.** It runs on your own computer,
-> nothing is deployed, and the database, features and design will change — sometimes in ways that
-> reset your local data. There is no email verification or password reset yet, and cover art is
-> official publisher artwork used only for this private preview. Please don't share it publicly yet.
+**memcard** is a social diary for video games, in the spirit of Letterboxd for films. The difference
+that shapes everything: **games are played over weeks, not watched in an evening.** So memcard is
+built around the *playthrough* (a "save") and the *sessions* inside it, not just a rating on a
+finish date.
 
-## What is memcard?
+> [!NOTE]
+> **Early access.** memcard works end to end and is used by real people, but it's young: features
+> and design still change, and a few pieces are in progress (see [What's next](#whats-next)). Cover
+> art belongs to each game's publisher.
 
-**memcard** is a social diary for video games, in the spirit of what Letterboxd is for films — with
-its own identity and one important difference: **games are played over weeks, not watched in an
-evening.** So memcard is built around the *playthrough* ("a save") and the *sessions* inside it,
-not just a single rating on a finish date.
+## What you can do
 
-With memcard you can:
-
-- **Save a play.** Mark a game finished, playing, paused or dropped; rate it in half-blocks (½ to 5);
-  add dates, platform, a replay flag, and a review with an optional spoiler warning.
-- **Keep a play diary.** Add dated sessions to a save — "2h, finally beat Margit" — and read your
+**Your diary**
+- **Save a play.** Finished, playing, paused or dropped; a rating in half-blocks (½ to 5); dates,
+  platform, a replay flag, and a review with an optional spoiler warning.
+- **Keep a play diary.** Add dated sessions to a save ("2h, finally beat Margit") and read your
   history back month by month.
-- **Build your queue.** Tap Queue, Wishlist, Playing… on any game to track what's next.
-- **Connect Steam and League of Legends, and your diary fills itself.** Sign in through Steam and
-  every game you've played arrives with its total hours; from then on, each sync (every 6 hours, or
-  *Sync now*) turns new playtime into dated diary sessions. Private Steam profile? Add your own
-  Steam Web API key. Connect a Riot ID and your League matches become daily sessions ("3 matches · 2
-  wins · Jinx, Ahri"). Epic Games has no API for this yet, so it isn't supported.
-- **Every video game, past and announced — about 175,000.** The catalogue comes from Wikidata
-  (public domain), refreshed weekly, with cover art, summaries and labels filled in from Steam;
-  168 hand-curated games and Steam's charts sit on top. Browse by genre, platform or label (games
-  with art first, plus a *Coming soon* tab), and jump to each game's Steam page (or a search on
-  Epic, PlayStation, Xbox and Nintendo stores).
-- **See what a game is before you play it:** every game carries labels — perspective (first- or
-  third-person…), players (co-op, PvP…), style (open world, soulslike, roguelike…), setting, look,
-  content (violence, language…), official ESRB/PEGI age ratings, and Game of the Year awards.
-  Cards are coloured by genre, and award winners get a holographic card.
-- **Follow friends** and see what they finish and what they thought, in your home feed.
-- **Make the profile yours:** everyone starts as the pixel invader; pick another pixel avatar or
-  upload your own picture, four "slots" for the games
-  that define you, and a stats page with your years, genres, platforms and ratings.
+- **Queue what's next**, keep a wishlist, and when you can't decide, ask **"What should I play
+  next?"**: the picker suggests from your queue.
+- **Shelves:** your own lists of games, ranked or not, with a note on each.
+- **Stats, badges and Wrapped:** your years, genres, platforms and ratings; milestone badges; and a
+  yearly summary to share.
 
-It's designed phone-first, has a light and a dark theme that follow your system, and small
-animations (cards lift, covers glide into their page, tabs slide) that switch off if your system asks
-for reduced motion.
+**Bring your games with you**
+- **Steam:** sign in through Steam and every game you've played arrives with its hours. After that,
+  each sync (every 6 hours, or *Sync now*) turns new playtime into dated diary sessions.
+- **League of Legends:** connect a Riot ID and your matches become daily sessions ("3 matches ·
+  2 wins · Jinx, Ahri").
+- **CSV import** from other trackers (Backloggd, spreadsheets…): a preview, close-match checks, and
+  a search to pick the right game by hand for any it couldn't match.
+- **Imports never overwrite what you chose:** your statuses, ratings and reviews stay yours.
+- Epic, PlayStation and Xbox have no API for this, so they aren't supported
+  ([why](docs/10-risks-legal.md)).
+
+**Every game**
+- **About 175,000 games, past and announced.** They come from Wikidata, refreshed weekly, with
+  covers, summaries and labels from Steam, and 169 hand-curated games on top.
+- **Browse** by genre, platform or label. Each game page shows labels (perspective, players,
+  style, setting, content, ESRB/PEGI, Game of the Year awards) and links to every store.
+
+**Together**
+- **Follow friends** and see what they finish and what they thought, in your home feed.
+- **Like and comment on reviews**, with notifications, and an optional **weekly email**.
+- **Community:** discussions about each game (debates, questions, guides), with accepted answers
+  and spoiler covers.
+- **Daily games:** guess the game from a word, written clues or a hidden cover, and climb the
+  monthly board.
+- **Share** any game, review, shelf or profile, with its own preview card.
+
+**Safe and yours**
+- **Report** reviews, comments, shelves and profiles; moderators act, and writers are told why.
+- **Block** players: neither of you sees the other's activity.
+- **Limits** on how much one account can write in an hour; new email accounts verify their
+  address before posting publicly.
+- **Your data:** download all of it as JSON, or delete your account for good.
+
+It's designed phone-first, installs to the home screen, has light and dark themes that follow
+your system, and uses small animations that switch off if your system asks for reduced motion.
 
 ## Screenshots
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/assets/screens/home.webp" alt="Home: now playing and the friends feed"><br><sub><b>Home</b> — what you're playing and what friends finished</sub></td>
-    <td width="50%"><img src="docs/assets/screens/browse.webp" alt="Browse: genre filters and framed game cards"><br><sub><b>Browse</b> — cards coloured by genre, foil for Game of the Year</sub></td>
+    <td width="50%"><img src="docs/assets/screens/home.webp" alt="Home: now playing and the friends feed"><br><sub><b>Home</b>: what you're playing and what friends finished</sub></td>
+    <td width="50%"><img src="docs/assets/screens/browse.webp" alt="Browse: genre filters and framed game cards"><br><sub><b>Browse</b>: cards coloured by genre, foil for Game of the Year</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/assets/screens/game.webp" alt="Game page with status buttons and store links"><br><sub><b>Game page</b> — one-tap status, "Save a play", where to play</sub></td>
-    <td><img src="docs/assets/screens/profile.webp" alt="Profile with pixel avatar and four slots"><br><sub><b>Profile</b> — avatar, counts, your four slots</sub></td>
+    <td><img src="docs/assets/screens/game.webp" alt="Hades game page with ratings, status and Save a play"><br><sub><b>Game page</b>: ratings, one-tap status, "Save a play"</sub></td>
+    <td><img src="docs/assets/screens/game-dark.webp" alt="Celeste game page in the dark theme"><br><sub><b>Dark theme</b>: follows your system</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/assets/screens/labels.webp" alt="Game labels grouped by kind"><br><sub><b>Labels</b> — perspective, players, style, content, age rating, awards</sub></td>
-    <td><img src="docs/assets/screens/stats.webp" alt="Personal stats charts"><br><sub><b>Stats</b> — games per year, ratings, genres</sub></td>
+    <td><img src="docs/assets/screens/review.webp" alt="A review with a like and a comment"><br><sub><b>Reviews</b>: likes and comments</sub></td>
+    <td><img src="docs/assets/screens/shelf.webp" alt="A ranked shelf of roguelikes"><br><sub><b>Shelves</b>: your own lists, ranked or not</sub></td>
   </tr>
   <tr>
-    <td align="center" colspan="2"><img src="docs/assets/screens/phone.webp" alt="Game page on a phone" width="30%"><br><sub><b>On a phone</b> — bottom tab bar, thumb-friendly</sub></td>
+    <td><img src="docs/assets/screens/profile.webp" alt="Profile with counts, tabs and badges"><br><sub><b>Profile</b>: counts, slots, badges, shelves, Wrapped</sub></td>
+    <td><img src="docs/assets/screens/daily.webp" alt="Daily game: guess from written clues"><br><sub><b>Daily games</b>: one shared puzzle a day</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/assets/screens/phone.webp" alt="Game page on a phone" width="60%"></td>
+    <td align="center"><img src="docs/assets/screens/phone-profile.webp" alt="Profile on a phone" width="60%"></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><sub><b>On a phone</b>: bottom tab bar, thumb-friendly, installable</sub></td>
   </tr>
 </table>
 
-## Install and run it
+## Run it on your computer
 
-It takes about ten minutes the first time. You need a Mac, Linux, or Windows with WSL.
+It takes about ten minutes the first time, on a Mac, Linux, or Windows with WSL.
 **On Windows, follow [docs/windows.md](docs/windows.md)**: a step-by-step guide from a fresh PC.
 
 ### 1. Install the tools (once per computer)
@@ -97,25 +120,27 @@ It takes about ten minutes the first time. You need a Mac, Linux, or Windows wit
 ### 2. Get the code and set it up
 
 ```bash
-git clone git@github.com:Javgilavi/memcard.git     # or: git clone https://github.com/Javgilavi/memcard.git
+git clone https://github.com/Javgilavi/memcard.git
 cd memcard
 nvm use                    # switches to Node 22 (reads .nvmrc)
-
 pnpm install               # downloads the libraries (a few minutes the first time)
 cp .env.example .env       # your local settings file
 ```
 
-Open `.env` and replace `change-me` after `BETTER_AUTH_SECRET=` with a random value. Generate one with:
+Open `.env` and replace `change-me` after `BETTER_AUTH_SECRET=` with a random value:
 
 ```bash
 openssl rand -base64 32
 ```
 
-Optional: to connect Steam libraries, add a free Steam Web API key from
-[steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey) as `STEAM_API_KEY=` in `.env`
-(players can also add their own key in Settings). For League of Legends, add a Riot key from
-[developer.riotgames.com](https://developer.riotgames.com) as `RIOT_API_KEY=` (development keys
-expire every 24 hours).
+Everything else in `.env` is optional and explained in the file. For example:
+- a Steam Web API key ([steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey)) to
+  connect Steam libraries;
+- a Riot key ([developer.riotgames.com](https://developer.riotgames.com)) for League of Legends;
+- a Brevo key to send emails.
+
+Without one, emails are switched off; for development, `EMAIL_OUTBOX_DIR` writes them to a
+folder instead of sending them.
 
 Then create the database and load the games:
 
@@ -129,18 +154,18 @@ pnpm catalogue:covers      # then: cover art from Steam (~20 minutes for all; --
 ### 3. Start it
 
 ```bash
-pnpm dev
+pnpm dev                   # http://localhost:3000, reloads as you edit
+pnpm preview               # or: a production build, much faster to click around
 ```
 
-Open **http://localhost:3000**. Stop it with `Ctrl + C`. Next time, `pnpm dev` is all you need
-(start Docker first).
+Stop it with `Ctrl + C`. Next time, start Docker, then `pnpm dev` is all you need.
 
 <details>
 <summary><b>Something went wrong?</b></summary>
 
 | Problem | Fix |
 |---------|-----|
-| `No package.json found` | You're in the wrong folder — `cd memcard` first. |
+| `No package.json found` | You're in the wrong folder. `cd memcard` first. |
 | `node -v` shows 18 or older | Run `nvm use` in the project folder (or open a new terminal after installing nvm). |
 | `pnpm: command not found` | `npm install -g pnpm@10` (after `nvm use`). |
 | Database connection errors | Docker isn't running, or run `pnpm db:up`. |
@@ -149,43 +174,23 @@ Open **http://localhost:3000**. Stop it with `Ctrl + C`. Next time, `pnpm dev` i
 
 </details>
 
-### Put it online
+## Put it online
 
-To open memcard from your phone or any computer, deploy it for free on Vercel with a Neon
-database. The step-by-step guide is [docs/deploy.md](docs/deploy.md).
-
-## How to use it
-
-1. **Create an account** — "Create account" top right. Pick a display name and a handle (your
-   profile address, e.g. `/u/ana`). Nothing is sent anywhere; it all lives in your local database.
-2. **Find a game** — type in the search box at the top (typos are fine), or open **Browse** and
-   filter by genre or platform.
-3. **Save a play** — on a game page, press **Save a play**. It defaults to *Finished today*: tap a
-   rating and press Save. Add a review, dates or platform if you like.
-4. **Keep a diary while you play** — on the save's page, add a session with the date, hours played
-   and a note. Your **Diary** lists everything by month.
-5. **Track what's next** — use the status buttons on any game (**Queued**, **Wishlist**,
-   **Playing**…). Your **Queue** tab shows each list.
-6. **Make your profile yours** — in **Settings**, choose a pixel avatar or upload a picture, and pick
-   your four **slots**. Your **Stats** tab fills up as you log.
-7. **Connect your accounts** — in **Settings → Connected accounts**, press **Sign in through Steam**
-   (you sign in on Steam's own site; memcard never sees your password) or enter your Riot ID. Your
-   played games, hours and sessions are imported, and new play keeps arriving by itself. Imported
-   sessions are marked *Steam* or *League*; your own statuses, ratings and reviews are never
-   overwritten.
-8. **Follow someone** — open their profile (click their name on any review) and press **Follow**.
-   Their saves appear under *From people you follow* on your home page.
-
-To try the social side on one computer, create a second account in a private browser window.
+- **Today:** Vercel's free Hobby plan with a free Neon database. The step-by-step guide, including
+  the scheduled jobs and email, is [docs/deploy.md](docs/deploy.md).
+- **Your own domain** (about $10 a year), **other hosts**, and **what changes when more people
+  deploy or the site makes money** are covered in
+  [docs/hosting-options.md](docs/hosting-options.md): Vercel Pro, a small VPS with Coolify,
+  Railway, Render, Fly.io and Cloudflare, with prices.
 
 ## Where things are
 
 | | |
 |---|---|
 | [**CONTRIBUTING.md**](CONTRIBUTING.md) | How the code is organised, the rules we keep, how to add a feature end to end |
-| [**docs/**](docs/) | The plan: viability, requirements, architecture, roadmap, tasks, monetization, AI/MCP, brand, risks |
 | [**docs/06-tasks.md**](docs/06-tasks.md) | What's done and what's next |
-| [**packages/catalogue/seed/**](packages/catalogue/seed/) | The game catalogue and how to add games |
+| [**docs/**](docs/) | The plan: viability, requirements, architecture, roadmap, brand, risks, data sources |
+| [**packages/catalogue/seed/**](packages/catalogue/seed/) | The curated games and how to add one |
 
 <details>
 <summary><b>Developer commands and code map</b></summary>
@@ -193,49 +198,47 @@ To try the social side on one computer, create a second account in a private bro
 | Command | What it does |
 |---------|--------------|
 | `pnpm dev` | Web app on :3000 plus the background worker, reloading on changes |
-| `pnpm lint` / `pnpm format` | Check / fix code style (Biome) |
+| `pnpm preview` | Production build, then start it |
+| `pnpm lint` / `pnpm format` | Check / fix code style (Biome). CI fails on lint. |
 | `pnpm typecheck` | TypeScript across all packages |
-| `pnpm test` | Unit and database tests (needs `pnpm db:up`) |
-| `pnpm build` then `pnpm e2e` | Production build, then browser tests on phone and desktop sizes |
-| `pnpm db:generate` | New migration after editing `packages/db/src/schema.ts` |
-| `pnpm db:migrate` / `pnpm db:seed` | Apply migrations / reload the seed catalogue |
-| `pnpm catalogue:discover` | Discover popular games on Steam and import them (no API key; also runs nightly in the worker) |
-| `pnpm catalogue:wikidata` | Import every video game in Wikidata (~175,000; no key; weekly in the worker) |
+| `pnpm test` | Unit and database tests, against a real test database |
+| `pnpm build` then `pnpm e2e` | Browser tests on phone and desktop sizes, with accessibility audits and speed budgets |
+| `pnpm db:generate` | A new migration after editing `packages/db/src/schema.ts` |
+| `pnpm db:migrate` / `pnpm db:seed` | Apply migrations / reload the curated games |
+| `pnpm catalogue:discover` | Popular games from Steam's charts (no key; nightly in the worker) |
+| `pnpm catalogue:wikidata` | Every video game in Wikidata, ~175,000 (no key; weekly in the worker) |
 | `pnpm catalogue:covers` | Cover art, summaries and labels from Steam for games without art (`--limit N`) |
 | `pnpm catalogue:import` | Import from IGDB when `TWITCH_CLIENT_ID`/`SECRET` are set, else the seed |
-| `pnpm preview` | Production build + start: much faster than `pnpm dev` for trying the app |
 
 | Path | What lives there |
 |------|------------------|
-| `apps/web` | Next.js site: pages (`src/app`), components (`src/components`), server actions, `/api/v1`, auth, uploads |
-| `apps/worker` | Scheduled jobs (pg-boss): IGDB sync, stats repair |
+| `apps/web` | Next.js site: pages (`src/app`), components, server actions, `/api/v1`, auth, uploads |
+| `apps/worker` | Scheduled jobs (pg-boss): Steam and League syncs, catalogue refreshes |
 | `packages/core` | All business rules. Apps call these; nothing else touches the database. |
 | `packages/db` | Drizzle schema, migrations, test helpers |
-| `packages/catalogue` | Game data providers (IGDB, seed), store-link parsing, the importer, `seed/games.json` |
+| `packages/catalogue` | Game data sources (Wikidata, Steam, IGDB, the seed), store links, the importer |
+| `packages/integrations` | Steam, Riot and email, each tested with a fake `fetch` |
 
 </details>
 
-## The plan behind it
+## What's next
+
+The roadmap is on the site (footer → Roadmap) and in [docs/06-tasks.md](docs/06-tasks.md). Next
+up: invite codes for a bigger launch, terms and privacy pages, and a confirmed name and domain.
 
 <details>
-<summary><b>The 2-minute version of the research</b></summary>
+<summary><b>The research behind it, in two minutes</b></summary>
 
-1. **The idea already exists.** "Letterboxd for video games" is a crowded category: Backloggd
-   (reported ~650K users), GG, Grouvee, Infinite Backlog, HowLongToBeat, Glitchwave and others.
-   See [01 – Viability](docs/01-viability.md).
-2. **It is still worth building, under conditions.** The leader is run by one developer, has no
-   native mobile app and no public API, and none treat a game as something you play over *weeks*.
-   There is room for a better product, not for a copy.
-3. **It is cheap to try.** A public version can run for roughly €10–40 per month. The real cost is
-   our time.
-4. **It will not make real money for a long time.** Realistic conversion is well under 1% of users
-   paying ~€20/year.
-5. **Biggest risk is not technical:** getting people to switch, and our dependence on IGDB, whose
-   commercial terms we must confirm before charging anyone.
-
-**Verdict: viable as a side project with a sharp angle.**
-
-</details>
+1. **The idea already exists.** "Letterboxd for video games" is a crowded category: Backloggd,
+   GG, Grouvee, Infinite Backlog, HowLongToBeat and others. See
+   [01: Viability](docs/01-viability.md).
+2. **It's still worth building, with a sharp angle.** None of them treat a game as something you
+   play over *weeks*, and the leader has no native app or public API.
+3. **It's cheap to run:** free today, around €5–10 a month on a small server later
+   ([hosting options](docs/hosting-options.md)). The real cost is our time.
+4. **It won't make real money for a long time.** Realistic conversion is well under 1% of users.
+5. **The biggest risk isn't technical:** getting people to switch, and depending on outside game
+   data. Wikidata (public domain) keeps the catalogue ours.
 
 | # | Document | What it answers |
 |---|----------|-----------------|
@@ -249,24 +252,21 @@ To try the social side on one computer, create a second account in a private bro
 | 08 | [AI and MCP](docs/08-ai-and-mcp.md) | LLM features and an MCP server |
 | 09 | [Brand and design](docs/09-brand-design.md) | Name, logo, colours, type, motion |
 | 10 | [Risks and legal](docs/10-risks-legal.md) | What can kill it, and what the law requires |
-| 11 | [Game data sources](docs/11-game-data-sources.md) | Where every game comes from: Wikidata, IGDB, Steam, RAWG compared |
+| 11 | [Game data sources](docs/11-game-data-sources.md) | Where every game comes from |
+| 12 | [Daily games](docs/12-daily-games.md) | The daily puzzles |
+| 13 | [Community](docs/13-community.md) | Discussions and moderation |
 
-### Still to decide together
-
-| Decision | Recommendation | Where |
-|----------|----------------|-------|
-| Name | "memcard" is a working name; domain and trademark not confirmed | [09](docs/09-brand-design.md#name) |
-| Hosting | Managed (Vercel + Neon) to start, portable to a VPS later | [04](docs/04-infrastructure-devops.md) |
-| Who owns what | One of us leads product/frontend, the other data/backend | [06](docs/06-tasks.md#splitting-the-work) |
-| Legal owner | Who holds domain, accounts and IP before launch | [10](docs/10-risks-legal.md#between-the-two-of-us) |
+</details>
 
 ## How we work
 
-- `main` is always deployable. Work happens on short branches and merges through pull requests
-  reviewed by the other person. CI runs lint, types, tests, a build, browser tests, an accessibility audit and speed budgets on
-  every PR; a nightly run checks the live Steam sources and dependency security.
+- `main` is always deployable. Work happens on short branches and merges through pull requests.
+- CI runs lint, types, tests, a build, browser tests on phone and desktop, an accessibility audit
+  and speed budgets on every PR. A nightly run checks the live Steam sources and dependency
+  security.
 - Decisions that change the plan go into the relevant document in the same pull request.
-- The banner is generated from [`design/banner.html`](design/banner.html).
+- The banner is generated from [`design/banner.html`](design/banner.html), and the logo is
+  described in [docs/09](docs/09-brand-design.md#logo).
 
-<sub>Game names and cover art belong to their respective publishers and are used here only to
-identify the games in a private prototype.</sub>
+<sub>Game names and cover art belong to their respective publishers and are used to identify the
+games.</sub>
