@@ -3,8 +3,10 @@ import { games, profileSlots, users } from "@memcard/db/schema";
 import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { findPreset, isOwnUploadedAvatar, isSocialAvatar } from "./avatars.ts";
+import { assertCanPostPublicly } from "./email-verification.ts";
 import { CoreError } from "./errors.ts";
 import { isGoty, primaryGenreSlug } from "./games.ts";
+import { assertWithinLimit } from "./limits.ts";
 import {
   handleFromText,
   handleSchema,
@@ -89,6 +91,14 @@ export async function resolveNewHandle(
 
 export async function updateProfile(db: DbOrTx, userId: string, input: ProfileInput) {
   const data = parse(profileInputSchema, input);
+  await assertWithinLimit(db, userId, "profile");
+  // A new name or bio is public text: it waits for a verified address.
+  const [current] = await db
+    .select({ name: users.name, bio: users.bio })
+    .from(users)
+    .where(eq(users.id, userId));
+  if (current && (current.name !== data.name || (data.bio && current.bio !== data.bio)))
+    await assertCanPostPublicly(db, userId);
   if (await isHandleTaken(db, data.handle, userId)) {
     throw new CoreError("conflict", "That handle is taken", { handle: "That handle is taken" });
   }
@@ -99,6 +109,7 @@ export async function updateProfile(db: DbOrTx, userId: string, input: ProfileIn
 /** Replaces the four profile slots. Pass game ids in display order; `null` leaves a slot empty. */
 export async function setSlots(db: DbOrTx, userId: string, gameIds: (string | null)[]) {
   const ids = parse(z.array(z.uuid().nullable()).max(4), gameIds);
+  await assertWithinLimit(db, userId, "profile");
   const filled = ids.flatMap((gameId, i) => (gameId ? [{ gameId, position: i + 1 }] : []));
   if (new Set(filled.map((s) => s.gameId)).size !== filled.length) {
     throw new CoreError("invalid", "A game can only fill one slot");
@@ -117,6 +128,9 @@ export async function setSlots(db: DbOrTx, userId: string, gameIds: (string | nu
  * Uploading and resizing happen in the app; core only accepts known forms.
  */
 export async function setAvatar(db: DbOrTx, userId: string, image: string | null) {
+  await assertWithinLimit(db, userId, "profile");
+  // Presets are ours; an uploaded picture is the player's own content, so it waits for verification.
+  if (image !== null && isOwnUploadedAvatar(image, userId)) await assertCanPostPublicly(db, userId);
   if (image !== null && !findPreset(image) && !isOwnUploadedAvatar(image, userId)) {
     throw new CoreError("invalid", "That picture can't be used");
   }

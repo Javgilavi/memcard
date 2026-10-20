@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { SaveForm } from "@/components/save/save-form";
 import { t } from "@/lib/i18n";
-import { requireViewer } from "@/lib/session";
+import { getPendingVerification, requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 import { updateSaveAction } from "../actions";
 
@@ -19,9 +19,10 @@ export default async function EditSavePage({ params }: { params: Promise<{ id: s
     ? await getSave(db, id, { safety: socialAvailable() })
     : null;
   if (!save || save.author.id !== viewer.id) notFound();
-  const [platforms, status] = await Promise.all([
+  const [platforms, status, pendingVerification] = await Promise.all([
     listPlatformsForGame(db, save.game.id),
     getStatus(db, viewer.id, save.game.id),
+    getPendingVerification(),
   ]);
   const saveStatus =
     status === "playing" || status === "paused" || status === "dropped" ? status : "finished";
@@ -38,6 +39,7 @@ export default async function EditSavePage({ params }: { params: Promise<{ id: s
       <SaveForm
         action={updateSaveAction.bind(null, save.id)}
         platforms={platforms}
+        reviewLocked={Boolean(pendingVerification)}
         initial={{
           status: saveStatus,
           platformId: save.platformId,

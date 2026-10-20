@@ -5,7 +5,7 @@ import { getDb } from "@memcard/db";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import type { FormState } from "@/lib/actions";
+import { coreErrorMessage, type FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
 import { requireViewer } from "@/lib/session";
 
@@ -17,7 +17,11 @@ export async function startPlayingAction(gameId: string, _state: FormState): Pro
   try {
     await setStatus(db, viewer.id, gameId, "playing");
   } catch (error) {
-    if (isCoreError(error)) return { ok: false, message: t("picker.playFailed") };
+    if (isCoreError(error))
+      return {
+        ok: false,
+        message: error.code === "rate_limited" ? coreErrorMessage(error) : t("picker.playFailed"),
+      };
     throw error;
   }
   // The slug comes from the catalogue, not the browser.

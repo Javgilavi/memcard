@@ -392,7 +392,9 @@
     "errorBody": "Something went wrong on our side. Try again.",
     "retry": "Try again",
     "home": "Back home",
-    "generic": "That didn't save. Try again."
+    "generic": "That didn't save. Try again.",
+    "rateLimited": "That's a lot in one hour. Take a short break and try again later.",
+    "unverified": "Verify your email first: follow the link we sent you, then try again."
   },
   "browse": {
     "title": "Browse",
@@ -668,7 +670,8 @@
     "doneByHand": "{count} of them were games you picked by hand.",
     "doneSkipped": "Left out: {count} (skipped, or no game picked).",
     "doneUnknown": "{count} games have left the catalogue since you read the file and weren't imported.",
-    "openQueue": "Open your queue"
+    "openQueue": "Open your queue",
+    "reviewsHeld": "{count} reviews were left out: reviews are public, so verify your email first and add them from each game's page."
   },
   "badges": {
     "title": "{name}'s badges",
@@ -882,6 +885,24 @@
     "hideShelf": "Hide shelf",
     "resetProfile": "Reset name, bio and picture",
     "unblockName": "Unblock {name}"
+  },
+  "verify": {
+    "pageTitle": "Verify your email",
+    "bannerTitle": "Check your inbox",
+    "bannerBody": "We sent a link to {email}. Until you follow it you can log and rate games, but reviews, comments, shelves and posts wait.",
+    "resend": "Resend email",
+    "resent": "Sent. It can take a minute; check your spam folder too.",
+    "reviewLocked": "Reviews are public: verify your email to write one. You can save this play now.",
+    "doneTitle": "Email verified",
+    "doneBody": "Thanks. You can now write reviews, comments and shelves.",
+    "doneLink": "Back to memcard",
+    "failedTitle": "That link didn't work",
+    "failedBody": "It has expired or isn't valid. Send a new one with “Resend email” in the banner at the top (sign in first if you're signed out).",
+    "emailSubject": "Verify your memcard email",
+    "emailGreeting": "Hi,",
+    "emailIntro": "Welcome to memcard. Follow this link to confirm your email address, so you can write reviews, comments and shelves.",
+    "emailButton": "Verify my email",
+    "emailExpiry": "The link works for 24 hours. If you didn't create a memcard account, ignore this email."
   },
   "digest": {
     "settingsTitle": "Weekly email",

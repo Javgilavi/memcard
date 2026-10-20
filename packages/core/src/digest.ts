@@ -12,6 +12,7 @@ import {
 import { and, count, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { notBlockedWith } from "./blocks.ts";
+import { needsEmailVerification } from "./email-verification.ts";
 import { summarizeUnread, type UnreadSummary } from "./notifications.ts";
 import { parse } from "./validation.ts";
 
@@ -316,6 +317,11 @@ export async function sendWeeklyDigests(
       }
       const person = people.find((p) => p.userId === row.user_id);
       if (!person) continue;
+      // Only to confirmed addresses: anyone can sign up with someone else's.
+      if (await needsEmailVerification(db, person.userId)) {
+        result.skipped += 1;
+        continue;
+      }
       // Nothing from before the last email, even when it went out less than a week ago.
       const lastSent = asDate(row.sent_at);
       const since = lastSent && lastSent > weekAgo ? lastSent : weekAgo;

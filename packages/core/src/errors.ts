@@ -1,4 +1,12 @@
-export type CoreErrorCode = "not_found" | "forbidden" | "invalid" | "conflict";
+export type CoreErrorCode =
+  | "not_found"
+  | "forbidden"
+  | "invalid"
+  | "conflict"
+  /** Too many of one action in an hour (limits.ts). */
+  | "rate_limited"
+  /** Public writing before the email address is verified (email-verification.ts). */
+  | "unverified";
 
 /** Expected failures from core. Anything else thrown is a bug. */
 export class CoreError extends Error {

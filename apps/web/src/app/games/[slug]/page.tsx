@@ -39,7 +39,7 @@ import { cachedGame, cachedSimilarGames } from "@/lib/catalogue-cache";
 import { communityAvailable } from "@/lib/community-availability";
 import { formatDate, formatYear } from "@/lib/format";
 import { t } from "@/lib/i18n";
-import { getViewer } from "@/lib/session";
+import { getPendingVerification, getViewer } from "@/lib/session";
 import { absoluteUrl, openGraphBase } from "@/lib/site";
 import { socialAvailable } from "@/lib/social-availability";
 import { truncate } from "@/lib/text";
@@ -71,16 +71,18 @@ export default async function GamePage({ params }: Props) {
 
   const db = getDb();
   const social = socialAvailable();
-  const [stats, reviews, mySaves, myStatus, similar, community] = await Promise.all([
-    getGameStats(db, game.id),
-    listGameReviews(db, game.id, { limit: 10, viewerId: viewer?.id, safety: social }),
-    viewer ? listUserSavesForGame(db, viewer.id, game.id) : Promise.resolve([]),
-    viewer ? getStatus(db, viewer.id, game.id) : Promise.resolve(null),
-    cachedSimilarGames(game.id),
-    communityAvailable()
-      ? listCommunityThreads(db, { gameId: game.id, limit: 4, viewerId: viewer?.id })
-      : Promise.resolve(null),
-  ]);
+  const [stats, reviews, mySaves, myStatus, similar, community, pendingVerification] =
+    await Promise.all([
+      getGameStats(db, game.id),
+      listGameReviews(db, game.id, { limit: 10, viewerId: viewer?.id, safety: social }),
+      viewer ? listUserSavesForGame(db, viewer.id, game.id) : Promise.resolve([]),
+      viewer ? getStatus(db, viewer.id, game.id) : Promise.resolve(null),
+      cachedSimilarGames(game.id),
+      communityAvailable()
+        ? listCommunityThreads(db, { gameId: game.id, limit: 4, viewerId: viewer?.id })
+        : Promise.resolve(null),
+      viewer ? getPendingVerification() : Promise.resolve(null),
+    ]);
   const [likes, commentCounts, myLists, featuring] = social
     ? await Promise.all([
         getReviewLikes(
@@ -195,6 +197,7 @@ export default async function GamePage({ params }: Props) {
                     gameTitle={game.title}
                     platforms={game.platforms}
                     action={logSaveAction.bind(null, game.id)}
+                    reviewLocked={Boolean(pendingVerification)}
                   />
                   <StatusPicker
                     current={myStatus}

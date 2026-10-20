@@ -27,7 +27,9 @@ import {
 } from "drizzle-orm";
 import { z } from "zod";
 import { assertNotBlocked, notBlockedWith } from "./blocks.ts";
+import { assertCanPostPublicly } from "./email-verification.ts";
 import { CoreError, forbidden, notFound } from "./errors.ts";
+import { assertWithinLimit } from "./limits.ts";
 import { tellWriter } from "./notices.ts";
 import { parse } from "./validation.ts";
 
@@ -258,6 +260,7 @@ export async function getCommunityThread(db: DbOrTx, id: string, viewerId?: stri
 
 export async function createCommunityThread(db: Db, authorId: string, raw: unknown) {
   const input = parse(threadSchema, raw);
+  await assertCanPostPublicly(db, authorId);
   const [game] = await db.select({ id: games.id }).from(games).where(eq(games.id, input.gameId));
   if (!game) throw notFound("Game");
   const [recent] = await db
@@ -284,6 +287,7 @@ export async function createCommunityThread(db: Db, authorId: string, raw: unkno
 
 export async function updateCommunityThread(db: Db, actorId: string, id: string, raw: unknown) {
   const input = parse(editThreadSchema, raw);
+  await assertCanPostPublicly(db, actorId);
   const [thread] = await db.select().from(communityThreads).where(eq(communityThreads.id, id));
   if (!thread) throw notFound("Discussion");
   if (thread.authorId !== actorId) throw forbidden();
@@ -304,6 +308,7 @@ export async function createCommunityReply(
   raw: unknown,
 ) {
   const input = parse(replySchema, raw);
+  await assertCanPostPublicly(db, authorId);
   const [recent] = await db
     .select({ n: count() })
     .from(communityReplies)
@@ -364,6 +369,7 @@ export async function createCommunityReply(
 
 export async function updateCommunityReply(db: Db, actorId: string, id: string, raw: unknown) {
   const input = parse(replySchema, raw);
+  await assertCanPostPublicly(db, actorId);
   const [reply] = await db.select().from(communityReplies).where(eq(communityReplies.id, id));
   if (!reply) throw notFound("Reply");
   if (reply.authorId !== actorId) throw forbidden();
@@ -389,6 +395,7 @@ async function visibleThread(db: DbOrTx, id: string) {
 }
 
 export async function toggleCommunityFollow(db: Db, userId: string, threadId: string) {
+  await assertWithinLimit(db, userId, "community");
   await visibleThread(db, threadId);
   const [existing] = await db
     .select()
@@ -409,6 +416,7 @@ export async function toggleCommunityFollow(db: Db, userId: string, threadId: st
 }
 
 export async function toggleCommunityBookmark(db: Db, userId: string, threadId: string) {
+  await assertWithinLimit(db, userId, "community");
   await visibleThread(db, threadId);
   const key = and(eq(communityBookmarks.threadId, threadId), eq(communityBookmarks.userId, userId));
   const [existing] = await db.select().from(communityBookmarks).where(key);
@@ -417,6 +425,7 @@ export async function toggleCommunityBookmark(db: Db, userId: string, threadId: 
 }
 
 export async function toggleCommunityHelpful(db: Db, userId: string, threadId: string) {
+  await assertWithinLimit(db, userId, "community");
   const thread = await visibleThread(db, threadId);
   if (thread.kind !== "guide") throw new CoreError("invalid", "Only guides can be marked helpful.");
   if (thread.authorId === userId)
@@ -477,6 +486,7 @@ export async function reportCommunityContent(
   rawReason: unknown,
 ) {
   const reason = parse(reportSchema, rawReason);
+  await assertWithinLimit(db, reporterId, "report");
   const thread = await visibleThread(db, threadId);
   let authorId = thread.authorId;
   if (replyId) {

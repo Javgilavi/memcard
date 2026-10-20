@@ -1,9 +1,13 @@
 import "server-only";
 import {
+  assertWithinLimit,
+  clearEmailVerification,
   clearResetLinks,
   discardResetLink,
   isCoreError,
+  isRateLimited,
   newAccountProfile,
+  requireEmailVerification,
   reserveResetEmail,
   resolveNewHandle,
 } from "@memcard/core";
@@ -14,7 +18,8 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { after } from "next/server";
-import { emailAvailable, sendPasswordResetEmail } from "./email";
+import { emailAvailable, sendPasswordResetEmail, sendVerificationEmail } from "./email";
+import { t } from "./i18n";
 import { configuredSiteUrl, previewOrigins } from "./integrations";
 import { deleteAllAvatars } from "./media";
 
@@ -46,7 +51,8 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
-    // Addresses aren't verified yet; resets only go to the address on the account.
+    // Unverified accounts can sign in and log; core keeps their writing private until they
+    // verify (core/email-verification.ts). Resets only go to the address on the account.
     requireEmailVerification: false,
     // Password resets, when an email provider is configured (lib/email.ts). A link works once,
     // for an hour; a new password ends every other link and deletes every session (a session
@@ -89,6 +95,49 @@ export const auth = betterAuth({
         }
       : {}),
   },
+  // Verification emails, when an email provider is configured: one at sign-up, more from the
+  // banner (verify-email/actions.ts), three an hour per account in all. Without a provider
+  // nothing is sent and no account waits to verify. Google and Discord vouch for addresses.
+  ...(emailAvailable()
+    ? {
+        emailVerification: {
+          sendOnSignUp: true,
+          // No sign-in from the link: someone who signed up with another person's address
+          // mustn't get that person signed in to the account they control.
+          autoSignInAfterVerification: false,
+          expiresIn: 24 * 60 * 60,
+          sendVerificationEmail: async ({
+            user,
+            url,
+          }: {
+            user: { id: string; email: string };
+            url: string;
+          }) => {
+            try {
+              await assertWithinLimit(getDb(), user.id, "verify-email");
+            } catch (error) {
+              if (isRateLimited(error))
+                throw new APIError("TOO_MANY_REQUESTS", { message: t("errors.rateLimited") });
+              throw error;
+            }
+            // Wherever the request came from, the link lands on our own page.
+            const link = new URL(url);
+            link.searchParams.set("callbackURL", "/verify-email");
+            // After the response, like resets: a slow provider doesn't hold up sign-up.
+            after(async () => {
+              try {
+                await sendVerificationEmail(user, link.toString());
+              } catch (error) {
+                console.error("Verification email failed:", error);
+              }
+            });
+          },
+          afterEmailVerification: async (user: { id: string }) => {
+            await clearEmailVerification(getDb(), user.id);
+          },
+        },
+      }
+    : {}),
   socialProviders,
   session: {
     // A signed copy of the session in a cookie, so pages don't ask the database who's signed in
@@ -129,6 +178,11 @@ export const auth = betterAuth({
       if (ctx.request && ctx.path.startsWith("/delete-user")) {
         throw new APIError("FORBIDDEN", { message: "Delete your account in Settings." });
       }
+      // Verification emails are resent from the banner, signed in. The open route would take
+      // any address, which tells strangers whether it has an unverified account.
+      if (ctx.request && ctx.path === "/send-verification-email") {
+        throw new APIError("FORBIDDEN", { message: "Resend the email from the banner." });
+      }
     }),
   },
   databaseHooks: {
@@ -146,6 +200,13 @@ export const auth = betterAuth({
             if (isCoreError(error)) throw new APIError("BAD_REQUEST", { message: error.message });
             throw error;
           }
+        },
+        // A new email-and-password account waits for its address to be verified. Better Auth
+        // runs this once sign-up's transaction commits, before answering, so the player never
+        // sees the account without the mark. Social sign-ins and older accounts never get it.
+        after: async (user, ctx) => {
+          if (ctx?.path === "/sign-up/email" && emailAvailable() && !user.emailVerified)
+            await requireEmailVerification(getDb(), user.id);
         },
       },
     },

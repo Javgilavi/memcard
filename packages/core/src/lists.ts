@@ -3,8 +3,10 @@ import { games, listItems, lists, users } from "@memcard/db/schema";
 import { and, asc, count, desc, eq, gt, gte, inArray, lt, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { notBlockedWith } from "./blocks.ts";
+import { assertCanPostPublicly } from "./email-verification.ts";
 import { CoreError, forbidden, notFound } from "./errors.ts";
 import { type GameSummary, summaryColumns } from "./games.ts";
+import { assertWithinLimit } from "./limits.ts";
 import { parse } from "./validation.ts";
 
 /**
@@ -85,6 +87,9 @@ export async function createList(
   firstGameId?: string,
 ) {
   const values = parse(listInputSchema, input);
+  await assertWithinLimit(db, userId, "shelf");
+  // A shelf's name and description are public.
+  await assertCanPostPublicly(db, userId);
   return db.transaction(async (tx) => {
     // One list at a time per player, so the limit holds under double submits.
     await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
@@ -105,6 +110,8 @@ export async function createList(
 
 export async function updateList(db: DbOrTx, userId: string, listId: string, input: ListInput) {
   const values = parse(listInputSchema, input);
+  await assertWithinLimit(db, userId, "shelf");
+  await assertCanPostPublicly(db, userId);
   await db.transaction(async (tx) => {
     await ownList(tx, userId, listId);
     await tx.update(lists).set(values).where(eq(lists.id, listId));
@@ -127,6 +134,8 @@ export async function addToList(
   note = "",
 ) {
   const text = parse(noteSchema, note);
+  await assertWithinLimit(db, userId, "shelf");
+  if (text) await assertCanPostPublicly(db, userId);
   await db.transaction(async (tx) => {
     await ownList(tx, userId, listId);
     await renumber(tx, listId);
@@ -212,6 +221,8 @@ export async function setListItemNote(
   note: string,
 ) {
   const text = parse(noteSchema, note);
+  await assertWithinLimit(db, userId, "shelf");
+  if (text) await assertCanPostPublicly(db, userId);
   await db.transaction(async (tx) => {
     await ownList(tx, userId, listId);
     if (!isId(gameId)) throw notFound("Game");

@@ -2,6 +2,9 @@ import { expect, test } from "@playwright/test";
 import { signUp } from "./helpers";
 import { countEmailsTo, latestEmailTo } from "./outbox";
 
+// Sign-up sends a verification email too; these tests count resets only.
+const RESET = "Reset your memcard password";
+
 test("a forgotten password is reset through the emailed link", async ({ page, context }) => {
   const handle = await signUp(page, "reset");
   const email = `${handle}@example.test`;
@@ -15,7 +18,7 @@ test("a forgotten password is reset through the emailed link", async ({ page, co
   await page.getByRole("button", { name: "Send the link" }).click();
   await expect(page.getByRole("status")).toContainText("a link is on its way");
 
-  const first = await latestEmailTo(email);
+  const first = await latestEmailTo(email, RESET);
   expect(first.subject).toBe("Reset your memcard password");
   const olderLink = first.text.match(/https?:\/\/\S+/)?.[0];
   expect(olderLink).toContain("/api/auth/reset-password/");
@@ -25,8 +28,8 @@ test("a forgotten password is reset through the emailed link", async ({ page, co
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Send the link" }).click();
   await expect(page.getByRole("status")).toContainText("a link is on its way");
-  await expect.poll(() => countEmailsTo(email)).toBe(2);
-  const link = (await latestEmailTo(email)).text.match(/https?:\/\/\S+/)?.[0];
+  await expect.poll(() => countEmailsTo(email, RESET)).toBe(2);
+  const link = (await latestEmailTo(email, RESET)).text.match(/https?:\/\/\S+/)?.[0];
   expect(link).not.toBe(olderLink);
 
   const landing = await page.goto(link!);
@@ -59,7 +62,7 @@ test("asking for an unknown email says the same and sends nothing", async ({ pag
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Send the link" }).click();
   await expect(page.getByRole("status")).toContainText("a link is on its way");
-  expect(await countEmailsTo(email)).toBe(0);
+  expect(await countEmailsTo(email, RESET)).toBe(0);
 });
 
 test("an account gets at most three reset emails an hour", async ({ page, context }) => {
@@ -73,8 +76,8 @@ test("an account gets at most three reset emails an hour", async ({ page, contex
     // Every request gets the same answer, sent or not.
     await expect(page.getByRole("status")).toContainText("a link is on its way");
   }
-  await expect.poll(() => countEmailsTo(email)).toBe(3);
+  await expect.poll(() => countEmailsTo(email, RESET)).toBe(3);
   // Still three a moment later: the fourth was never sent.
   await page.waitForTimeout(1000);
-  expect(await countEmailsTo(email)).toBe(3);
+  expect(await countEmailsTo(email, RESET)).toBe(3);
 });

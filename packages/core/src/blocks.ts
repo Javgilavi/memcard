@@ -8,6 +8,7 @@ import {
 } from "@memcard/db/schema";
 import { type AnyColumn, and, asc, desc, eq, inArray, or, type SQL, sql } from "drizzle-orm";
 import { CoreError, notFound } from "./errors.ts";
+import { assertWithinLimit } from "./limits.ts";
 
 /**
  * Blocking. Either direction stops the two players following each other,
@@ -67,6 +68,7 @@ export async function hasBlocked(db: DbOrTx, blockerId: string, blockedId: strin
  */
 export async function blockUser(db: DbOrTx, blockerId: string, blockedId: string) {
   if (blockerId === blockedId) throw new CoreError("invalid", "You can't block yourself.");
+  await assertWithinLimit(db, blockerId, "block");
   await db.transaction(async (tx) => {
     // Both players locked (in a fixed order), so a follow either way waits for the block.
     const locked = await tx

@@ -5,6 +5,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { isCommunityModerator } from "./community.ts";
 import { CoreError, forbidden, notFound } from "./errors.ts";
+import { assertWithinLimit } from "./limits.ts";
 import { tellWriter } from "./notices.ts";
 import { recomputeGameStats } from "./stats.ts";
 import { parse } from "./validation.ts";
@@ -40,6 +41,7 @@ export async function reportReview(
 ) {
   const reason = parse(reasonSchema, rawReason);
   if (!isId(saveId)) throw notFound("Review");
+  await assertWithinLimit(db, reporterId, "report");
   await db.transaction(async (tx) => {
     // Locked, so it can't be hidden or deleted mid-report.
     const [review] = await tx
@@ -75,6 +77,7 @@ export async function reportShelf(
 ) {
   const reason = parse(reasonSchema, rawReason);
   if (!isId(listId)) throw notFound("Shelf");
+  await assertWithinLimit(db, reporterId, "report");
   await db.transaction(async (tx) => {
     const [list] = await tx
       .select({
@@ -118,6 +121,7 @@ export async function reportProfile(
   const reason = parse(reasonSchema, rawReason);
   if (profileId === reporterId)
     throw new CoreError("invalid", "You can't report your own profile.");
+  await assertWithinLimit(db, reporterId, "report");
   await db.transaction(async (tx) => {
     const [user] = await tx
       .select({ name: users.name, bio: users.bio, image: users.image })

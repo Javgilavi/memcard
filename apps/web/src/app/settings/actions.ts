@@ -1,6 +1,8 @@
 "use server";
 
 import {
+  assertCanPostPublicly,
+  assertWithinLimit,
   forgetDeletedAccount,
   hasPassword,
   listSavedGameIds,
@@ -64,6 +66,12 @@ export async function uploadAvatarAction(_state: FormState, data: FormData): Pro
   const file = data.get("avatar");
   if (!(file instanceof File) || file.size === 0)
     return { ok: false, message: t("settings.avatarPick") };
+  // Counted before the picture is resized and stored, the expensive part.
+  const limited = await toFormState(async () => {
+    await assertCanPostPublicly(getDb(), viewer.id);
+    await assertWithinLimit(getDb(), viewer.id, "upload");
+  });
+  if (!limited?.ok) return limited;
   let url: string;
   try {
     url = await storeAvatar(viewer.id, file);

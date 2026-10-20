@@ -3,6 +3,7 @@ import { follows, users } from "@memcard/db/schema";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { assertNotBlocked } from "./blocks.ts";
 import { CoreError, notFound } from "./errors.ts";
+import { assertWithinLimit } from "./limits.ts";
 import { notify, withdrawNotification } from "./notifications.ts";
 
 /**
@@ -17,6 +18,7 @@ export async function follow(
   options: { notify?: boolean; blocks?: boolean } = {},
 ) {
   if (followerId === followedId) throw new CoreError("invalid", "You can't follow yourself");
+  await assertWithinLimit(db, followerId, "follow");
   const [target] = await db.select({ id: users.id }).from(users).where(eq(users.id, followedId));
   if (!target) throw notFound("User");
   await db.transaction(async (tx) => {
@@ -41,6 +43,7 @@ export async function unfollow(
   followedId: string,
   options: { notify?: boolean } = {},
 ) {
+  await assertWithinLimit(db, followerId, "follow");
   await db.transaction(async (tx) => {
     const removed = await tx
       .delete(follows)

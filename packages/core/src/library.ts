@@ -1,9 +1,10 @@
 import type { DbOrTx } from "@memcard/db";
 import { games, libraryEntries } from "@memcard/db/schema";
 import { and, asc, desc, eq } from "drizzle-orm";
-import { notFound } from "./errors.ts";
 import { isGoty, primaryGenreSlug } from "./games.ts";
-import { type LibraryStatus, parse, statusSchema } from "./validation.ts";
+import { assertWithinLimit } from "./limits.ts";
+import { writeStatus } from "./status.ts";
+import type { LibraryStatus } from "./validation.ts";
 
 /** Sets or clears (`null`) the user's current status for a game. */
 export async function setStatus(
@@ -12,23 +13,8 @@ export async function setStatus(
   gameId: string,
   status: LibraryStatus | null,
 ) {
-  if (status === null) {
-    await db
-      .delete(libraryEntries)
-      .where(and(eq(libraryEntries.userId, userId), eq(libraryEntries.gameId, gameId)));
-    return null;
-  }
-  const value = parse(statusSchema, status);
-  const [game] = await db.select({ id: games.id }).from(games).where(eq(games.id, gameId));
-  if (!game) throw notFound("Game");
-  await db
-    .insert(libraryEntries)
-    .values({ userId, gameId, status: value })
-    .onConflictDoUpdate({
-      target: [libraryEntries.userId, libraryEntries.gameId],
-      set: { status: value, updatedAt: new Date() },
-    });
-  return value;
+  await assertWithinLimit(db, userId, "status");
+  return writeStatus(db, userId, gameId, status);
 }
 
 export async function getStatus(db: DbOrTx, userId: string, gameId: string) {

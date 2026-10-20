@@ -1,11 +1,13 @@
 import type { DbOrTx } from "@memcard/db";
 import { games, platforms, playSessions, reviews, saves, users } from "@memcard/db/schema";
 import { and, asc, desc, eq, lt, sql } from "drizzle-orm";
+import { assertCanPostPublicly } from "./email-verification.ts";
 import { forbidden, notFound } from "./errors.ts";
 import { isGoty, primaryGenreSlug } from "./games.ts";
-import { setStatus } from "./library.ts";
+import { assertWithinLimit } from "./limits.ts";
 import { notBlocked, reviewShown, type SafetyOptions } from "./safety.ts";
 import { recomputeGameStats } from "./stats.ts";
+import { writeStatus } from "./status.ts";
 import {
   parse,
   type SaveInput,
@@ -22,6 +24,8 @@ import {
  */
 export async function logSave(db: DbOrTx, userId: string, input: SaveInput) {
   const data = parse(saveInputSchema, input);
+  await assertWithinLimit(db, userId, "save");
+  if (data.review) await assertCanPostPublicly(db, userId);
   return db.transaction(async (tx) => {
     const [game] = await tx.select({ id: games.id }).from(games).where(eq(games.id, data.gameId));
     if (!game) throw notFound("Game");
@@ -43,7 +47,7 @@ export async function logSave(db: DbOrTx, userId: string, input: SaveInput) {
     if (data.review) {
       await tx.insert(reviews).values({ saveId: save.id, ...data.review });
     }
-    await setStatus(tx, userId, data.gameId, data.status);
+    await writeStatus(tx, userId, data.gameId, data.status);
     await recomputeGameStats(tx, data.gameId);
     return save;
   });
@@ -58,6 +62,8 @@ async function getOwnedSave(db: DbOrTx, userId: string, saveId: string) {
 
 export async function updateSave(db: DbOrTx, userId: string, saveId: string, input: SaveUpdate) {
   const data = parse(saveUpdateSchema, input);
+  await assertWithinLimit(db, userId, "save");
+  if (data.review) await assertCanPostPublicly(db, userId);
   return db.transaction(async (tx) => {
     const save = await getOwnedSave(tx, userId, saveId);
     const next = {
@@ -97,7 +103,7 @@ export async function updateSave(db: DbOrTx, userId: string, saveId: string, inp
           set: { ...data.review, updatedAt: new Date() },
         });
     }
-    if (data.status) await setStatus(tx, userId, save.gameId, data.status);
+    if (data.status) await writeStatus(tx, userId, save.gameId, data.status);
     await recomputeGameStats(tx, save.gameId);
   });
 }
@@ -255,6 +261,9 @@ export async function listUserSavesForGame(db: DbOrTx, userId: string, gameId: s
 
 export async function addSession(db: DbOrTx, userId: string, saveId: string, input: SessionInput) {
   const data = parse(sessionInputSchema, input);
+  await assertWithinLimit(db, userId, "save");
+  // Session notes show on the public save page.
+  if (data.note) await assertCanPostPublicly(db, userId);
   await getOwnedSave(db, userId, saveId);
   const [session] = await db
     .insert(playSessions)

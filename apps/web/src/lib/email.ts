@@ -10,24 +10,53 @@ export const emailAvailable = () => emailConfig !== null;
 const escapeHtml = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** The password-reset email: plain text plus a small HTML version in the brand's colours. */
-export async function sendPasswordResetEmail(user: { email: string }, url: string) {
+interface LinkEmail {
+  subject: string;
+  greeting: string;
+  intro: string;
+  button: string;
+  footnote: string;
+}
+
+/** A one-link email: plain text plus a small HTML version in the brand's colours. */
+async function sendLinkEmail(to: string, url: string, email: LinkEmail) {
   if (!emailConfig) throw new Error("No email provider is configured");
-  // No account name in the email: accounts aren't verified, so a name could be anyone's text.
-  const greeting = t("auth.resetEmailGreeting");
-  const lines = [t("auth.resetEmailIntro"), t("auth.resetEmailExpiry")];
   await sendEmail(emailConfig, {
-    to: user.email,
-    subject: t("auth.resetEmailSubject"),
-    text: [greeting, "", lines[0], "", url, "", lines[1]].join("\n"),
+    to,
+    subject: email.subject,
+    text: [email.greeting, "", email.intro, "", url, "", email.footnote].join("\n"),
     html: `<!doctype html><html><body style="margin:0;padding:32px 16px;background:#f4efe6;color:#1b1a17;font:16px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif">
 <div style="max-width:28rem;margin:0 auto">
 <p style="margin:0 0 24px;font-weight:700;font-size:22px;letter-spacing:-0.5px"><span style="color:#cf3c22">&#9632;</span> memcard</p>
-<p>${escapeHtml(greeting)}</p>
-<p>${escapeHtml(lines[0] as string)}</p>
-<p style="margin:28px 0"><a href="${escapeHtml(url)}" style="display:inline-block;background:#cf3c22;color:#fffbf4;font-weight:600;text-decoration:none;padding:12px 20px;border-radius:4px">${escapeHtml(t("auth.resetEmailButton"))}</a></p>
-<p style="color:#6b665d;font-size:14px">${escapeHtml(lines[1] as string)}</p>
+<p>${escapeHtml(email.greeting)}</p>
+<p>${escapeHtml(email.intro)}</p>
+<p style="margin:28px 0"><a href="${escapeHtml(url)}" style="display:inline-block;background:#cf3c22;color:#fffbf4;font-weight:600;text-decoration:none;padding:12px 20px;border-radius:4px">${escapeHtml(email.button)}</a></p>
+<p style="color:#6b665d;font-size:14px">${escapeHtml(email.footnote)}</p>
 <p style="color:#6b665d;font-size:12px;word-break:break-all">${escapeHtml(url)}</p>
 </div></body></html>`,
+  });
+}
+
+// No account name in these emails: anyone can type any name at sign-up, so it could be anyone's text.
+
+/** The password-reset email. */
+export async function sendPasswordResetEmail(user: { email: string }, url: string) {
+  await sendLinkEmail(user.email, url, {
+    subject: t("auth.resetEmailSubject"),
+    greeting: t("auth.resetEmailGreeting"),
+    intro: t("auth.resetEmailIntro"),
+    button: t("auth.resetEmailButton"),
+    footnote: t("auth.resetEmailExpiry"),
+  });
+}
+
+/** The email that verifies a new account's address. */
+export async function sendVerificationEmail(user: { email: string }, url: string) {
+  await sendLinkEmail(user.email, url, {
+    subject: t("verify.emailSubject"),
+    greeting: t("verify.emailGreeting"),
+    intro: t("verify.emailIntro"),
+    button: t("verify.emailButton"),
+    footnote: t("verify.emailExpiry"),
   });
 }

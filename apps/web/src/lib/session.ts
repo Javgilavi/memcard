@@ -1,8 +1,11 @@
 import "server-only";
+import { needsEmailVerification } from "@memcard/core";
+import { getDb } from "@memcard/db";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { auth } from "./auth";
+import { emailAvailable } from "./email";
 
 export interface Viewer {
   id: string;
@@ -11,12 +14,28 @@ export interface Viewer {
   image: string | null;
 }
 
+const getSession = cache(async () => auth.api.getSession({ headers: await headers() }));
+
 /** The signed-in user for this request, or null. Cached per request. */
 export const getViewer = cache(async (): Promise<Viewer | null> => {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getSession();
   if (!session) return null;
   const { id, name, image } = session.user;
   return { id, name, image: image ?? null, handle: String(session.user.handle) };
+});
+
+/**
+ * The signed-in player's address while it still waits to be verified, or null.
+ * Older accounts have `emailVerified` false too but no pending mark, so the
+ * database decides (one indexed lookup, skipped once the session says verified).
+ */
+export const getPendingVerification = cache(async (): Promise<{ email: string } | null> => {
+  if (!emailAvailable()) return null;
+  const session = await getSession();
+  if (!session || session.user.emailVerified) return null;
+  return (await needsEmailVerification(getDb(), session.user.id))
+    ? { email: session.user.email }
+    : null;
 });
 
 /**

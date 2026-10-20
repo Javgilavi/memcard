@@ -30,11 +30,14 @@ export function SaveForm({
   platforms,
   initial = {},
   onCancel,
+  reviewLocked = false,
 }: {
   action: (state: FormState, data: FormData) => Promise<FormState>;
   platforms: { id: string; name: string }[];
   initial?: SaveFormValues;
   onCancel?: () => void;
+  /** The account hasn't verified its email yet: reviews are public, so they wait. */
+  reviewLocked?: boolean;
 }) {
   const [state, formAction] = useActionState(action, null);
   const [status, setStatus] = useState<SaveStatus>(initial.status ?? "finished");
@@ -125,26 +128,33 @@ export function SaveForm({
         </label>
       </div>
 
-      <div>
-        <Label htmlFor="review">{t("save.review")}</Label>
-        <Textarea
-          id="review"
-          name="review"
-          rows={4}
-          placeholder={t("save.reviewPlaceholder")}
-          defaultValue={initial.review?.body ?? ""}
-        />
-        <label className="mt-2 flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            name="hasSpoilers"
-            defaultChecked={initial.review?.hasSpoilers}
-            className="size-4 accent-signal"
+      {reviewLocked ? (
+        <div>
+          <p className="text-sm font-semibold">{t("save.review")}</p>
+          <p className="mt-1 text-sm text-ink-muted">{t("verify.reviewLocked")}</p>
+        </div>
+      ) : (
+        <div>
+          <Label htmlFor="review">{t("save.review")}</Label>
+          <Textarea
+            id="review"
+            name="review"
+            rows={4}
+            placeholder={t("save.reviewPlaceholder")}
+            defaultValue={initial.review?.body ?? ""}
           />
-          {t("save.spoilers")}
-        </label>
-        <FieldError message={errors["review.body"]} />
-      </div>
+          <label className="mt-2 flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="hasSpoilers"
+              defaultChecked={initial.review?.hasSpoilers}
+              className="size-4 accent-signal"
+            />
+            {t("save.spoilers")}
+          </label>
+          <FieldError message={errors["review.body"]} />
+        </div>
+      )}
 
       {state && !state.ok && Object.keys(errors).length === 0 ? (
         <FieldError message={state.message} />

@@ -1,12 +1,17 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
+import { latestEmailTo } from "./outbox";
 
 export function uniqueHandle(prefix = "e2e") {
   return `${prefix}_${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`.slice(0, 20);
 }
 
-/** Signs up a fresh user and returns their handle. The display name is "Player <handle>". */
-export async function signUp(page: Page, prefix?: string) {
+/**
+ * Signs up a fresh user and returns their handle. The display name is "Player <handle>".
+ * The address is verified through the emailed link (in the background, so the page stays
+ * where it is), unless `verify` is false.
+ */
+export async function signUp(page: Page, prefix?: string, { verify = true } = {}) {
   const handle = uniqueHandle(prefix);
   await page.goto("/sign-up");
   await page.getByLabel("Display name").fill(`Player ${handle}`);
@@ -15,7 +20,22 @@ export async function signUp(page: Page, prefix?: string) {
   await page.getByLabel("Password").fill("correct-horse-battery");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("link", { name: "Diary" })).toBeVisible();
+  if (verify) await verifyEmail(page, `${handle}@example.test`);
   return handle;
+}
+
+/** The link in the newest verification email to `address`. */
+export async function verificationLink(address: string) {
+  const email = await latestEmailTo(address, "Verify your memcard email");
+  const link = email.text.split("\n").find((line) => line.includes("/verify-email?token="));
+  if (!link) throw new Error(`No verification link in "${email.subject}"`);
+  return link.trim();
+}
+
+/** Follows the verification link with the page's cookies, without navigating the page. */
+export async function verifyEmail(page: Page, address: string) {
+  const response = await page.request.get(await verificationLink(address), { maxRedirects: 0 });
+  expect(response.status()).toBe(302);
 }
 
 export async function openGame(page: Page, query: string, title: string) {

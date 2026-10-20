@@ -75,11 +75,11 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 - [ ] B6 · Backloggd export and generic CSV import with a preview-and-match step — L · `DATA` — *Generic CSV import done (Settings → Import your games), with a preview and close-match checks. Backloggd has no export API, so it comes in through any CSV a player makes.*
 - [x] B7 · Import progress interface and unmatched-games resolver — M · `UI` — *Each game not found (or only closely matched) gets a search to pick the right game by hand, or Skip; counts of matched / picked by hand / skipped / still to pick update as the player decides, and the summary links to the diary and queue.*
 - [x] B8 · Reports, blocking, and the moderation queue — L · `BOTH` — *Reviews, shelves and profiles can be reported like comments and community posts; one moderation page; hiding tells the writer why; blocking from a profile, listed in Settings; blocks also hide shelves and discussions (game pages, thread lists, profiles). Suspending accounts and appeals still to do (docs/10).*
-- [ ] B9 · Rate limiting on auth and write endpoints — S · `DATA`
+- [x] B9 · Rate limiting on auth and write endpoints — S · `DATA` — *Per-account hourly limits on every write (`core/limits.ts`), counted in Postgres; sign-in keeps Better Auth's per-IP limit, in memory per instance (trade-off in docs/03).*
 - [x] B10 · Data export and account deletion — M · `DATA` — *Settings → Your data: a JSON download and deletion confirmed by handle and password.*
 - [ ] B11 · Invite codes and waitlist batches — S · `DATA`
 - [ ] B12 · Terms, privacy policy, community guidelines, contact address — M · `BOTH`
-- [ ] B13 · Transactional email: verification, password reset — S · `DATA` — *Password reset done: Brevo or Resend through `integrations/email.ts` (setup in [deploy.md](deploy.md)), single-use one-hour links, every session signed out afterwards. Email verification still to do.*
+- [x] B13 · Transactional email: verification, password reset — S · `DATA` — *Password reset: Brevo or Resend through `integrations/email.ts` (setup in [deploy.md](deploy.md)), single-use one-hour links, every session signed out afterwards. Verification: new email sign-ups get a link and can't post public text until they follow it; older and Google/Discord accounts count as verified.*
 - [ ] B14 · Product analytics events for the success measures — S · `DATA`
 
 ## R3 — Public 1.0

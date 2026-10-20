@@ -15,6 +15,7 @@ import {
   logSave,
   markInboxRead,
   readDigestUnsubscribeToken,
+  requireEmailVerification,
   sendWeeklyDigests,
   setDigestPreference,
   setDigestPreferenceByToken,
@@ -363,6 +364,16 @@ describe("sending the digests", () => {
       now: new Date("2026-10-13T08:05:00Z"),
     });
     expect(nextDay).toMatchObject({ sent: 2, due: 0 });
+  });
+
+  it("goes only to verified addresses: a new account waits until it follows the link", async () => {
+    const { reader: unverified } = await subscriberWithNews();
+    const { reader: older } = await subscriberWithNews();
+    await requireEmailVerification(db, unverified.id);
+    const sender = fakeSender();
+    const run = await sendWeeklyDigests(db, { ...sender, dailyLimit: 5, community: false });
+    expect(run).toMatchObject({ sent: 1, skipped: 1 });
+    expect(sender.sent.map((s) => s.to.userId)).toEqual([older.id]);
   });
 
   it("sends nothing to someone who unsubscribed", async () => {

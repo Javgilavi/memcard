@@ -35,7 +35,9 @@ import {
 } from "@memcard/db/schema";
 import { and, asc, count, eq, gt, isNotNull, like, lt, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { clearEmailVerification } from "./email-verification.ts";
 import { notFound } from "./errors.ts";
+import { clearLimits } from "./limits.ts";
 
 /**
  * A player's own data, to take with them (GDPR's right to access and to
@@ -531,10 +533,12 @@ export async function listSavedGameIds(db: DbOrTx, userId: string) {
 /**
  * What a deleted account leaves outside the cascade, all in auth_verifications
  * keyed by the user id: its password-check reservations and unused reset
- * links are deleted; its reset-email records stay (the site's daily limit
+ * links, write counters and verification mark are deleted; its reset-email records stay (the site's daily limit
  * counts them) but lose the id.
  */
 export async function forgetDeletedAccount(db: DbOrTx, userId: string) {
+  await clearLimits(db, userId);
+  await clearEmailVerification(db, userId);
   await db
     .delete(authVerifications)
     .where(

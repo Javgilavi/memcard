@@ -102,9 +102,9 @@ export default async function ThreadPage({ params, searchParams }: Props) {
             </div>
           </div>
         </header>
-        {reported === "1" ? (
+        {reported === "1" || reported === "limited" ? (
           <p className="community-notice" role="status">
-            {t("community.reported")}
+            {reported === "1" ? t("community.reported") : t("errors.rateLimited")}
           </p>
         ) : null}
 

@@ -2,9 +2,11 @@ import type { DbOrTx } from "@memcard/db";
 import { games, libraryEntries, platforms, reviews, saves } from "@memcard/db/schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
+import { needsEmailVerification } from "./email-verification.ts";
 import { notFound } from "./errors.ts";
 import { type GameSummary, getGamesByIds } from "./games.ts";
 import type { ImportRow, ImportStatus } from "./import-file.ts";
+import { assertWithinLimit } from "./limits.ts";
 import { recomputeGameStatsFor } from "./stats.ts";
 import { isoDate, latestAllowedDate, parse, ratingSchema } from "./validation.ts";
 
@@ -179,6 +181,8 @@ export interface ImportResult {
   byHand: number;
   /** Rows whose game isn't in the catalogue (removed since the preview, or a bad id). */
   unknown: number;
+  /** Reviews left out because the account hasn't verified its email (reviews are public). */
+  reviewsHeld: number;
 }
 
 /**
@@ -192,13 +196,19 @@ export async function importRows(
   userId: string,
   input: ConfirmedImportRow[],
 ): Promise<ImportResult> {
-  const rows = parse(confirmedImportSchema, input);
+  const parsed = parse(confirmedImportSchema, input);
+  await assertWithinLimit(db, userId, "import");
+  // Imported reviews are public like any other: an unverified account imports everything else.
+  const withReviews = parsed.filter((r) => r.review).length;
+  const holdReviews = withReviews > 0 && (await needsEmailVerification(db, userId));
+  const rows = holdReviews ? parsed.map((r) => ({ ...r, review: null })) : parsed;
+  const reviewsHeld = holdReviews ? withReviews : 0;
   const firstPerGame = new Map<string, (typeof rows)[number]>();
   for (const row of rows) if (!firstPerGame.has(row.gameId)) firstPerGame.set(row.gameId, row);
   const unique = [...firstPerGame.values()];
   const now = new Date();
   if (unique.length === 0)
-    return { saved: 0, listed: 0, alreadyThere: rows.length, byHand: 0, unknown: 0 };
+    return { saved: 0, listed: 0, alreadyThere: rows.length, byHand: 0, unknown: 0, reviewsHeld };
 
   return db.transaction(async (tx) => {
     // One import per player at a time: two at once (two tabs, a retry) would both see
@@ -283,6 +293,7 @@ export async function importRows(
       alreadyThere: rows.length - fresh.length - unknown,
       byHand: fresh.filter((r) => r.byHand).length,
       unknown,
+      reviewsHeld,
     };
   });
 }

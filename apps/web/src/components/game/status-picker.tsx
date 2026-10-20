@@ -32,7 +32,7 @@ export function StatusPicker({
   change,
 }: {
   current: LibraryStatus | null;
-  change: (status: LibraryStatus | null) => Promise<{ ok: boolean }>;
+  change: (status: LibraryStatus | null) => Promise<{ ok: boolean; message?: string }>;
 }) {
   const toast = useToast();
   const [optimistic, setOptimistic] = useOptimistic(current);
@@ -46,7 +46,7 @@ export function StatusPicker({
     startTransition(async () => {
       setOptimistic(next);
       const result = await change(next);
-      if (!result.ok) toast(t("errors.generic"), "error");
+      if (!result.ok) toast(result.message ?? t("errors.generic"), "error");
       else toast(next ? t(`status.toast.${next}`) : t("status.toast.cleared"));
     });
   }
