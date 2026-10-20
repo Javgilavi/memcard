@@ -8,20 +8,21 @@
 *{margin:0;box-sizing:border-box}
 body{width:1280px;height:640px;overflow:hidden;background:#f4efe6;font-family:Inter,sans-serif;color:#1b1a17;position:relative}
 .bg{position:absolute;inset:0;background:
- radial-gradient(900px 500px at 0% -10%, rgba(229,72,45,.16), transparent 65%),
+ radial-gradient(900px 500px at 0% -10%, rgba(207,60,34,.16), transparent 65%),
  radial-gradient(800px 600px at 105% 40%, rgba(31,122,116,.16), transparent 60%),
  radial-gradient(circle at 1px 1px, rgba(27,26,23,.10) 1px, transparent 0) 0 0/22px 22px}
 .notch{clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%)}
 .left{position:absolute;left:72px;top:92px;width:560px}
-.brand{display:flex;align-items:center;gap:18px}
-.brand svg{height:78px}
-.word{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:84px;letter-spacing:-4px;line-height:1}
+.brand{display:flex;align-items:center}
+.brand svg{height:74px}
+.brand .word{height:56px}
+.brand{gap:22px}
 .tag{margin-top:34px;font-family:"JetBrains Mono",monospace;font-size:15px;letter-spacing:3px;color:#b8361f;text-transform:uppercase}
 h1{margin-top:12px;font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:50px;line-height:1.02;letter-spacing:-1.5px}
 p{margin-top:18px;font-size:20px;line-height:1.5;color:#6b665d;max-width:500px}
 .pill{position:absolute;left:72px;bottom:64px;display:flex;gap:10px}
 .pill span{font-family:"JetBrains Mono",monospace;font-size:14px;padding:8px 12px;border-radius:4px;border:1.5px solid #1b1a17}
-.pill .hot{background:#e5482d;border-color:#e5482d;color:#fffbf4}
+.pill .hot{background:#cf3c22;border-color:#cf3c22;color:#fffbf4}
 .fan{position:absolute;left:640px;top:118px;width:620px;height:420px}
 .card{position:absolute;width:176px;padding:8px 8px 0;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%);filter:drop-shadow(0 18px 24px rgba(27,26,23,.28))}
 .art{background:#0d0c0b;padding:2px;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%)}
@@ -29,20 +30,18 @@ p{margin-top:18px;font-size:20px;line-height:1.5;color:#6b665d;max-width:500px}
 .label{display:flex;flex-direction:column;padding:8px 2px 9px;gap:2px}
 .label span:first-child{font-family:"Pixelify Sans",sans-serif;font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .yr{font-family:"JetBrains Mono",monospace;font-weight:500;font-size:11px;opacity:.75}
-.strip{position:absolute;left:0;right:0;bottom:0;height:10px;background:linear-gradient(90deg,#e5482d 0 25%,#1f7a74 25% 50%,#1b1a17 50% 75%,#e0a100 75%)}
+.strip{position:absolute;left:0;right:0;bottom:0;height:10px;background:linear-gradient(90deg,#cf3c22 0 25%,#1f7a74 25% 50%,#1b1a17 50% 75%,#e0a100 75%)}
 </style></head><body><div class="bg"></div>
 <div class="left">
  <div class="brand">
-  <svg viewBox="0 0 100 112" aria-hidden="true"><path d="M8 0 H74 L100 26 V104 a8 8 0 0 1 -8 8 H8 a8 8 0 0 1 -8 -8 V8 a8 8 0 0 1 8 -8 Z" fill="#e5482d"/>
-  <rect x="14" y="16" width="50" height="22" rx="3" fill="#f4efe6"/><g fill="#f4efe6"><rect x="14" y="80" width="12" height="16"/><rect x="30" y="80" width="12" height="16"/><rect x="46" y="80" width="12" height="16"/><rect x="62" y="80" width="12" height="16"/><rect x="78" y="80" width="6" height="16"/></g>
-  <rect x="78.75" y="80.75" width="10.5" height="14.5" fill="none" stroke="#f4efe6" stroke-width="1.5"/></svg>
-  <div class="word">memcard</div>
+  <svg viewBox="0 0 96 102" aria-hidden="true"><path d="M10 0H70L96 26V92a10 10 0 0 1-10 10H10A10 10 0 0 1 0 92V10A10 10 0 0 1 10 0Z" fill="#cf3c22"/><rect x="18" y="66" width="60" height="14" rx="3" fill="#f4efe6"/></svg>
+  <svg class="word" viewBox="58 -723 4081 733" aria-label="memcard"><path fill="#1b1a17" d="M58 0V-483H189V0ZM373 0V-285Q373 -327 346.5 -350.5Q320 -374 281 -374Q255 -374 234.0 -363.5Q213 -353 201.0 -333.0Q189 -313 189 -285L138 -310Q138 -366 162.5 -407.0Q187 -448 229.0 -470.5Q271 -493 324 -493Q374 -493 415.0 -470.5Q456 -448 480.0 -407.5Q504 -367 504 -310V0ZM688 0V-285Q688 -327 661.5 -350.5Q635 -374 596 -374Q571 -374 549.5 -363.5Q528 -353 516.0 -333.0Q504 -313 504 -285L429 -303Q433 -361 460.0 -403.5Q487 -446 531.0 -469.5Q575 -493 629 -493Q683 -493 726.0 -470.5Q769 -448 794.0 -406.0Q819 -364 819 -306V0ZM1126.0 10Q1050.0 10 991.0 -22.5Q932.0 -55 897.5 -112.0Q863.0 -169 863.0 -242Q863.0 -314 896.5 -370.5Q930.0 -427 988.0 -460.5Q1046.0 -494 1117.0 -494Q1187.0 -494 1240.5 -462.5Q1294.0 -431 1324.5 -376.5Q1355.0 -322 1355.0 -253Q1355.0 -240 1353.5 -226.5Q1352.0 -213 1348.0 -196L942.0 -195V-293L1287.0 -294L1234.0 -253Q1232.0 -296 1218.5 -325.0Q1205.0 -354 1179.5 -369.5Q1154.0 -385 1117.0 -385Q1078.0 -385 1049.0 -367.5Q1020.0 -350 1004.5 -318.5Q989.0 -287 989.0 -244Q989.0 -200 1005.5 -167.5Q1022.0 -135 1053.0 -117.5Q1084.0 -100 1125.0 -100Q1162.0 -100 1192.0 -112.5Q1222.0 -125 1244.0 -150L1321.0 -73Q1286.0 -32 1235.5 -11.0Q1185.0 10 1126.0 10ZM1406.0 0V-483H1537.0V0ZM1721.0 0V-285Q1721.0 -327 1694.5 -350.5Q1668.0 -374 1629.0 -374Q1603.0 -374 1582.0 -363.5Q1561.0 -353 1549.0 -333.0Q1537.0 -313 1537.0 -285L1486.0 -310Q1486.0 -366 1510.5 -407.0Q1535.0 -448 1577.0 -470.5Q1619.0 -493 1672.0 -493Q1722.0 -493 1763.0 -470.5Q1804.0 -448 1828.0 -407.5Q1852.0 -367 1852.0 -310V0ZM2036.0 0V-285Q2036.0 -327 2009.5 -350.5Q1983.0 -374 1944.0 -374Q1919.0 -374 1897.5 -363.5Q1876.0 -353 1864.0 -333.0Q1852.0 -313 1852.0 -285L1777.0 -303Q1781.0 -361 1808.0 -403.5Q1835.0 -446 1879.0 -469.5Q1923.0 -493 1977.0 -493Q2031.0 -493 2074.0 -470.5Q2117.0 -448 2142.0 -406.0Q2167.0 -364 2167.0 -306V0ZM2471.0 10Q2397.0 10 2338.0 -23.0Q2279.0 -56 2245.0 -113.0Q2211.0 -170 2211.0 -241Q2211.0 -313 2245.0 -370.0Q2279.0 -427 2338.5 -460.5Q2398.0 -494 2471.0 -494Q2528.0 -494 2576.0 -473.0Q2624.0 -452 2659.0 -413L2575.0 -328Q2556.0 -349 2529.5 -360.0Q2503.0 -371 2471.0 -371Q2435.0 -371 2406.5 -354.5Q2378.0 -338 2361.5 -309.5Q2345.0 -281 2345.0 -242Q2345.0 -204 2361.5 -174.5Q2378.0 -145 2406.5 -128.5Q2435.0 -112 2471.0 -112Q2504.0 -112 2530.5 -123.5Q2557.0 -135 2576.0 -157L2661.0 -72Q2624.0 -32 2576.0 -11.0Q2528.0 10 2471.0 10ZM2907.0 10Q2841.0 10 2788.0 -23.0Q2735.0 -56 2705.0 -113.0Q2675.0 -170 2675.0 -241Q2675.0 -313 2705.0 -370.0Q2735.0 -427 2788.0 -460.0Q2841.0 -493 2907.0 -493Q2959.0 -493 3000.0 -472.0Q3041.0 -451 3065.5 -413.5Q3090.0 -376 3092.0 -329V-155Q3090.0 -107 3065.5 -70.0Q3041.0 -33 3000.0 -11.5Q2959.0 10 2907.0 10ZM2931.0 -111Q2986.0 -111 3020.0 -147.5Q3054.0 -184 3054.0 -242Q3054.0 -280 3038.5 -309.5Q3023.0 -339 2995.5 -355.5Q2968.0 -372 2931.0 -372Q2895.0 -372 2867.5 -355.5Q2840.0 -339 2824.5 -309.5Q2809.0 -280 2809.0 -242Q2809.0 -203 2824.5 -173.5Q2840.0 -144 2867.5 -127.5Q2895.0 -111 2931.0 -111ZM3047.0 0V-130L3068.0 -248L3047.0 -364V-483H3177.0V0ZM3263.0 0V-483H3394.0V0ZM3394.0 -267 3343.0 -301Q3352.0 -390 3395.0 -441.5Q3438.0 -493 3519.0 -493Q3554.0 -493 3582.0 -481.5Q3610.0 -470 3633.0 -444L3551.0 -350Q3540.0 -362 3524.5 -368.0Q3509.0 -374 3489.0 -374Q3447.0 -374 3420.5 -347.5Q3394.0 -321 3394.0 -267ZM3871.0 10Q3804.0 10 3751.0 -23.0Q3698.0 -56 3667.5 -113.0Q3637.0 -170 3637.0 -241Q3637.0 -313 3667.5 -370.0Q3698.0 -427 3750.5 -460.0Q3803.0 -493 3871.0 -493Q3923.0 -493 3964.5 -472.0Q4006.0 -451 4031.5 -413.5Q4057.0 -376 4059.0 -329V-157Q4057.0 -110 4032.0 -72.0Q4007.0 -34 3965.0 -12.0Q3923.0 10 3871.0 10ZM3893.0 -111Q3930.0 -111 3957.5 -127.5Q3985.0 -144 4000.5 -173.5Q4016.0 -203 4016.0 -242Q4016.0 -280 4000.5 -309.5Q3985.0 -339 3957.5 -355.5Q3930.0 -372 3894.0 -372Q3857.0 -372 3829.5 -355.0Q3802.0 -338 3786.5 -309.0Q3771.0 -280 3771.0 -242Q3771.0 -203 3786.5 -173.5Q3802.0 -144 3830.0 -127.5Q3858.0 -111 3893.0 -111ZM4139.0 0H4009.0V-130L4030.0 -248L4008.0 -364V-723H4139.0Z"/></svg>
  </div>
  <div class="tag">Save what you played.</div>
  <h1>A diary for the games you play.</h1>
  <p>Log every playthrough, keep notes while you play, rate in blocks, and see what your friends are playing.</p>
 </div>
-<div class="pill"><span class="hot">Early prototype</span><span>v0.1</span><span>Private preview</span></div>
+<div class="pill"><span class="hot">Early access</span><span>Free</span><span>Phone and desktop</span></div>
 <div class="fan"><div class="card" style="left:0px;top:42.0px;transform:rotate(-18.0deg);z-index:4;background:#1a6fb0;color:#fffbf4">
       <div class="art"><img src="../apps/web/public/covers/hollow-knight.webp" alt=""></div><div class="label"><span>Hollow Knight</span><span class="yr">Platformer · 2017</span></div></div><div class="card" style="left:72px;top:28.0px;transform:rotate(-12.0deg);z-index:6;background:#2f7a4f;color:#fffbf4">
       <div class="art"><img src="../apps/web/public/covers/outer-wilds.webp" alt=""></div><div class="label"><span>Outer Wilds</span><span class="yr">Adventure · 2019</span></div></div><div class="card" style="left:144px;top:14.0px;transform:rotate(-6.0deg);z-index:8;background:#b3262e;color:#fffbf4">
