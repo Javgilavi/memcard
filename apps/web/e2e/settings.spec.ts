@@ -16,3 +16,14 @@ test("a new display name shows in the header at once", async ({ page }) => {
     page.locator(`header img[alt="${name}"], header [aria-label="${name}"]`).first(),
   ).toBeAttached();
 });
+
+test("signing out from the header ends the session", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the header's Sign out is in the desktop nav");
+  await signUp(page, "leaver");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("link", { name: "Sign in" }).first()).toBeVisible();
+  // Gone for real, not just from this page.
+  await page.goto("/settings");
+  await expect(page).toHaveURL(/\/sign-in/);
+});

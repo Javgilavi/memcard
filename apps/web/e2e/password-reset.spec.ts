@@ -43,7 +43,7 @@ test("a forgotten password is reset through the emailed link", async ({ page, co
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("correct-horse-battery");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByText(/invalid/i)).toBeVisible();
+  await expect(page.getByText("That email and password don't match an account.")).toBeVisible();
   await page.getByLabel("Password").fill("a-brand-new-password");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("link", { name: "Diary" })).toBeVisible();
