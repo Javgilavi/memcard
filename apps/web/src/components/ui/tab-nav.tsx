@@ -30,6 +30,12 @@ export function TabNav({
   useLayoutEffect(() => {
     const el = refs.current[activeIndex];
     setIndicator(el ? { left: el.offsetLeft, width: el.offsetWidth } : null);
+    // On a narrow screen the active tab can sit past the edge of the row: bring it into view.
+    const row = el?.closest("nav");
+    if (el && row && row.scrollWidth > row.clientWidth) {
+      const target = el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2;
+      row.scrollTo({ left: Math.max(0, target), behavior: "instant" });
+    }
   }, [activeIndex]);
 
   const pill = variant === "pill";

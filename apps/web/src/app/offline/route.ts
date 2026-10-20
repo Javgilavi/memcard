@@ -10,6 +10,11 @@ const MARK = `<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox
 <rect x="18" y="66" width="60" height="14" rx="3" fill="var(--paper)"/>
 </svg>`;
 
+/** The favicon inline too, so the browser doesn't ask for /favicon.ico (a 404) while offline. */
+const ICON = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -5 112 112"><path d="M10 0H70L96 26V92a10 10 0 0 1-10 10H10A10 10 0 0 1 0 92V10A10 10 0 0 1 10 0Z" fill="#cf3c22"/><rect x="18" y="66" width="60" height="14" rx="3" fill="#f4efe6"/></svg>',
+)}`;
+
 const escapeHtml = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -28,6 +33,7 @@ export function GET() {
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f4efe6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#151412" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="${ICON}">
 <title>${escapeHtml(t("app.offlineTitle"))} · ${escapeHtml(t("brand.name"))}</title>
 <style>
   /* Mirrors --paper, --ink, --ink-muted, --signal, --on-signal and the button ledge in app/globals.css: update together. */

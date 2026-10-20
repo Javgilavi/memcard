@@ -140,7 +140,7 @@ export function SearchBox({
         <div
           id={listId}
           role="listbox"
-          className="absolute z-30 mt-1 max-h-96 w-full min-w-64 overflow-auto rounded-sm border border-line bg-surface py-1 shadow-lg"
+          className="absolute z-30 mt-1 max-h-96 w-full min-w-72 overflow-auto rounded-sm border border-line bg-surface py-1 shadow-lg"
         >
           {hits.map((hit, i) => (
             <div
@@ -159,7 +159,7 @@ export function SearchBox({
             >
               <MiniCard game={hit} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold">{hit.title}</span>
+                <span className="line-clamp-2 font-semibold">{hit.title}</span>
                 {hit.goty ? (
                   <span className="block font-mono text-[11px] text-ink-muted">
                     ★ {t("search.gotyHint")}

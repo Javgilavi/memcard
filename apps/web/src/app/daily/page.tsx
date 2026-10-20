@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { DailyGame } from "@/components/daily/daily-game";
 import { PageTransition } from "@/components/ui/transitions";
 import { dailyAvailable } from "@/lib/daily-availability";
+import { formatMonth } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { requireViewer } from "@/lib/session";
 import { resetDailyProgressAction } from "./actions";
@@ -77,7 +78,7 @@ export default async function DailyPage({
           ).map(([title, rows]) => (
             <div key={title} className="rounded-xl border border-line bg-surface p-5">
               <h2 className="mb-1 text-xl font-bold">{title}</h2>
-              <p className="mb-4 text-xs text-ink-muted">{boards.month}</p>
+              <p className="mb-4 text-xs text-ink-muted">{formatMonth(boards.month)}</p>
               {rows.length === 0 ? (
                 <p className="text-sm text-ink-muted">{t("daily.emptyBoard")}</p>
               ) : (

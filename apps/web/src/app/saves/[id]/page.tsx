@@ -116,14 +116,14 @@ export default async function SavePage({ params }: Props) {
         <header className="flex gap-5">
           <GameCard game={save.game} eager />
           <div className="min-w-0 space-y-2">
-            <p className="text-sm text-ink-muted">
+            <p className="flex items-center gap-1.5 text-sm text-ink-muted">
               <Link
                 href={`/u/${save.author.handle}`}
                 className="inline-flex items-center gap-2 font-semibold text-ink hover:text-signal-text"
               >
                 <Avatar user={save.author} size={24} />
                 {save.author.name}
-              </Link>{" "}
+              </Link>
               {t("save.on")}
             </p>
             <h1 className="font-game text-3xl font-semibold sm:text-4xl">

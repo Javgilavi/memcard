@@ -19,8 +19,9 @@ export default async function NewThreadPage({
   searchParams: Promise<{ game?: string }>;
 }) {
   if (!communityAvailable()) notFound();
-  await requireViewer("/community/new");
   const { game: slug } = await searchParams;
+  // Keep the game through sign-in, so the thread still starts about it.
+  await requireViewer(slug ? `/community/new?game=${encodeURIComponent(slug)}` : "/community/new");
   const [game] = slug
     ? await getDb()
         .select({ id: games.id, slug: games.slug, title: games.title })

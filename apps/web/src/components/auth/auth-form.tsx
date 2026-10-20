@@ -50,7 +50,7 @@ export function AuthForm({
           });
     setPending(false);
     if (result.error) {
-      setError(result.error.message ?? t("auth.genericError"));
+      setError(authErrorMessage(result.error));
       return;
     }
     router.push(destination);
@@ -152,4 +152,31 @@ export function AuthForm({
       </p>
     </div>
   );
+}
+
+/**
+ * Better Auth's own errors arrive in its English ("Invalid origin"), so the
+ * common ones get our wording. Errors our server raises (handle checks, the
+ * write limits) have no code of Better Auth's and already read well.
+ */
+function authErrorMessage(error: { code?: string; message?: string }) {
+  switch (error.code) {
+    case "INVALID_EMAIL_OR_PASSWORD":
+      return t("auth.wrongCredentials");
+    case "USER_ALREADY_EXISTS":
+    case "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL":
+      return t("auth.emailTaken");
+    case "PASSWORD_TOO_SHORT":
+      return t("auth.passwordTooShort");
+    case "INVALID_EMAIL":
+      return t("auth.invalidEmail");
+    // Raised by our own hooks (lib/auth.ts), with messages already in our words.
+    case undefined:
+    case "BAD_REQUEST":
+    case "FORBIDDEN":
+    case "TOO_MANY_REQUESTS":
+      return error.message || t("auth.genericError");
+    default:
+      return t("auth.genericError");
+  }
 }
