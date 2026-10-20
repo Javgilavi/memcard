@@ -1,7 +1,7 @@
 import { emailDigests, moderationNotices, reviews, saves } from "@memcard/db/schema";
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
 import { eq } from "drizzle-orm";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   blockUser,
   buildWeeklyDigest,
@@ -307,6 +307,35 @@ describe("sending the digests", () => {
     const working = fakeSender();
     const retry = await sendWeeklyDigests(db, { ...working, dailyLimit: 50, community: false });
     expect(retry).toMatchObject({ sent: 3, failed: 0, due: 0 });
+  });
+
+  it("stops at the deadline mid-batch and gives the rest back for the next run", async () => {
+    for (let i = 0; i < 3; i++) await subscriberWithNews();
+    // A slow provider: each send takes a minute on a clock the test controls.
+    let clock = Date.now();
+    const now = vi.spyOn(Date, "now").mockImplementation(() => clock);
+    let calls = 0;
+    const slow = async () => {
+      calls += 1;
+      clock += 60_000;
+    };
+    try {
+      const cut = await sendWeeklyDigests(db, {
+        send: slow,
+        dailyLimit: 50,
+        community: false,
+        batchSize: 3,
+        deadline: clock + 40_000,
+      });
+      expect(cut).toMatchObject({ sent: 1, failed: 0, due: 2 });
+      expect(calls).toBe(1);
+    } finally {
+      now.mockRestore();
+    }
+
+    const working = fakeSender();
+    const next = await sendWeeklyDigests(db, { ...working, dailyLimit: 50, community: false });
+    expect(next).toMatchObject({ sent: 2, due: 0 });
   });
 
   it("overlapping runs together stay under the daily cap", async () => {

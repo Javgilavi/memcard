@@ -259,7 +259,10 @@ export async function sendWeeklyDigests(
     community: boolean;
     now?: Date;
     batchSize?: number;
-    /** Claim no new batch after this time (ms since epoch), to finish inside a request's limit. */
+    /**
+     * Stop after this time (ms since epoch), to finish inside a request's limit.
+     * Claims not reached yet are given back, so those players get it on the next run.
+     */
     deadline?: number;
   },
 ): Promise<DigestRunResult> {
@@ -306,6 +309,11 @@ export async function sendWeeklyDigests(
         ),
       );
     for (const [index, row] of claimed.entries()) {
+      if (options.deadline !== undefined && Date.now() > options.deadline) {
+        await releaseClaims(db, claimed.slice(index));
+        stopped = true;
+        break;
+      }
       const person = people.find((p) => p.userId === row.user_id);
       if (!person) continue;
       // Nothing from before the last email, even when it went out less than a week ago.
