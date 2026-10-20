@@ -39,8 +39,9 @@ export const config = {
   // Build assets, resized images and the bundled cover art stay public, so
   // image optimisation (which fetches covers without the password) keeps working.
   // So do the app manifest, icons, service worker and offline page: browsers
-  // fetch those without the password too.
+  // fetch those without the password too. Vercel Cron (its own bearer secret) and mail apps'
+  // one-click unsubscribe can't send it either.
   matcher: [
-    "/((?!_next/static|_next/image|covers/|favicon.ico|icon|apple-icon|manifest\\.webmanifest$|sw\\.js$|offline$).*)",
+    "/((?!_next/static|_next/image|covers/|favicon.ico|icon|apple-icon|manifest\\.webmanifest$|sw\\.js$|offline$|api/cron/|api/digest/).*)",
   ],
 };

@@ -120,6 +120,13 @@
       "when": 1792173448203,
       "tag": "0016_yellow_makkari",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1792175842355,
+      "tag": "0017_weekly_digest",
+      "breakpoints": true
     }
   ]
 }

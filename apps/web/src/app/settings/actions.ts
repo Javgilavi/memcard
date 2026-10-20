@@ -8,6 +8,7 @@ import {
   releaseDeleteAttempt,
   reserveDeleteAttempt,
   setAvatar,
+  setDigestPreference,
   setSlots,
   unblockUser,
   updateProfile,
@@ -19,6 +20,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { type FormState, formString, toFormState } from "@/lib/actions";
 import { auth } from "@/lib/auth";
+import { digestAvailable } from "@/lib/digest";
+import { emailAvailable } from "@/lib/email";
 import { t } from "@/lib/i18n";
 import { deleteStoredAvatar, storeAvatar, UploadError } from "@/lib/media";
 import { refreshViewer, requireViewer } from "@/lib/session";
@@ -156,4 +159,13 @@ export async function unblockAction(blockedId: string) {
   if (!socialAvailable()) return;
   await unblockUser(getDb(), viewer.id, blockedId);
   revalidatePath("/", "layout");
+}
+
+/** The weekly email, on or off (opt-in: off until the player turns it on). */
+export async function setWeeklyEmailAction(weekly: boolean) {
+  const viewer = await requireViewer("/settings");
+  // Nothing could send it: don't store a subscription that never arrives.
+  if (!digestAvailable() || !emailAvailable()) return;
+  await setDigestPreference(getDb(), viewer.id, weekly);
+  revalidatePath("/settings");
 }

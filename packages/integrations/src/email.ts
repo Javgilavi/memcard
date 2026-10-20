@@ -2,7 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 /**
- * Transactional email (password resets). Two providers, both plain HTTPS APIs:
+ * Transactional email (password resets, the weekly digest). Two providers, both plain HTTPS APIs:
  * - Brevo (BREVO_API_KEY): the free plan sends 300 emails a day from one
  *   verified address, so it works before we own a domain.
  * - Resend (RESEND_API_KEY): needs a verified domain to email anyone.
@@ -14,6 +14,8 @@ export interface EmailMessage {
   subject: string;
   text: string;
   html: string;
+  /** Extra headers, such as List-Unsubscribe on the weekly digest. */
+  headers?: Record<string, string>;
 }
 
 export interface EmailSender {
@@ -93,6 +95,7 @@ export async function sendEmail(
             subject: message.subject,
             textContent: message.text,
             htmlContent: message.html,
+            ...(message.headers ? { headers: message.headers } : {}),
           }),
           signal: AbortSignal.timeout(10_000),
         })
@@ -108,6 +111,7 @@ export async function sendEmail(
             subject: message.subject,
             text: message.text,
             html: message.html,
+            ...(message.headers ? { headers: message.headers } : {}),
           }),
           signal: AbortSignal.timeout(10_000),
         });
