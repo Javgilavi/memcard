@@ -5,11 +5,17 @@ import {
   listSitemapReviews,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
+import { sortedChangelog } from "@/content/updates";
 import { absoluteUrl } from "@/lib/site";
 import { urlset, xmlResponse } from "@/lib/sitemap-xml";
 import { socialAvailable } from "@/lib/social-availability";
 
 export const dynamic = "force-dynamic";
+
+function changelogUpdated() {
+  const latest = sortedChangelog()[0];
+  return latest ? new Date(`${latest.date}T00:00:00Z`) : null;
+}
 
 /** One sitemap part, served at /sitemap-<part>.xml (a rewrite in next.config.ts); see sitemap-index.xml. */
 export async function GET(_request: Request, { params }: { params: Promise<{ part: string }> }) {
@@ -37,6 +43,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ par
     urlset([
       { url: absoluteUrl("/") },
       { url: absoluteUrl("/games") },
+      { url: absoluteUrl("/changelog"), lastModified: changelogUpdated() },
+      { url: absoluteUrl("/roadmap") },
       ...profiles.map((p) => ({
         url: absoluteUrl(`/u/${encodeURIComponent(p.handle)}`),
         lastModified: p.updatedAt,
