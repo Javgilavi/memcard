@@ -533,6 +533,12 @@
   margin-top: 0.45rem;
   font-size: clamp(2.2rem, 6vw, 3.5rem);
 }
+/* Moderation sections: room above each heading so it doesn't run into the box before it. */
+.community-simple-page > h2 {
+  margin: 2rem 0 0.75rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
 .community-form-intro {
   margin: 0.65rem 0 1.5rem;
   color: var(--ink-muted);

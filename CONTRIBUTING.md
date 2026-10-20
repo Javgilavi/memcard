@@ -35,6 +35,7 @@ apps/
       profile/     avatar and picker, follow button, people list, diary, stats charts
       auth/        sign-in / sign-up form
     lib/           server helpers: auth, session, media storage, i18n, formatting
+    content/       updates.ts: the changelog and roadmap (add an entry with each feature)
     messages/      en.json — every interface string
   worker/src/      scheduled jobs
 ```

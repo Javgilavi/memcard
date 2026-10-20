@@ -1,0 +1,260 @@
+/**
+ * What shipped and what's coming, for /changelog and /roadmap. Kept in the
+ * repo rather than the database: add an entry in the same pull request as the
+ * feature, newest at the top. Like the game catalogue, this is content, not
+ * interface text, so it lives here instead of messages/en.json.
+ *
+ * Links: `href` is a path in the app. Paths starting with `me:` point into the
+ * reader's own profile (`me:/badges` is `/u/<handle>/badges`) and are left out
+ * for visitors, so every entry needs at least one plain link.
+ */
+
+export interface UpdateLink {
+  label: string;
+  href: string;
+}
+
+export interface ChangelogEntry {
+  /** Stable and unique: the "New" dot remembers the latest one a player has seen. */
+  id: string;
+  /** ISO date it went live. */
+  date: string;
+  title: string;
+  /** A few short, plain sentences, one per line. */
+  lines: string[];
+  links: UpdateLink[];
+}
+
+export interface RoadmapItem {
+  title: string;
+  body: string;
+}
+
+export type RoadmapStage = "next" | "later" | "notPlanned";
+
+export const changelog: ChangelogEntry[] = [
+  {
+    id: "2026-10-16-safety",
+    date: "2026-10-16",
+    title: "Reports and blocking",
+    lines: [
+      "You can report a review, a shelf or a profile, the same way as comments and community posts.",
+      "Block someone from their profile and you stop seeing each other's reviews, comments, shelves and discussions. They aren't told.",
+      "If a moderator hides something you wrote, you get a note saying why.",
+    ],
+    links: [{ label: "Blocked players in Settings", href: "/settings#blocked" }],
+  },
+  {
+    id: "2026-10-16-front-page",
+    date: "2026-10-16",
+    title: "A front page for visitors",
+    lines: [
+      "People who aren't signed in now see what memcard is about: games popular this week, fresh reviews and shelves people made.",
+      '"Popular this week" only says "this week" when enough people actually played.',
+    ],
+    links: [{ label: "Front page", href: "/" }],
+  },
+  {
+    id: "2026-10-16-import-resolver",
+    date: "2026-10-16",
+    title: "Pick the games an import couldn't match",
+    lines: [
+      "After a CSV import, every game we couldn't find (or only nearly matched) gets a search so you can pick the right one, or skip it.",
+      "The counts update as you go, and nothing you already chose is overwritten.",
+    ],
+    links: [{ label: "Import your games", href: "/settings/import" }],
+  },
+  {
+    id: "2026-10-15-comments",
+    date: "2026-10-15",
+    title: "Comments on reviews",
+    lines: [
+      "Reply to someone's review, and get a notification when someone replies to yours.",
+      "Comments can be reported, and hidden ones stay out of every count.",
+    ],
+    links: [{ label: "Browse games", href: "/games" }],
+  },
+  {
+    id: "2026-10-15-shelves",
+    date: "2026-10-15",
+    title: "Shelves",
+    lines: [
+      "Make shelves of games — ranked or not — with a note for each one.",
+      "Game pages show the shelves that feature them.",
+    ],
+    links: [
+      { label: "Your shelves", href: "me:/shelves" },
+      { label: "Browse games", href: "/games" },
+    ],
+  },
+  {
+    id: "2026-10-15-badges",
+    date: "2026-10-15",
+    title: "Badges",
+    lines: [
+      "Milestones for finishing games, writing reviews and keeping at it show up on your profile.",
+    ],
+    links: [
+      { label: "Your badges", href: "me:/badges" },
+      { label: "Browse games", href: "/games" },
+    ],
+  },
+  {
+    id: "2026-10-15-picker",
+    date: "2026-10-15",
+    title: "What should I play next?",
+    lines: [
+      "Can't choose from your queue? Pick a mood and memcard picks one game for you. Not feeling it? Roll again.",
+    ],
+    links: [{ label: "Pick a game", href: "/next" }],
+  },
+  {
+    id: "2026-10-15-csv-import",
+    date: "2026-10-15",
+    title: "Bring your games from a spreadsheet",
+    lines: [
+      "Import any CSV — from Backloggd, a spreadsheet or another app — with a preview before anything is saved.",
+      "Ratings out of 5, 10 or 100 are turned into memcard's half blocks.",
+    ],
+    links: [{ label: "Import your games", href: "/settings/import" }],
+  },
+  {
+    id: "2026-10-15-your-data",
+    date: "2026-10-15",
+    title: "Your data, yours to take",
+    lines: [
+      "Download everything you've logged as one file, any time.",
+      "You can also delete your account for good, after confirming your handle and password.",
+    ],
+    links: [{ label: "Your data in Settings", href: "/settings#data" }],
+  },
+  {
+    id: "2026-10-15-likes",
+    date: "2026-10-15",
+    title: "Likes and an inbox",
+    lines: [
+      "Like a review you enjoyed. Its writer finds out in their inbox, along with new followers and community replies.",
+    ],
+    links: [{ label: "Your inbox", href: "/notifications" }],
+  },
+  {
+    id: "2026-10-14-wrapped",
+    date: "2026-10-14",
+    title: "Wrapped: your year in games",
+    lines: [
+      "A look back at your year: what you played most, finished, rated highest and how it changed month to month.",
+    ],
+    links: [
+      { label: "Your Wrapped", href: "me:/wrapped" },
+      { label: "Browse games", href: "/games" },
+    ],
+  },
+  {
+    id: "2026-10-14-password-reset",
+    date: "2026-10-14",
+    title: "Forgot your password?",
+    lines: [
+      "Ask for a reset link by email. It works once, for an hour, and signs you out everywhere else.",
+    ],
+    links: [{ label: "Reset your password", href: "/forgot-password" }],
+  },
+  {
+    id: "2026-10-14-share-cards",
+    date: "2026-10-14",
+    title: "Share cards and search engines",
+    lines: [
+      "Links to games, reviews and profiles now unfurl into a card with the cover, rating and an excerpt.",
+      "A Share button opens your phone's share sheet, or copies the link.",
+      "Game pages and reviews are easier for search engines to find.",
+    ],
+    links: [{ label: "Browse games", href: "/games" }],
+  },
+  {
+    id: "2026-10-13-install",
+    date: "2026-10-13",
+    title: "Install memcard as an app",
+    lines: [
+      "Add memcard to your home screen and it opens full screen, like an app.",
+      "Lose your connection and you get a friendly offline page instead of an error.",
+    ],
+    links: [{ label: "Front page", href: "/" }],
+  },
+];
+
+export const roadmap: Record<RoadmapStage, RoadmapItem[]> = {
+  next: [
+    {
+      title: "An email digest",
+      body: "A short email now and then with your likes, new followers and replies — easy to turn off.",
+    },
+    {
+      title: "Comments on shelves",
+      body: "Talk about a shelf the way you can talk about a review.",
+    },
+    {
+      title: "Fairer moderation",
+      body: "Suspending accounts that keep breaking the rules, and a way to appeal a decision.",
+    },
+    {
+      title: "Terms, privacy and community guidelines",
+      body: "Plain-English pages saying what we do with your data and what's okay here.",
+    },
+    {
+      title: "Email verification",
+      body: "Confirming your email address when you sign up, so your account is easier to recover.",
+    },
+  ],
+  later: [
+    {
+      title: "A supporter tier",
+      body: "Optional extras, like deeper stats and profile themes, for people who want to help pay for memcard. Your own history is never behind a paywall.",
+    },
+    {
+      title: "An open API",
+      body: "Read your diary from other apps and tools, with tokens you control.",
+    },
+    {
+      title: "Smarter suggestions",
+      body: '"Similar games" and help choosing what to play next that understands what you like.',
+    },
+    {
+      title: "Phone apps",
+      body: "memcard on the App Store and Google Play, with push notifications.",
+    },
+  ],
+  notPlanned: [
+    {
+      title: "Epic Games Store and GOG libraries",
+      body: "Neither has an official way to read your library. We'd have to pose as their launchers, which breaks their terms and could put your account at risk. We'll add them when they offer a real API; until then, a CSV import works.",
+    },
+    {
+      title: "PlayStation, Xbox and Nintendo libraries",
+      body: "There are no public APIs for player libraries, and the unofficial routes break their terms and break often.",
+    },
+    {
+      title: "Selling your data",
+      body: "Never. And nothing you've logged will ever be behind a paywall.",
+    },
+  ],
+};
+
+export const ROADMAP_STAGES: RoadmapStage[] = ["next", "later", "notPlanned"];
+
+/** Newest first, whatever order entries were added in. */
+export function sortedChangelog(entries: ChangelogEntry[] = changelog) {
+  return [...entries].sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/** The entry the "New" dot compares with. */
+export function latestChangelogId(entries: ChangelogEntry[] = changelog) {
+  return sortedChangelog(entries)[0]?.id ?? null;
+}
+
+/** Resolves `me:` links for a signed-in reader and drops them for visitors. */
+export function resolveLinks(links: UpdateLink[], handle: string | null) {
+  return links.flatMap((link) => {
+    if (!link.href.startsWith("me:")) return [link];
+    if (!handle) return [];
+    return [{ ...link, href: `/u/${encodeURIComponent(handle)}${link.href.slice(3)}` }];
+  });
+}

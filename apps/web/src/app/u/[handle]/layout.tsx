@@ -45,7 +45,8 @@ export default async function ProfileLayout({
       <header className="space-y-5 border-b border-line pb-3">
         <div className="flex flex-wrap items-center gap-5">
           <Avatar user={profile} size={88} />
-          <div className="min-w-0 flex-1">
+          {/* A real basis, so on phones the buttons wrap below instead of squeezing the name. */}
+          <div className="min-w-0 flex-[1_1_12rem]">
             <h1 className="text-4xl font-bold break-words">{profile.name}</h1>
             <Mono>{`@${profile.handle} · ${t("profile.joined", { date: formatDate(profile.createdAt, "short") })}`}</Mono>
             <p className="mt-1 flex gap-4 text-sm">
