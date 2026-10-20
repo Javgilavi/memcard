@@ -11,7 +11,7 @@ import {
   saves,
   users,
 } from "@memcard/db/schema";
-import { and, count, desc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { visibleCommunityNotification } from "./community.ts";
 import { NOTICE_SUBJECTS, type NoticeReason, type NoticeSubject } from "./notices.ts";
 
@@ -236,6 +236,74 @@ export async function countUnread(db: DbOrTx, userId: string, options: { communi
       ),
   ]);
   return (own?.n ?? 0) + (community?.n ?? 0) + (notices?.n ?? 0);
+}
+
+/** Unread notifications since a date, grouped for the weekly email. */
+export interface UnreadSummary {
+  likes: number;
+  comments: number;
+  follows: number;
+  community: number;
+  notices: number;
+}
+
+/** What `countUnread` counts, only the ones that arrived since `since`, by kind. */
+export async function summarizeUnread(
+  db: DbOrTx,
+  userId: string,
+  options: { since: Date; community: boolean },
+): Promise<UnreadSummary> {
+  const [own, [community], [notices]] = await Promise.all([
+    db
+      .select({ kind: notifications.kind, n: count() })
+      .from(notifications)
+      .leftJoin(reviewComments, eq(reviewComments.id, notifications.commentId))
+      .leftJoin(reviews, eq(reviews.saveId, notifications.saveId))
+      .where(
+        and(
+          eq(notifications.userId, userId),
+          isNull(notifications.readAt),
+          gte(notifications.createdAt, options.since),
+          visibleOwn,
+        ),
+      )
+      .groupBy(notifications.kind),
+    options.community
+      ? db
+          .select({ n: count() })
+          .from(communityNotifications)
+          .innerJoin(communityThreads, eq(communityThreads.id, communityNotifications.threadId))
+          .leftJoin(communityReplies, eq(communityReplies.id, communityNotifications.replyId))
+          .where(
+            and(
+              eq(communityNotifications.userId, userId),
+              isNull(communityNotifications.readAt),
+              gte(communityNotifications.createdAt, options.since),
+              visibleCommunity,
+            ),
+          )
+      : Promise.resolve([{ n: 0 }]),
+    db
+      .select({ n: count() })
+      .from(moderationNotices)
+      .where(
+        and(
+          eq(moderationNotices.userId, userId),
+          isNull(moderationNotices.readAt),
+          gte(moderationNotices.createdAt, options.since),
+          inArray(moderationNotices.subject, NOTICE_SUBJECTS),
+        ),
+      ),
+  ]);
+  const of = (...kinds: Kind[]) =>
+    own.filter((row) => kinds.includes(row.kind)).reduce((sum, row) => sum + row.n, 0);
+  return {
+    likes: of("review_like"),
+    comments: of("review_comment", "comment_reply"),
+    follows: of("follow"),
+    community: community?.n ?? 0,
+    notices: notices?.n ?? 0,
+  };
 }
 
 /** The ids of inbox items, split by where they're stored, for markInboxRead. */

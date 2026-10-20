@@ -90,7 +90,7 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 - [x] P4 · Social preview images generated per game, review and profile — M · `UI` — *Share cards (cover in its genre frame, pixel title, rating blocks, review excerpt, the four Slots) plus a Share button that opens the phone's share sheet or copies the link.*
 - [x] P5 · PWA: manifest, icons, install prompt, offline fallback — S · `UI` — *Manifest, card icons (incl. maskable and Apple), and a service worker that only shows an offline page (it caches nothing else). The install prompt is the browser's own; no custom button yet.*
 - [ ] P6 · Comments on reviews and shelves — M · `BOTH`
-- [ ] P7 · Notifications: in-app list and email digest — M · `BOTH` — *In-app inbox done (likes, new followers, community replies) with a bell in the header. Email digest still to do.*
+- [x] P7 · Notifications: in-app list and email digest — M · `BOTH` — *In-app inbox (likes, comments, new followers, community replies, moderation notices) with a bell in the header; opt-in weekly email digest with one-click unsubscribe (docs/deploy.md).*
 - [x] P8 · Personal stats page — M · `BOTH`
 - [ ] P9 · Cloudflare caching for logged-out pages — S · `DATA`
 - [ ] P10 · Accessibility audit and fixes — M · `UI`

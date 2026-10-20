@@ -13,6 +13,7 @@ import {
   connectedAccounts,
   contentReports,
   dailyProgress,
+  emailDigests,
   follows,
   games,
   libraryEntries,
@@ -379,6 +380,13 @@ export async function exportAccountData(
           .orderBy(asc(moderationNotices.createdAt)),
       ])
     : [[], [], []];
+  // The weekly email's setting (migration 0017; previews may not have it, like the social tables).
+  const [digest] = social
+    ? await db
+        .select({ weekly: emailDigests.weekly, lastSentAt: emailDigests.sentAt })
+        .from(emailDigests)
+        .where(eq(emailDigests.userId, userId))
+    : [];
 
   const sessionsBySave = new Map<string, Omit<(typeof sessionRows)[number], "saveId">[]>();
   for (const { saveId, ...session } of sessionRows) {
@@ -393,6 +401,7 @@ export async function exportAccountData(
     exportedAt: now.toISOString(),
     profile: user,
     signInMethods: signIns.map((s) => s.method),
+    weeklyEmail: { on: digest?.weekly ?? false, lastSentAt: digest?.lastSentAt ?? null },
     saves: saveRows.map((s) => ({
       game: s.game,
       platform: s.platform,

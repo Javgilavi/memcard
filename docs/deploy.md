@@ -137,6 +137,29 @@ through Brevo can land in spam (new players then use **Resend email** in the ban
 check their spam folder); once memcard has its own domain, verify the domain in Brevo (or
 switch to Resend with `RESEND_API_KEY`) and they'll arrive reliably.
 
+## The weekly email
+
+Players can turn on a weekly email in **Settings → Weekly email** (it's off until they do). It
+lists their unread notifications from the week and what the people they follow played, finished
+and reviewed; a quiet week sends nothing. It needs the email provider above, plus:
+
+1. In Vercel, **Settings → Environment Variables**, add `CRON_SECRET`: a long random string (any
+   password generator). Vercel sends it to the job, and the job refuses calls without it.
+2. Redeploy. `apps/web/vercel.json` already asks Vercel Cron to call `/api/cron/digest` every day
+   at 08:00 UTC (the Hobby plan allows one run a day; it may start any time in that hour). See
+   **Settings → Cron Jobs** in Vercel to check it's there, or run it now with **Run**.
+
+Each run sends at most `DIGEST_DAILY_LIMIT` emails (default 50) so the free 300 a day leave room
+for password resets (up to 250). Whoever isn't reached waits for the next day's run; each player
+gets one email a week at most, at least six days apart, so running it twice changes nothing.
+Every email has an unsubscribe link that works without signing in, and mail apps show their own
+unsubscribe button (the `List-Unsubscribe` header). Previews never send it.
+
+To try it locally: set `EMAIL_OUTBOX_DIR` and `CRON_SECRET` in `.env`, turn the email on for an
+account that follows someone who logged a game this week, then
+`curl -H "Authorization: Bearer $CRON_SECRET" localhost:3000/api/cron/digest`; the email lands in
+the outbox folder as JSON.
+
 ## Optional settings
 
 Add these under **Settings → Environment Variables**, then redeploy:
@@ -147,6 +170,7 @@ Add these under **Settings → Environment Variables**, then redeploy:
 | `RIOT_API_KEY` | League of Legends match history. Development keys expire every 24 hours. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Sign in with Google. Use `https://<your address>/api/auth/callback/google` as the redirect URL. |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Sign in with Discord, with the same pattern of redirect URL. |
+| `DIGEST_DAILY_LIMIT` | Most weekly emails sent in a day (default 50). Raise it on a paid email plan. |
 | `BETTER_AUTH_URL` | Only with your own domain. Without it, the site uses Vercel's production address. |
 
 ## If something goes wrong

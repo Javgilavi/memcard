@@ -88,6 +88,21 @@ describe("sendEmail", () => {
     });
   });
 
+  it("passes extra headers such as List-Unsubscribe to both providers", async () => {
+    const headers = { "List-Unsubscribe": "<https://m.test/u/x>" };
+    for (const env of [{ BREVO_API_KEY: "k" }, { RESEND_API_KEY: "k" }]) {
+      const { fn, calls } = fakeFetch();
+      const config = emailConfigFromEnv({ ...env, EMAIL_FROM: "m@b.test" })!;
+      await sendEmail(config, { ...message, headers }, { fetch: fn });
+      expect(JSON.parse(calls[0]!.init.body as string).headers).toEqual(headers);
+    }
+    const { fn, calls } = fakeFetch();
+    await sendEmail(emailConfigFromEnv({ BREVO_API_KEY: "k", EMAIL_FROM: "m@b.test" })!, message, {
+      fetch: fn,
+    });
+    expect(JSON.parse(calls[0]!.init.body as string)).not.toHaveProperty("headers");
+  });
+
   it("reports a Resend refusal too", async () => {
     const config = emailConfigFromEnv({ RESEND_API_KEY: "re_secret", EMAIL_FROM: "m@b.test" })!;
     const error = await sendEmail(config, message, { fetch: fakeFetch(403).fn }).catch((e) => e);
