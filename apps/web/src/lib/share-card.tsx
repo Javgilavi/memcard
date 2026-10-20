@@ -5,6 +5,7 @@ import { genreStyle } from "@memcard/core/genres";
 import { ImageResponse } from "next/og";
 import type { ReactElement, ReactNode } from "react";
 import sharp from "sharp";
+import { CARD_PATH, WORDMARK_PATH, WORDMARK_VIEWBOX } from "@/components/layout/logo";
 import { t } from "./i18n";
 import { truncate } from "./text";
 
@@ -167,17 +168,9 @@ export function Blocks({ rating, size = 34 }: { rating: number | null; size?: nu
 
 function Mark({ height }: { height: number }) {
   return (
-    <svg viewBox="0 0 100 112" width={(height * 100) / 112} height={height} aria-hidden="true">
-      <path
-        d="M8 0 H74 L100 26 V104 a8 8 0 0 1 -8 8 H8 a8 8 0 0 1 -8 -8 V8 a8 8 0 0 1 8 -8 Z"
-        fill={SIGNAL}
-      />
-      <rect x="14" y="16" width="50" height="22" rx="3" fill={PAPER} />
-      <rect x="14" y="80" width="12" height="16" fill={PAPER} />
-      <rect x="30" y="80" width="12" height="16" fill={PAPER} />
-      <rect x="46" y="80" width="12" height="16" fill={PAPER} />
-      <rect x="62" y="80" width="12" height="16" fill={PAPER} />
-      <rect x="78" y="80" width="6" height="16" fill={PAPER} />
+    <svg viewBox="0 0 96 102" width={(height * 96) / 102} height={height} aria-hidden="true">
+      <path d={CARD_PATH} fill={SIGNAL} />
+      <rect x="18" y="66" width="60" height="14" rx="3" fill={PAPER} />
     </svg>
   );
 }
@@ -187,9 +180,9 @@ function Brand() {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
       <Mark height={40} />
-      <div style={{ fontSize: 34, fontWeight: 700, letterSpacing: -1.5, color: INK }}>
-        {t("brand.name")}
-      </div>
+      <svg viewBox={WORDMARK_VIEWBOX} width={(26 * 4081) / 733} height={26} aria-hidden="true">
+        <path d={WORDMARK_PATH} fill={INK} />
+      </svg>
       <div style={{ fontSize: 24, color: MUTED, marginLeft: 6 }}>{t("brand.tagline")}</div>
     </div>
   );

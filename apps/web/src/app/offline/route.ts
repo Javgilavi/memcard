@@ -5,11 +5,9 @@ import { t } from "@/lib/i18n";
 export const dynamic = "force-static";
 
 /** The card mark from src/app/icon.svg, inlined so the page needs no other file. */
-const MARK = `<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="-6 0 112 112">
-<path d="M8 0 H74 L100 26 V104 a8 8 0 0 1 -8 8 H8 a8 8 0 0 1 -8 -8 V8 a8 8 0 0 1 8 -8 Z" fill="var(--signal)"/>
-<rect x="14" y="16" width="50" height="22" rx="3" fill="var(--paper)"/>
-<g fill="var(--paper)"><rect x="14" y="80" width="12" height="16"/><rect x="30" y="80" width="12" height="16"/><rect x="46" y="80" width="12" height="16"/><rect x="62" y="80" width="12" height="16"/><rect x="78" y="80" width="6" height="16"/></g>
-<rect x="78.75" y="80.75" width="10.5" height="14.5" fill="none" stroke="var(--paper)" stroke-width="1.5"/>
+const MARK = `<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="-8 -5 112 112">
+<path d="M10 0H70L96 26V92a10 10 0 0 1-10 10H10A10 10 0 0 1 0 92V10A10 10 0 0 1 10 0Z" fill="var(--signal)"/>
+<rect x="18" y="66" width="60" height="14" rx="3" fill="var(--paper)"/>
 </svg>`;
 
 const escapeHtml = (text: string) =>

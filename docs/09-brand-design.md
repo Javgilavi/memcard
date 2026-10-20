@@ -50,12 +50,11 @@ Before committing: search EUIPO and USPTO trademark databases for software and o
 
 ## Logo
 
-Concept file: [`design/logo-concept.svg`](../design/logo-concept.svg). It is a sketch to set direction, not final artwork.
+The artwork lives in code: `apps/web/src/components/layout/logo.tsx` (the mark and the wordmark), `apps/web/src/app/icon.svg` (the favicon, rendered to the app icons by `apps/web/scripts/render-app-icons.mjs`), and the share cards (`apps/web/src/lib/share-card.tsx`). The first concept, a card holding five rating blocks, is kept in [`design/logo-concept.svg`](../design/logo-concept.svg).
 
-- **Mark:** a memory-card silhouette — a rounded rectangle with one corner cut at 45° — holding five blocks, the rating unit. The cut corner is the signature.
-- **Wordmark:** `memcard`, lowercase, in the display typeface, tight letter-spacing.
-- **Works at 16 px:** at favicon size the mark reduces to the notched rectangle alone.
-- **One colour.** The mark is a single flat colour. No gradients, no glow.
+- **Mark:** a memory-card silhouette, a rounded rectangle with the top-right corner cut at 45°, with one label slot near the bottom. The cut corner is the signature. Nothing else goes on it, so it reads the same at 16 px as in the header.
+- **Wordmark:** `memcard`, lowercase, in Outfit SemiBold (600) with −0.03em tracking, outlined as an SVG path so the site downloads no extra font for it. To change it, run `design/wordmark.py <font.woff2>` (needs `fonttools` and `brotli`) and paste the path and viewBox into `logo.tsx`.
+- **One colour.** The mark is flat `signal` with the slot cut out in `paper`; the wordmark is `ink`. No gradients, no glow.
 
 ## Colour
 
@@ -83,7 +82,8 @@ All open-licensed (SIL Open Font License), self-hosted.
 
 | Role | Typeface | Why |
 |------|----------|-----|
-| Display: headings, wordmark, big numbers | **Bricolage Grotesque** | Characterful, slightly irregular, reads as editorial rather than tech |
+| Display: headings and big numbers | **Bricolage Grotesque** | Characterful, slightly irregular, reads as editorial rather than tech |
+| Wordmark only | **Outfit** SemiBold, outlined | Calm, round and geometric; drawn as a path, not loaded as a font |
 | Text: reviews, interface | **Inter** | Neutral, highly legible at small sizes, broad language support |
 | Data: dates, hours, stats, metadata | **JetBrains Mono** | The memory-card-screen feel, in small doses |
 
