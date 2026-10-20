@@ -2,7 +2,9 @@ import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testi
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   addComment,
+  addToList,
   blockUser,
+  createList,
   createCommunityReply,
   createCommunityThread,
   exportAccountData,
@@ -17,7 +19,9 @@ import {
   listFeed,
   listFrontPageReviews,
   listGameReviews,
+  listCommunityThreads,
   listInbox,
+  listListsWithGame,
   logSave,
   toggleCommunityFollow,
   unblockUser,
@@ -180,5 +184,59 @@ describe("blocking", () => {
     await blockUser(db, them.id, author.id);
     await addComment(db, author.id, save.id, say("Thanks"));
     expect(await listInbox(db, them.id, { community: false })).toEqual([]);
+  });
+
+  it("keeps shelves and discussions of blocked players off game pages and thread lists", async () => {
+    const me = await insertUser(db);
+    const them = await insertUser(db);
+    const friend = await insertUser(db);
+    const game = await insertGame(db);
+    const shelf = async (ownerId: string) => {
+      const list = await createList(db, ownerId, { title: `Shelf of ${ownerId}` });
+      await addToList(db, ownerId, list.id, game.id);
+      return list.id;
+    };
+    const thread = async (authorId: string, title: string) =>
+      (
+        await createCommunityThread(db, authorId, {
+          gameId: game.id,
+          kind: "debate",
+          title,
+          body: "Let's argue about it properly this time, please.",
+        })
+      ).id;
+    const myShelf = await shelf(me.id);
+    const theirShelf = await shelf(them.id);
+    const friendsShelf = await shelf(friend.id);
+    const myThread = await thread(me.id, "My thread about the ending");
+    const theirThread = await thread(them.id, "Their thread about the ending");
+    const friendsThread = await thread(friend.id, "A friend's thread about it");
+    await createCommunityReply(db, them.id, friendsThread, { body: "Their reply" });
+    await createCommunityReply(db, me.id, friendsThread, { body: "My reply" });
+
+    // Blocked by them: works the same in both directions.
+    await blockUser(db, them.id, me.id);
+
+    const shelves = async (viewerId?: string) =>
+      (await listListsWithGame(db, game.id, { viewerId })).map((l) => l.id).sort();
+    expect(await shelves(me.id)).toEqual([myShelf, friendsShelf].sort());
+    expect(await shelves(them.id)).toEqual([theirShelf, friendsShelf].sort());
+    expect(await shelves()).toHaveLength(3);
+
+    const threads = async (viewerId?: string) =>
+      (await listCommunityThreads(db, { gameId: game.id, viewerId })).threads;
+    const ids = (rows: { id: string }[]) => rows.map((r) => r.id).sort();
+    expect(ids(await threads(me.id))).toEqual([myThread, friendsThread].sort());
+    expect(ids(await threads(them.id))).toEqual([theirThread, friendsThread].sort());
+    expect(await threads()).toHaveLength(3);
+    // The reply counts match what each one sees inside the thread.
+    const count = async (viewerId?: string) =>
+      (await threads(viewerId)).find((t) => t.id === friendsThread)?.replyCount;
+    expect(await count(me.id)).toBe(1);
+    expect(await count(friend.id)).toBe(2);
+    expect(await count()).toBe(2);
+    expect(
+      ids((await listCommunityThreads(db, { authorId: them.id, viewerId: me.id })).threads),
+    ).toEqual([]);
   });
 });
