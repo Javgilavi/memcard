@@ -45,11 +45,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProfilePage({ params }: Props) {
   const profile = await loadProfile((await params).handle);
   if (!profile) notFound();
-  const viewer = await getViewer();
-  const [recent, discussions, badges] = await Promise.all([
+  const [recent, viewer, discussions, badges] = await Promise.all([
     listDiary(getDb(), profile.id, { limit: 8, safety: socialAvailable() }),
+    getViewer(),
     communityAvailable()
-      ? listCommunityThreads(getDb(), { authorId: profile.id, limit: 4, viewerId: viewer?.id })
+      ? getViewer().then((viewer) =>
+          listCommunityThreads(getDb(), { authorId: profile.id, limit: 4, viewerId: viewer?.id }),
+        )
       : Promise.resolve(null),
     getBadges(getDb(), profile.id),
   ]);

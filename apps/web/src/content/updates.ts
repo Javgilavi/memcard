@@ -245,9 +245,18 @@ export function sortedChangelog(entries: ChangelogEntry[] = changelog) {
   return [...entries].sort((a, b) => b.date.localeCompare(a.date));
 }
 
-/** The entry the "New" dot compares with. */
+/**
+ * What the "New" dot compares with: the ids of every entry on the newest date,
+ * so a second entry added on the same day counts as new wherever it sits.
+ */
 export function latestChangelogId(entries: ChangelogEntry[] = changelog) {
-  return sortedChangelog(entries)[0]?.id ?? null;
+  const newest = sortedChangelog(entries)[0]?.date;
+  if (!newest) return null;
+  return entries
+    .filter((entry) => entry.date === newest)
+    .map((entry) => entry.id)
+    .sort()
+    .join(",");
 }
 
 /** Resolves `me:` links for a signed-in reader and drops them for visitors. */
