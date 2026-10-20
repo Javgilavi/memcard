@@ -15,7 +15,11 @@ interface ToastItem {
   id: number;
   message: string;
   tone: Tone;
+  leaving?: boolean;
 }
+
+const SHOWN_MS = 3000;
+const LEAVE_MS = 220; // matches .toast-leaving in globals.css
 
 const ToastContext = createContext<((message: string, tone?: Tone) => void) | null>(null);
 
@@ -27,7 +31,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback((message: string, tone: Tone = "success") => {
     const id = ++nextId.current;
     setItems((current) => [...current.slice(-2), { id, message, tone }]);
-    setTimeout(() => setItems((current) => current.filter((t) => t.id !== id)), 3200);
+    // Slide out first, then remove, so it leaves instead of vanishing.
+    setTimeout(
+      () => setItems((current) => current.map((t) => (t.id === id ? { ...t, leaving: true } : t))),
+      SHOWN_MS,
+    );
+    setTimeout(
+      () => setItems((current) => current.filter((t) => t.id !== id)),
+      SHOWN_MS + LEAVE_MS,
+    );
   }, []);
 
   const value = useMemo(() => show, [show]);
@@ -44,8 +56,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={item.id}
             role="status"
             className={`toast pointer-events-auto rounded-sm px-4 py-2.5 text-sm font-semibold shadow-lg ${
-              item.tone === "error" ? "bg-signal text-on-signal" : "bg-ink text-paper"
-            }`}
+              item.leaving ? "toast-leaving" : ""
+            } ${item.tone === "error" ? "bg-signal text-on-signal" : "bg-ink text-paper"}`}
           >
             {item.message}
           </div>

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openGame, signUp } from "./helpers";
+import { openGame, settle, signUp } from "./helpers";
 
 test("sign up, find a game, log it with a rating and review, see it in the diary", async ({
   page,
@@ -9,6 +9,8 @@ test("sign up, find a game, log it with a rating and review, see it in the diary
 
   await page.getByRole("button", { name: "Save a play" }).click();
   const dialog = page.getByRole("dialog");
+  // The rating is read from where the click lands, so let the sheet finish sliding in.
+  await settle(page);
   await dialog.getByRole("button", { name: "4 blocks" }).click({ position: { x: 30, y: 18 } });
   await expect(dialog.getByRole("slider", { name: "Rating" })).toHaveAttribute(
     "aria-valuenow",

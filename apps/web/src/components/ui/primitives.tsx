@@ -2,15 +2,16 @@ import type { ComponentProps, ReactNode } from "react";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
+// btn-* classes (globals.css): raised buttons lift and press; the primary one sits on a ledge.
 const variants: Record<Variant, string> = {
-  primary: "bg-signal text-on-signal hover:brightness-95",
-  secondary: "border border-line bg-surface text-ink hover:border-ink-muted",
+  primary: "btn-primary btn-raised bg-signal text-on-signal hover:brightness-95",
+  secondary: "btn-raised border border-line bg-surface text-ink hover:border-ink-muted",
   ghost: "text-ink hover:bg-surface",
-  danger: "border border-line text-signal-text hover:border-signal",
+  danger: "btn-raised border border-line text-signal-text hover:border-signal",
 };
 
 export function buttonClass(variant: Variant = "primary", extra = "") {
-  return `inline-flex items-center justify-center gap-2 rounded-sm px-4 py-2 text-sm font-semibold transition disabled:opacity-60 ${variants[variant]} ${extra}`;
+  return `btn inline-flex items-center justify-center gap-2 rounded-sm px-4 py-2 text-sm font-semibold disabled:opacity-60 ${variants[variant]} ${extra}`;
 }
 
 export function Label({ children, ...props }: ComponentProps<"label">) {
