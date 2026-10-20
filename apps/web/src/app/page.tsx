@@ -197,7 +197,9 @@ export default async function HomePage() {
       : cachedVisitorSections(),
     viewer ? listByStatus(db, viewer.id, "playing", { limit: 12 }) : Promise.resolve([]),
     viewer ? listFeed(db, viewer.id, { limit: 6, safety }) : Promise.resolve([]),
-    communityAvailable() ? listCommunityThreads(db, { limit: 3 }) : Promise.resolve(null),
+    communityAvailable()
+      ? listCommunityThreads(db, { limit: 3, viewerId: viewer?.id })
+      : Promise.resolve(null),
   ]);
   const { reviews, shelves } = visitor;
   const likes = safety

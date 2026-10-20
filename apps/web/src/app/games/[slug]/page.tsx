@@ -78,7 +78,7 @@ export default async function GamePage({ params }: Props) {
     viewer ? getStatus(db, viewer.id, game.id) : Promise.resolve(null),
     cachedSimilarGames(game.id),
     communityAvailable()
-      ? listCommunityThreads(db, { gameId: game.id, limit: 4 })
+      ? listCommunityThreads(db, { gameId: game.id, limit: 4, viewerId: viewer?.id })
       : Promise.resolve(null),
   ]);
   const [likes, commentCounts, myLists, featuring] = social
@@ -93,7 +93,7 @@ export default async function GamePage({ params }: Props) {
           reviews.map((r) => r.saveId),
         ),
         viewer ? getListsForGame(db, viewer.id, game.id) : Promise.resolve(null),
-        listListsWithGame(db, game.id),
+        listListsWithGame(db, game.id, { viewerId: viewer?.id }),
       ])
     : [null, null, null, []];
   const average = formatAverage(stats?.ratingAvg ?? null);
