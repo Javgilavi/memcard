@@ -49,7 +49,9 @@ export default async function ProfilePage({ params }: Props) {
     listDiary(getDb(), profile.id, { limit: 8, safety: socialAvailable() }),
     getViewer(),
     communityAvailable()
-      ? listCommunityThreads(getDb(), { authorId: profile.id, limit: 4 })
+      ? getViewer().then((viewer) =>
+          listCommunityThreads(getDb(), { authorId: profile.id, limit: 4, viewerId: viewer?.id }),
+        )
       : Promise.resolve(null),
     getBadges(getDb(), profile.id),
   ]);

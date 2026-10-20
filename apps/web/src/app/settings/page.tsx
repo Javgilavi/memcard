@@ -17,6 +17,8 @@ import { ProfileForm } from "@/components/profile/profile-form";
 import { SlotsForm } from "@/components/profile/slots-form";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
+import { WhatsNewLink } from "@/components/updates/whats-new-link";
+import { latestChangelogId } from "@/content/updates";
 import { digestAvailable } from "@/lib/digest";
 import { emailAvailable } from "@/lib/email";
 import { formatDate } from "@/lib/format";
@@ -176,6 +178,23 @@ export default async function SettingsPage({
             )}
           </section>
         ) : null}
+        <section id="whats-new" className="scroll-mt-24 space-y-4">
+          <SectionTitle>{t("updates.settingsTitle")}</SectionTitle>
+          <p className="text-sm text-ink-muted">{t("updates.settingsHint")}</p>
+          <div className="flex flex-wrap gap-3">
+            <WhatsNewLink
+              latestId={latestChangelogId()}
+              signedIn
+              className={buttonClass("secondary")}
+              newLabel={t("updates.newHint")}
+            >
+              {t("updates.changelog")}
+            </WhatsNewLink>
+            <Link href="/roadmap" className={buttonClass("secondary")}>
+              {t("updates.roadmap")}
+            </Link>
+          </div>
+        </section>
         <section id="data" className="scroll-mt-24 space-y-4">
           <SectionTitle>{t("account.title")}</SectionTitle>
           <p className="text-sm text-ink-muted">{t("account.exportHint")}</p>

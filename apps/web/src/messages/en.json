@@ -926,5 +926,26 @@
     "badLinkTitle": "This link doesn't work",
     "badLinkBody": "It may be cut short or from an account that no longer exists. You can turn the weekly email off in your settings.",
     "home": "Back to memcard"
+  },
+  "updates": {
+    "footer": "About memcard",
+    "changelog": "What's new",
+    "roadmap": "Roadmap",
+    "new": "New",
+    "newHint": "new since your last visit",
+    "changelogIntro": "Everything we've shipped, newest first.",
+    "changelogDescription": "What's new in memcard: every feature we've shipped, newest first, in plain English.",
+    "roadmapTitle": "What's coming",
+    "roadmapIntro": "What we're working on, what comes after, and what we've decided not to do — and why.",
+    "roadmapDescription": "memcard's roadmap: what's coming next, what comes later, and what isn't planned.",
+    "stage": {
+      "next": "Coming next",
+      "later": "Later",
+      "notPlanned": "Not planned"
+    },
+    "seeRoadmap": "See what's coming next",
+    "seeChangelog": "See what's new",
+    "settingsTitle": "What's new",
+    "settingsHint": "Recent changes to memcard, and what we're working on next."
   }
 }
