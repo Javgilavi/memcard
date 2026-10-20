@@ -106,7 +106,14 @@ describe("importRows", () => {
       { gameId: owned.id, status: "finished", rating: 10, review: "Overwrite?" },
       { gameId: queued.id, status: "finished", rating: 10 },
     ]);
-    expect(result).toEqual({ saved: 2, listed: 1, alreadyThere: 3, byHand: 0, unknown: 0 });
+    expect(result).toEqual({
+      saved: 2,
+      listed: 1,
+      alreadyThere: 3,
+      byHand: 0,
+      unknown: 0,
+      reviewsHeld: 0,
+    });
 
     const [hadesSave] = await db.select().from(saves).where(eq(saves.gameId, hades.id));
     expect(hadesSave).toMatchObject({ rating: 9, finishedOn: "2024-02-03", platformId: pc!.id });
@@ -209,7 +216,14 @@ describe("importRows", () => {
     const result = await importRows(db, user.id, [
       { gameId: "00000000-0000-4000-8000-000000000000", status: "finished" },
     ]);
-    expect(result).toEqual({ saved: 0, listed: 0, alreadyThere: 0, byHand: 0, unknown: 1 });
+    expect(result).toEqual({
+      saved: 0,
+      listed: 0,
+      alreadyThere: 0,
+      byHand: 0,
+      unknown: 1,
+      reviewsHeld: 0,
+    });
     expect(await db.select().from(libraryEntries)).toEqual([]);
   });
 
@@ -282,7 +296,14 @@ describe("games picked by hand", () => {
       [5, { skip: true }],
     ]);
     const result = await importRows(db, user.id, rowsToImport(rows, decisions));
-    expect(result).toEqual({ saved: 2, listed: 0, alreadyThere: 1, byHand: 1, unknown: 0 });
+    expect(result).toEqual({
+      saved: 2,
+      listed: 0,
+      alreadyThere: 1,
+      byHand: 1,
+      unknown: 0,
+      reviewsHeld: 0,
+    });
 
     const ratings = await db
       .select({ gameId: saves.gameId, rating: saves.rating })
@@ -302,6 +323,13 @@ describe("games picked by hand", () => {
       { gameId: game.id, status: "queued", byHand: true },
       { gameId: "00000000-0000-4000-8000-000000000000", status: "queued", byHand: true },
     ]);
-    expect(result).toEqual({ saved: 0, listed: 1, alreadyThere: 0, byHand: 1, unknown: 1 });
+    expect(result).toEqual({
+      saved: 0,
+      listed: 1,
+      alreadyThere: 0,
+      byHand: 1,
+      unknown: 1,
+      reviewsHeld: 0,
+    });
   });
 });

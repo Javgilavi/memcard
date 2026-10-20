@@ -49,3 +49,10 @@ test("a broken verification link explains what to do", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "That link didn't work" })).toBeVisible();
   await audit(page);
 });
+
+test("the open resend route is closed, so it can't probe addresses", async ({ request }) => {
+  const response = await request.post("/api/auth/send-verification-email", {
+    data: { email: "someone@example.test" },
+  });
+  expect(response.status()).toBe(403);
+});

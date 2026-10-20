@@ -391,6 +391,7 @@ async function visibleThread(db: DbOrTx, id: string) {
 }
 
 export async function toggleCommunityFollow(db: Db, userId: string, threadId: string) {
+  await assertWithinLimit(db, userId, "community");
   await visibleThread(db, threadId);
   const [existing] = await db
     .select()
@@ -411,6 +412,7 @@ export async function toggleCommunityFollow(db: Db, userId: string, threadId: st
 }
 
 export async function toggleCommunityBookmark(db: Db, userId: string, threadId: string) {
+  await assertWithinLimit(db, userId, "community");
   await visibleThread(db, threadId);
   const key = and(eq(communityBookmarks.threadId, threadId), eq(communityBookmarks.userId, userId));
   const [existing] = await db.select().from(communityBookmarks).where(key);
@@ -419,6 +421,7 @@ export async function toggleCommunityBookmark(db: Db, userId: string, threadId: 
 }
 
 export async function toggleCommunityHelpful(db: Db, userId: string, threadId: string) {
+  await assertWithinLimit(db, userId, "community");
   const thread = await visibleThread(db, threadId);
   if (thread.kind !== "guide") throw new CoreError("invalid", "Only guides can be marked helpful.");
   if (thread.authorId === userId)

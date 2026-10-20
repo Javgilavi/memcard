@@ -6,8 +6,9 @@ import { CoreError } from "./errors.ts";
 /**
  * Email verification. Accounts made with an email and password, while the
  * site can send email, start unverified: they can browse, log and rate, but
- * nothing they write is public (reviews, comments, community posts, shelves)
- * until they follow the link in their email. Google and Discord sign-ins,
+ * can't publish text or pictures (reviews, session notes, comments, community
+ * posts, shelves, a new name or bio, an uploaded picture) until they follow
+ * the link in their email. Google and Discord sign-ins,
  * and every account from before verification existed, count as verified.
  *
  * Which accounts still have to verify is a mark next to Better Auth's tokens

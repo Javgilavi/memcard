@@ -6,6 +6,7 @@ import {
   addComment,
   addSession,
   addToList,
+  avatarKeyPrefix,
   clearEmailVerification,
   createCommunityReply,
   createCommunityThread,
@@ -15,6 +16,7 @@ import {
   logSave,
   needsEmailVerification,
   requireEmailVerification,
+  setAvatar,
   setListItemNote,
   updateProfile,
   updateSave,
@@ -65,15 +67,23 @@ describe("email verification", () => {
       }),
     ).rejects.toEqual(unverified);
     await expect(
-      updateProfile(db, user.id, { name: "Ana", handle: "ana_new", bio: "Buy cheap gold" }),
+      updateProfile(db, user.id, { name: user.name, handle: "ana_new", bio: "Buy cheap gold" }),
+    ).rejects.toEqual(unverified);
+    // An import goes through without its reviews, and says how many it held back.
+    const other = await insertGame(db, { title: "Celeste" });
+    const imported = await importRows(db, user.id, [
+      { gameId: other.id, status: "finished", rating: 8, review: "Great" },
+    ]);
+    expect(imported).toMatchObject({ saved: 1, reviewsHeld: 1 });
+    await expect(
+      updateProfile(db, user.id, { name: "Free gold here", handle: user.handle, bio: "" }),
     ).rejects.toEqual(unverified);
     await expect(
-      importRows(db, user.id, [
-        { gameId: game.id, status: "finished", rating: 8, review: "Great" },
-      ]),
+      setAvatar(db, user.id, `/media/avatars/${avatarKeyPrefix(user.id)}-0123456789ab.webp`),
     ).rejects.toEqual(unverified);
     // Without public text these go through.
-    await updateProfile(db, user.id, { name: "Ana", handle: "ana_new", bio: "" });
+    await updateProfile(db, user.id, { name: user.name, handle: "ana_new", bio: "" });
+    await setAvatar(db, user.id, "preset:slime");
   });
 
   it("blocks comments and community replies until verified, then allows them", async () => {

@@ -92,11 +92,13 @@ export async function resolveNewHandle(
 export async function updateProfile(db: DbOrTx, userId: string, input: ProfileInput) {
   const data = parse(profileInputSchema, input);
   await assertWithinLimit(db, userId, "profile");
-  if (data.bio) {
-    // A bio is public: a new one waits for a verified address.
-    const [current] = await db.select({ bio: users.bio }).from(users).where(eq(users.id, userId));
-    if (current?.bio !== data.bio) await assertCanPostPublicly(db, userId);
-  }
+  // A new name or bio is public text: it waits for a verified address.
+  const [current] = await db
+    .select({ name: users.name, bio: users.bio })
+    .from(users)
+    .where(eq(users.id, userId));
+  if (current && (current.name !== data.name || (data.bio && current.bio !== data.bio)))
+    await assertCanPostPublicly(db, userId);
   if (await isHandleTaken(db, data.handle, userId)) {
     throw new CoreError("conflict", "That handle is taken", { handle: "That handle is taken" });
   }
@@ -127,6 +129,8 @@ export async function setSlots(db: DbOrTx, userId: string, gameIds: (string | nu
  */
 export async function setAvatar(db: DbOrTx, userId: string, image: string | null) {
   await assertWithinLimit(db, userId, "profile");
+  // Presets are ours; an uploaded picture is the player's own content, so it waits for verification.
+  if (image !== null && isOwnUploadedAvatar(image, userId)) await assertCanPostPublicly(db, userId);
   if (image !== null && !findPreset(image) && !isOwnUploadedAvatar(image, userId)) {
     throw new CoreError("invalid", "That picture can't be used");
   }

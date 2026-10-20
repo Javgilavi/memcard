@@ -102,7 +102,9 @@ export const auth = betterAuth({
     ? {
         emailVerification: {
           sendOnSignUp: true,
-          autoSignInAfterVerification: true,
+          // No sign-in from the link: someone who signed up with another person's address
+          // mustn't get that person signed in to the account they control.
+          autoSignInAfterVerification: false,
           expiresIn: 24 * 60 * 60,
           sendVerificationEmail: async ({
             user,
@@ -199,8 +201,9 @@ export const auth = betterAuth({
             throw error;
           }
         },
-        // A new email-and-password account waits for its address to be verified (the email
-        // goes out right after this). Social sign-ins and older accounts never get the mark.
+        // A new email-and-password account waits for its address to be verified. Better Auth
+        // runs this once sign-up's transaction commits, before answering, so the player never
+        // sees the account without the mark. Social sign-ins and older accounts never get it.
         after: async (user, ctx) => {
           if (ctx?.path === "/sign-up/email" && emailAvailable() && !user.emailVerified)
             await requireEmailVerification(getDb(), user.id);

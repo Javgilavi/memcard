@@ -670,7 +670,8 @@
     "doneByHand": "{count} of them were games you picked by hand.",
     "doneSkipped": "Left out: {count} (skipped, or no game picked).",
     "doneUnknown": "{count} games have left the catalogue since you read the file and weren't imported.",
-    "openQueue": "Open your queue"
+    "openQueue": "Open your queue",
+    "reviewsHeld": "{count} reviews were left out: reviews are public, so verify your email first and add them from each game's page."
   },
   "badges": {
     "title": "{name}'s badges",
@@ -886,6 +887,7 @@
     "unblockName": "Unblock {name}"
   },
   "verify": {
+    "pageTitle": "Verify your email",
     "bannerTitle": "Check your inbox",
     "bannerBody": "We sent a link to {email}. Until you follow it you can log and rate games, but reviews, comments, shelves and posts wait.",
     "resend": "Resend email",
@@ -895,7 +897,7 @@
     "doneBody": "Thanks. You can now write reviews, comments and shelves.",
     "doneLink": "Back to memcard",
     "failedTitle": "That link didn't work",
-    "failedBody": "It has expired or was already used. Sign in and send a new one from the banner at the top.",
+    "failedBody": "It has expired or isn't valid. Send a new one with “Resend email” in the banner at the top (sign in first if you're signed out).",
     "emailSubject": "Verify your memcard email",
     "emailGreeting": "Hi,",
     "emailIntro": "Welcome to memcard. Follow this link to confirm your email address, so you can write reviews, comments and shelves.",

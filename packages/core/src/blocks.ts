@@ -95,7 +95,6 @@ export async function blockUser(db: DbOrTx, blockerId: string, blockedId: string
 
 /** Unblocks. Follows removed by the block don't come back. */
 export async function unblockUser(db: DbOrTx, blockerId: string, blockedId: string) {
-  await assertWithinLimit(db, blockerId, "block");
   await db
     .delete(userBlocks)
     .where(and(eq(userBlocks.blockerId, blockerId), eq(userBlocks.blockedId, blockedId)));

@@ -276,6 +276,11 @@ function Preview({
         <p className="font-semibold">
           {t("import.done", { saved: result.saved, listed: result.listed })}
         </p>
+        {result.reviewsHeld > 0 ? (
+          <p className="text-sm text-ink-muted">
+            {t("import.reviewsHeld", { count: result.reviewsHeld })}
+          </p>
+        ) : null}
         {result.byHand > 0 ? (
           <p className="text-sm text-ink-muted">
             {t("import.doneByHand", { count: result.byHand })}

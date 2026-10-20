@@ -6,6 +6,7 @@ import {
   createCommunityThread,
   deleteCommunityReply,
   deleteCommunityThread,
+  isRateLimited,
   markCommunityNotificationsRead,
   moderateCommentReport,
   moderateCommunityReport,
@@ -38,6 +39,11 @@ function threadFields(data: FormData) {
     body: formString(data, "body") ?? "",
     hasSpoilers: data.get("hasSpoilers") === "on",
   };
+}
+
+/** Toggles over the hourly limit just don't change; the page shows what's true. */
+function ignoreRateLimit(error: unknown) {
+  if (!isRateLimited(error)) throw error;
 }
 
 export async function createThreadAction(_state: FormState, data: FormData): Promise<FormState> {
@@ -123,21 +129,21 @@ export async function deleteReplyAction(threadId: string, replyId: string) {
 export async function toggleFollowAction(threadId: string) {
   available();
   const viewer = await requireViewer(`/community/${threadId}`);
-  await toggleCommunityFollow(getDb(), viewer.id, threadId);
+  await toggleCommunityFollow(getDb(), viewer.id, threadId).catch(ignoreRateLimit);
   revalidatePath(`/community/${threadId}`);
 }
 
 export async function toggleBookmarkAction(threadId: string) {
   available();
   const viewer = await requireViewer(`/community/${threadId}`);
-  await toggleCommunityBookmark(getDb(), viewer.id, threadId);
+  await toggleCommunityBookmark(getDb(), viewer.id, threadId).catch(ignoreRateLimit);
   revalidatePath(`/community/${threadId}`);
 }
 
 export async function toggleHelpfulAction(threadId: string) {
   available();
   const viewer = await requireViewer(`/community/${threadId}`);
-  await toggleCommunityHelpful(getDb(), viewer.id, threadId);
+  await toggleCommunityHelpful(getDb(), viewer.id, threadId).catch(ignoreRateLimit);
   revalidatePath(`/community/${threadId}`);
 }
 
@@ -155,7 +161,12 @@ export async function reportContentAction(
 ) {
   available();
   const viewer = await requireViewer(`/community/${threadId}`);
-  await reportCommunityContent(getDb(), viewer.id, threadId, replyId, formString(data, "reason"));
+  try {
+    await reportCommunityContent(getDb(), viewer.id, threadId, replyId, formString(data, "reason"));
+  } catch (error) {
+    if (!isRateLimited(error)) throw error;
+    redirect(`/community/${threadId}?reported=limited`);
+  }
   redirect(`/community/${threadId}?reported=1`);
 }
 

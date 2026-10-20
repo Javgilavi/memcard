@@ -17,18 +17,20 @@ import { CoreError } from "./errors.ts";
  * their own limits, counted from their rows (comments.ts, community.ts).
  */
 export const HOURLY_LIMITS = {
-  /** Logging, editing and deleting saves (reviews included) and play sessions. */
+  /** Logging and editing saves (reviews included) and play sessions. Deleting isn't limited. */
   save: 200,
   /** Want to play / playing / shelved statuses. */
   status: 300,
   like: 300,
   /** Following and unfollowing players. */
   follow: 200,
-  /** Creating, editing and filling shelves. */
+  /** Creating, editing and filling shelves (removing, reordering and deleting aren't limited). */
   shelf: 500,
+  /** Following, bookmarking and marking community discussions helpful. */
+  community: 300,
   /** Reports of reviews, comments, shelves, profiles and community posts. */
   report: 30,
-  /** Blocking and unblocking. */
+  /** Blocking (unblocking isn't limited: the block count already stops loops). */
   block: 60,
   /** Profile changes: name, handle, bio, pinned games, picture. */
   profile: 60,

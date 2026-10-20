@@ -118,7 +118,6 @@ export async function updateList(db: DbOrTx, userId: string, listId: string, inp
 }
 
 export async function deleteList(db: DbOrTx, userId: string, listId: string) {
-  await assertWithinLimit(db, userId, "shelf");
   await db.transaction(async (tx) => {
     await ownList(tx, userId, listId);
     await tx.delete(lists).where(eq(lists.id, listId));
@@ -155,7 +154,6 @@ export async function addToList(
 
 /** Takes a game off the list and closes the gap. Removing one that isn't there changes nothing. */
 export async function removeFromList(db: DbOrTx, userId: string, listId: string, gameId: string) {
-  await assertWithinLimit(db, userId, "shelf");
   await db.transaction(async (tx) => {
     await ownList(tx, userId, listId);
     await renumber(tx, listId);
@@ -181,7 +179,6 @@ export async function moveListItem(
   gameId: string,
   to: number,
 ) {
-  await assertWithinLimit(db, userId, "shelf");
   await db.transaction(async (tx) => {
     await ownList(tx, userId, listId);
     await renumber(tx, listId);

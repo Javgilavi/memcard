@@ -4,9 +4,10 @@ import { notFound } from "next/navigation";
 import { buttonClass } from "@/components/ui/primitives";
 import { emailAvailable } from "@/lib/email";
 import { t } from "@/lib/i18n";
+import { getPendingVerification } from "@/lib/session";
 
 export const metadata: Metadata = {
-  title: t("verify.doneTitle"),
+  title: t("verify.pageTitle"),
   robots: { index: false },
 };
 
@@ -20,14 +21,15 @@ export default async function VerifyEmailPage({
   searchParams: Promise<{ error?: string }>;
 }) {
   if (!emailAvailable()) notFound();
-  const { error } = await searchParams;
+  // A bad link, or a visit while the address still waits (a link from an older email).
+  const failed = Boolean((await searchParams).error) || Boolean(await getPendingVerification());
   return (
     <div className="mx-auto max-w-sm space-y-4">
       <h1 className="text-4xl font-bold">
-        {error ? t("verify.failedTitle") : t("verify.doneTitle")}
+        {failed ? t("verify.failedTitle") : t("verify.doneTitle")}
       </h1>
-      <p role={error ? "alert" : "status"}>
-        {error ? t("verify.failedBody") : t("verify.doneBody")}
+      <p role={failed ? "alert" : "status"}>
+        {failed ? t("verify.failedBody") : t("verify.doneBody")}
       </p>
       <Link href="/" className={buttonClass("primary")}>
         {t("verify.doneLink")}

@@ -4,10 +4,10 @@ import { and, asc, desc, eq, lt, sql } from "drizzle-orm";
 import { assertCanPostPublicly } from "./email-verification.ts";
 import { forbidden, notFound } from "./errors.ts";
 import { isGoty, primaryGenreSlug } from "./games.ts";
-import { writeStatus } from "./library.ts";
 import { assertWithinLimit } from "./limits.ts";
 import { notBlocked, reviewShown, type SafetyOptions } from "./safety.ts";
 import { recomputeGameStats } from "./stats.ts";
+import { writeStatus } from "./status.ts";
 import {
   parse,
   type SaveInput,
@@ -109,7 +109,6 @@ export async function updateSave(db: DbOrTx, userId: string, saveId: string, inp
 }
 
 export async function deleteSave(db: DbOrTx, userId: string, saveId: string) {
-  await assertWithinLimit(db, userId, "save");
   return db.transaction(async (tx) => {
     const save = await getOwnedSave(tx, userId, saveId);
     await tx.delete(saves).where(eq(saves.id, saveId));
@@ -274,7 +273,6 @@ export async function addSession(db: DbOrTx, userId: string, saveId: string, inp
 }
 
 export async function deleteSession(db: DbOrTx, userId: string, sessionId: string) {
-  await assertWithinLimit(db, userId, "save");
   const [session] = await db
     .select({ saveId: playSessions.saveId })
     .from(playSessions)
