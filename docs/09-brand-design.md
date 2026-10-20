@@ -114,16 +114,16 @@ Short, functional, and never required to understand anything. All of it turns of
 | Rows that don't fit | ‹ › buttons appear on the side with more to see, and that edge fades out. Phones swipe; the arrows shrink a little when pressed. |
 | Switching tabs or filters | The indicator slides; cards that stay put don't move, new ones fade in. No card ever flies across the grid. |
 | Hovering a card | It lifts 4 px with a slight tilt and a soft shadow; the art zooms a touch. Pressing it settles it back down for a moment, like pushing a cartridge in. |
-| Buttons | Primary and secondary buttons sit on a solid ledge (a darker edge under them, like a console button). Hover raises them 1 px; pressing pushes them down onto the ledge (60 ms). |
-| Choosing a status | The chosen status fills with its colour and gives one springy pop. |
-| Lists appearing | Items rise and grow into place in sequence, 35 ms apart, capped at 12 (the count restarts every 30 items, so pages loaded by scrolling don't wait). |
-| Focus | The keyboard focus ring snaps in from slightly further out. |
+| Buttons | Primary buttons sit on a solid ledge (a darker edge under them, like a console button); outlined ones stay flat. Where there's a pointer, hover raises them 1 px; pressing pushes them down (60 ms). |
+| Choosing a status | The chosen status fills with its colour and gives one springy pop (only when picked, not on every visit). |
+| Lists appearing | The first 12 items fade and grow into place in sequence, 35 ms apart; the rest (below the fold) just appear, so long lists stay smooth. No vertical travel, since the page itself rises. |
+| Focus | On buttons and links, the keyboard focus ring snaps in from slightly further out (text fields just show it). |
 | Rating | Each block "writes" with a small springy pop as it fills. |
 | Dialogs | Bottom sheet slides up on phones; pops in with a slight spring on larger screens. |
 | Confirmations | A toast springs up from the bottom, stays three seconds, then drops away (220 ms) instead of vanishing. |
 | Empty states | The illustration floats gently up and down. |
 
-Timing tokens live on `:root` in `globals.css`: `--dur-quick` 120 ms, `--dur` 220 ms, `--dur-slow` 360 ms, with `--ease-out`, `--ease-in` and `--ease-spring` (a small overshoot, for things that "click" into place). Nothing lasts longer than 420 ms except the idle float.
+Timing tokens live on `:root` in `globals.css`: `--dur-quick` 120 ms, `--dur` 220 ms, `--dur-slow` 360 ms, with `--ease-out`, `--ease-in` and `--ease-spring` (a small overshoot, for things that "click" into place). A staggered list finishes within about 750 ms; everything else within 420 ms, except the idle float.
 
 ## Layout
 

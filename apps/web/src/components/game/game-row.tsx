@@ -42,7 +42,7 @@ export function GameRow({
   };
 
   const arrow =
-    "hidden size-8 items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:border-ink-muted active:scale-90 disabled:opacity-30 sm:inline-flex";
+    "hidden size-8 items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:border-ink-muted motion-safe:active:scale-90 disabled:opacity-30 sm:inline-flex";
 
   return (
     <section aria-label={title}>

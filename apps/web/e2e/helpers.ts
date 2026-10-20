@@ -52,17 +52,23 @@ export async function audit(page: Page) {
   // contrast is measured on final colours. Endless ones (the floating
   // empty-state art, card sheen) and scroll-driven ones (the header shadow)
   // never finish on their own and don't change text colour, so skip them.
+  // A short floor catches animations that start just after the page settles;
+  // a ceiling keeps a stuck animation from hanging the test.
+  await page.waitForTimeout(100);
   await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter(
-          (a) =>
-            a.timeline === document.timeline &&
-            a.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY,
-        )
-        .map((a) => a.finished.catch(() => undefined)),
-    ),
+    Promise.race([
+      Promise.all(
+        document
+          .getAnimations()
+          .filter(
+            (a) =>
+              a.timeline === document.timeline &&
+              a.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY,
+          )
+          .map((a) => a.finished.catch(() => undefined)),
+      ),
+      new Promise((resolve) => setTimeout(resolve, 2000)),
+    ]),
   );
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

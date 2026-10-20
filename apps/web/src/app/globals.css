@@ -115,10 +115,12 @@
     letter-spacing: -0.02em;
     line-height: 1.1;
   }
-  /* The focus ring snaps in like a menu cursor. */
   :focus-visible {
     outline: 2px solid var(--signal);
     outline-offset: 2px;
+  }
+  /* On controls (not text fields, which also show it on a click) the ring snaps in like a menu cursor. */
+  :where(a, button, summary, [role="tab"]):focus-visible {
     animation: focus-snap var(--dur) var(--ease-spring);
   }
 }
@@ -247,89 +249,90 @@
 }
 
 /*
- * Card lists rise in one after another, 35 ms apart and capped at 12, when they
- * first appear. Cards that stay across a filter change don't animate again.
- * The count restarts every 30 cards, so each page of "load more" rises the same way.
+ * Card lists fade and grow into place one after another, 35 ms apart, when
+ * they first appear. Only the first 12 animate: longer lists (a big queue)
+ * would otherwise animate hundreds of cards at once, and cards further down
+ * are below the fold anyway. Cards that stay across a filter change don't
+ * animate again. No vertical travel: the page itself already rises in.
  */
 @keyframes list-rise {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.98);
+    transform: scale(0.97);
   }
 }
-.appear > * {
-  --stagger: 12;
+.appear > :nth-child(-n + 12) {
   animation: list-rise var(--dur-slow) var(--ease-out) both;
-  animation-delay: calc(var(--stagger) * 35ms);
+  animation-delay: calc(var(--stagger, 0) * 35ms);
 }
-.appear > :nth-child(30n + 1) {
-  --stagger: 0;
-}
-.appear > :nth-child(30n + 2) {
+.appear > :nth-child(2) {
   --stagger: 1;
 }
-.appear > :nth-child(30n + 3) {
+.appear > :nth-child(3) {
   --stagger: 2;
 }
-.appear > :nth-child(30n + 4) {
+.appear > :nth-child(4) {
   --stagger: 3;
 }
-.appear > :nth-child(30n + 5) {
+.appear > :nth-child(5) {
   --stagger: 4;
 }
-.appear > :nth-child(30n + 6) {
+.appear > :nth-child(6) {
   --stagger: 5;
 }
-.appear > :nth-child(30n + 7) {
+.appear > :nth-child(7) {
   --stagger: 6;
 }
-.appear > :nth-child(30n + 8) {
+.appear > :nth-child(8) {
   --stagger: 7;
 }
-.appear > :nth-child(30n + 9) {
+.appear > :nth-child(9) {
   --stagger: 8;
 }
-.appear > :nth-child(30n + 10) {
+.appear > :nth-child(10) {
   --stagger: 9;
 }
-.appear > :nth-child(30n + 11) {
+.appear > :nth-child(11) {
   --stagger: 10;
 }
-.appear > :nth-child(30n + 12) {
+.appear > :nth-child(12) {
   --stagger: 11;
 }
 
 /*
- * Buttons press like a console's: a hard ledge underneath (flat, no blur, so
- * it stays printed-looking) that grows on hover and sinks when pressed.
+ * Primary buttons press like a console's: a hard ledge underneath (flat, no
+ * blur, so it stays printed-looking) that grows on hover and sinks when
+ * pressed. Outlined buttons stay flat and only lift. In the components layer
+ * so classes passed to buttonClass() can still override them.
  */
-.btn {
-  --ledge-h: 3px;
-  box-shadow: 0 var(--ledge-h) 0 0 var(--btn-ledge, transparent);
-  transition:
-    transform var(--dur-quick) var(--ease-out),
-    box-shadow var(--dur-quick) var(--ease-out),
-    background-color var(--dur) ease,
-    border-color var(--dur) ease,
-    color var(--dur) ease,
-    filter var(--dur) ease;
-}
-.btn-primary {
-  --btn-ledge: var(--ledge);
-}
-.btn-secondary,
-.btn-danger {
-  --ledge-h: 2px;
-  --btn-ledge: var(--line);
-}
-.btn-raised:not(:disabled):hover {
-  --ledge-h: 4px;
-  transform: translateY(-1px);
-}
-.btn-raised:not(:disabled):active {
-  --ledge-h: 1px;
-  transform: translateY(2px);
-  transition-duration: 60ms;
+@layer components {
+  .btn {
+    --ledge-h: 3px;
+    box-shadow: 0 var(--ledge-h) 0 0 var(--btn-ledge, transparent);
+    transition:
+      transform var(--dur-quick) var(--ease-out),
+      box-shadow var(--dur-quick) var(--ease-out),
+      background-color var(--dur) ease,
+      border-color var(--dur) ease,
+      color var(--dur) ease,
+      opacity var(--dur) ease,
+      filter var(--dur) ease;
+  }
+  .btn-primary {
+    --btn-ledge: var(--ledge);
+  }
+  /* Hover only where there's a pointer: on phones it would stick after a tap. */
+  @media (hover: hover) {
+    .btn-raised:not(:disabled):hover {
+      --ledge-h: 4px;
+      transform: translateY(-1px);
+    }
+  }
+  .btn-raised:not(:disabled):active {
+    --ledge-h: 1px;
+    transform: translateY(2px);
+    transition-duration: 60ms;
+  }
 }
 
 /* A status or choice that gets picked pops into place. */

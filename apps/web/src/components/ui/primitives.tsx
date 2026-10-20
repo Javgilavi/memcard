@@ -2,13 +2,12 @@ import type { ComponentProps, ReactNode } from "react";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
-// btn-* classes (globals.css) give the raised ones a ledge that sinks when pressed.
+// btn-* classes (globals.css): raised buttons lift and press; the primary one sits on a ledge.
 const variants: Record<Variant, string> = {
   primary: "btn-primary btn-raised bg-signal text-on-signal hover:brightness-95",
-  secondary:
-    "btn-secondary btn-raised border border-line bg-surface text-ink hover:border-ink-muted",
+  secondary: "btn-raised border border-line bg-surface text-ink hover:border-ink-muted",
   ghost: "text-ink hover:bg-surface",
-  danger: "btn-danger btn-raised border border-line text-signal-text hover:border-signal",
+  danger: "btn-raised border border-line text-signal-text hover:border-signal",
 };
 
 export function buttonClass(variant: Variant = "primary", extra = "") {
