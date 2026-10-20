@@ -12,7 +12,9 @@ import { and, asc, count, desc, eq, gte, inArray, isNull, ne, sql } from "drizzl
 import { z } from "zod";
 import { assertNotBlocked, notBlockedWith } from "./blocks.ts";
 import { isCommunityModerator } from "./community.ts";
+import { assertCanPostPublicly } from "./email-verification.ts";
 import { CoreError, forbidden, isCoreError, notFound } from "./errors.ts";
+import { assertWithinLimit } from "./limits.ts";
 import { tellWriter } from "./notices.ts";
 import { notify } from "./notifications.ts";
 import { parse } from "./validation.ts";
@@ -73,6 +75,7 @@ async function findComment(db: DbOrTx, commentId: string) {
 
 export async function addComment(db: DbOrTx, userId: string, saveId: string, raw: CommentInput) {
   const input = parse(commentSchema, raw);
+  await assertCanPostPublicly(db, userId);
   return db.transaction(async (tx) => {
     // One comment at a time per writer, so parallel sends can't slip past the hourly limit.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`comments:${userId}`}))`);
@@ -129,6 +132,7 @@ export async function editComment(
 ) {
   const input = parse(commentSchema, raw);
   if (!isId(commentId)) throw notFound("Comment");
+  await assertCanPostPublicly(db, userId);
   // One statement: a comment hidden a moment ago can't be edited any more.
   const edited = await db
     .update(reviewComments)
@@ -226,6 +230,7 @@ export async function reportComment(
 ) {
   const reason = parse(reasonSchema, rawReason);
   if (!isId(commentId)) throw notFound("Comment");
+  await assertWithinLimit(db, reporterId, "report");
   await db.transaction(async (tx) => {
     // Locked, so it can't be hidden or deleted mid-report, and two reports at once count once.
     const [comment] = await tx

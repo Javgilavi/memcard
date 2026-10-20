@@ -2,9 +2,11 @@ import type { DbOrTx } from "@memcard/db";
 import { games, libraryEntries, platforms, reviews, saves } from "@memcard/db/schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
+import { assertCanPostPublicly } from "./email-verification.ts";
 import { notFound } from "./errors.ts";
 import { type GameSummary, getGamesByIds } from "./games.ts";
 import type { ImportRow, ImportStatus } from "./import-file.ts";
+import { assertWithinLimit } from "./limits.ts";
 import { recomputeGameStatsFor } from "./stats.ts";
 import { isoDate, latestAllowedDate, parse, ratingSchema } from "./validation.ts";
 
@@ -193,6 +195,9 @@ export async function importRows(
   input: ConfirmedImportRow[],
 ): Promise<ImportResult> {
   const rows = parse(confirmedImportSchema, input);
+  await assertWithinLimit(db, userId, "import");
+  // Imported reviews are public like any other.
+  if (rows.some((r) => r.review)) await assertCanPostPublicly(db, userId);
   const firstPerGame = new Map<string, (typeof rows)[number]>();
   for (const row of rows) if (!firstPerGame.has(row.gameId)) firstPerGame.set(row.gameId, row);
   const unique = [...firstPerGame.values()];

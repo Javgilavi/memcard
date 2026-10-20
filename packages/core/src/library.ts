@@ -3,10 +3,22 @@ import { games, libraryEntries } from "@memcard/db/schema";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { notFound } from "./errors.ts";
 import { isGoty, primaryGenreSlug } from "./games.ts";
+import { assertWithinLimit } from "./limits.ts";
 import { type LibraryStatus, parse, statusSchema } from "./validation.ts";
 
 /** Sets or clears (`null`) the user's current status for a game. */
 export async function setStatus(
+  db: DbOrTx,
+  userId: string,
+  gameId: string,
+  status: LibraryStatus | null,
+) {
+  await assertWithinLimit(db, userId, "status");
+  return writeStatus(db, userId, gameId, status);
+}
+
+/** setStatus without the hourly limit, for saves (which count against their own). */
+export async function writeStatus(
   db: DbOrTx,
   userId: string,
   gameId: string,

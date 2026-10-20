@@ -3,6 +3,7 @@ import { reviewLikes, reviews, saves } from "@memcard/db/schema";
 import { and, count, eq, inArray, sql } from "drizzle-orm";
 import { assertNotBlocked } from "./blocks.ts";
 import { CoreError, notFound } from "./errors.ts";
+import { assertWithinLimit } from "./limits.ts";
 import { notify, withdrawNotification } from "./notifications.ts";
 
 /** The review's author, with the review locked until the transaction ends so it can't vanish mid-like. */
@@ -19,6 +20,7 @@ async function reviewAuthor(db: DbOrTx, saveId: string) {
 
 /** Likes a written review and tells its author. Liking it again changes nothing. */
 export async function likeReview(db: DbOrTx, userId: string, saveId: string) {
+  await assertWithinLimit(db, userId, "like");
   await db.transaction(async (tx) => {
     const authorId = await reviewAuthor(tx, saveId);
     if (authorId === userId) throw new CoreError("invalid", "You can't like your own review");
@@ -34,6 +36,7 @@ export async function likeReview(db: DbOrTx, userId: string, saveId: string) {
 }
 
 export async function unlikeReview(db: DbOrTx, userId: string, saveId: string) {
+  await assertWithinLimit(db, userId, "like");
   await db.transaction(async (tx) => {
     const authorId = await reviewAuthor(tx, saveId).catch(() => null);
     // No review: its likes and their notifications are already gone with it.
