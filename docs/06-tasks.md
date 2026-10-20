@@ -69,28 +69,28 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 
 - [x] B1 · Follows and activity table; write activities from core — M · `DATA` — *v0.1: follows done; the feed reads saves directly, no separate activities table yet.*
 - [x] B2 · Feed page with cursor pagination — M · `UI` — *v0.1: on the home page; `listFeed` supports a `before` cursor, the UI shows the latest 6.*
-- [ ] B3 · Likes on reviews — S · `BOTH`
+- [x] B3 · Likes on reviews — S · `BOTH` — *On game pages, the home page and each review; the author gets a notification.*
 - [ ] B4 · Shelves: create, reorder, notes, visibility — L · `BOTH`
 - [x] B5 · Steam link (OpenID) and owned-games import with playtime — L · `DATA` — *v0.1: plus playtime-delta sessions every 6 h, private profiles via the user's own key, and League of Legends via the Riot API. Untested against live Steam/Riot until keys are added.*
-- [ ] B6 · Backloggd export and generic CSV import with a preview-and-match step — L · `DATA`
-- [ ] B7 · Import progress interface and unmatched-games resolver — M · `UI`
-- [ ] B8 · Reports, blocking, and the moderation queue — L · `BOTH`
+- [ ] B6 · Backloggd export and generic CSV import with a preview-and-match step — L · `DATA` — *Generic CSV import done (Settings → Import your games), with a preview and close-match checks. Backloggd has no export API, so it comes in through any CSV a player makes.*
+- [x] B7 · Import progress interface and unmatched-games resolver — M · `UI` — *Each game not found (or only closely matched) gets a search to pick the right game by hand, or Skip; counts of matched / picked by hand / skipped / still to pick update as the player decides, and the summary links to the diary and queue.*
+- [x] B8 · Reports, blocking, and the moderation queue — L · `BOTH` — *Reviews, shelves and profiles can be reported like comments and community posts; one moderation page; hiding tells the writer why; blocking from a profile, listed in Settings. Suspending accounts and appeals still to do (docs/10).*
 - [ ] B9 · Rate limiting on auth and write endpoints — S · `DATA`
-- [ ] B10 · Data export and account deletion — M · `DATA`
+- [x] B10 · Data export and account deletion — M · `DATA` — *Settings → Your data: a JSON download and deletion confirmed by handle and password.*
 - [ ] B11 · Invite codes and waitlist batches — S · `DATA`
 - [ ] B12 · Terms, privacy policy, community guidelines, contact address — M · `BOTH`
-- [ ] B13 · Transactional email: verification, password reset — S · `DATA`
+- [ ] B13 · Transactional email: verification, password reset — S · `DATA` — *Password reset done: Brevo or Resend through `integrations/email.ts` (setup in [deploy.md](deploy.md)), single-use one-hour links, every session signed out afterwards. Email verification still to do.*
 - [ ] B14 · Product analytics events for the success measures — S · `DATA`
 
 ## R3 — Public 1.0
 
-- [ ] P1 · Logged-out home page and popular-this-week sections — M · `UI`
+- [x] P1 · Logged-out home page and popular-this-week sections — M · `UI` — *`core/home.ts`: popular this week (all-time fallback), new reviews, shelves people made, pitch; cached 5 minutes.*
 - [x] P2 · Browse pages by platform, genre, year — M · `BOTH` — *v0.1: `/games` with genre, platform and five sorts, endless scroll.*
-- [ ] P3 · SEO: metadata, canonical URLs, sitemap, structured data for games and reviews — M · `DATA`
-- [ ] P4 · Social preview images generated per game, review and profile — M · `UI`
-- [ ] P5 · PWA: manifest, icons, install prompt, offline fallback — S · `UI`
+- [x] P3 · SEO: metadata, canonical URLs, sitemap, structured data for games and reviews — M · `DATA` — *robots.txt, a sitemap index split into parts (games with art, profiles, reviews), canonical addresses and descriptions, schema.org `VideoGame` and `Review` data. Submit `/sitemap-index.xml` in Google Search Console once there's a domain.*
+- [x] P4 · Social preview images generated per game, review and profile — M · `UI` — *Share cards (cover in its genre frame, pixel title, rating blocks, review excerpt, the four Slots) plus a Share button that opens the phone's share sheet or copies the link.*
+- [x] P5 · PWA: manifest, icons, install prompt, offline fallback — S · `UI` — *Manifest, card icons (incl. maskable and Apple), and a service worker that only shows an offline page (it caches nothing else). The install prompt is the browser's own; no custom button yet.*
 - [ ] P6 · Comments on reviews and shelves — M · `BOTH`
-- [ ] P7 · Notifications: in-app list and email digest — M · `BOTH`
+- [ ] P7 · Notifications: in-app list and email digest — M · `BOTH` — *In-app inbox done (likes, new followers, community replies) with a bell in the header. Email digest still to do.*
 - [x] P8 · Personal stats page — M · `BOTH`
 - [ ] P9 · Cloudflare caching for logged-out pages — S · `DATA`
 - [ ] P10 · Accessibility audit and fixes — M · `UI`
@@ -107,7 +107,7 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 - [ ] M4 · Subscriptions and entitlements schema; webhook handler — M · `DATA`
 - [ ] M5 · Pricing page, checkout, billing portal link — M · `UI`
 - [ ] M6 · Entitlement checks in core; supporter badge — S · `DATA`
-- [ ] M7 · Supporter features: advanced stats, year in review, profile themes — L · `BOTH`
+- [ ] M7 · Supporter features: advanced stats, year in review, profile themes — L · `BOTH` — *A free year in review shipped early as Wrapped (`/u/<handle>/wrapped/<year>`), to bring people in; supporter extras can build on it.*
 
 ## R5 — Open platform
 
@@ -116,7 +116,7 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 - [ ] O3 · MCP server: read-only tools first — M · `DATA`
 - [ ] O4 · OAuth for MCP and third-party apps; write tools — L · `DATA`
 - [ ] O5 · Game embeddings with `pgvector`; "similar games" — M · `DATA`
-- [ ] O6 · "What should I play next" — L · `BOTH`
+- [ ] O6 · "What should I play next" — L · `BOTH` — *A first, non-AI version shipped: `/next` picks from the queue by mood (catalogue tags), with a reroll.*
 - [ ] O7 · Natural-language search — M · `BOTH`
 - [ ] O8 · Per-user AI usage limits and a cost dashboard — S · `DATA`
 

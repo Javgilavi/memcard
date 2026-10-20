@@ -2,6 +2,7 @@ import type { DbOrTx } from "@memcard/db";
 import {
   gameGenres,
   gameStats,
+  games,
   genres,
   libraryEntries,
   platforms,
@@ -10,7 +11,8 @@ import {
   saves,
   users,
 } from "@memcard/db/schema";
-import { asc, count, desc, eq, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, sql } from "drizzle-orm";
+import { reviewShown, type SafetyOptions, shownReview } from "./safety.ts";
 
 /**
  * Recomputes one game's aggregates from its saves. Called after every write
@@ -28,7 +30,7 @@ export async function recomputeGameStats(db: DbOrTx, gameId: string) {
         left join ${saves} s2 on s2.game_id = ${gameId} and s2.rating = bucket
         group by bucket order by bucket
       )`,
-      reviewCount: sql<number>`count(${reviews.saveId})::int`,
+      reviewCount: sql<number>`(count(${reviews.saveId}) filter (where ${shownReview('"reviews"')}))::int`,
     })
     .from(saves)
     .leftJoin(reviews, eq(reviews.saveId, saves.id))
@@ -48,9 +50,43 @@ export async function recomputeGameStats(db: DbOrTx, gameId: string) {
     .onConflictDoUpdate({ target: gameStats.gameId, set: values });
 }
 
-/** Recomputes every game that has at least one save. */
+/**
+ * The same for many games in one statement, for bulk writes (imports, a
+ * deleted account) against a remote database, where a statement per game
+ * would take seconds. Games left with no saves get zeroes.
+ */
+export async function recomputeGameStatsFor(db: DbOrTx, gameIds: string[]) {
+  const ids = [...new Set(gameIds)];
+  if (ids.length === 0) return;
+  const buckets = sql.join(
+    Array.from({ length: 10 }, (_, i) => sql`count(*) filter (where s.rating = ${i + 1})::int`),
+    sql`, `,
+  );
+  const list = sql.join(
+    ids.map((id) => sql`(${id}::uuid)`),
+    sql`, `,
+  );
+  await db.execute(sql`
+    insert into ${gameStats} (game_id, save_count, rating_count, rating_avg, histogram, review_count, updated_at)
+    select ids.id, count(s.id)::int, count(s.rating)::int, avg(s.rating)::real,
+           array[${buckets}], (count(r.save_id) filter (where ${shownReview("r")}))::int, now()
+      from (values ${list}) as ids(id)
+      join ${games} g on g.id = ids.id
+      left join ${saves} s on s.game_id = ids.id
+      left join ${reviews} r on r.save_id = s.id
+     group by ids.id
+    on conflict (game_id) do update set
+      save_count = excluded.save_count, rating_count = excluded.rating_count,
+      rating_avg = excluded.rating_avg, histogram = excluded.histogram,
+      review_count = excluded.review_count, updated_at = excluded.updated_at`);
+}
+
+/** Recomputes every game that has saves or stats (so a game whose last save went is zeroed). */
 export async function recomputeAllGameStats(db: DbOrTx) {
-  const rows = await db.selectDistinct({ gameId: saves.gameId }).from(saves);
+  const rows = await db
+    .selectDistinct({ gameId: saves.gameId })
+    .from(saves)
+    .union(db.select({ gameId: gameStats.gameId }).from(gameStats));
   for (const { gameId } of rows) await recomputeGameStats(db, gameId);
   return rows.length;
 }
@@ -69,7 +105,8 @@ export async function getGameStats(db: DbOrTx, gameId: string) {
  * The numbers in a profile's header. One query: every profile page shows them
  * next to its own data, and each extra query competes for the same connections.
  */
-export async function getUserCounts(db: DbOrTx, userId: string) {
+export async function getUserCounts(db: DbOrTx, userId: string, options: SafetyOptions = {}) {
+  const shown = reviewShown(options);
   const [row] = await db
     .select({
       saves: sql<number>`(select count(*)::int from ${saves} where ${saves.userId} = ${userId})`,
@@ -78,7 +115,8 @@ export async function getUserCounts(db: DbOrTx, userId: string) {
       queued: sql<number>`(select count(*)::int from ${libraryEntries}
         where ${libraryEntries.userId} = ${userId} and ${libraryEntries.status} = 'queued')`,
       reviews: sql<number>`(select count(*)::int from ${reviews}
-        join ${saves} on ${saves.id} = ${reviews.saveId} where ${saves.userId} = ${userId})`,
+        join ${saves} on ${saves.id} = ${reviews.saveId}
+        where ${saves.userId} = ${userId}${shown ? sql` and ${shown}` : sql``})`,
     })
     .from(users)
     .where(eq(users.id, userId));
@@ -115,7 +153,13 @@ export async function getUserStats(db: DbOrTx, userId: string) {
     db
       .select({ year: playedYear, count: count() })
       .from(saves)
-      .where(eq(saves.userId, userId))
+      // An undated import was played some time before it was imported: it has no year.
+      .where(
+        and(
+          eq(saves.userId, userId),
+          sql`not (${saves.importedAt} is not null and ${saves.finishedOn} is null and ${saves.startedOn} is null)`,
+        ),
+      )
       .groupBy(playedYear)
       .orderBy(asc(playedYear)),
     db

@@ -2,12 +2,13 @@ import { listCommunityNotifications } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { PageTransition } from "@/components/ui/transitions";
 import { communityAvailable } from "@/lib/community-availability";
 import { formatRelative } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { requireViewer } from "@/lib/session";
+import { socialAvailable } from "@/lib/social-availability";
 import { markNotificationsReadAction } from "../actions";
 
 export const metadata: Metadata = { title: t("community.notifications") };
@@ -15,6 +16,8 @@ export const dynamic = "force-dynamic";
 
 export default async function CommunityNotificationsPage() {
   if (!communityAvailable()) notFound();
+  // One inbox: where it exists, community replies are read there with everything else.
+  if (socialAvailable()) redirect("/notifications");
   const viewer = await requireViewer("/community/notifications");
   const notifications = await listCommunityNotifications(getDb(), viewer.id);
   const hasUnread = notifications.some((item) => !item.readAt);

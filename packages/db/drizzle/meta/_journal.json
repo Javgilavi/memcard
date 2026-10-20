@@ -85,6 +85,41 @@
       "when": 1791153721083,
       "tag": "0011_military_omega_red",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1792054172791,
+      "tag": "0012_windy_mindworm",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1792057672487,
+      "tag": "0013_modern_hitman",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1792073710227,
+      "tag": "0014_lonely_enchantress",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1792076767900,
+      "tag": "0015_flaky_fallen_one",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1792173448203,
+      "tag": "0016_yellow_makkari",
+      "breakpoints": true
     }
   ]
 }

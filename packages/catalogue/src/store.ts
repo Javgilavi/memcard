@@ -437,7 +437,7 @@ export interface SyncResult {
 /**
  * Deletes games that turned out not to belong in the catalogue (software,
  * adult-only), as judged by `byProvider`. Never one that someone has logged,
- * queued or pinned, or that a source more trusted than `byProvider` knows
+ * queued, pinned or listed, or that a source more trusted than `byProvider` knows
  * (Wikidata can't remove what Steam accepted; nothing removes the seed's).
  * Deleted games are remembered in catalogue_exclusions so imports don't
  * bring them back. Returns how many were deleted.
@@ -462,6 +462,7 @@ export async function pruneGames(
             sql`not exists (select 1 from saves s where s.game_id = ${games.id})`,
             sql`not exists (select 1 from library_entries l where l.game_id = ${games.id})`,
             sql`not exists (select 1 from profile_slots p where p.game_id = ${games.id})`,
+            sql`not exists (select 1 from list_items li where li.game_id = ${games.id})`,
             trusted.length > 0
               ? sql`not exists (select 1 from game_external_ids e
                                 where e.game_id = ${games.id} and e.provider in ${trusted})`

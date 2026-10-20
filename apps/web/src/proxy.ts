@@ -38,5 +38,9 @@ function sameSecret(given: string, expected: string) {
 export const config = {
   // Build assets, resized images and the bundled cover art stay public, so
   // image optimisation (which fetches covers without the password) keeps working.
-  matcher: ["/((?!_next/static|_next/image|covers/|favicon.ico|icon|apple-icon).*)"],
+  // So do the app manifest, icons, service worker and offline page: browsers
+  // fetch those without the password too.
+  matcher: [
+    "/((?!_next/static|_next/image|covers/|favicon.ico|icon|apple-icon|manifest\\.webmanifest$|sw\\.js$|offline$).*)",
+  ],
 };

@@ -1,0 +1,64 @@
+import type { ListPreview } from "@memcard/core";
+import Link from "next/link";
+import { formatDate } from "@/lib/format";
+import { t } from "@/lib/i18n";
+import { MiniCard } from "../game/game-card";
+import { Mono } from "../ui/primitives";
+
+export const gameCount = (count: number) =>
+  count === 1 ? t("lists.countOne") : t("lists.count", { count });
+
+/** A shelf as a card: its first four covers, name and size, and who made it when shown away from their profile. */
+export function ListCard({
+  list,
+  href,
+  owner,
+}: {
+  /** Hidden by moderators: only its owner's own listing has it. */
+  list: Omit<ListPreview, "isHidden"> & { isHidden?: boolean };
+  href: string;
+  owner?: { name: string };
+}) {
+  // Always four places, like a memory card's slots; unused ones stay empty.
+  const slots = [0, 1, 2, 3].map((i) => list.games[i]);
+  return (
+    <Link
+      href={href}
+      className="notch group flex h-full flex-col gap-3 border border-line bg-surface p-3 transition hover:border-ink-muted"
+    >
+      <div className="flex gap-1.5" aria-hidden="true">
+        {slots.map((game, i) =>
+          game ? (
+            <MiniCard key={game.id} game={game} className="w-1/4" />
+          ) : (
+            // biome-ignore lint/suspicious/noArrayIndexKey: empty slots have nothing else to key on
+            <div key={`empty-${i}`} className="notch-sm aspect-[3/4] w-1/4 bg-ink/5" />
+          ),
+        )}
+      </div>
+      <div className="min-w-0">
+        <h3 className="font-semibold leading-tight break-words group-hover:text-signal-text">
+          {list.title}
+        </h3>
+        {owner ? (
+          <p className="text-sm text-ink-muted">{t("lists.by", { name: owner.name })}</p>
+        ) : null}
+        <Mono>
+          {[
+            gameCount(list.count),
+            list.ranked ? t("lists.rankedBadge") : null,
+            list.isHidden ? t("safety.hiddenBadge") : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </Mono>
+        {list.description ? (
+          <p className="mt-1 line-clamp-2 text-sm text-ink-muted">{list.description}</p>
+        ) : null}
+        <p className="mt-1 font-mono text-[10px] text-ink-muted">
+          {t("lists.updated", { date: formatDate(list.updatedAt, "short") })}
+        </p>
+      </div>
+    </Link>
+  );
+}

@@ -23,10 +23,15 @@ export function SearchBox({
   onPick,
   autoFocus = false,
   className = "",
+  label = t("nav.search"),
+  inputId,
 }: {
   onPick?: (game: SearchHit) => void;
   autoFocus?: boolean;
   className?: string;
+  /** The input's accessible name, when several search boxes share a page. */
+  label?: string;
+  inputId?: string;
 }) {
   const router = useRouter();
   const listId = useId();
@@ -97,6 +102,7 @@ export function SearchBox({
 
   const input = (
     <input
+      id={inputId}
       type="search"
       name="q"
       value={query}
@@ -105,14 +111,17 @@ export function SearchBox({
       onFocus={() => hits.length > 0 && setOpen(true)}
       onBlur={() => setTimeout(() => setOpen(false), 150)}
       placeholder={t("search.placeholder")}
-      aria-label={t("nav.search")}
+      aria-label={label}
       role="combobox"
       aria-expanded={open && hits.length > 0}
       aria-controls={listId}
       aria-autocomplete="list"
-      aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
+      // Only while the options are shown: a closed list has no option to point at.
+      aria-activedescendant={
+        open && hits.length > 0 && active >= 0 ? `${listId}-${active}` : undefined
+      }
       autoComplete="off"
-      // biome-ignore lint/a11y/noAutofocus: only used inside a dialog the user just opened
+      // biome-ignore lint/a11y/noAutofocus: only right after the user asked to search (a dialog, a "pick another game" button)
       autoFocus={autoFocus}
       className="w-full rounded-sm border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-ink-muted"
     />

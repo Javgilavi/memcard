@@ -4,6 +4,7 @@ import { and, asc, desc, eq, lt, sql } from "drizzle-orm";
 import { forbidden, notFound } from "./errors.ts";
 import { isGoty, primaryGenreSlug } from "./games.ts";
 import { setStatus } from "./library.ts";
+import { notBlocked, reviewShown, type SafetyOptions } from "./safety.ts";
 import { recomputeGameStats } from "./stats.ts";
 import {
   parse,
@@ -72,7 +73,21 @@ export async function updateSave(db: DbOrTx, userId: string, saveId: string, inp
     await tx.update(saves).set(next).where(eq(saves.id, saveId));
 
     if (data.review === null) {
-      await tx.delete(reviews).where(eq(reviews.saveId, saveId));
+      // A review moderators hid keeps its row, emptied: deleting it would drop its reports
+      // and let the same text come back as a new, visible review. Read through to_jsonb
+      // so this works where the column doesn't exist yet (previews).
+      const [row] = await tx
+        .select({
+          hidden: sql<boolean>`coalesce((to_jsonb(${reviews}) ->> 'is_hidden')::boolean, false)`,
+        })
+        .from(reviews)
+        .where(eq(reviews.saveId, saveId));
+      if (row?.hidden)
+        await tx
+          .update(reviews)
+          .set({ body: "", hasSpoilers: false })
+          .where(eq(reviews.saveId, saveId));
+      else await tx.delete(reviews).where(eq(reviews.saveId, saveId));
     } else if (data.review) {
       await tx
         .insert(reviews)
@@ -116,13 +131,18 @@ const saveListColumns = {
   review: { body: reviews.body, hasSpoilers: reviews.hasSpoilers },
 };
 
-/** A save with its game, review, sessions and owner. Saves are public. */
-export async function getSave(db: DbOrTx, saveId: string) {
+/**
+ * A save with its game, review, sessions and owner. Saves are public. A review
+ * moderators hid comes back as null, with `reviewHidden` set and the text in
+ * `hiddenReview`, only for its author's edit form (so saving keeps it).
+ */
+export async function getSave(db: DbOrTx, saveId: string, options: SafetyOptions = {}) {
   const [row] = await db
     .select({
       ...saveListColumns,
       platformId: saves.platformId,
       author: { id: users.id, handle: users.handle, name: users.name, image: users.image },
+      reviewHidden: options.safety === false ? sql<boolean>`false` : reviews.isHidden,
     })
     .from(saves)
     .innerJoin(games, eq(games.id, saves.gameId))
@@ -136,37 +156,63 @@ export async function getSave(db: DbOrTx, saveId: string) {
     .from(playSessions)
     .where(eq(playSessions.saveId, saveId))
     .orderBy(desc(playSessions.playedOn), desc(playSessions.createdAt));
-  return { ...row, review: row.review?.body ? row.review : null, sessions };
+  const { reviewHidden, ...save } = row;
+  const hidden = Boolean(reviewHidden) && Boolean(row.review?.body);
+  const review = row.review?.body ? row.review : null;
+  return {
+    ...save,
+    review: hidden ? null : review,
+    reviewHidden: hidden,
+    hiddenReview: hidden ? review : null,
+    sessions,
+  };
 }
 
 export type SaveDetail = NonNullable<Awaited<ReturnType<typeof getSave>>>;
 
 /**
  * The diary: a user's saves, newest first by the date they happened
- * (finish date, else start date, else when logged). Paginated by month.
+ * (finish date, else start date, else when logged). Pages end on whole days
+ * (`before`, a date) unless one day holds more than a page (an import logs
+ * hundreds at once): then `after`, a save id, continues right after that
+ * entry. The cursor's own row is read in SQL, so its exact time is used.
  */
 export async function listDiary(
   db: DbOrTx,
   userId: string,
-  options: { before?: string; limit?: number } = {},
+  options: { before?: string; after?: string; limit?: number } & SafetyOptions = {},
 ) {
   const day = sql<string>`coalesce(${saves.finishedOn}, ${saves.startedOn}, ${saves.createdAt}::date)`;
+  const after = options.after
+    ? sql`(${day}, ${saves.createdAt}, ${saves.id}) < (
+        select coalesce(c.finished_on, c.started_on, c.created_at::date), c.created_at, c.id
+          from ${saves} c where c.id = ${options.after} and c.user_id = ${userId})`
+    : undefined;
   const rows = await db
     .select({ ...saveListColumns, day })
     .from(saves)
     .innerJoin(games, eq(games.id, saves.gameId))
     .leftJoin(platforms, eq(platforms.id, saves.platformId))
-    .leftJoin(reviews, eq(reviews.saveId, saves.id))
-    .where(and(eq(saves.userId, userId), options.before ? lt(day, options.before) : undefined))
-    .orderBy(desc(day), desc(saves.createdAt))
+    .leftJoin(reviews, and(eq(reviews.saveId, saves.id), reviewShown(options)))
+    .where(
+      and(eq(saves.userId, userId), options.before ? lt(day, options.before) : undefined, after),
+    )
+    .orderBy(desc(day), desc(saves.createdAt), desc(saves.id))
     .limit(options.limit ?? 100);
   return rows.map((r) => ({ ...r, review: r.review?.body ? r.review : null }));
 }
 
 export type DiaryEntry = Awaited<ReturnType<typeof listDiary>>[number];
 
-/** Recent saves with reviews for a game page. */
-export async function listGameReviews(db: DbOrTx, gameId: string, limit = 10) {
+/**
+ * Recent saves with reviews for a game page: not hidden by moderators, and
+ * not by someone the viewer blocked or who blocked them.
+ */
+export async function listGameReviews(
+  db: DbOrTx,
+  gameId: string,
+  options: { limit?: number; viewerId?: string | null } & SafetyOptions = {},
+) {
   return db
     .select({
       saveId: saves.id,
@@ -174,14 +220,20 @@ export async function listGameReviews(db: DbOrTx, gameId: string, limit = 10) {
       body: reviews.body,
       hasSpoilers: reviews.hasSpoilers,
       createdAt: reviews.createdAt,
-      author: { handle: users.handle, name: users.name, image: users.image },
+      author: { id: users.id, handle: users.handle, name: users.name, image: users.image },
     })
     .from(reviews)
     .innerJoin(saves, eq(saves.id, reviews.saveId))
     .innerJoin(users, eq(users.id, saves.userId))
-    .where(eq(saves.gameId, gameId))
+    .where(
+      and(
+        eq(saves.gameId, gameId),
+        reviewShown(options),
+        notBlocked(options.viewerId, saves.userId, options),
+      ),
+    )
     .orderBy(desc(reviews.createdAt))
-    .limit(limit);
+    .limit(options.limit ?? 10);
 }
 
 /** The user's own saves for a game, for the game page. */
@@ -220,30 +272,4 @@ export async function deleteSession(db: DbOrTx, userId: string, sessionId: strin
   await getOwnedSave(db, userId, session.saveId);
   await db.delete(playSessions).where(eq(playSessions.id, sessionId));
   return session;
-}
-
-/** Newest reviews across the site, for the home page. */
-export async function listRecentReviews(db: DbOrTx, limit = 10) {
-  return db
-    .select({
-      saveId: saves.id,
-      rating: saves.rating,
-      body: reviews.body,
-      hasSpoilers: reviews.hasSpoilers,
-      createdAt: reviews.createdAt,
-      author: { handle: users.handle, name: users.name, image: users.image },
-      game: {
-        slug: games.slug,
-        title: games.title,
-        coverUrl: games.coverUrl,
-        primaryGenre: primaryGenreSlug,
-        goty: isGoty,
-      },
-    })
-    .from(reviews)
-    .innerJoin(saves, eq(saves.id, reviews.saveId))
-    .innerJoin(users, eq(users.id, saves.userId))
-    .innerJoin(games, eq(games.id, saves.gameId))
-    .orderBy(desc(reviews.createdAt))
-    .limit(limit);
 }

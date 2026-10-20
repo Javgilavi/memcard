@@ -4,7 +4,7 @@
 
 `/community` is a public stream of game discussions. Each thread belongs to one catalogue game and has a kind (debate, question, guide, discovery) and a topic. Visitors can read and search. Signed-in users can publish, reply, follow threads, bookmark them and report content. Question authors can accept an answer. Readers can mark another author's guide helpful. A reply notifies the thread's followers; accepting an answer notifies its author. Profiles and game pages surface recent threads, and the home page links to the stream.
 
-Threads and replies can be marked as spoilers. Lists mask spoiler titles, and the detail page covers marked bodies. Authors can edit or delete their own posts. Admins can review reports and hide reported content or lock a thread. Publishing is limited to five new threads and thirty replies per account per hour.
+Threads and replies can be marked as spoilers. Lists mask spoiler titles, and the detail page covers marked bodies. Authors can edit or delete their own posts. Admins can review reports and hide reported content or lock a thread. The same moderation page also lists reports of comments on reviews (`core/comments.ts`, migration 0015), with the same reasons; it shows the comment as it read when reported and as it reads now, and hiding one closes all its reports. Publishing is limited to five new threads and thirty replies per account per hour.
 
 ## Architecture
 

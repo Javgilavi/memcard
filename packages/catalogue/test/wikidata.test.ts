@@ -236,32 +236,52 @@ describe("catalogue quality", () => {
     // Discovered earlier as if they were games.
     await syncCatalogue(
       db,
-      new SteamProvider({ appIds: [60, 61], client: fakeSteam([item(60), item(61)], []) }),
+      new SteamProvider({
+        appIds: [60, 61, 62],
+        client: fakeSteam([item(60), item(61), item(62)], []),
+      }),
     );
     const { insertUser } = await import("@memcard/db/testing");
-    const { libraryEntries } = await import("@memcard/db/schema");
-    const [kept] = await db
-      .select({ id: games.id })
-      .from(games)
-      .innerJoin(gameExternalIds, eq(gameExternalIds.gameId, games.id))
-      .where(eq(gameExternalIds.externalId, "61"));
+    const { libraryEntries, listItems, lists } = await import("@memcard/db/schema");
+    const steamGame = async (appId: string) => {
+      const [row] = await db
+        .select({ id: games.id })
+        .from(games)
+        .innerJoin(gameExternalIds, eq(gameExternalIds.gameId, games.id))
+        .where(eq(gameExternalIds.externalId, appId));
+      return row!.id;
+    };
     const user = await insertUser(db);
-    await db.insert(libraryEntries).values({ userId: user.id, gameId: kept!.id, status: "queued" });
+    await db
+      .insert(libraryEntries)
+      .values({ userId: user.id, gameId: await steamGame("61"), status: "queued" });
+    const [list] = await db
+      .insert(lists)
+      .values({ userId: user.id, title: "Odd ones" })
+      .returning();
+    await db
+      .insert(listItems)
+      .values({ listId: list!.id, gameId: await steamGame("62"), position: 1 });
 
-    // Steam now reports both as software: 60 goes, 61 stays (someone queued it).
-    const software = fakeSteam([item(60, { type: 6 }), item(61, { type: 6 })], []);
-    const provider = new SteamProvider({ appIds: [60, 61], client: software });
+    // Steam now reports all three as software: 60 goes, 61 (queued) and 62 (on a list) stay.
+    const software = fakeSteam(
+      [item(60, { type: 6 }), item(61, { type: 6 }), item(62, { type: 6 })],
+      [],
+    );
+    const provider = new SteamProvider({ appIds: [60, 61, 62], client: software });
     const result = await syncCatalogue(db, provider);
-    expect(provider.unsuitable.steamAppIds.sort()).toEqual([60, 61]);
+    expect(provider.unsuitable.steamAppIds.sort()).toEqual([60, 61, 62]);
     expect(result.pruned).toBe(1);
     const left = await db.select({ id: gameExternalIds.externalId }).from(gameExternalIds);
-    expect(left.map((r) => r.id)).toEqual(["61"]);
+    expect(left.map((r) => r.id).sort()).toEqual(["61", "62"]);
 
     // Removed games stay removed: Steam can't bring app 60 back.
     await syncCatalogue(db, new SteamProvider({ appIds: [60], client: fakeSteam([item(60)], []) }));
     expect(
-      (await db.select({ id: gameExternalIds.externalId }).from(gameExternalIds)).map((r) => r.id),
-    ).toEqual(["61"]);
+      (await db.select({ id: gameExternalIds.externalId }).from(gameExternalIds))
+        .map((r) => r.id)
+        .sort(),
+    ).toEqual(["61", "62"]);
   });
 
   it("removes stored adult titles from Wikidata, but not games Steam or the seed accepted", async () => {

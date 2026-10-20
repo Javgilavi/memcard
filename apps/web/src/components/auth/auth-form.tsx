@@ -16,10 +16,16 @@ export function AuthForm({
   mode,
   next,
   socialProviders,
+  canResetPassword = false,
+  notice,
 }: {
   mode: "sign-in" | "sign-up";
   next?: string;
   socialProviders: ("google" | "discord")[];
+  /** Shows "Forgot your password?" (only when the site can send email). */
+  canResetPassword?: boolean;
+  /** A confirmation shown above the form, e.g. after a password reset. */
+  notice?: string;
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -56,6 +62,11 @@ export function AuthForm({
       <h1 className="mb-6 text-4xl font-bold">
         {mode === "sign-in" ? t("auth.signInTitle") : t("auth.signUpTitle")}
       </h1>
+      {notice ? (
+        <p role="status" className="mb-6 border border-line bg-surface p-3 text-sm">
+          {notice}
+        </p>
+      ) : null}
       <form onSubmit={onSubmit} className="space-y-4">
         {mode === "sign-up" ? (
           <>
@@ -95,6 +106,13 @@ export function AuthForm({
           />
           {mode === "sign-up" ? (
             <p className="mt-1 text-xs text-ink-muted">{t("auth.passwordHint")}</p>
+          ) : canResetPassword ? (
+            <Link
+              href="/forgot-password"
+              className="mt-1 inline-block py-1 text-sm font-semibold text-signal-text underline"
+            >
+              {t("auth.forgotLink")}
+            </Link>
           ) : null}
         </div>
         <FieldError message={error ?? undefined} />

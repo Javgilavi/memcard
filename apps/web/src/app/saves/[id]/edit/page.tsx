@@ -6,6 +6,7 @@ import { z } from "zod";
 import { SaveForm } from "@/components/save/save-form";
 import { t } from "@/lib/i18n";
 import { requireViewer } from "@/lib/session";
+import { socialAvailable } from "@/lib/social-availability";
 import { updateSaveAction } from "../actions";
 
 export const metadata: Metadata = { title: t("save.editTitle") };
@@ -14,7 +15,9 @@ export default async function EditSavePage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   const viewer = await requireViewer(`/saves/${id}/edit`);
   const db = getDb();
-  const save = z.uuid().safeParse(id).success ? await getSave(db, id) : null;
+  const save = z.uuid().safeParse(id).success
+    ? await getSave(db, id, { safety: socialAvailable() })
+    : null;
   if (!save || save.author.id !== viewer.id) notFound();
   const [platforms, status] = await Promise.all([
     listPlatformsForGame(db, save.game.id),
@@ -27,6 +30,11 @@ export default async function EditSavePage({ params }: { params: Promise<{ id: s
     <div className="mx-auto max-w-lg">
       <h1 className="text-3xl font-bold">{t("save.editTitle")}</h1>
       <p className="mb-6 text-ink-muted">{save.game.title}</p>
+      {save.reviewHidden ? (
+        <p role="note" className="mb-6 border-l-4 border-signal pl-4 text-sm">
+          {t("safety.reviewHidden")}
+        </p>
+      ) : null}
       <SaveForm
         action={updateSaveAction.bind(null, save.id)}
         platforms={platforms}
@@ -37,7 +45,7 @@ export default async function EditSavePage({ params }: { params: Promise<{ id: s
           finishedOn: save.finishedOn,
           rating: save.rating,
           isReplay: save.isReplay,
-          review: save.review,
+          review: save.review ?? save.hiddenReview,
         }}
       />
     </div>

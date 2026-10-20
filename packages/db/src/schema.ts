@@ -134,6 +134,9 @@ export const games = pgTable(
   },
   (t) => [
     index("games_title_trgm_idx").using("gin", sql`lower(${t.title}) gin_trgm_ops`),
+    // Exact title matching for imports: memcard_title_key() (migration 0013) folds case,
+    // ™/®/©, curly quotes and dashes, and spaces, the same way for the catalogue and a file.
+    index("games_title_key_idx").on(sql`memcard_title_key(${t.title})`),
     index("games_popularity_idx").on(t.popularity),
     index("games_parent_idx").on(t.parentGameId),
   ],
@@ -348,11 +351,19 @@ export const saves = pgTable(
     /** 1–10, where 1 is half a block and 10 is five blocks. */
     rating: smallint("rating"),
     isReplay: boolean("is_replay").notNull().default(false),
+    /**
+     * Set when the save came from an import (a CSV from another tracker), not
+     * logged here: it then stays out of followers' feeds and of the year it
+     * was imported in, since that's not when it was played.
+     */
+    importedAt: timestamp("imported_at", { withTimezone: true }),
     ...timestamps,
   },
   (t) => [
     index("saves_user_created_idx").on(t.userId, t.createdAt),
     index("saves_game_idx").on(t.gameId),
+    /** "Popular this week" filters every save by when it was logged. */
+    index("saves_created_idx").on(t.createdAt),
     check("saves_rating_range", sql`${t.rating} between 1 and 10`),
   ],
 );
@@ -383,14 +394,21 @@ export const playSessions = pgTable(
   ],
 );
 
-export const reviews = pgTable("reviews", {
-  saveId: uuid("save_id")
-    .primaryKey()
-    .references(() => saves.id, { onDelete: "cascade" }),
-  body: text("body").notNull(),
-  hasSpoilers: boolean("has_spoilers").notNull().default(false),
-  ...timestamps,
-});
+export const reviews = pgTable(
+  "reviews",
+  {
+    saveId: uuid("save_id")
+      .primaryKey()
+      .references(() => saves.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    hasSpoilers: boolean("has_spoilers").notNull().default(false),
+    /** Hidden by a moderator after a report: gone from every page, feed and count but its author's export. */
+    isHidden: boolean("is_hidden").notNull().default(false),
+    ...timestamps,
+  },
+  // The front page lists the newest reviews.
+  (t) => [index("reviews_created_idx").on(t.createdAt)],
+);
 
 /** The four games pinned to the top of a profile. */
 export const profileSlots = pgTable(
@@ -427,6 +445,124 @@ export const follows = pgTable(
     primaryKey({ columns: [t.followerId, t.followedId] }),
     index("follows_followed_idx").on(t.followedId),
     check("follows_not_self", sql`${t.followerId} <> ${t.followedId}`),
+  ],
+);
+
+/** A like on a written review. One per person per review; a review's author can't like their own. */
+export const reviewLikes = pgTable(
+  "review_likes",
+  {
+    saveId: uuid("save_id")
+      .notNull()
+      .references(() => reviews.saveId, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.saveId, t.userId] }),
+    index("review_likes_user_idx").on(t.userId),
+  ],
+);
+
+/** A comment under a written review. Moderators can hide one that was reported. */
+export const reviewComments = pgTable(
+  "review_comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    saveId: uuid("save_id")
+      .notNull()
+      .references(() => reviews.saveId, { onDelete: "cascade" }),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    hasSpoilers: boolean("has_spoilers").notNull().default(false),
+    isHidden: boolean("is_hidden").notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [
+    index("review_comments_save_idx").on(t.saveId, t.createdAt),
+    index("review_comments_author_idx").on(t.authorId, t.createdAt),
+  ],
+);
+
+/**
+ * Someone did something that concerns a player: liked or commented on their
+ * review, replied where they commented, or followed them. Community replies have their own table and are merged in
+ * when the inbox is read.
+ */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    actorId: text("actor_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind", {
+      enum: ["review_like", "follow", "review_comment", "comment_reply"],
+    }).notNull(),
+    /** The review: removing it takes its notifications with it. */
+    saveId: uuid("save_id").references(() => reviews.saveId, { onDelete: "cascade" }),
+    /** The comment, for comment notifications: deleting it takes them back. */
+    commentId: uuid("comment_id").references(() => reviewComments.id, { onDelete: "cascade" }),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("notifications_user_idx").on(t.userId, t.readAt, t.createdAt),
+    // For deletes cascading from a user or a review.
+    index("notifications_actor_idx").on(t.actorId),
+    index("notifications_save_idx").on(t.saveId),
+    index("notifications_comment_idx").on(t.commentId),
+    // Liking, unliking and liking again (or following twice) never stacks up notifications.
+    unique("notifications_once")
+      .on(t.userId, t.actorId, t.kind, t.saveId, t.commentId)
+      .nullsNotDistinct(),
+  ],
+);
+
+/** A player's own list of games: "Best roguelikes", "Played with my kids". Public, like the diary. */
+export const lists = pgTable(
+  "lists",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    /** Ranked lists show their order as numbers (1, 2, 3…); others are just a collection. */
+    ranked: boolean("ranked").notNull().default(false),
+    /** Hidden by a moderator after a report: only its owner still sees it, marked as hidden. */
+    isHidden: boolean("is_hidden").notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [index("lists_user_updated_idx").on(t.userId, t.updatedAt)],
+);
+
+/** A game on a list, in order. Positions run 1…n without gaps. */
+export const listItems = pgTable(
+  "list_items",
+  {
+    listId: uuid("list_id")
+      .notNull()
+      .references(() => lists.id, { onDelete: "cascade" }),
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    note: text("note").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.listId, t.gameId] }),
+    index("list_items_list_position_idx").on(t.listId, t.position),
+    index("list_items_game_idx").on(t.gameId),
   ],
 );
 
@@ -597,6 +733,126 @@ export const communityReports = pgTable(
     index("community_reports_open_idx").on(t.resolvedAt, t.createdAt),
     index("community_reports_thread_idx").on(t.threadId),
   ],
+);
+
+/** A report of a comment, for moderators (the same reasons as community reports). */
+export const reviewCommentReports = pgTable(
+  "review_comment_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    reporterId: text("reporter_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    commentId: uuid("comment_id")
+      .notNull()
+      .references(() => reviewComments.id, { onDelete: "cascade" }),
+    reason: communityReportReason("reason").notNull(),
+    /** The comment as it read when reported, in case it's edited before a moderator looks. */
+    reportedBody: text("reported_body").notNull().default(""),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("review_comment_reports_open_idx").on(t.resolvedAt, t.createdAt),
+    index("review_comment_reports_comment_idx").on(t.commentId),
+    index("review_comment_reports_reporter_idx").on(t.reporterId),
+  ],
+);
+
+export const contentReportKind = pgEnum("content_report_kind", ["review", "shelf", "profile"]);
+
+/**
+ * A report of a review, a shelf or a profile, for moderators (the same reasons
+ * as community reports). Exactly one target is set, matching `kind`; one open
+ * report per person per target.
+ */
+export const contentReports = pgTable(
+  "content_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    reporterId: text("reporter_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: contentReportKind("kind").notNull(),
+    saveId: uuid("save_id").references(() => reviews.saveId, { onDelete: "cascade" }),
+    listId: uuid("list_id").references(() => lists.id, { onDelete: "cascade" }),
+    profileId: text("profile_id").references(() => users.id, { onDelete: "cascade" }),
+    reason: communityReportReason("reason").notNull(),
+    /** The reported text as it read when reported, in case it's edited before a moderator looks. */
+    snapshot: jsonb("snapshot").$type<Record<string, string | null>>().notNull().default({}),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("content_reports_open_idx").on(t.resolvedAt, t.createdAt),
+    index("content_reports_reporter_idx").on(t.reporterId),
+    index("content_reports_save_idx").on(t.saveId),
+    index("content_reports_list_idx").on(t.listId),
+    index("content_reports_profile_idx").on(t.profileId),
+    uniqueIndex("content_reports_open_save_once")
+      .on(t.reporterId, t.saveId)
+      .where(sql`${t.resolvedAt} is null and ${t.saveId} is not null`),
+    uniqueIndex("content_reports_open_list_once")
+      .on(t.reporterId, t.listId)
+      .where(sql`${t.resolvedAt} is null and ${t.listId} is not null`),
+    uniqueIndex("content_reports_open_profile_once")
+      .on(t.reporterId, t.profileId)
+      .where(sql`${t.resolvedAt} is null and ${t.profileId} is not null`),
+    check(
+      "content_reports_one_target",
+      sql`(${t.kind} = 'review' and ${t.saveId} is not null and ${t.listId} is null and ${t.profileId} is null)
+        or (${t.kind} = 'shelf' and ${t.listId} is not null and ${t.saveId} is null and ${t.profileId} is null)
+        or (${t.kind} = 'profile' and ${t.profileId} is not null and ${t.saveId} is null and ${t.listId} is null)`,
+    ),
+  ],
+);
+
+/**
+ * One player blocking another. Private: never shown to the blocked person.
+ * Either direction stops follows, likes, comments and replies between them.
+ */
+export const userBlocks = pgTable(
+  "user_blocks",
+  {
+    blockerId: text("blocker_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    blockedId: text("blocked_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.blockerId, t.blockedId] }),
+    index("user_blocks_blocked_idx").on(t.blockedId),
+    check("user_blocks_not_self", sql`${t.blockerId} <> ${t.blockedId}`),
+  ],
+);
+
+/**
+ * Tells a writer that moderators hid something of theirs, what and why (the
+ * EU Digital Services Act's statement of reasons). Shown in their inbox. The
+ * title is copied, since the thing itself is hidden or reset.
+ */
+export const moderationNotices = pgTable(
+  "moderation_notices",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    subject: text("subject", {
+      enum: ["review", "shelf", "profile", "comment", "thread", "reply"],
+    }).notNull(),
+    reason: communityReportReason("reason").notNull(),
+    /** What it was about: the game, the shelf's or thread's title; null for a spoiler title. */
+    title: text("title"),
+    /** Where the writer can see it, if it still has a page. */
+    path: text("path"),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("moderation_notices_user_idx").on(t.userId, t.readAt, t.createdAt)],
 );
 
 // Daily puzzles are published once per UTC date. The answer never leaves the server

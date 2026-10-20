@@ -1,15 +1,19 @@
-import { getFollowCounts, getUserCounts, isFollowing } from "@memcard/core";
+import { getFollowCounts, hasBlocked, isFollowing } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/profile/avatar";
+import { BlockButton } from "@/components/profile/block-button";
 import { FollowButton } from "@/components/profile/follow-button";
 import { buttonClass, Mono } from "@/components/ui/primitives";
+import { ReportForm } from "@/components/ui/report-form";
+import { ShareButton } from "@/components/ui/share-button";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
-import { setFollowingAction } from "./actions";
-import { loadProfile } from "./load";
+import { socialAvailable } from "@/lib/social-availability";
+import { reportProfileAction, setBlockedAction, setFollowingAction } from "./actions";
+import { loadCounts, loadProfile } from "./load";
 import { ProfileTabs } from "./profile-tabs";
 
 export default async function ProfileLayout({
@@ -24,12 +28,14 @@ export default async function ProfileLayout({
   if (!profile) notFound();
   const db = getDb();
   const viewer = await getViewer();
-  const [counts, network, following] = await Promise.all([
-    getUserCounts(db, profile.id),
+  const other = viewer && viewer.id !== profile.id ? viewer : null;
+  const social = socialAvailable();
+  const [counts, network, following, blocked] = await Promise.all([
+    loadCounts(profile.id),
     getFollowCounts(db, profile.id),
-    viewer && viewer.id !== profile.id
-      ? isFollowing(db, viewer.id, profile.id)
-      : Promise.resolve(false),
+    other ? isFollowing(db, other.id, profile.id) : Promise.resolve(false),
+    // Only whether the viewer blocked them: being blocked is never shown.
+    other && social ? hasBlocked(db, other.id, profile.id) : Promise.resolve(false),
   ]);
   const base = `/u/${profile.handle}`;
   const isMe = viewer?.id === profile.id;
@@ -40,7 +46,7 @@ export default async function ProfileLayout({
         <div className="flex flex-wrap items-center gap-5">
           <Avatar user={profile} size={88} />
           <div className="min-w-0 flex-1">
-            <h1 className="text-4xl font-bold">{profile.name}</h1>
+            <h1 className="text-4xl font-bold break-words">{profile.name}</h1>
             <Mono>{`@${profile.handle} · ${t("profile.joined", { date: formatDate(profile.createdAt, "short") })}`}</Mono>
             <p className="mt-1 flex gap-4 text-sm">
               <Link href={`${base}/followers`} className="hover:text-signal-text">
@@ -53,19 +59,54 @@ export default async function ProfileLayout({
               </Link>
             </p>
           </div>
-          {isMe ? (
-            <Link href="/settings" className={buttonClass("secondary", "px-3 py-1.5")}>
-              {t("profile.editProfile")}
-            </Link>
-          ) : viewer ? (
-            <FollowButton
-              following={following}
-              name={profile.name}
-              toggle={setFollowingAction.bind(null, profile.id, profile.handle)}
+          <div className="flex flex-wrap items-center gap-2">
+            <ShareButton
+              path={`/u/${encodeURIComponent(profile.handle)}`}
+              text={t("share.profileText", { name: profile.name })}
             />
-          ) : null}
+            {isMe ? (
+              <Link href="/settings" className={buttonClass("secondary", "px-3 py-1.5")}>
+                {t("profile.editProfile")}
+              </Link>
+            ) : other ? (
+              <>
+                {blocked ? null : (
+                  <FollowButton
+                    following={following}
+                    name={profile.name}
+                    toggle={setFollowingAction.bind(null, profile.id, profile.handle)}
+                  />
+                )}
+                {social ? (
+                  <BlockButton
+                    blocked={blocked}
+                    name={profile.name}
+                    toggle={setBlockedAction.bind(null, profile.id, profile.handle)}
+                  />
+                ) : null}
+              </>
+            ) : null}
+          </div>
         </div>
+        {blocked ? (
+          <p role="note" className="text-sm text-ink-muted">
+            {t("safety.youBlocked")}
+          </p>
+        ) : null}
         {profile.bio ? <p className="max-w-prose">{profile.bio}</p> : null}
+        {other && social ? (
+          <details className="text-sm">
+            <summary className="inline-flex min-h-6 cursor-pointer items-center text-ink-muted hover:text-ink">
+              {t("safety.reportProfile")}
+            </summary>
+            <div className="mt-2">
+              <ReportForm
+                action={reportProfileAction.bind(null, profile.id, profile.handle)}
+                id="report-profile"
+              />
+            </div>
+          </details>
+        ) : null}
         <dl className="grid grid-cols-4 gap-2 sm:max-w-lg">
           {(["saves", "finishedThisYear", "queued", "reviews"] as const).map((key) => (
             <div
@@ -79,7 +120,7 @@ export default async function ProfileLayout({
             </div>
           ))}
         </dl>
-        <ProfileTabs handle={profile.handle} />
+        <ProfileTabs handle={profile.handle} lists={social} />
       </header>
       {children}
     </div>

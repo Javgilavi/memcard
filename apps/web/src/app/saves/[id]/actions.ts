@@ -1,9 +1,23 @@
 "use server";
 
-import { addSession, deleteSave, deleteSession, updateSave } from "@memcard/core";
+import {
+  addComment,
+  addSession,
+  deleteComment,
+  deleteSave,
+  deleteSession,
+  editComment,
+  isCoreError,
+  likeReview,
+  reportComment,
+  reportReview,
+  unlikeReview,
+  updateSave,
+} from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import {
   type FormState,
   formNumber,
@@ -11,7 +25,8 @@ import {
   saveFieldsFromForm,
   toFormState,
 } from "@/lib/actions";
-import { requireViewer } from "@/lib/session";
+import { getViewer, requireViewer } from "@/lib/session";
+import { socialAvailable } from "@/lib/social-availability";
 
 export async function updateSaveAction(
   saveId: string,
@@ -54,4 +69,97 @@ export async function deleteSessionAction(sessionId: string, saveId: string) {
   const viewer = await requireViewer();
   await deleteSession(getDb(), viewer.id, sessionId);
   revalidatePath(`/saves/${saveId}`);
+}
+
+/** Likes or unlikes a review. The button shows the change at once, so nothing is re-rendered. */
+export async function setReviewLikedAction(saveId: string, liked: boolean) {
+  const viewer = await getViewer();
+  if (!viewer || !socialAvailable()) return { ok: false };
+  // Server actions are public endpoints: check what arrives, not what the button sends.
+  if (!z.uuid().safeParse(saveId).success || typeof liked !== "boolean") return { ok: false };
+  try {
+    if (liked) await likeReview(getDb(), viewer.id, saveId);
+    else await unlikeReview(getDb(), viewer.id, saveId);
+  } catch (error) {
+    if (isCoreError(error)) return { ok: false };
+    throw error;
+  }
+  return { ok: true };
+}
+
+/** What a comment form gets back: on failure, the draft too, so nothing typed is lost. */
+export type CommentFormState =
+  | (NonNullable<FormState> & { draft?: string; draftSpoilers?: boolean })
+  | null;
+
+function commentFields(data: FormData) {
+  return {
+    body: formString(data, "body") ?? "",
+    hasSpoilers: data.get("hasSpoilers") === "on",
+  };
+}
+
+export async function addCommentAction(
+  saveId: string,
+  _state: CommentFormState,
+  data: FormData,
+): Promise<CommentFormState> {
+  const viewer = await requireViewer(`/saves/${saveId}`);
+  if (!socialAvailable()) return { ok: false };
+  const input = commentFields(data);
+  const state = await toFormState(() => addComment(getDb(), viewer.id, saveId, input));
+  if (state?.ok) revalidatePath(`/saves/${saveId}`);
+  return state?.ok
+    ? state
+    : { ok: false, ...state, draft: input.body, draftSpoilers: input.hasSpoilers };
+}
+
+export async function editCommentAction(
+  commentId: string,
+  saveId: string,
+  _state: CommentFormState,
+  data: FormData,
+): Promise<CommentFormState> {
+  const viewer = await requireViewer(`/saves/${saveId}`);
+  if (!socialAvailable()) return { ok: false };
+  const input = commentFields(data);
+  const state = await toFormState(() => editComment(getDb(), viewer.id, commentId, input));
+  if (state?.ok) revalidatePath(`/saves/${saveId}`);
+  return state?.ok
+    ? state
+    : { ok: false, ...state, draft: input.body, draftSpoilers: input.hasSpoilers };
+}
+
+export async function deleteCommentAction(commentId: string, saveId: string) {
+  const viewer = await requireViewer(`/saves/${saveId}`);
+  if (!socialAvailable()) return;
+  try {
+    await deleteComment(getDb(), viewer.id, commentId);
+  } catch (error) {
+    if (!isCoreError(error)) throw error;
+  }
+  revalidatePath(`/saves/${saveId}`);
+}
+
+export async function reportCommentAction(
+  commentId: string,
+  saveId: string,
+  _state: FormState,
+  data: FormData,
+): Promise<FormState> {
+  const viewer = await requireViewer(`/saves/${saveId}`);
+  if (!socialAvailable()) return { ok: false };
+  return toFormState(() =>
+    reportComment(getDb(), viewer.id, commentId, formString(data, "reason")),
+  );
+}
+
+export async function reportReviewAction(
+  saveId: string,
+  _state: FormState,
+  data: FormData,
+): Promise<FormState> {
+  const viewer = await requireViewer(`/saves/${saveId}`);
+  if (!socialAvailable()) return { ok: false };
+  return toFormState(() => reportReview(getDb(), viewer.id, saveId, formString(data, "reason")));
 }

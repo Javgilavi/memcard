@@ -1,6 +1,6 @@
 import { createTestDb, resetDb } from "@memcard/db/testing";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { deleteMediaFile, getMediaFile, putMediaFile } from "../src/index.ts";
+import { deleteMediaFile, deleteUserMediaFiles, getMediaFile, putMediaFile } from "../src/index.ts";
 
 const db = createTestDb();
 afterAll(() => db.close());
@@ -23,5 +23,21 @@ describe("media files in the database", () => {
 
   it("returns null for a key that was never stored", async () => {
     expect(await getMediaFile(db, "avatars/missing.webp")).toBeNull();
+  });
+
+  it("deletes every picture one user uploaded, and only theirs", async () => {
+    const bytes = Buffer.from([1]);
+    const keys = {
+      current: "avatars/user1-aaaaaaaaaaaa.webp",
+      replaced: "avatars/user1-bbbbbbbbbbbb.webp",
+      longerId: "avatars/user10-cccccccccccc.webp",
+      someoneElse: "avatars/user2-dddddddddddd.webp",
+    };
+    for (const key of Object.values(keys)) await putMediaFile(db, key, bytes);
+    await deleteUserMediaFiles(db, "user1");
+    expect(await getMediaFile(db, keys.current)).toBeNull();
+    expect(await getMediaFile(db, keys.replaced)).toBeNull();
+    expect(await getMediaFile(db, keys.longerId)).toEqual(bytes);
+    expect(await getMediaFile(db, keys.someoneElse)).toEqual(bytes);
   });
 });

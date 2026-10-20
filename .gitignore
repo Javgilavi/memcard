@@ -10,5 +10,6 @@ dist/
 *.tsbuildinfo
 test-results/
 playwright-report/
+.e2e-outbox/
 next-env.d.ts
 .data/

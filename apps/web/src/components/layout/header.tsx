@@ -4,9 +4,11 @@ import { communityAvailable } from "@/lib/community-availability";
 import { dailyAvailable } from "@/lib/daily-availability";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
+import { socialAvailable } from "@/lib/social-availability";
 import { Avatar } from "../profile/avatar";
 import { buttonClass } from "../ui/primitives";
 import { HeaderTabs } from "./header-tabs";
+import { InboxBell } from "./inbox-bell";
 import { Logo } from "./logo";
 import { MobileNav } from "./mobile-nav";
 import { NavigationProgress } from "./navigation-progress";
@@ -75,6 +77,14 @@ export async function Header() {
               </>
             )}
           </nav>
+          {viewer && socialAvailable() ? (
+            // Streams in after the header, so the count never holds up a page.
+            <div className="shrink-0">
+              <Suspense fallback={<span className="block size-9" />}>
+                <InboxBell viewerId={viewer.id} />
+              </Suspense>
+            </div>
+          ) : null}
         </div>
       </header>
       <MobileNav

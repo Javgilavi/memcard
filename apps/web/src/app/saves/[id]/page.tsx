@@ -1,4 +1,11 @@
-import { getSave } from "@memcard/core";
+import {
+  getCommentCounts,
+  getReviewLikes,
+  getSave,
+  isBlockedEitherWay,
+  isCommunityModerator,
+  listComments,
+} from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -8,26 +15,79 @@ import { z } from "zod";
 import { GameCard } from "@/components/game/game-card";
 import { RatingBlocks } from "@/components/game/rating-blocks";
 import { Avatar } from "@/components/profile/avatar";
+import { Comments } from "@/components/save/comments";
+import { ReviewLike } from "@/components/save/review-like";
 import { SessionForm } from "@/components/save/session-form";
 import { Spoiler } from "@/components/save/spoiler";
+import { JsonLd } from "@/components/seo/json-ld";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass, Mono, SectionTitle } from "@/components/ui/primitives";
+import { ReportForm } from "@/components/ui/report-form";
+import { ShareButton } from "@/components/ui/share-button";
 import { PageTransition } from "@/components/ui/transitions";
 import { formatDate, formatMinutes } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
-import { addSessionAction, deleteSaveAction, deleteSessionAction } from "./actions";
+import { absoluteUrl, openGraphBase } from "@/lib/site";
+import { socialAvailable } from "@/lib/social-availability";
+import { truncate } from "@/lib/text";
+import {
+  addSessionAction,
+  deleteSaveAction,
+  deleteSessionAction,
+  reportReviewAction,
+} from "./actions";
 
 type Props = { params: Promise<{ id: string }> };
 
 const loadSave = cache(async (id: string) =>
-  z.uuid().safeParse(id).success ? getSave(getDb(), id) : null,
+  z.uuid().safeParse(id).success ? getSave(getDb(), id, { safety: socialAvailable() }) : null,
 );
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const save = await loadSave((await params).id);
-  return save ? { title: `${save.author.name} on ${save.game.title}` } : {};
+  if (!save) return {};
+  const title = t("share.saveText", { name: save.author.name, title: save.game.title });
+  const description =
+    save.review && !save.review.hasSpoilers
+      ? truncate(save.review.body, 200)
+      : t("share.saveDescription", { name: save.author.name, title: save.game.title });
+  return {
+    title,
+    description,
+    alternates: { canonical: `/saves/${save.id}` },
+    openGraph: { ...openGraphBase, type: "article", title, description, url: `/saves/${save.id}` },
+  };
+}
+
+/** A written review as schema.org data, so search results can credit its author and rating. */
+function reviewData(save: NonNullable<Awaited<ReturnType<typeof loadSave>>>) {
+  // Search engines only accept a review with a rating.
+  if (!save.review || !save.rating) return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "Review",
+    url: absoluteUrl(`/saves/${save.id}`),
+    datePublished: save.createdAt.toISOString(),
+    author: {
+      "@type": "Person",
+      name: save.author.name,
+      url: absoluteUrl(`/u/${encodeURIComponent(save.author.handle)}`),
+    },
+    itemReviewed: {
+      "@type": "VideoGame",
+      name: save.game.title,
+      url: absoluteUrl(`/games/${save.game.slug}`),
+    },
+    reviewRating: {
+      "@type": "Rating",
+      ratingValue: save.rating / 2,
+      bestRating: 5,
+      worstRating: 0.5,
+    },
+    ...(save.review.hasSpoilers ? {} : { reviewBody: truncate(save.review.body, 5000) }),
+  };
 }
 
 export default async function SavePage({ params }: Props) {
@@ -35,10 +95,23 @@ export default async function SavePage({ params }: Props) {
   const save = await loadSave(id);
   if (!save) notFound();
   const viewer = await getViewer();
+  const db = getDb();
+  const social = Boolean(save.review) && socialAvailable();
   const isOwner = viewer?.id === save.author.id;
+  const [likes, comments, commentCounts, moderator, blocked] = social
+    ? await Promise.all([
+        getReviewLikes(db, [save.id], viewer?.id),
+        listComments(db, save.id, { viewerId: viewer?.id }),
+        getCommentCounts(db, [save.id]),
+        viewer ? isCommunityModerator(db, viewer.id) : Promise.resolve(false),
+        viewer && !isOwner ? isBlockedEitherWay(db, viewer.id, save.author.id) : false,
+      ])
+    : [null, null, null, false, false];
+  const structured = reviewData(save);
 
   return (
     <PageTransition>
+      {structured ? <JsonLd data={structured} /> : null}
       <article className="space-y-8">
         <header className="flex gap-5">
           <GameCard game={save.game} eager />
@@ -69,31 +142,73 @@ export default async function SavePage({ params }: Props) {
               {save.platform ? <Mono>{save.platform}</Mono> : null}
               {save.isReplay ? <Mono>{t("save.replayBadge")}</Mono> : null}
             </p>
-            {isOwner ? (
-              <div className="flex gap-2 pt-2">
-                <Link
-                  href={`/saves/${save.id}/edit`}
-                  className={buttonClass("secondary", "px-3 py-1.5")}
-                >
-                  {t("save.edit")}
-                </Link>
-                <form action={deleteSaveAction.bind(null, save.id)}>
-                  <ConfirmButton
-                    message={t("save.deleteConfirm")}
-                    className={buttonClass("danger", "px-3 py-1.5")}
+            <div className="flex flex-wrap gap-2 pt-2">
+              <ShareButton
+                path={`/saves/${save.id}`}
+                text={t("share.saveText", { name: save.author.name, title: save.game.title })}
+              />
+              {isOwner ? (
+                <>
+                  <Link
+                    href={`/saves/${save.id}/edit`}
+                    className={buttonClass("secondary", "px-3 py-1.5")}
                   >
-                    {t("save.delete")}
-                  </ConfirmButton>
-                </form>
-              </div>
-            ) : null}
+                    {t("save.edit")}
+                  </Link>
+                  <form action={deleteSaveAction.bind(null, save.id)}>
+                    <ConfirmButton
+                      message={t("save.deleteConfirm")}
+                      className={buttonClass("danger", "px-3 py-1.5")}
+                    >
+                      {t("save.delete")}
+                    </ConfirmButton>
+                  </form>
+                </>
+              ) : null}
+            </div>
           </div>
         </header>
 
         {save.review ? (
           <section className="prose-review border-l-4 border-signal pl-4">
             <Spoiler hidden={save.review.hasSpoilers && !isOwner}>{save.review.body}</Spoiler>
+            {likes && !blocked ? (
+              <div className="mt-3">
+                <ReviewLike
+                  saveId={save.id}
+                  author={save.author}
+                  likes={likes.get(save.id)}
+                  viewer={viewer}
+                />
+              </div>
+            ) : null}
+            {social && viewer && !isOwner ? (
+              <details className="mt-3 text-sm">
+                <summary className="inline-flex min-h-6 cursor-pointer items-center text-ink-muted hover:text-ink">
+                  {t("safety.reportReview")}
+                </summary>
+                <div className="mt-2">
+                  <ReportForm action={reportReviewAction.bind(null, save.id)} id="report-review" />
+                </div>
+              </details>
+            ) : null}
           </section>
+        ) : isOwner && save.reviewHidden ? (
+          <p role="note" className="border-l-4 border-signal pl-4 text-sm">
+            {t("safety.reviewHidden")}
+          </p>
+        ) : null}
+
+        {comments ? (
+          <Comments
+            saveId={save.id}
+            comments={comments}
+            total={commentCounts?.get(save.id) ?? comments.length}
+            viewer={viewer}
+            reviewAuthorId={save.author.id}
+            moderator={moderator}
+            blocked={blocked}
+          />
         ) : null}
 
         <section>

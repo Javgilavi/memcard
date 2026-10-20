@@ -43,7 +43,7 @@ flowchart LR
   "Software"/"Utilities" among the top tags: Wallpaper Engine, OBS) and adult-only games (Steam's
   adult-only descriptor, explicit top tags, or an explicit Wikidata title). Mature mainstream games
   (Cyberpunk 2077, Rust, Baldur's Gate 3) stay. A game is only ever deleted if nobody has logged,
-  queued or pinned it and no source more trusted than the one judging it knows it (`pruneGames`);
+  queued, pinned or listed it and no source more trusted than the one judging it knows it (`pruneGames`);
   deletions are remembered (`catalogue_exclusions`) so the weekly import doesn't bring them back.
 - **Gaps are filled from every source:** when a more trusted source describes a game, other sources
   still add platforms (Minecraft: 5 → 16) and fill a missing release date, genre or summary.
