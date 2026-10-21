@@ -179,17 +179,19 @@ export function MiniCard({ game, className = "w-9" }: { game: CardGame; classNam
   );
 }
 
-/** The large cover on a game page: same frame, artwork at its native ratio, morph target. */
+/**
+ * The large cover on a game page: same frame, artwork at its native ratio, morph target.
+ * The whole card (frame and art) is the target, as on the clicked card: naming only the
+ * art left the frame to the page's own fade, so it arrived before the art did.
+ */
 export function GameCover({ game }: { game: CardGame }) {
   const frame = frameFor(game);
   return (
-    <div className={`notch relative p-2.5 ${frame.className}`} style={frame.style}>
-      <ViewTransition name={coverTransitionName(game.slug)} share="cover-morph" default="none">
-        <div>
-          <Artwork game={game} native />
-        </div>
-      </ViewTransition>
-    </div>
+    <ViewTransition name={coverTransitionName(game.slug)} share="cover-morph" default="none">
+      <div className={`notch relative p-2.5 ${frame.className}`} style={frame.style}>
+        <Artwork game={game} native />
+      </div>
+    </ViewTransition>
   );
 }
 
