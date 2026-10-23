@@ -61,7 +61,7 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 - [x] A10 · Profile page: Slots, recent saves, counts — M · `UI`
 - [x] A11 · Queue page with sorting and filters — S · `UI`
 - [x] A12 · Game stats job: average, histogram, counts — S · `DATA` — *v0.1: recomputed on every save change, plus an hourly repair job.*
-- [ ] A13 · Settings: profile, avatar upload to R2, email, password — M · `BOTH` — *v0.1: profile, slots, pixel avatars and picture upload done (stored on local disk behind a storage interface; R2 when we deploy). Email and password change not yet.*
+- [ ] A13 · Settings: profile, avatar upload to R2, email, password — M · `BOTH` — *v0.1: profile, slots, pixel avatars and picture upload done (stored on local disk behind a storage interface; R2 when we deploy). Password change done (Settings → Your account and data); email change not yet.*
 - [x] A14 · End-to-end tests for sign-up, search, log, review — M · `DATA`
 - [ ] A15 · Invite 20 testers; collect feedback in one shared document — S · `BOTH`
 

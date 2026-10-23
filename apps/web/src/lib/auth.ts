@@ -10,6 +10,7 @@ import {
   requireEmailVerification,
   reserveResetEmail,
   resolveNewHandle,
+  secureLinkedAccount,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { authAccounts, authSessions, authVerifications, users } from "@memcard/db/schema";
@@ -178,6 +179,11 @@ export const auth = betterAuth({
       if (ctx.request && ctx.path.startsWith("/delete-user")) {
         throw new APIError("FORBIDDEN", { message: "Delete your account in Settings." });
       }
+      // Passwords change in Settings, which limits wrong guesses per account (five an hour,
+      // shared with deleting); the open route had only the per-IP limit.
+      if (ctx.request && ctx.path === "/change-password") {
+        throw new APIError("FORBIDDEN", { message: "Change your password in Settings." });
+      }
       // Verification emails are resent from the banner, signed in. The open route would take
       // any address, which tells strangers whether it has an unverified account.
       if (ctx.request && ctx.path === "/send-verification-email") {
@@ -186,6 +192,17 @@ export const auth = betterAuth({
     }),
   },
   databaseHooks: {
+    account: {
+      create: {
+        // Google or Discord linked to an existing account by its address: whoever set its
+        // password may not own that address, so the password and every session go
+        // (core/account.ts). Better Auth signs the new owner in after this runs.
+        after: async (account) => {
+          if (account.providerId !== "credential")
+            await secureLinkedAccount(getDb(), account.userId);
+        },
+      },
+    },
     user: {
       create: {
         // Every account gets a valid, unique handle (the one asked for, or one derived from the

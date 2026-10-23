@@ -27,3 +27,32 @@ test("signing out from the header ends the session", async ({ page, isMobile }) 
   await page.goto("/settings");
   await expect(page).toHaveURL(/\/sign-in/);
 });
+
+test("changing the password: the old one stops working, the new one signs in", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "signs out from the desktop header");
+  const handle = await signUp(page, "rekey");
+  await page.goto("/settings#data");
+  await page.getByText("Change your password").click();
+  await page.getByLabel("Current password").fill("not-my-password");
+  await page.getByLabel("New password", { exact: true }).fill("battery-staple-horse");
+  await page.getByLabel("New password again").fill("battery-staple-horse");
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page.getByText("That password isn't right.")).toBeVisible();
+
+  await page.getByLabel("Current password").fill("correct-horse-battery");
+  await page.getByLabel("New password", { exact: true }).fill("battery-staple-horse");
+  await page.getByLabel("New password again").fill("battery-staple-horse");
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page.getByText(/Password changed\./)).toBeVisible();
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("link", { name: "Sign in" }).first()).toBeVisible();
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(`${handle}@example.test`);
+  await page.getByLabel("Password").fill("battery-staple-horse");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("link", { name: "Diary" })).toBeVisible();
+});

@@ -11,6 +11,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/profile/avatar";
 import { AvatarPicker } from "@/components/profile/avatar-picker";
+import { ChangePasswordForm } from "@/components/profile/change-password-form";
 import { ConnectedAccounts } from "@/components/profile/connected-accounts";
 import { DeleteAccountForm } from "@/components/profile/delete-account-form";
 import { ProfileForm } from "@/components/profile/profile-form";
@@ -27,6 +28,7 @@ import { integrationsAvailable } from "@/lib/integrations";
 import { requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 import {
+  changePasswordAction,
   chooseAvatarAction,
   deleteAccountAction,
   sendResetLinkAction,
@@ -202,6 +204,7 @@ export default async function SettingsPage({
           <a href="/settings/export" download className={buttonClass("secondary")}>
             {t("account.export")}
           </a>
+          {needsPassword ? <ChangePasswordForm action={changePasswordAction} /> : null}
           <DeleteAccountForm
             action={deleteAccountAction}
             handle={profile.handle}
