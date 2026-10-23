@@ -177,3 +177,42 @@ export async function setWeeklyEmailAction(weekly: boolean) {
   await setDigestPreference(getDb(), viewer.id, weekly);
   revalidatePath("/settings");
 }
+
+/**
+ * Changes the password: the current one first, checked against the same five
+ * tries an hour as deleting the account. Every other device is signed out.
+ */
+export async function changePasswordAction(_state: FormState, data: FormData): Promise<FormState> {
+  const viewer = await requireViewer("/settings");
+  const db = getDb();
+  if (!(await hasPassword(db, viewer.id))) return { ok: false, message: t("errors.generic") };
+  const current = data.get("current");
+  const next = data.get("next");
+  const confirm = data.get("confirm");
+  if (typeof current !== "string" || current === "")
+    return { ok: false, fields: { current: t("account.currentPasswordRequired") } };
+  if (typeof next !== "string" || next.length < 8)
+    return { ok: false, fields: { next: t("auth.passwordTooShort") } };
+  if (next.length > 128) return { ok: false, fields: { next: t("account.passwordTooLong") } };
+  if (next !== confirm) return { ok: false, fields: { confirm: t("account.passwordsDontMatch") } };
+
+  const attempt = await reserveDeleteAttempt(db, viewer.id);
+  if (!attempt) return { ok: false, message: t("account.tooManyAttempts") };
+  try {
+    await auth.api.changePassword({
+      body: { currentPassword: current, newPassword: next, revokeOtherSessions: true },
+      headers: await headers(),
+    });
+  } catch (error) {
+    const code =
+      error instanceof APIError ? (error.body as { code?: string } | undefined)?.code : undefined;
+    // Only a wrong password uses up a check.
+    if (code === "INVALID_PASSWORD")
+      return { ok: false, fields: { current: t("account.wrongPassword") } };
+    await releaseDeleteAttempt(db, attempt);
+    if (!(error instanceof APIError)) throw error;
+    return { ok: false, message: t("errors.generic") };
+  }
+  await releaseDeleteAttempt(db, attempt);
+  return { ok: true };
+}

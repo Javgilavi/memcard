@@ -460,6 +460,29 @@ export async function exportAccountData(
 export type AccountExport = Awaited<ReturnType<typeof exportAccountData>>;
 
 /** Whether the account signs in with a password (so deleting it asks for that password). */
+/**
+ * A Google or Discord sign-in was just linked to an existing account by its
+ * email address. That provider has proven the address, but a password on the
+ * account may have been set by someone else: anyone can sign up with another
+ * person's address, and once its owner verifies it (or signs in with Google),
+ * the account becomes theirs. So the password goes, with every session, and
+ * the owner can set a new one with "Forgot your password?". Returns whether a
+ * password was removed.
+ */
+export async function secureLinkedAccount(db: DbOrTx, userId: string) {
+  return db.transaction(async (tx) => {
+    const removed = await tx
+      .delete(authAccounts)
+      .where(and(eq(authAccounts.userId, userId), eq(authAccounts.providerId, "credential")))
+      .returning({ id: authAccounts.id });
+    if (removed.length === 0) return false;
+    await tx.delete(authSessions).where(eq(authSessions.userId, userId));
+    // The provider vouched for the address, so it no longer waits to be verified.
+    await clearEmailVerification(tx, userId);
+    return true;
+  });
+}
+
 export async function hasPassword(db: DbOrTx, userId: string) {
   const [row] = await db
     .select({ id: authAccounts.id })

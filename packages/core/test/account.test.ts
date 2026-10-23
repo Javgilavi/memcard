@@ -19,9 +19,12 @@ import {
   likeReview,
   listSavedGameIds,
   logSave,
+  needsEmailVerification,
   recomputeGameStatsFor,
   releaseDeleteAttempt,
+  requireEmailVerification,
   reserveDeleteAttempt,
+  secureLinkedAccount,
   setSlots,
   setStatus,
 } from "../src/index.ts";
@@ -231,5 +234,64 @@ describe("deleting an account", () => {
     await recomputeGameStatsFor(db, gameIds);
     const [stats] = await db.select().from(gameStats).where(eq(gameStats.gameId, game.id));
     expect(stats).toMatchObject({ saveCount: 0, ratingCount: 0, ratingAvg: null, reviewCount: 0 });
+  });
+});
+
+describe("linking a Google or Discord sign-in", () => {
+  const now = () => ({ createdAt: new Date(), updatedAt: new Date() });
+
+  it("drops a password someone else may have set, and every session", async () => {
+    const owner = await insertUser(db);
+    const other = await insertUser(db);
+    await db.insert(authAccounts).values([
+      {
+        id: "pw",
+        accountId: owner.id,
+        providerId: "credential",
+        userId: owner.id,
+        password: "h",
+        ...now(),
+      },
+      { id: "g", accountId: "google-1", providerId: "google", userId: owner.id, ...now() },
+      {
+        id: "pw2",
+        accountId: other.id,
+        providerId: "credential",
+        userId: other.id,
+        password: "h",
+        ...now(),
+      },
+    ]);
+    const session = (id: string, userId: string) => ({
+      id,
+      token: `token-${id}`,
+      userId,
+      expiresAt: new Date(Date.now() + 86_400_000),
+      ...now(),
+    });
+    await db.insert(authSessions).values([session("s1", owner.id), session("s2", other.id)]);
+    await requireEmailVerification(db, owner.id);
+
+    expect(await secureLinkedAccount(db, owner.id)).toBe(true);
+    expect(await hasPassword(db, owner.id)).toBe(false);
+    expect(await needsEmailVerification(db, owner.id)).toBe(false);
+    const sessions = await db.select({ id: authSessions.id }).from(authSessions);
+    expect(sessions.map((s) => s.id)).toEqual(["s2"]);
+    // The Google account and everyone else's stay.
+    const accounts = await db.select({ id: authAccounts.id }).from(authAccounts);
+    expect(accounts.map((a) => a.id).sort()).toEqual(["g", "pw2"]);
+  });
+
+  it("leaves an account without a password, and its sessions, alone", async () => {
+    const owner = await insertUser(db);
+    await db.insert(authSessions).values({
+      id: "s1",
+      token: "t1",
+      userId: owner.id,
+      expiresAt: new Date(Date.now() + 86_400_000),
+      ...now(),
+    });
+    expect(await secureLinkedAccount(db, owner.id)).toBe(false);
+    expect(await db.select().from(authSessions)).toHaveLength(1);
   });
 });
