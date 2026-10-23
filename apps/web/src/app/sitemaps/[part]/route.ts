@@ -45,6 +45,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ par
       { url: absoluteUrl("/games") },
       { url: absoluteUrl("/changelog"), lastModified: changelogUpdated() },
       { url: absoluteUrl("/roadmap") },
+      { url: absoluteUrl("/guidelines") },
+      { url: absoluteUrl("/privacy") },
       ...profiles.map((p) => ({
         url: absoluteUrl(`/u/${encodeURIComponent(p.handle)}`),
         lastModified: p.updatedAt,

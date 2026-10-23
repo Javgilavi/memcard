@@ -172,6 +172,7 @@ Add these under **Settings → Environment Variables**, then redeploy:
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Sign in with Discord, with the same pattern of redirect URL. |
 | `DIGEST_DAILY_LIMIT` | Most weekly emails sent in a day (default 50). Raise it on a paid email plan. |
 | `BETTER_AUTH_URL` | Only with your own domain. Without it, the site uses Vercel's production address. |
+| `CONTACT_EMAIL` | The address shown on the Privacy and Guidelines pages for privacy requests, appeals and urgent reports. Set it before inviting people: GDPR expects one. |
 
 ## If something goes wrong
 

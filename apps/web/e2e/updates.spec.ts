@@ -68,3 +68,28 @@ test("signed-in players see a New dot until they open what's new", async ({ page
   await expect(footer.getByRole("link", { name: "What's new" })).toBeVisible();
   await expect(footer.getByTestId("whats-new-dot")).toHaveCount(0);
 });
+
+test("privacy and guidelines are linked from the footer and sign-up, and in the sitemap", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/sign-up");
+  const form = page.getByRole("main");
+  await expect(form.getByText(/16 or over/)).toBeVisible();
+  await form.getByRole("link", { name: "privacy policy" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Privacy" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What other people see" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Contact" })).toBeVisible();
+  await audit(page);
+
+  await page
+    .getByRole("navigation", { name: "About memcard" })
+    .getByRole("link", { name: "Guidelines" })
+    .click();
+  await expect(page.getByRole("heading", { level: 1, name: "Community guidelines" })).toBeVisible();
+  await audit(page);
+
+  const sitemap = await (await request.get("/sitemap-0.xml")).text();
+  expect(sitemap).toContain("/privacy</loc>");
+  expect(sitemap).toContain("/guidelines</loc>");
+});

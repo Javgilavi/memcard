@@ -34,6 +34,42 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-10-23-privacy",
+    date: "2026-10-23",
+    title: "Privacy and community guidelines",
+    lines: [
+      "What we keep about you, who helps us run memcard and how long we keep it, in plain words.",
+      "Guidelines for writing here: what isn't allowed, spoilers, and how reports and moderation work.",
+      "Both are linked at the bottom of every page.",
+    ],
+    links: [
+      { label: "Privacy", href: "/privacy" },
+      { label: "Community guidelines", href: "/guidelines" },
+    ],
+  },
+  {
+    id: "2026-10-20-weekly-email",
+    date: "2026-10-20",
+    title: "A weekly email, if you want one",
+    lines: [
+      "Once a week: what's waiting in your notifications and what the people you follow played and reviewed.",
+      "It's off until you turn it on, nothing is sent in a quiet week, and every email has an unsubscribe link.",
+      "New accounts confirm their email address before posting reviews, comments or shelves.",
+    ],
+    links: [{ label: "Turn it on in Settings", href: "/settings#email" }],
+  },
+  {
+    id: "2026-10-20-new-look",
+    date: "2026-10-20",
+    title: "A simpler logo, and smoother everything",
+    lines: [
+      "A cleaner memory-card mark and new lettering for memcard.",
+      "Softer buttons, a status picker that pops, lists that rise in, and dialogs that slide up on phones.",
+      "Lots of small fixes across the site, and pages that load a little less code.",
+    ],
+    links: [{ label: "Browse games", href: "/games" }],
+  },
+  {
     id: "2026-10-16-safety",
     date: "2026-10-16",
     title: "Reports and blocking",

@@ -116,6 +116,19 @@ export function AuthForm({
           ) : null}
         </div>
         <FieldError message={error ?? undefined} />
+        {mode === "sign-up" ? (
+          <p className="text-xs text-ink-muted">
+            {t("legal.agreeLead")}{" "}
+            <Link href="/guidelines" className="underline hover:text-ink">
+              {t("legal.agreeGuidelines")}
+            </Link>{" "}
+            {t("legal.agreeAnd")}{" "}
+            <Link href="/privacy" className="underline hover:text-ink">
+              {t("legal.agreePrivacy")}
+            </Link>
+            .
+          </p>
+        ) : null}
         <button type="submit" disabled={pending} className={buttonClass("primary", "w-full")}>
           {pending
             ? t("auth.working")

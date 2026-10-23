@@ -980,5 +980,21 @@
     "seeChangelog": "See what's new",
     "settingsTitle": "What's new",
     "settingsHint": "Recent changes to memcard, and what we're working on next."
+  },
+  "legal": {
+    "privacyTitle": "Privacy",
+    "privacyDescription": "What memcard keeps about you, why, who helps us run it, and how to download or delete it. In plain words.",
+    "guidelinesTitle": "Community guidelines",
+    "guidelinesDescription": "How to write on memcard, what isn't allowed, spoilers, and how reports and moderation work.",
+    "updated": "Last updated {date}",
+    "contactTitle": "Contact",
+    "contactLead": "For privacy requests, appeals and anything urgent, write to",
+    "contactMissing": "We're setting up a contact address. Until then, use the Report links, and delete or download your data from Settings.",
+    "footerPrivacy": "Privacy",
+    "footerGuidelines": "Guidelines",
+    "agreeLead": "By creating an account you confirm you're 16 or over and agree to the",
+    "agreeGuidelines": "community guidelines",
+    "agreeAnd": "and the",
+    "agreePrivacy": "privacy policy"
   }
 }
