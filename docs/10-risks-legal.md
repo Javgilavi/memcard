@@ -38,21 +38,21 @@
 
 We will have users in the EU from the first day, so GDPR applies wherever we are based.
 
-- [ ] Privacy policy stating what we collect, why, how long, and who processes it (hosting, email, analytics, payments)
-- [ ] Collect the minimum: email, handle, what the user chooses to post
-- [ ] Data export and account deletion, self-service (requirements A4)
+- [x] Privacy policy stating what we collect, why, how long, and who processes it — *`/privacy`, a draft for both of us to review; update `web/content/legal.ts` when a provider or what we store changes*
+- [x] Collect the minimum: email, handle, what the user chooses to post
+- [x] Data export and account deletion, self-service (requirements A4)
 - [ ] Data processing agreements with each provider (most offer a standard one to accept online)
 - [ ] EU hosting region for the database where possible
-- [ ] Cookie-free analytics so no consent banner is needed; a banner becomes mandatory if we add ads or tracking
-- [ ] Minimum age in the terms (16 is the safest single threshold across the EU)
-- [ ] A contact address for privacy requests
+- [x] Cookie-free analytics so no consent banner is needed; a banner becomes mandatory if we add ads or tracking — *no analytics at all today; only the sign-in cookies*
+- [x] Minimum age in the terms (16 is the safest single threshold across the EU) — *in the privacy policy and on sign-up*
+- [ ] A contact address for privacy requests — *shown on `/privacy` and `/guidelines` once `CONTACT_EMAIL` is set*
 - [ ] A plan for a breach: who we must notify and within what time (72 hours to the authority)
 
 ## User content and moderation (EU Digital Services Act)
 
 The DSA applies to any service hosting user content for EU users. Very small companies are exempt from the heavier duties such as transparency reports, but the basics apply to everyone:
 
-- [ ] Clear terms of service that explain what is not allowed and how we moderate
+- [ ] Clear terms of service that explain what is not allowed and how we moderate — *what isn't allowed and how moderation works are in `/guidelines`; full terms still to decide*
 - [ ] An easy way to report illegal content, and we act on reports
 - [x] Tell a user why their content was removed — *in-app notice with what and the reason*
 - [ ] Tell a user why their account was restricted, and how to appeal a decision

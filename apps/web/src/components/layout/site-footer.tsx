@@ -26,6 +26,12 @@ export async function SiteFooter() {
         <Link href="/roadmap" className={linkClass}>
           {t("updates.roadmap")}
         </Link>
+        <Link href="/guidelines" className={linkClass}>
+          {t("legal.footerGuidelines")}
+        </Link>
+        <Link href="/privacy" className={linkClass}>
+          {t("legal.footerPrivacy")}
+        </Link>
       </nav>
     </footer>
   );

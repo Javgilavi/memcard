@@ -78,7 +78,7 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 - [x] B9 · Rate limiting on auth and write endpoints — S · `DATA` — *Per-account hourly limits on every write (`core/limits.ts`), counted in Postgres; sign-in keeps Better Auth's per-IP limit, in memory per instance (trade-off in docs/03).*
 - [x] B10 · Data export and account deletion — M · `DATA` — *Settings → Your data: a JSON download and deletion confirmed by handle and password.*
 - [ ] B11 · Invite codes and waitlist batches — S · `DATA`
-- [ ] B12 · Terms, privacy policy, community guidelines, contact address — M · `BOTH`
+- [ ] B12 · Terms, privacy policy, community guidelines, contact address — M · `BOTH` — *Privacy policy (`/privacy`) and community guidelines (`/guidelines`) drafted in plain words from what the code does (`web/content/legal.ts`), linked from the footer and sign-up; contact address from `CONTACT_EMAIL`. Still to do: both of us read and agree them, set the address, and decide whether we need separate terms of service.*
 - [x] B13 · Transactional email: verification, password reset — S · `DATA` — *Password reset: Brevo or Resend through `integrations/email.ts` (setup in [deploy.md](deploy.md)), single-use one-hour links, every session signed out afterwards. Verification: new email sign-ups get a link and can't post public text until they follow it; older and Google/Discord accounts count as verified.*
 - [ ] B14 · Product analytics events for the success measures — S · `DATA`
 

@@ -1,0 +1,143 @@
+/**
+ * The privacy policy and community guidelines, in plain words. Like the
+ * changelog (updates.ts), this is long-form content kept in one file rather
+ * than in messages/en.json. When what we store, who processes it or how we
+ * moderate changes, change it here in the same pull request and move
+ * LEGAL_UPDATED.
+ */
+export const LEGAL_UPDATED = "2026-10-23";
+
+export interface LegalSection {
+  id: string;
+  title: string;
+  /** Paragraphs; a paragraph that is an array is a bulleted list. */
+  body: (string | string[])[];
+}
+
+export const privacy: LegalSection[] = [
+  {
+    id: "short",
+    title: "The short version",
+    body: [
+      "memcard keeps what you need to use it: your email, your profile, and what you log. Most of what you log is public, because sharing it is the point. There are no ads, no trackers and no analytics, and we don't sell or share your data with anyone to market to you.",
+      "You can download everything we have about you, or delete your account and all of it, from Settings at any time.",
+    ],
+  },
+  {
+    id: "collect",
+    title: "What we keep",
+    body: [
+      [
+        "Your account: email address, display name, handle, password (stored only as a one-way hash), bio and picture.",
+        "What you log and write: saves, ratings, reviews, play sessions and notes, statuses, shelves, comments, likes, follows, discussions, daily-game results, reports you send and players you block.",
+        "Accounts you connect: your Steam ID and games with hours played, or your Riot ID and League matches. If you add your own Steam Web API key, it is stored encrypted.",
+        "To keep you signed in and safe: a session cookie, and for each session the IP address and browser it came from. Short-lived counters limit how often an account or address can do some things, such as sign-in attempts and password checks.",
+        "Emails we send you: whether you turned the weekly email on, and when we last sent it.",
+      ],
+    ],
+  },
+  {
+    id: "public",
+    title: "What other people see",
+    body: [
+      "Your profile, saves, ratings, reviews, shelves, comments, discussions, follows and badges are public, including to people who aren't signed in and to search engines. Your email, password, sessions, notifications, blocks, reports and connected-account keys are never shown to anyone.",
+    ],
+  },
+  {
+    id: "why",
+    title: "Why we use it",
+    body: [
+      [
+        "To run memcard for you (the contract you agree to by signing up): your diary, profile, feed, imports and notifications.",
+        "To keep the site safe (our legitimate interest): stopping spam and abuse, handling reports, and keeping accounts secure.",
+        "The weekly email only because you turned it on (your consent); you can turn it off from any email or from Settings.",
+      ],
+      "We don't use your data for advertising, and we don't make automated decisions about you.",
+    ],
+  },
+  {
+    id: "processors",
+    title: "Who helps us run it",
+    body: [
+      "These companies process data for us, only to provide their service:",
+      [
+        "Vercel: hosts the site.",
+        "Neon: hosts the database, including uploaded pictures.",
+        "Brevo (or Resend): sends account emails and the weekly email.",
+        "Google and Discord: only if you choose to sign in with them; they tell us your name, email and picture.",
+        "Steam (Valve) and Riot Games: only if you connect an account; we ask them for your games and matches.",
+      ],
+      "Some of them are in the United States; they transfer data under the EU's standard contractual clauses or the EU–US Data Privacy Framework.",
+    ],
+  },
+  {
+    id: "cookies",
+    title: "Cookies",
+    body: [
+      "Only the cookies that keep you signed in, which the site needs to work. Your browser also remembers, in its own storage, when you last read What's new; that never leaves your device. No tracking or advertising cookies, so there's no cookie banner.",
+    ],
+  },
+  {
+    id: "keep",
+    title: "How long we keep it",
+    body: [
+      "Until you delete it or your account. Deleting your account removes your profile and everything you logged or wrote, including pictures, at once. Sessions end after a week without use, password-reset links after an hour and verification links after a day. Our host keeps request logs, which include IP addresses, for a short time to keep the site running.",
+    ],
+  },
+  {
+    id: "rights",
+    title: "Your rights",
+    body: [
+      "You can see, correct, download and delete your data yourself: edit your profile in Settings, download everything as a file under Your account and data, or delete the account there. You can also ask us to restrict or stop using your data, or ask anything about it, at the contact address below. If you think we've got it wrong, you can complain to your country's data protection authority.",
+    ],
+  },
+  {
+    id: "age",
+    title: "Age",
+    body: ["memcard is for people aged 16 and over."],
+  },
+];
+
+export const guidelines: LegalSection[] = [
+  {
+    id: "spirit",
+    title: "The spirit of it",
+    body: [
+      "memcard is a diary first and a community second. Write about games the way you'd talk about them with friends: honestly, and without making anyone feel small for what they play or how they play it.",
+    ],
+  },
+  {
+    id: "dont",
+    title: "Not allowed",
+    body: [
+      [
+        "Harassment, threats, or going after someone across reviews, comments and discussions.",
+        "Hate or slurs aimed at people for who they are.",
+        "Spam: ads, links you're paid to post, the same message again and again, or accounts made to boost ratings.",
+        "Pretending to be someone else, or posting someone's private information.",
+        "Sexual content involving minors, or anything else illegal where you or we are.",
+        "Pirated games, cheats sold for money, or links to either.",
+      ],
+    ],
+  },
+  {
+    id: "spoilers",
+    title: "Spoilers",
+    body: [
+      "Tick Contains spoilers when a review, comment or post gives away plot or late-game surprises. Spoilers are covered until a reader chooses to see them. Unmarked spoilers can be reported and hidden.",
+    ],
+  },
+  {
+    id: "moderation",
+    title: "How moderation works",
+    body: [
+      [
+        "Anything people write has a Report link. Reports go to our moderators with a copy of what was reported.",
+        "Moderators either dismiss a report or hide what was reported (for a profile, its name, bio and picture go back to the defaults).",
+        "When something of yours is hidden, you get a notification saying what it was and why.",
+        "You can block anyone from their profile: neither of you can follow, like, comment on or reply to the other, and you stop seeing each other's activity.",
+      ],
+      "If you think a decision was wrong, or something illegal needs our attention urgently, write to the contact address below.",
+    ],
+  },
+];
