@@ -1,10 +1,12 @@
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
+import { sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   CoreError,
   formatBlocks,
   getProfileByHandle,
   handleFromText,
+  normalizeSearchText,
   resolveNewHandle,
   searchGames,
   setSlots,
@@ -27,6 +29,59 @@ describe("searchGames", () => {
     ]);
     expect((await searchGames(db, "holow knigt"))[0]?.title).toBe("Hollow Knight");
     expect(await searchGames(db, "   ")).toEqual([]);
+  });
+
+  it("finds a whole series, games without cover art too, best-known first", async () => {
+    await insertGame(db, { title: "The Legend of Zelda: Breath of the Wild", popularity: 98 });
+    await insertGame(db, { title: "The Legend of Zelda: Ocarina of Time", coverUrl: null });
+    await insertGame(db, { title: "Zelda II: The Adventure of Link", coverUrl: null });
+    await insertGame(db, {
+      title: "The Legend of Zelda: Breath of the Wild – The Champions' Ballad",
+      kind: "dlc",
+    });
+    await insertGame(db, { title: "Celeste", popularity: 50 });
+
+    expect((await searchGames(db, "zelda")).map((g) => g.title)).toEqual([
+      "The Legend of Zelda: Breath of the Wild",
+      // Main games without art come after those with it (one starting with the
+      // query first), and before DLC.
+      "Zelda II: The Adventure of Link",
+      "The Legend of Zelda: Ocarina of Time",
+      "The Legend of Zelda: Breath of the Wild – The Champions' Ballad",
+    ]);
+  });
+
+  it("matches words in any order, ignoring punctuation and accents", async () => {
+    await insertGame(db, { title: "The Legend of Zelda: Breath of the Wild" });
+    await insertGame(db, { title: "Pokémon Red" });
+    await insertGame(db, { title: "Tom Clancy's Rainbow Six Siege" });
+    await insertGame(db, { title: "Ori and the Will of the Wisps" });
+
+    const first = async (q: string) => (await searchGames(db, q))[0]?.title;
+    expect(await first("zelda breath")).toBe("The Legend of Zelda: Breath of the Wild");
+    expect(await first("breath of the wild zelda")).toBe("The Legend of Zelda: Breath of the Wild");
+    expect(await first("pokemon red")).toBe("Pokémon Red");
+    expect(await first("POKÉMON")).toBe("Pokémon Red");
+    expect(await first("clancys rainbow")).toBe("Tom Clancy's Rainbow Six Siege");
+    expect(await first("ori will wisps")).toBe("Ori and the Will of the Wisps");
+  });
+
+  it("folds titles in core exactly as the database's search index does", async () => {
+    const titles = [
+      "Pokémon: Let’s Go, Pikachu!",
+      "Tom Clancy's Ghost Recon® Wildlands™",
+      "ÖÖÖ — Ångström…Ñandú · Łódź",
+      "Hollow Knight: Silksong",
+      "  100% Orange   Juice ",
+      "ファイナルファンタジーVII",
+      "S.T.A.L.K.E.R.: Shadow of Chornobyl",
+    ];
+    const rows = await db.execute<{ t: string }>(
+      sql`select memcard_search_text(t) as t
+            from jsonb_array_elements_text(${JSON.stringify(titles)}::jsonb) with ordinality as x(t, i)
+           order by i`,
+    );
+    expect(rows.map((r) => r.t)).toEqual(titles.map(normalizeSearchText));
   });
 
   it("treats % and _ literally", async () => {

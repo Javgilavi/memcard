@@ -206,7 +206,8 @@
     "noResults": "No games match “{query}”.",
     "results": "Results for “{query}”",
     "noResultsHint": "Check the spelling, or browse the catalogue instead.",
-    "gotyHint": "Game of the Year"
+    "gotyHint": "Game of the Year",
+    "seeAll": "See all results for “{query}”"
   },
   "game": {
     "released": "Released",

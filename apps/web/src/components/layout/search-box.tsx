@@ -137,40 +137,49 @@ export function SearchBox({
         </search>
       )}
       {open && hits.length > 0 ? (
-        <div
-          id={listId}
-          role="listbox"
-          className="absolute z-30 mt-1 max-h-96 w-full min-w-72 overflow-auto rounded-sm border border-line bg-surface py-1 shadow-lg"
-        >
-          {hits.map((hit, i) => (
-            <div
-              key={hit.id}
-              id={`${listId}-${i}`}
-              role="option"
-              // Options are reached with the arrow keys via aria-activedescendant, not Tab.
-              tabIndex={-1}
-              aria-selected={i === active}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                choose(hit);
-              }}
-              onMouseEnter={() => setActive(i)}
-              className={`flex cursor-pointer items-center gap-3 px-3 py-1.5 text-sm ${i === active ? "bg-paper" : ""}`}
+        <div className="absolute z-30 mt-1 w-full min-w-72 overflow-hidden rounded-sm border border-line bg-surface shadow-lg">
+          <div id={listId} role="listbox" className="max-h-96 overflow-auto py-1">
+            {hits.map((hit, i) => (
+              <div
+                key={hit.id}
+                id={`${listId}-${i}`}
+                role="option"
+                // Options are reached with the arrow keys via aria-activedescendant, not Tab.
+                tabIndex={-1}
+                aria-selected={i === active}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  choose(hit);
+                }}
+                onMouseEnter={() => setActive(i)}
+                className={`flex cursor-pointer items-center gap-3 px-3 py-1.5 text-sm ${i === active ? "bg-paper" : ""}`}
+              >
+                <MiniCard game={hit} />
+                <span className="min-w-0 flex-1">
+                  <span className="line-clamp-2 font-semibold">{hit.title}</span>
+                  {hit.goty ? (
+                    <span className="block font-mono text-[11px] text-ink-muted">
+                      ★ {t("search.gotyHint")}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="font-mono text-xs text-ink-muted">
+                  {hit.firstReleasedOn?.slice(0, 4)}
+                </span>
+              </div>
+            ))}
+          </div>
+          {onPick ? null : (
+            // The list shows the first few; the results page has the rest (Enter goes there too).
+            <a
+              href={`/search?q=${encodeURIComponent(query.trim())}`}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setOpen(false)}
+              className="block border-t border-line px-3 py-2 text-sm font-semibold text-signal-text hover:bg-paper"
             >
-              <MiniCard game={hit} />
-              <span className="min-w-0 flex-1">
-                <span className="line-clamp-2 font-semibold">{hit.title}</span>
-                {hit.goty ? (
-                  <span className="block font-mono text-[11px] text-ink-muted">
-                    ★ {t("search.gotyHint")}
-                  </span>
-                ) : null}
-              </span>
-              <span className="font-mono text-xs text-ink-muted">
-                {hit.firstReleasedOn?.slice(0, 4)}
-              </span>
-            </div>
-          ))}
+              {t("search.seeAll", { query: query.trim() })}
+            </a>
+          )}
         </div>
       ) : null}
     </div>
