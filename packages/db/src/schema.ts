@@ -130,10 +130,17 @@ export const games = pgTable(
     primaryGenreId: uuid("primary_genre_id").references(() => genres.id, { onDelete: "set null" }),
     /** Provider popularity signal, used only to order search and browse results. */
     popularity: real("popularity").notNull().default(0),
+    /**
+     * The title as search compares it: memcard_search_text() (migration 0018) folds case,
+     * accents and punctuation. Stored, so search never runs it per row.
+     */
+    searchText: text("search_text").notNull().generatedAlwaysAs(sql`memcard_search_text(title)`),
     ...timestamps,
   },
   (t) => [
     index("games_title_trgm_idx").using("gin", sql`lower(${t.title}) gin_trgm_ops`),
+    // Search, on the folded title: "pokemon" finds Pokémon, "zelda breath" finds "Zelda: Breath of the Wild".
+    index("games_search_trgm_idx").using("gin", sql`${t.searchText} gin_trgm_ops`),
     // Exact title matching for imports: memcard_title_key() (migration 0013) folds case,
     // ™/®/©, curly quotes and dashes, and spaces, the same way for the catalogue and a file.
     index("games_title_key_idx").on(sql`memcard_title_key(${t.title})`),

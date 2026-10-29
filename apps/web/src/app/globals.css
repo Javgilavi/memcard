@@ -156,22 +156,27 @@
  * under prefers-reduced-motion (bottom of file).
  * ------------------------------------------------------------------------- */
 
-/* Game cards: the coloured memory-card frame lifts on hover. */
+/*
+ * Game cards: frame, art and label are one object. The whole card lifts and
+ * tilts on hover and presses down when tapped; nothing inside moves on its
+ * own, so the picture never drifts or lags behind its frame.
+ */
 .game-card {
   transition:
     transform 220ms var(--ease-out),
     filter 220ms var(--ease-out);
 }
-.game-card:hover,
-.game-card:focus-within {
+/* Only with a real pointer: on touch screens :hover sticks after a tap and left cards raised. */
+@media (hover: hover) {
+  .game-card:hover {
+    transform: translateY(-4px) rotate(-0.4deg);
+    filter: drop-shadow(var(--shadow-lift));
+  }
+}
+/* Keyboard focus lifts it too; a tap's focus doesn't (it would stay raised on phones). */
+.game-card:has(:focus-visible) {
   transform: translateY(-4px) rotate(-0.4deg);
   filter: drop-shadow(var(--shadow-lift));
-}
-.game-card img {
-  transition: transform 400ms var(--ease-out);
-}
-.game-card:hover img {
-  transform: scale(1.045);
 }
 /* Pressing a card pushes it back down, like slotting in a cartridge. */
 .game-card:active {
@@ -498,20 +503,25 @@ dialog[open]::backdrop {
 ::view-transition-new(mobile-nav) {
   animation: none;
 }
-/* A cover morphing from its card into the game page. */
+/*
+ * A card morphing into the game page's cover. Only one picture ever moves:
+ * the framed cover takes over from the card the moment the move starts and
+ * grows from the card's place, frame and art together. Crossfading the two
+ * showed two pictures at once, since the card crops its art to 3:4 and the
+ * page shows it whole; a blur in the middle made that worse.
+ */
 ::view-transition-group(.cover-morph) {
-  animation-duration: 380ms;
+  animation-duration: 400ms;
   animation-timing-function: var(--ease-out);
   /* Above the page layer: otherwise the new page's frame hides the moving cover. */
   z-index: 50;
 }
-::view-transition-image-pair(.cover-morph) {
-  animation-name: via-blur;
+::view-transition-old(.cover-morph) {
+  animation: none;
+  opacity: 0;
 }
-@keyframes via-blur {
-  30% {
-    filter: blur(2px);
-  }
+::view-transition-new(.cover-morph) {
+  animation: none;
 }
 /* The page background and header never animate; only content does. */
 ::view-transition-old(root),
@@ -659,7 +669,7 @@ dialog[open]::backdrop {
     animation-delay: 0s !important;
   }
   .game-card:hover,
-  .game-card:focus-within,
+  .game-card:has(:focus-visible),
   .game-card:active,
   .btn-raised:not(:disabled):hover,
   .btn-raised:not(:disabled):active {

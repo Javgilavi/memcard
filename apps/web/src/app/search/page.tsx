@@ -17,7 +17,7 @@ export default async function SearchPage({
 }) {
   const { q = "" } = await searchParams;
   const query = q.trim();
-  const games = query ? await searchGames(getDb(), query, 36) : [];
+  const games = query ? await searchGames(getDb(), query, 48) : [];
 
   return (
     <PageTransition>

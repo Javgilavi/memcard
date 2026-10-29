@@ -84,32 +84,74 @@ export const summaryColumns = {
   goty: isGoty,
 };
 
+const ACCENTED = "áàâäãåāăąéèêëēėęěíìîïīįóòôöõøōőúùûüūůűñńçćčýÿšśžźżłđ";
+const PLAIN = "aaaaaaaaaeeeeeeeeiiiiiioooooooouuuuuuunncccyysszzzld";
+const FOLD = new Map([...ACCENTED].map((c, i) => [c, PLAIN[i] as string]));
+
 /**
- * Typo-tolerant title search. Substring matches rank first, then trigram
- * similarity, then provider popularity.
+ * A title or query as search compares it: the same folding as the SQL
+ * function memcard_search_text() (migration 0018), which indexes titles.
+ * Lower case, common accents made plain, apostrophes dropped, other
+ * punctuation and ™ ® © made spaces. A test keeps the two in step.
+ */
+export function normalizeSearchText(text: string) {
+  return [...text.toLowerCase()]
+    .map((c) => FOLD.get(c) ?? c)
+    .join("")
+    .replace(/['’‘`´]/g, "")
+    .replace(/[!-/:-@[-`{-~“”–—―‐‑‒…·™®©]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const searchText = games.searchText;
+const escapeLike = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+/**
+ * Title search over the whole catalogue, games without cover art included
+ * (they used to be hidden, and with them whole series that only appear on
+ * consoles). Words match in any order, ignoring case, accents and
+ * punctuation; a misspelled query still finds close titles.
+ *
+ * Order: the exact title; then games containing every word, ahead of those
+ * that only look similar (those by how close they are); main games before
+ * DLC and editions; games with art; titles that start with the query; then
+ * popularity.
  */
 export async function searchGames(db: DbOrTx, query: string, limit = 10): Promise<GameSummary[]> {
-  const q = query.trim().toLowerCase().slice(0, 100);
-  if (q.length === 0) return [];
-  const escaped = q.replace(/[\\%_]/g, (c) => `\\${c}`);
-  const lowerTitle = sql`lower(${games.title})`;
-  return (
-    db
-      .select(summaryColumns)
-      .from(games)
-      // lower(title) like … (not ilike) so both conditions use the trigram index on
-      // lower(title); with ilike Postgres reads every game (300 ms at 170k games).
-      .where(
-        and(hasCover, or(sql`${lowerTitle} like ${`%${escaped}%`}`, sql`${lowerTitle} % ${q}`)),
-      )
-      .orderBy(
-        desc(sql`${lowerTitle} = ${q}`),
-        desc(sql`${lowerTitle} like ${`${escaped}%`}`),
-        desc(sql`similarity(${lowerTitle}, ${q})`),
-        desc(games.popularity),
-      )
-      .limit(Math.min(Math.max(limit, 1), 50))
-  );
+  const text = normalizeSearchText(query.slice(0, 100));
+  if (text.length === 0) return [];
+  const words = [...new Set(text.split(" "))].slice(0, 8);
+  // Short words ("of", "2") can't use the trigram index; they still count for the order.
+  const long = words.filter((w) => w.length >= 3);
+  const contains = (w: string) => sql`${searchText} like ${`%${escapeLike(w)}%`}`;
+  const allWords = and(...words.map(contains));
+  const matches =
+    long.length > 0
+      ? or(
+          and(...long.map(contains)),
+          // Close in spelling to the whole title, or to some part of it ("holow knigt").
+          sql`${searchText} % ${text}`,
+          sql`${searchText} %> ${text}`,
+        )
+      : // Only one- or two-letter words: no typo tolerance to offer, and checking it would
+        // compare every title in the catalogue.
+        allWords;
+  return db
+    .select(summaryColumns)
+    .from(games)
+    .where(matches)
+    .orderBy(
+      desc(sql`${searchText} = ${text}`),
+      desc(sql`coalesce(${allWords}, false)`),
+      desc(sql`case when ${allWords} then 1 else word_similarity(${text}, ${searchText}) end`),
+      desc(sql`${games.kind} = 'main'`),
+      desc(hasCover),
+      desc(sql`${searchText} like ${`${escapeLike(text)}%`}`),
+      desc(games.popularity),
+      asc(games.title),
+    )
+    .limit(Math.min(Math.max(limit, 1), 50));
 }
 
 export async function getGameBySlug(db: DbOrTx, slug: string) {

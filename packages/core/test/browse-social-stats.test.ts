@@ -95,7 +95,7 @@ describe("browseGames", () => {
     ]);
   });
 
-  it("leaves games without cover art out of every catalogue listing", async () => {
+  it("leaves games without cover art out of every catalogue listing, but not out of search", async () => {
     const rpg = async (gameId: string) => tag(gameId, "rpg", "switch");
     const art = await insertGame(db, {
       title: "Quest With Art",
@@ -122,7 +122,9 @@ describe("browseGames", () => {
       expect(titles((await browseGames(db, { sort })).games)).toEqual(["Quest With Art"]);
     }
     expect(titles((await browseGames(db, { genre: "rpg" })).games)).toEqual(["Quest With Art"]);
-    expect(titles(await searchGames(db, "quest"))).toEqual(["Quest With Art"]);
+    // Searching for a title finds it with or without art (many console games have none),
+    // games with art first even when the other is far more popular.
+    expect(titles(await searchGames(db, "quest"))).toEqual(["Quest With Art", "Quest Without Art"]);
     expect(titles(await listNewReleases(db))).toEqual(["Quest With Art"]);
     expect(titles(await listTopRated(db))).toEqual(["Quest With Art"]);
     // Filter counts match what Browse shows.
