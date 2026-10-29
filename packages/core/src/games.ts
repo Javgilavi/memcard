@@ -104,7 +104,8 @@ export function normalizeSearchText(text: string) {
     .trim();
 }
 
-const searchText = games.searchText;
+// The same expression as games_search_trgm_idx, so the index applies.
+const searchText = sql`memcard_search_text(${games.title})`;
 const escapeLike = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 /**
@@ -121,37 +122,41 @@ const escapeLike = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
 export async function searchGames(db: DbOrTx, query: string, limit = 10): Promise<GameSummary[]> {
   const text = normalizeSearchText(query.slice(0, 100));
   if (text.length === 0) return [];
+  const max = Math.min(Math.max(limit, 1), 50);
   const words = [...new Set(text.split(" "))].slice(0, 8);
-  // Short words ("of", "2") can't use the trigram index; they still count for the order.
-  const long = words.filter((w) => w.length >= 3);
-  const contains = (w: string) => sql`${searchText} like ${`%${escapeLike(w)}%`}`;
-  const allWords = and(...words.map(contains));
-  const matches =
-    long.length > 0
-      ? or(
-          and(...long.map(contains)),
-          // Close in spelling to the whole title, or to some part of it ("holow knigt").
-          sql`${searchText} % ${text}`,
-          sql`${searchText} %> ${text}`,
-        )
-      : // Only one- or two-letter words: no typo tolerance to offer, and checking it would
-        // compare every title in the catalogue.
-        allWords;
-  return db
+  // Long words match anywhere ("zelda" in "the legend of zelda"); one- or two-letter words
+  // must start a word ("x" finds "Final Fantasy X", not every title with an x in it), which
+  // also lets the trigram index find them.
+  const allWords = and(
+    ...words.map((w) =>
+      w.length >= 3
+        ? sql`${searchText} like ${`%${escapeLike(w)}%`}`
+        : sql`(${searchText} like ${`${escapeLike(w)}%`} or ${searchText} like ${`% ${escapeLike(w)}%`})`,
+    ),
+  );
+  const tail = [
+    desc(sql`${games.kind} = 'main'`),
+    desc(hasCover),
+    desc(sql`${searchText} like ${`${escapeLike(text)}%`}`),
+    desc(games.popularity),
+    asc(games.title),
+  ];
+  const found = await db
     .select(summaryColumns)
     .from(games)
-    .where(matches)
-    .orderBy(
-      desc(sql`${searchText} = ${text}`),
-      desc(sql`coalesce(${allWords}, false)`),
-      desc(sql`case when ${allWords} then 1 else word_similarity(${text}, ${searchText}) end`),
-      desc(sql`${games.kind} = 'main'`),
-      desc(hasCover),
-      desc(sql`${searchText} like ${`${escapeLike(text)}%`}`),
-      desc(games.popularity),
-      asc(games.title),
-    )
-    .limit(Math.min(Math.max(limit, 1), 50));
+    .where(allWords)
+    .orderBy(desc(sql`${searchText} = ${text}`), ...tail)
+    .limit(max);
+  // Only when the words alone don't fill the page: titles close in spelling to the query or
+  // to part of them ("holow knigt"). Fuzzy matching compares many more titles, so it waits.
+  if (found.length === max || !words.some((w) => w.length >= 3)) return found;
+  const similar = await db
+    .select(summaryColumns)
+    .from(games)
+    .where(and(sql`${searchText} %> ${text}`, sql`not (${allWords})`))
+    .orderBy(desc(sql`word_similarity(${text}, ${searchText})`), ...tail)
+    .limit(max - found.length);
+  return [...found, ...similar];
 }
 
 export async function getGameBySlug(db: DbOrTx, slug: string) {

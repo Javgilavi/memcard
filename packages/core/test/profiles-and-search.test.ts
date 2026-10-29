@@ -66,6 +66,16 @@ describe("searchGames", () => {
     expect(await first("ori will wisps")).toBe("Ori and the Will of the Wisps");
   });
 
+  it("matches one- or two-letter words only at the start of a word", async () => {
+    await insertGame(db, { title: "Final Fantasy X", popularity: 1 });
+    await insertGame(db, { title: "Xenoblade Chronicles", popularity: 2 });
+    await insertGame(db, { title: "Max Payne", popularity: 3 });
+
+    const titles = async (q: string) => (await searchGames(db, q)).map((g) => g.title);
+    expect(await titles("x")).toEqual(["Xenoblade Chronicles", "Final Fantasy X"]);
+    expect(await titles("final fantasy x")).toEqual(["Final Fantasy X"]);
+  });
+
   it("folds titles in core exactly as the database's search index does", async () => {
     const titles = [
       "Pokémon: Let’s Go, Pikachu!",
