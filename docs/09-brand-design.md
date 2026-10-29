@@ -106,14 +106,14 @@ Short, functional, and never required to understand anything. All of it turns of
 
 | Moment | Motion |
 |--------|--------|
-| Opening a game | The cover morphs from its card into the game page (view transition). |
+| Opening a game | The card grows into the game page's framed cover as one piece, frame and art together (view transition). Only one picture moves: the framed cover takes over from the card as it starts, so there is never a double image. |
 | Changing page | The old page fades out quickly; the new one fades in while rising 10 px. The header stays still. |
 | Header and phone tabs | An elastic red underline: on click, its edge facing the new tab leaps ahead (220 ms) and the other edge catches up (420 ms), so it stretches over and settles. A soft grey pill follows the pointer across header tabs; the chosen phone icon gives one small pop. The header and phone bar never fade or move during page changes. |
 | Scrolling | The header gains a soft shadow over the first 96 px of scroll, so it reads as floating above the page (only where scroll-driven animation exists). |
 | Slow pages | Only if a page takes over 300 ms: a short segment drifts along the header's bottom edge until it arrives. Fast pages show nothing. |
 | Rows that don't fit | ‹ › buttons appear on the side with more to see, and that edge fades out. Phones swipe; the arrows shrink a little when pressed. |
 | Switching tabs or filters | The indicator slides; cards that stay put don't move, new ones fade in. No card ever flies across the grid. |
-| Hovering a card | It lifts 4 px with a slight tilt and a soft shadow; the art zooms a touch. Pressing it settles it back down for a moment, like pushing a cartridge in. |
+| Hovering a card | The whole card (frame, art and label) lifts 4 px with a slight tilt and a soft shadow; nothing inside it moves on its own. Only with a mouse: on touch screens a tap would leave it raised. Pressing it settles it back down for a moment, like pushing a cartridge in. |
 | Buttons | Primary buttons sit on a solid ledge (a darker edge under them, like a console button); outlined ones stay flat. Where there's a pointer, hover raises them 1 px; pressing pushes them down (60 ms). |
 | Choosing a status | The chosen status fills with its colour and gives one springy pop (only when picked, not on every visit). |
 | Lists appearing | The first 12 items fade and grow into place in sequence, 35 ms apart; the rest (below the fold) just appear, so long lists stay smooth. No vertical travel, since the page itself rises. |

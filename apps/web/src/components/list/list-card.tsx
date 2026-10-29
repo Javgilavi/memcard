@@ -29,7 +29,13 @@ export function ListCard({
       <div className="flex gap-1.5" aria-hidden="true">
         {slots.map((game, i) =>
           game ? (
-            <MiniCard key={game.id} game={game} className="w-1/4" />
+            <MiniCard
+              key={game.id}
+              game={game}
+              className="w-1/4"
+              // A quarter of the card: about 80px on a phone, less in wider grids.
+              sizes="(min-width: 640px) 64px, 25vw"
+            />
           ) : (
             // biome-ignore lint/suspicious/noArrayIndexKey: empty slots have nothing else to key on
             <div key={`empty-${i}`} className="notch-sm aspect-[3/4] w-1/4 bg-ink/5" />

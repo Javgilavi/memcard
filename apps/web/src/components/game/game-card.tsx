@@ -2,6 +2,7 @@ import { genreStyle } from "@memcard/core/genres";
 import Image from "next/image";
 import { type CSSProperties, ViewTransition } from "react";
 import { t } from "@/lib/i18n";
+import { CARD_PATH } from "../layout/logo";
 import { MorphLink } from "./morph-link";
 
 export interface CardGame {
@@ -35,19 +36,29 @@ export const coverTransitionName = (slug: string) => `cover-${slug}`;
  * The cover art in a thin black border, cut with the same diagonal corner as
  * the card around it.
  */
-/** Rendered widths for `sizes`, so the browser downloads a cover close to the size shown. */
-const CARD_SIZES = "(min-width: 1024px) 170px, (min-width: 640px) 22vw, 45vw";
+/**
+ * What each card size really measures, for `sizes`, so the browser downloads
+ * a cover close to the size shown (a phone's home rows were fetching covers
+ * more than twice their drawn width).
+ */
+const CARD_SIZES = {
+  sm: "56px",
+  md: "(min-width: 640px) 144px, 128px",
+  fill: "(min-width: 1024px) 170px, (min-width: 640px) 22vw, 45vw",
+} as const;
 
 function Artwork({
   game,
   native = false,
   small = false,
   eager = false,
+  sizes = CARD_SIZES.fill,
 }: {
   game: CardGame;
   native?: boolean;
   small?: boolean;
   eager?: boolean;
+  sizes?: string;
 }) {
   return (
     <div className={`bg-[#0d0c0b] ${small ? "notch-art-sm p-px" : "notch-art p-[2px]"}`}>
@@ -69,25 +80,46 @@ function Artwork({
                 src={game.coverUrl}
                 alt={game.title}
                 fill
-                sizes={small ? "56px" : CARD_SIZES}
+                sizes={sizes}
                 loading={eager ? "eager" : "lazy"}
                 className="object-cover"
               />
             </div>
           )
         ) : (
-          // No art yet: the title set large.
+          // No art yet (many console games): a placeholder in a colour of its own, so a
+          // row of them doesn't read as broken images, with the title set inside.
           <div
             role="img"
             aria-label={game.title}
-            className="flex aspect-[3/4] w-full items-end bg-ink p-2 text-paper"
+            className={`relative flex aspect-[3/4] w-full flex-col justify-end text-[#f4efe6] ${small ? "p-1" : "p-2"}`}
+            style={placeholderStyle(game.title)}
           >
-            <span className="font-game text-sm leading-tight">{game.title}</span>
+            <svg
+              viewBox="0 0 96 102"
+              aria-hidden="true"
+              className={`absolute opacity-25 ${small ? "top-1 left-1 w-3" : "top-2.5 left-2.5 w-6"}`}
+            >
+              <path d={CARD_PATH} fill="currentColor" />
+            </svg>
+            {small ? null : (
+              <span className="line-clamp-4 font-game text-sm leading-tight">{game.title}</span>
+            )}
           </div>
         )}
       </div>
     </div>
   );
+}
+
+/** A stable colour per title for the no-art placeholder; dark enough for light text (≥ 4.5:1 at its lightest). */
+function placeholderStyle(title: string): CSSProperties {
+  let hash = 0;
+  for (const c of title) hash = (hash * 31 + (c.codePointAt(0) ?? 0)) >>> 0;
+  const hue = hash % 360;
+  return {
+    background: `linear-gradient(160deg, hsl(${hue} 38% 30%), hsl(${(hue + 40) % 360} 45% 14%))`,
+  };
 }
 
 /** "RPG · 2022", or "★ GOTY · 2022 · RPG" for award winners. */
@@ -125,7 +157,7 @@ export function GameCard({
       className={`relative ${frame.className} ${small ? "notch-sm p-[3px]" : "notch p-[7px] pb-0"}`}
       style={frame.style}
     >
-      <Artwork game={game} small={small} eager={eager} />
+      <Artwork game={game} small={small} eager={eager} sizes={CARD_SIZES[size]} />
       {small ? null : (
         <div className="px-0.5 pt-2 pb-2">
           <span className="block truncate font-game text-[15px] leading-tight">{game.title}</span>
@@ -166,30 +198,50 @@ export function GameCard({
 }
 
 /** A thumbnail-sized card (frame + cover) for menus and lists; no link, no label. */
-export function MiniCard({ game, className = "w-9" }: { game: CardGame; className?: string }) {
+export function MiniCard({
+  game,
+  className = "w-9",
+  sizes,
+}: {
+  game: CardGame;
+  className?: string;
+  /** How wide it's drawn, for a width class that isn't a fixed size (`w-1/4`). */
+  sizes?: string;
+}) {
   const frame = frameFor(game);
+  // A fixed width class says how big it's drawn (w-9 is 36px), so the cover isn't fetched too small.
+  const fixed = className.match(/\bw-(\d+)(?![\d/])/)?.[1];
   return (
     <div
       aria-hidden="true"
       className={`notch-sm shrink-0 p-[2px] ${frame.className} ${className}`}
       style={frame.style}
     >
-      <Artwork game={{ ...game, title: "" }} small />
+      <Artwork
+        // The thumbnail is hidden from screen readers; the title still picks the placeholder colour.
+        game={game}
+        small
+        sizes={sizes ?? `${fixed ? Number(fixed) * 4 : 56}px`}
+      />
     </div>
   );
 }
 
-/** The large cover on a game page: same frame, artwork at its native ratio, morph target. */
+/**
+ * The large cover on a game page: same frame, artwork at its native ratio.
+ * The frame and the art are one morph target, like the card they grow from,
+ * so they travel as one piece instead of the picture flying on its own.
+ */
 export function GameCover({ game }: { game: CardGame }) {
   const frame = frameFor(game);
   return (
-    <div className={`notch relative p-2.5 ${frame.className}`} style={frame.style}>
-      <ViewTransition name={coverTransitionName(game.slug)} share="cover-morph" default="none">
-        <div>
+    <ViewTransition name={coverTransitionName(game.slug)} share="cover-morph" default="none">
+      <div>
+        <div className={`notch relative p-2.5 ${frame.className}`} style={frame.style}>
           <Artwork game={game} native />
         </div>
-      </ViewTransition>
-    </div>
+      </div>
+    </ViewTransition>
   );
 }
 
