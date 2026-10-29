@@ -1,5 +1,5 @@
 {
-  "id": "a680615e-1594-481c-a2f3-2f9c5a23a4e4",
+  "id": "b575e457-b814-4770-9b8f-f0140387042d",
   "prevId": "2e83a464-662d-412a-a623-2877c9373f22",
   "version": "7",
   "dialect": "postgresql",
@@ -2673,16 +2673,6 @@
           "notNull": true,
           "default": 0
         },
-        "search_text": {
-          "name": "search_text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "generated": {
-            "as": "memcard_search_text(title)",
-            "type": "stored"
-          }
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -2718,7 +2708,7 @@
           "name": "games_search_trgm_idx",
           "columns": [
             {
-              "expression": "\"search_text\" gin_trgm_ops",
+              "expression": "memcard_search_text(\"title\") gin_trgm_ops",
               "asc": true,
               "isExpression": true,
               "nulls": "last"

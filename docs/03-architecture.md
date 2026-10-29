@@ -194,12 +194,14 @@ We do not build a game database. We mirror public ones. The full comparison of s
   database.
 - **At request time:** never. Every page reads our Postgres copy. Browse shows only games with
   art. Search (`searchGames`) covers every game, art or not, since many console-only series
-  (Zelda, Pokémon) have no Steam art. It matches `games.search_text`, a stored column folding case,
-  accents, apostrophes and punctuation (`memcard_search_text()`, migration 0018, mirrored by
-  `normalizeSearchText` in core and kept in step by a test), with a trigram index. Every word of the
-  query must appear, in any order, or the title must be close in spelling. Order: exact title, all
-  words, closeness, main games, art, prefix, popularity. ~5–100 ms at 175k games; queries with only
-  one- or two-letter words skip the spelling check, which would read every title.
+  (Zelda, Pokémon) have no Steam art. It matches the title folded by `memcard_search_text()` (case,
+  accents, apostrophes and punctuation; migration 0018, mirrored by `normalizeSearchText` in core and
+  kept in step by a test), through a trigram index on that expression. It is not a stored column:
+  adding one rewrites the whole games table, which failed the production deploy of a small database
+  plan. Every word of the query must appear, in any order (one- or two-letter words must start a
+  word: "x" finds Final Fantasy X); exact title first, then main games, art, prefix, popularity.
+  Only when that leaves the page short does a second query add titles close in spelling to the
+  query or part of one ("holow knigt"), by closeness. ~2–150 ms at 175k games.
 - **Our own IDs.** A mapping table from our game ID to each provider's ID, so a change of provider
   does not break user data or URLs.
 
