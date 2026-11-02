@@ -203,6 +203,12 @@ export default async function GamePage({ params }: Props) {
                     current={myStatus}
                     change={setStatusAction.bind(null, game.id, game.slug)}
                   />
+                  <Link
+                    href={`/log?game=${game.id}`}
+                    className="text-sm font-semibold text-signal-text hover:underline sm:col-span-2"
+                  >
+                    + {t("log.cta")}
+                  </Link>
                   {myLists ? (
                     <div className="sm:col-span-2">
                       <AddToList

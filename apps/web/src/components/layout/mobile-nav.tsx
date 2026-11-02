@@ -20,7 +20,17 @@ const icon = (d: ReactNode) => (
   </svg>
 );
 
+interface NavItem {
+  href: string;
+  label: string;
+  icon: ReactNode;
+  match: (pathname: string) => boolean;
+  /** The Log button: a raised circle in the middle of the bar. */
+  raised?: boolean;
+}
+
 const ICONS = {
+  log: icon(<path d="M12 5v14M5 12h14" strokeWidth="2.4" />),
   home: icon(<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />),
   browse: icon(
     <>
@@ -30,10 +40,13 @@ const ICONS = {
       <rect x="14" y="15" width="7" height="6" rx="1" />
     </>,
   ),
+  // A "?" block: a small puzzle a day, not a calendar.
   daily: icon(
     <>
-      <rect x="4" y="5" width="16" height="16" rx="2" />
-      <path d="M8 3v4M16 3v4M4 10h16M9 15h6M12 12v6" />
+      <rect x="3.5" y="3.5" width="17" height="17" rx="1.5" />
+      <path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.24c-.7.35-1.1.9-1.1 1.6V14" />
+      <path d="M12 17.2v.01" strokeWidth="2.4" />
+      <path d="M6.5 6.5h.01M17.5 6.5h.01M6.5 17.5h.01M17.5 17.5h.01" strokeWidth="2.2" />
     </>,
   ),
   community: icon(
@@ -56,7 +69,11 @@ const ICONS = {
   ),
 };
 
-/** Bottom tab bar on phones: the four places you go most, within thumb reach. */
+/**
+ * Bottom tab bar on phones, within thumb reach: Home, Browse, a raised Log button
+ * in the middle (a play session in two taps, /log), the daily puzzle, and You.
+ * The community has its own button in the header; the diary is a tab on your profile.
+ */
 export function MobileNav({
   handle,
   dailyEnabled,
@@ -66,51 +83,53 @@ export function MobileNav({
   dailyEnabled: boolean;
   communityEnabled: boolean;
 }) {
-  const items = [
+  const daily = dailyEnabled
+    ? [
+        {
+          href: "/daily",
+          label: t("nav.daily"),
+          icon: ICONS.daily,
+          match: (p: string) => p.startsWith("/daily"),
+        },
+      ]
+    : [];
+  const items: NavItem[] = [
     { href: "/", label: t("nav.home"), icon: ICONS.home, match: (p: string) => p === "/" },
     {
       href: "/games",
       label: t("nav.browse"),
       icon: ICONS.browse,
-      match: (p: string) => p.startsWith("/games"),
+      match: (p: string) => p.startsWith("/games") || p.startsWith("/search"),
     },
-    ...(dailyEnabled
-      ? [
-          {
-            href: "/daily",
-            label: t("nav.daily"),
-            icon: ICONS.daily,
-            match: (p: string) => p.startsWith("/daily"),
-          },
-        ]
-      : []),
-    ...(communityEnabled
-      ? [
-          {
-            href: "/community",
-            label: t("nav.communityMobile"),
-            icon: ICONS.community,
-            match: (p: string) => p.startsWith("/community"),
-          },
-        ]
-      : []),
     ...(handle
       ? [
           {
-            href: `/u/${handle}/diary`,
-            label: t("nav.diary"),
-            icon: ICONS.diary,
-            match: (p: string) => p.startsWith(`/u/${handle}/diary`),
+            href: "/log",
+            label: t("nav.log"),
+            icon: ICONS.log,
+            match: (p: string) => p.startsWith("/log"),
+            raised: true,
           },
+          ...daily,
           {
             href: `/u/${handle}`,
-            label: t("nav.profile"),
+            label: t("nav.you"),
             icon: ICONS.profile,
-            match: (p: string) =>
-              p.startsWith(`/u/${handle}`) && !p.startsWith(`/u/${handle}/diary`),
+            match: (p: string) => p.startsWith(`/u/${handle}`) || p.startsWith("/settings"),
           },
         ]
       : [
+          ...daily,
+          ...(communityEnabled
+            ? [
+                {
+                  href: "/community",
+                  label: t("nav.communityMobile"),
+                  icon: ICONS.community,
+                  match: (p: string) => p.startsWith("/community"),
+                },
+              ]
+            : []),
           {
             href: "/sign-in",
             label: t("nav.signIn"),
@@ -160,7 +179,11 @@ export function MobileNav({
               aria-current={item.href === active ? "page" : undefined}
               onClick={(event) => onNavigate(event, item.href)}
               className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold transition-colors duration-200 ${
-                item.href === active ? "text-signal-text" : "text-ink-muted"
+                item.raised
+                  ? "nav-log text-ink"
+                  : item.href === active
+                    ? "text-signal-text"
+                    : "text-ink-muted"
               }`}
             >
               {/* Keyed on the active tab so the pop replays each time it's chosen. */}

@@ -107,6 +107,10 @@ export const sessionInputSchema = z.object({
 });
 export type SessionInput = z.input<typeof sessionInputSchema>;
 
+/** A session logged from the quick log, which finds (or starts) the save itself. */
+export const playSessionInputSchema = sessionInputSchema.extend({ gameId: z.uuid() });
+export type PlaySessionInput = z.input<typeof playSessionInputSchema>;
+
 export const profileInputSchema = z.object({
   name: z.string().trim().min(1, "Enter a display name").max(50),
   handle: handleSchema,

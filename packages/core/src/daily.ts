@@ -98,6 +98,15 @@ function completed(progress: typeof dailyProgress.$inferSelect | undefined) {
   return !!progress?.completedAt;
 }
 
+/** Whether the user has finished the day's puzzle (solved it or used every try). */
+export async function finishedDaily(db: DbOrTx, userId: string, day: string) {
+  const [progress] = await db
+    .select({ completedAt: dailyProgress.completedAt })
+    .from(dailyProgress)
+    .where(and(eq(dailyProgress.day, day), eq(dailyProgress.userId, userId)));
+  return !!progress?.completedAt;
+}
+
 /** Only public puzzle state and this user's own attempts. */
 export async function getDailyState(db: DbOrTx, userId: string, day: string) {
   const challenge = await ensureDailyChallenge(db, day);

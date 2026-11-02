@@ -1,11 +1,13 @@
 "use server";
 
-import { isCoreError, submitDailyGuess } from "@memcard/core";
+import { isCoreError, isValidDay, submitDailyGuess } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { dailyProgress } from "@memcard/db/schema";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { dailyAvailable } from "@/lib/daily-availability";
+import { DAILY_DISMISSED_COOKIE } from "@/lib/daily-banner";
 import { requireViewer } from "@/lib/session";
 import { selectedDailyDay } from "./day";
 
@@ -33,4 +35,16 @@ export async function resetDailyProgressAction() {
   const viewer = await requireViewer("/daily");
   await getDb().delete(dailyProgress).where(eq(dailyProgress.userId, viewer.id));
   revalidatePath("/daily");
+}
+
+/** Hides Home's daily banner until the next puzzle (DailyBanner's close button). */
+export async function hideDailyBannerAction(day: string) {
+  if (!isValidDay(day)) return;
+  (await cookies()).set(DAILY_DISMISSED_COOKIE, day, {
+    path: "/",
+    maxAge: 60 * 60 * 26,
+    sameSite: "lax",
+    httpOnly: true,
+  });
+  revalidatePath("/");
 }

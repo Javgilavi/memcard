@@ -34,6 +34,21 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-11-02-play-log",
+    date: "2026-11-02",
+    title: "Log a play session in two taps",
+    lines: [
+      "The new Log button (the + in the middle of the tab bar on phones) asks what you played, when and for how long, and files it on the right playthrough, starting one if needed.",
+      "Games you're in progress with are on Home with a + Session button, and the Log page keeps your play streak and this week's time.",
+      "Sharing a save, a shelf or your profile sends its card as a picture with the link, and games without art get a label of their own.",
+      "The daily puzzle shows on Home until you've played it or closed it for the day.",
+    ],
+    links: [
+      { label: "Log a session", href: "/log" },
+      { label: "Today's puzzle", href: "/daily" },
+    ],
+  },
+  {
     id: "2026-10-23-privacy",
     date: "2026-10-23",
     title: "Privacy and community guidelines",

@@ -19,7 +19,8 @@ export async function signUp(page: Page, prefix?: string, { verify = true } = {}
   await page.getByLabel("Email").fill(`${handle}@example.test`);
   await page.getByLabel("Password").fill("correct-horse-battery");
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("link", { name: "Diary" })).toBeVisible();
+  // Signed in: the Log button shows (in the header on desktop, the tab bar on phones).
+  await expect(page.locator('a[href="/log"]:visible').first()).toBeVisible();
   if (verify) await verifyEmail(page, `${handle}@example.test`);
   return handle;
 }

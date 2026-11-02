@@ -29,6 +29,7 @@ export * from "./notices.ts";
 export * from "./notifications.ts";
 export * from "./password-reset.ts";
 export * from "./picker.ts";
+export * from "./play-log.ts";
 export * from "./playtime.ts";
 export * from "./profiles.ts";
 export * from "./ratings.ts";
