@@ -13,3 +13,5 @@ playwright-report/
 .e2e-outbox/
 next-env.d.ts
 .data/
+# Written by `next build` (Next.js notes for coding agents); CLAUDE.md is ours.
+apps/web/AGENTS.md
