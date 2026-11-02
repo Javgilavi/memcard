@@ -12,7 +12,9 @@
     "generate": "drizzle-kit generate",
     "migrate": "tsx --env-file-if-exists=../../.env src/migrate.ts",
     "typecheck": "tsc",
-    "migrate:test": "tsx --env-file-if-exists=../../.env src/migrate.ts --test"
+    "migrate:test": "tsx --env-file-if-exists=../../.env src/migrate.ts --test",
+    "size": "tsx --env-file-if-exists=../../.env src/maintenance.ts size",
+    "compact": "tsx --env-file-if-exists=../../.env src/maintenance.ts compact"
   },
   "dependencies": {
     "drizzle-orm": "0.45.3",

@@ -205,6 +205,7 @@ Stop it with `Ctrl + C`. Next time, start Docker, then `pnpm dev` is all you nee
 | `pnpm build` then `pnpm e2e` | Browser tests on phone and desktop sizes, with accessibility audits and speed budgets |
 | `pnpm db:generate` | A new migration after editing `packages/db/src/schema.ts` |
 | `pnpm db:migrate` / `pnpm db:seed` | Apply migrations / reload the curated games |
+| `pnpm db:size` / `pnpm db:compact` | The database's size and largest tables / give back the space dead rows hold |
 | `pnpm catalogue:discover` | Popular games from Steam's charts (no key; nightly in the worker) |
 | `pnpm catalogue:wikidata` | Every video game in Wikidata, ~175,000 (no key; weekly in the worker) |
 | `pnpm catalogue:covers` | Cover art, summaries and labels from Steam for games without art (`--limit N`) |

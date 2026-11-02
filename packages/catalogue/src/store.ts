@@ -24,11 +24,25 @@ export async function upsertRefs(
 ) {
   const unique = [...new Map(refs.map((r) => [r.slug, r])).values()];
   if (unique.length === 0) return new Map<string, string>();
-  const rows = await tx
+  // Rewrite a row only when its name changed: an unchanged upsert still leaves a dead copy
+  // behind, and imports repeat every name on every page.
+  await tx
     .insert(table)
     .values(unique)
-    .onConflictDoUpdate({ target: table.slug, set: { name: sql`excluded.name` } })
-    .returning({ id: table.id, slug: table.slug });
+    .onConflictDoUpdate({
+      target: table.slug,
+      set: { name: sql`excluded.name` },
+      setWhere: sql`${table.name} is distinct from excluded.name`,
+    });
+  const rows = await tx
+    .select({ id: table.id, slug: table.slug })
+    .from(table)
+    .where(
+      inArray(
+        table.slug,
+        unique.map((r) => r.slug),
+      ),
+    );
   return new Map(rows.map((r) => [r.slug, r.id]));
 }
 
@@ -47,14 +61,23 @@ function trustRank(provider: string) {
 export async function upsertTags(tx: DbOrTx, refs: TagRef[]) {
   const unique = [...new Map(refs.map((r) => [r.slug, r])).values()];
   if (unique.length === 0) return new Map<string, string>();
-  const rows = await tx
+  await tx
     .insert(tags)
     .values(unique)
     .onConflictDoUpdate({
       target: tags.slug,
       set: { name: sql`excluded.name`, category: sql`excluded.category` },
-    })
-    .returning({ id: tags.id, slug: tags.slug });
+      setWhere: sql`(${tags.name}, ${tags.category}) is distinct from (excluded.name, excluded.category)`,
+    });
+  const rows = await tx
+    .select({ id: tags.id, slug: tags.slug })
+    .from(tags)
+    .where(
+      inArray(
+        tags.slug,
+        unique.map((r) => r.slug),
+      ),
+    );
   return new Map(rows.map((r) => [r.slug, r.id]));
 }
 
@@ -275,13 +298,23 @@ export async function storeGames(db: Db, provider: string, input: CatalogueGame[
         }),
         sql`, `,
       );
+      // A source that lacks a cover, date, genre or summary doesn't erase one another source
+      // (Steam art, say) filled in. Rows that wouldn't change are left alone.
+      const summary = sql`case when v.summary = '' then ${games.summary} else v.summary end`;
+      const coverUrl = sql`coalesce(v.cover_url, ${games.coverUrl})`;
+      const released = sql`coalesce(v.first_released_on, ${games.firstReleasedOn})`;
+      const genre = sql`coalesce(v.primary_genre_id, ${games.primaryGenreId})`;
       await tx.execute(sql`
         update ${games} set
-          title = v.title, summary = v.summary, cover_url = v.cover_url,
-          first_released_on = v.first_released_on, kind = v.kind,
-          popularity = v.popularity, primary_genre_id = v.primary_genre_id
+          title = v.title, summary = ${summary}, cover_url = ${coverUrl},
+          first_released_on = ${released}, kind = v.kind,
+          popularity = v.popularity, primary_genre_id = ${genre}
         from (values ${values}) as v(id, title, summary, cover_url, first_released_on, kind, popularity, primary_genre_id)
-        where ${games.id} = v.id`);
+        where ${games.id} = v.id
+          and (${games.title}, ${games.summary}, ${games.coverUrl}, ${games.firstReleasedOn},
+               ${games.kind}, ${games.popularity}, ${games.primaryGenreId})
+              is distinct from
+              (v.title, ${summary}, ${coverUrl}, ${released}, v.kind, v.popularity, ${genre})`);
     }
 
     const slugs = await allocateSlugs(
@@ -319,7 +352,10 @@ export async function storeGames(db: Db, provider: string, input: CatalogueGame[
         )
         .onConflictDoUpdate({
           target: [gameExternalIds.provider, gameExternalIds.externalId],
+          // Only when the parent changed, so a repeat import rewrites nothing. synced_at then
+          // records the last change, which is what an incremental sync needs to resume from.
           set: { parentExternalId: sql`excluded.parent_external_id`, syncedAt: new Date() },
+          setWhere: sql`${gameExternalIds.parentExternalId} is distinct from excluded.parent_external_id`,
         });
     }
 
@@ -343,20 +379,16 @@ export async function storeGames(db: Db, provider: string, input: CatalogueGame[
           primary_genre_id = coalesce(${games.primaryGenreId}, v.primary_genre_id),
           summary = case when ${games.summary} = '' then v.summary else ${games.summary} end
         from (values ${values}) as v(id, first_released_on, primary_genre_id, summary)
-        where ${games.id} = v.id`);
+        where ${games.id} = v.id
+          and ((${games.firstReleasedOn} is null and v.first_released_on is not null)
+            or (${games.primaryGenreId} is null and v.primary_genre_id is not null)
+            or (${games.summary} = '' and v.summary <> ''))`);
     }
 
     // Replace the relations of every game this page describes. Platforms only
     // accumulate: Steam knows PC and Mac, Wikidata and IGDB know the consoles,
     // and a game rarely leaves a platform.
     const described = [...describes.entries()];
-    const ids = described.map(([id]) => id);
-    for (const part of chunks(ids)) {
-      await tx.delete(gameGenres).where(inArray(gameGenres.gameId, part));
-      await tx.delete(gameCompanies).where(inArray(gameCompanies.gameId, part));
-      await tx.delete(gameLinks).where(inArray(gameLinks.gameId, part));
-      await tx.delete(gameTags).where(inArray(gameTags.gameId, part));
-    }
     // Platforms come from every source that knows the game, including ones a
     // more trusted source describes (Wikidata lists consoles Steam doesn't).
     const platformRows = page.flatMap((g) => {
@@ -396,6 +428,33 @@ export async function storeGames(db: Db, provider: string, input: CatalogueGame[
         return tagId ? [{ gameId: id, tagId }] : [];
       }),
     );
+    // Then make each described game's relations exactly these: remove only the rows that
+    // are gone, and insert below only the missing ones (deleting and re-inserting all of them
+    // left a dead copy of every row behind on each import).
+    const ids = described.map(([id]) => id);
+    for (const part of chunks(ids)) {
+      const inPart = new Set(part);
+      const keep = <R extends { gameId: string }>(rows: R[]) =>
+        JSON.stringify(rows.filter((r) => inPart.has(r.gameId)));
+      const forPart = sql`(select value::uuid from jsonb_array_elements_text(${JSON.stringify(part)}::jsonb))`;
+      await tx.execute(sql`
+        delete from ${gameGenres} t where t.game_id in ${forPart} and not exists (
+          select 1 from jsonb_to_recordset(${keep(genreRows)}::jsonb) as v("gameId" uuid, "genreId" uuid)
+           where v."gameId" = t.game_id and v."genreId" = t.genre_id)`);
+      await tx.execute(sql`
+        delete from ${gameCompanies} t where t.game_id in ${forPart} and not exists (
+          select 1 from jsonb_to_recordset(${keep(companyRows)}::jsonb)
+                     as v("gameId" uuid, "companyId" uuid, role company_role)
+           where v."gameId" = t.game_id and v."companyId" = t.company_id and v.role = t.role)`);
+      await tx.execute(sql`
+        delete from ${gameLinks} t where t.game_id in ${forPart} and not exists (
+          select 1 from jsonb_to_recordset(${keep(linkRows)}::jsonb) as v("gameId" uuid, kind store_kind, url text)
+           where v."gameId" = t.game_id and v.kind = t.kind and v.url = t.url)`);
+      await tx.execute(sql`
+        delete from ${gameTags} t where t.game_id in ${forPart} and not exists (
+          select 1 from jsonb_to_recordset(${keep(tagRows)}::jsonb) as v("gameId" uuid, "tagId" uuid)
+           where v."gameId" = t.game_id and v."tagId" = t.tag_id)`);
+    }
     for (const part of chunks(platformRows))
       await tx.insert(gamePlatforms).values(part).onConflictDoNothing();
     for (const part of chunks(genreRows))

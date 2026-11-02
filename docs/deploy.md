@@ -56,6 +56,11 @@ use, so what you see is always current.
 - **Updates:** merging into `main` redeploys production. Other branches and pull requests get
   their own preview address that shares the production database. Previews never run migrations,
   so a branch that changes the schema only works on its preview after it's merged.
+- **Database size:** Neon's free plan stops every write, sign-ups included, at 512 MB. Each
+  production build log ends its database step with the size and the largest tables. Imports
+  only write what changed, so re-running them doesn't grow it; if it has grown anyway, add the
+  environment variable `MEMCARD_COMPACT=1` to Production, redeploy once (the build compacts
+  every table, smallest first, and logs the before and after), then remove the variable.
 - **Avatars** are stored in the database on Vercel (`MEDIA_STORE=database`), because Vercel's disk
   is wiped between requests.
 - **Sleeping database:** Neon pauses after a few idle minutes. The first page after a pause takes
