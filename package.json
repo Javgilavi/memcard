@@ -29,8 +29,8 @@
     "catalogue:covers": "pnpm --filter @memcard/worker catalogue:covers"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.15",
-    "turbo": "2.11.5",
+    "@biomejs/biome": "2.6.4",
+    "turbo": "2.11.10",
     "typescript": "5.9.3"
   }
 }

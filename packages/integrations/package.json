@@ -14,7 +14,7 @@
     "@memcard/catalogue": "workspace:*",
     "@memcard/core": "workspace:*",
     "@memcard/db": "workspace:*",
-    "drizzle-orm": "0.45.3"
+    "drizzle-orm": "0.45.4"
   },
   "devDependencies": {
     "@memcard/config": "workspace:*",
