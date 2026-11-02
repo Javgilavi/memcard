@@ -683,3 +683,228 @@ dialog[open]::backdrop {
     display: none;
   }
 }
+
+/* A cartridge label for games without art (GameCard): two bands across the top in the
+   label's accent, and a faint pixel grid, like the printed labels of old cartridges. */
+.cartridge-label::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1.2px);
+  background-size: 6px 6px;
+  pointer-events: none;
+}
+.cartridge-stripes {
+  position: absolute;
+  inset: 18% -10% auto;
+  height: 22%;
+  transform: rotate(-8deg);
+  background: linear-gradient(
+    to bottom,
+    var(--label-accent) 0 28%,
+    transparent 28% 42%,
+    color-mix(in srgb, var(--label-accent) 55%, transparent) 42% 70%,
+    transparent 70%
+  );
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+/* Saved! A memory card pops up, ten pixels fly off it and the word blinks once (QuickLog). */
+.save-burst-card {
+  position: absolute;
+  width: 42px;
+  height: 46px;
+  background: var(--signal);
+  clip-path: polygon(0 0, 72% 0, 100% 22%, 100% 100%, 0 100%);
+  box-shadow: inset 0 -10px 0 rgb(0 0 0 / 0.18);
+  animation: save-card 900ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.save-burst-pixel {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: var(--amber);
+  --angle: calc(var(--i) * 36deg);
+  animation: save-pixel 800ms cubic-bezier(0.1, 0.8, 0.3, 1) 120ms both;
+}
+.save-burst-pixel:nth-child(odd) {
+  background: var(--teal);
+}
+.save-burst-word {
+  position: absolute;
+  margin-top: 92px;
+  font-size: 1.25rem;
+  color: var(--signal-text);
+  animation: save-word 1100ms steps(1) both;
+}
+@keyframes save-card {
+  0% {
+    transform: translateY(18px) scale(0.4);
+    opacity: 0;
+  }
+  35% {
+    transform: translateY(-6px) scale(1.15);
+    opacity: 1;
+  }
+  70% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+}
+@keyframes save-pixel {
+  0% {
+    transform: rotate(var(--angle)) translateX(0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(var(--angle)) translateX(88px) scale(0.3);
+    opacity: 0;
+  }
+}
+@keyframes save-word {
+  0%,
+  20%,
+  40% {
+    opacity: 1;
+  }
+  10%,
+  30% {
+    opacity: 0;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .save-burst-card,
+  .save-burst-pixel,
+  .save-burst-word {
+    animation-duration: 1ms;
+  }
+}
+
+/* The Log button in the phone tab bar: a raised signal-coloured circle, so logging a
+   session is always one thumb away. */
+.nav-log > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 3.1rem;
+  height: 3.1rem;
+  margin-top: -1.35rem;
+  border-radius: 9999px;
+  background: var(--signal);
+  color: var(--on-signal);
+  box-shadow:
+    0 0 0 4px var(--paper),
+    var(--shadow-lift);
+  transition: transform 180ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.nav-log:active > span:first-child {
+  transform: scale(0.92);
+}
+
+/* Ambient backdrop (Backdrop): slow glows that breathe and pixels drifting upward. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.backdrop::before,
+.backdrop::after {
+  content: "";
+  position: absolute;
+  width: 46rem;
+  height: 46rem;
+  border-radius: 9999px;
+  filter: blur(60px);
+  opacity: 0.55;
+  animation: backdrop-breathe 18s ease-in-out infinite alternate;
+}
+.backdrop::before {
+  top: -22rem;
+  left: -16rem;
+  background: var(--glow-warm);
+}
+.backdrop::after {
+  top: 30%;
+  right: -20rem;
+  background: var(--glow-cool);
+  animation-delay: -9s;
+}
+.backdrop-pixels {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0.18;
+  animation: backdrop-rise linear infinite;
+}
+@keyframes backdrop-rise {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, -100vh, 0);
+  }
+}
+@keyframes backdrop-breathe {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(3rem, 2rem, 0) scale(1.12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .backdrop-pixels {
+    animation: none;
+  }
+  .backdrop::before,
+  .backdrop::after {
+    animation: none;
+  }
+}
+
+/* The daily banner's "?" block, bobbing like one waiting to be hit. */
+.daily-banner-block {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  background: var(--amber);
+  color: #3a2a00;
+  font-size: 1.4rem;
+  box-shadow:
+    inset -3px -3px 0 rgb(0 0 0 / 0.22),
+    inset 3px 3px 0 rgb(255 255 255 / 0.35);
+  animation: block-bob 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@keyframes block-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .daily-banner-block {
+    animation: none;
+  }
+}
+
+/* A play streak of two days or more glows faintly, like a lit fuse. */
+.streak-on {
+  text-shadow: 0 0 12px color-mix(in srgb, var(--signal) 45%, transparent);
+}

@@ -1,15 +1,19 @@
 import {
+  finishedDaily,
   type GameSummary,
   getReviewLikes,
-  listByStatus,
   listCommunityThreads,
   listFeed,
   listFrontPageReviews,
+  listGamesToLog,
+  utcDay,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { ThreadCard } from "@/components/community/thread-card";
+import { DailyBanner } from "@/components/daily/daily-banner";
 import { GameCard } from "@/components/game/game-card";
 import { GameRow } from "@/components/game/game-row";
 import { ListCard } from "@/components/list/list-card";
@@ -22,6 +26,7 @@ import { PageTransition } from "@/components/ui/transitions";
 import { cachedHomeRows, cachedVisitorSections } from "@/lib/catalogue-cache";
 import { communityAvailable } from "@/lib/community-availability";
 import { dailyAvailable } from "@/lib/daily-availability";
+import { DAILY_DISMISSED_COOKIE } from "@/lib/daily-banner";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
@@ -125,23 +130,6 @@ function Pitch() {
   );
 }
 
-function DailyFeature() {
-  return (
-    <section className="notch flex flex-wrap items-center justify-between gap-5 border border-line bg-surface px-6 py-5">
-      <div>
-        <p className="font-mono text-xs uppercase tracking-widest text-signal-text">
-          {t("nav.daily")}
-        </p>
-        <h2 className="mt-1 text-2xl font-bold">{t("home.dailyTitle")}</h2>
-        <p className="mt-1 text-sm text-ink-muted">{t("home.dailyBody")}</p>
-      </div>
-      <Link href="/daily" className={buttonClass("primary")}>
-        {t("home.dailyCta")}
-      </Link>
-    </section>
-  );
-}
-
 type FrontPageReview = Awaited<ReturnType<typeof listFrontPageReviews>>[number];
 
 function Reviews({
@@ -195,13 +183,20 @@ export default async function HomePage() {
           shelves: [],
         }))
       : cachedVisitorSections(),
-    viewer ? listByStatus(db, viewer.id, "playing", { limit: 12 }) : Promise.resolve([]),
+    viewer ? listGamesToLog(db, viewer.id, 8) : Promise.resolve([]),
     viewer ? listFeed(db, viewer.id, { limit: 6, safety }) : Promise.resolve([]),
     communityAvailable()
       ? listCommunityThreads(db, { limit: 3, viewerId: viewer?.id })
       : Promise.resolve(null),
   ]);
   const { reviews, shelves } = visitor;
+  // Today's puzzle, until it's played or closed for the day.
+  const today = utcDay();
+  const showDaily =
+    viewer &&
+    dailyAvailable() &&
+    (await cookies()).get(DAILY_DISMISSED_COOKIE)?.value !== today &&
+    !(await finishedDaily(db, viewer.id, today));
   const likes = safety
     ? await getReviewLikes(
         db,
@@ -212,75 +207,87 @@ export default async function HomePage() {
 
   return (
     <PageTransition>
-      <div className="space-y-12">
-        {viewer && dailyAvailable() ? <DailyFeature /> : null}
+      <div className="space-y-9 sm:space-y-12">
+        {showDaily ? <DailyBanner day={today} /> : null}
         {viewer ? (
-          <section>
-            <SectionTitle
-              action={
-                <Link
-                  href="/next"
-                  className="inline-flex min-h-6 items-center text-sm text-ink-muted hover:text-ink"
-                >
-                  {t("picker.link")} →
-                </Link>
-              }
-            >
-              {t("home.nowPlaying")}
-            </SectionTitle>
-            {playing.length === 0 ? (
-              <EmptyState
-                title={t("home.nowPlayingEmptyTitle")}
-                body={t("home.nowPlayingEmpty")}
+          // Side by side on wide screens: what you're playing, and what friends are.
+          <div className="grid gap-9 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-10">
+            <section>
+              <SectionTitle
                 action={
-                  <Link href="/games" className={buttonClass("secondary")}>
-                    {t("home.heroBrowse")}
+                  <Link
+                    href="/next"
+                    className="inline-flex min-h-6 items-center text-sm text-ink-muted hover:text-ink"
+                  >
+                    {t("picker.link")} →
                   </Link>
                 }
-              />
-            ) : (
-              <ul className="flex gap-4 overflow-x-auto pb-2">
-                {playing.map((g, _i) => (
-                  <li key={g.id}>
-                    <GameCard game={g} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+              >
+                {t("home.nowPlaying")}
+              </SectionTitle>
+              {playing.length === 0 ? (
+                <EmptyState
+                  title={t("home.nowPlayingEmptyTitle")}
+                  body={t("home.nowPlayingEmpty")}
+                  action={
+                    <div className="flex flex-wrap justify-center gap-3">
+                      <Link href="/log" className={buttonClass("primary")}>
+                        {t("log.cta")}
+                      </Link>
+                      <Link href="/games" className={buttonClass("secondary")}>
+                        {t("home.heroBrowse")}
+                      </Link>
+                    </div>
+                  }
+                />
+              ) : (
+                <ul className="flex gap-4 overflow-x-auto pb-2">
+                  {playing.map((g) => (
+                    <li key={g.id} className="w-32 shrink-0 sm:w-36">
+                      <GameCard game={g} />
+                      <Link
+                        href={`/log?game=${g.id}`}
+                        className="mt-2 flex min-h-9 items-center justify-center gap-1 border border-line bg-surface text-sm font-semibold transition hover:border-signal hover:text-signal-text"
+                      >
+                        + {t("home.session")}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section>
+              <SectionTitle
+                action={
+                  feed.length > 0 ? null : (
+                    <Link
+                      href="/games"
+                      className="text-sm font-semibold text-signal-text hover:underline"
+                    >
+                      {t("feed.findPeople")}
+                    </Link>
+                  )
+                }
+              >
+                {t("feed.title")}
+              </SectionTitle>
+              {feed.length === 0 ? (
+                <p className="text-ink-muted">{t("feed.empty")}</p>
+              ) : (
+                <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-1">
+                  {feed.map((item) => (
+                    <li key={item.saveId}>
+                      <ActivityCard item={item} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
         ) : (
           <Hero covers={popular.games} />
         )}
-
-        {viewer ? (
-          <section>
-            <SectionTitle
-              action={
-                feed.length > 0 ? null : (
-                  <Link
-                    href="/games"
-                    className="text-sm font-semibold text-signal-text hover:underline"
-                  >
-                    {t("feed.findPeople")}
-                  </Link>
-                )
-              }
-            >
-              {t("feed.title")}
-            </SectionTitle>
-            {feed.length === 0 ? (
-              <p className="text-ink-muted">{t("feed.empty")}</p>
-            ) : (
-              <ul className="grid gap-4 md:grid-cols-2">
-                {feed.map((item, _i) => (
-                  <li key={item.saveId}>
-                    <ActivityCard item={item} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        ) : null}
 
         <CardRow
           title={popular.thisWeek ? t("home.popularWeek") : t("home.popular")}

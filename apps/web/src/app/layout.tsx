@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter, JetBrains_Mono, Pixelify_Sans } from "next/font/google";
 import { Suspense } from "react";
+import { Backdrop } from "@/components/layout/backdrop";
 import { Header } from "@/components/layout/header";
 import { ServiceWorker } from "@/components/layout/service-worker";
 import { SiteFooter } from "@/components/layout/site-footer";
@@ -45,13 +46,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${display.variable} ${sans.variable} ${mono.variable} ${pixel.variable}`}
     >
       <body className="min-h-dvh overflow-x-clip">
+        <Backdrop />
         <ToastProvider>
           <Header />
           {/* Streams in, so the check never holds up a page. Only unverified new accounts see it. */}
           <Suspense fallback={null}>
             <VerifyEmailBanner />
           </Suspense>
-          <main className="mx-auto max-w-5xl px-4 pt-8 pb-12">{children}</main>
+          <main className="mx-auto max-w-6xl px-4 pt-5 pb-12 sm:pt-8 2xl:max-w-7xl">
+            {children}
+          </main>
           <SiteFooter />
         </ToastProvider>
         <ServiceWorker />

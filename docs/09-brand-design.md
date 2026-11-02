@@ -98,7 +98,9 @@ Reviews are set like an article: 17–18 px, about 65 characters per line, gener
 - **Game cards are memory cards.** Each cover sits inside a thick frame coloured by the game's **main genre** (RPG purple, Adventure green, Shooter gunmetal, Platformer blue, Strategy navy, Action crimson, Simulation ochre, Puzzle teal…; every frame/text pair passes WCAG AA). The art inside is cut with the same diagonal corner and has a thin black border. The label strip carries the title in **Pixelify Sans** — a pixel face that echoes the memory-card save screen and the invader — and a mono line with genre and year, so genre is never colour alone. Genre chips on Browse carry the same colour dot and act as the legend.
 - **Game of the Year winners** (The Game Awards) get a holographic foil frame that slowly shifts colour with a light sheen, a "★ GOTY" line, a foil frame in search suggestions too, and a "★ Game of the Year" badge on their page. It's one label for every winner; the release year is already on the card. The motion stops under reduced-motion.
 - **Avatars** are notched squares too. **Everyone starts as the invader**; they can pick another sprite from the built-in set or upload a picture.
-- **Backdrop:** the page is not flat. Two soft glows in the accent colours, a faint dot grid like a game manual's printed grid, and a light paper grain. Subtle enough that content always wins.
+- **Backdrop:** the page is not flat. Two soft glows in the accent colours that slowly breathe, a faint dot grid like a game manual's printed grid, a light paper grain, and a few pixels in the brand colours drifting upward like dust in a CRT (three layers at different speeds, each one element whose pixels are box-shadows). Subtle enough that content always wins; the glows are pseudo-elements so contrast checks measure text against the page, not a tint.
+- **No art yet** (many console games): a cartridge label instead of a blank. A colour, two diagonal bands and an 8×8 pixel motif (sword, star, heart, gem, ghost, key), all chosen from the title so a game always looks the same, with the title set large and the year below.
+- **Phone tabs:** Home, Browse, a raised **+ Log** circle in the middle (a play session in two taps), Daily (a "?" block, not a calendar) and You. The community has its own button in the header on phones; the diary is a tab on the profile.
 
 ## Motion
 
@@ -122,6 +124,8 @@ Short, functional, and never required to understand anything. All of it turns of
 | Dialogs | Bottom sheet slides up on phones; pops in with a slight spring on larger screens. |
 | Confirmations | A toast springs up from the bottom, stays three seconds, then drops away (220 ms) instead of vanishing. |
 | Empty states | The illustration floats gently up and down. |
+| Saving a session | A memory card pops up, ten pixels fly off it and "SAVED!" blinks once, with the usual toast. |
+| Daily banner | Its "?" block bobs like one waiting to be hit. |
 
 Timing tokens live on `:root` in `globals.css`: `--dur-quick` 120 ms, `--dur` 220 ms, `--dur-slow` 360 ms, with `--ease-out`, `--ease-in` and `--ease-spring` (a small overshoot, for things that "click" into place). A staggered list finishes within about 750 ms; everything else within 420 ms, except the idle float.
 

@@ -27,7 +27,7 @@ export async function Header() {
         <Suspense fallback={null}>
           <NavigationProgress />
         </Suspense>
-        <div className="mx-auto flex max-w-5xl items-center gap-x-6 gap-y-3 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl 2xl:max-w-7xl items-center gap-x-6 gap-y-3 px-4 py-3">
           <Link href="/" aria-label={t("brand.name")} className="shrink-0">
             <Logo />
           </Link>
@@ -46,10 +46,11 @@ export async function Header() {
                       ? [{ href: "/community", label: t("nav.community") }]
                       : []),
                     { href: `/u/${viewer.handle}/diary`, label: t("nav.diary") },
-                    { href: `/u/${viewer.handle}/queue`, label: t("nav.queue") },
-                    { href: "/settings", label: t("nav.settings") },
                   ]}
                 />
+                <Link href="/log" className={buttonClass("primary", "px-3 py-1.5")}>
+                  + {t("nav.log")}
+                </Link>
                 <SignOutButton />
                 <Link
                   href={`/u/${viewer.handle}`}
@@ -77,6 +78,28 @@ export async function Header() {
               </>
             )}
           </nav>
+          {viewer && communityAvailable() ? (
+            // On phones the community lives up here, next to the inbox, not in the tab bar.
+            <Link
+              href="/community"
+              aria-label={t("nav.community")}
+              className="grid size-9 shrink-0 place-items-center text-ink-muted hover:text-ink sm:hidden"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className="size-6"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M4 5h16v11H9l-5 4V5z" />
+                <path d="M7.5 9h9M7.5 12h6" />
+              </svg>
+            </Link>
+          ) : null}
           {viewer && socialAvailable() ? (
             // Streams in after the header, so the count never holds up a page.
             <div className="shrink-0">

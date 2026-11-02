@@ -10,7 +10,7 @@ export async function VerifyEmailBanner() {
   return (
     <section
       aria-labelledby="verify-email-title"
-      className="mx-auto mt-4 flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-3 px-4"
+      className="mx-auto mt-4 flex max-w-6xl 2xl:max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-4"
     >
       <div className="flex w-full flex-wrap items-center gap-x-6 gap-y-3 rounded-sm border border-line bg-surface px-4 py-3">
         <div className="min-w-0 flex-1 basis-64">

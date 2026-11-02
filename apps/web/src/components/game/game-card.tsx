@@ -2,7 +2,6 @@ import { genreStyle } from "@memcard/core/genres";
 import Image from "next/image";
 import { type CSSProperties, ViewTransition } from "react";
 import { t } from "@/lib/i18n";
-import { CARD_PATH } from "../layout/logo";
 import { MorphLink } from "./morph-link";
 
 export interface CardGame {
@@ -87,23 +86,26 @@ function Artwork({
             </div>
           )
         ) : (
-          // No art yet (many console games): a placeholder in a colour of its own, so a
-          // row of them doesn't read as broken images, with the title set inside.
+          // No art yet (many console games): a cartridge label of its own instead of a
+          // blank, so a row of them reads as designed. Colour, stripes and the pixel motif
+          // come from the title, so a game always looks the same.
           <div
             role="img"
             aria-label={game.title}
-            className={`relative flex aspect-[3/4] w-full flex-col justify-end text-[#f4efe6] ${small ? "p-1" : "p-2"}`}
+            className={`cartridge-label @container relative flex aspect-[3/4] w-full flex-col overflow-hidden text-[#f4efe6] ${small ? "p-1" : "p-2.5"}`}
             style={placeholderStyle(game.title)}
           >
-            <svg
-              viewBox="0 0 96 102"
-              aria-hidden="true"
-              className={`absolute opacity-25 ${small ? "top-1 left-1 w-3" : "top-2.5 left-2.5 w-6"}`}
-            >
-              <path d={CARD_PATH} fill="currentColor" />
-            </svg>
+            <span aria-hidden="true" className="cartridge-stripes" />
+            <PixelMotif title={game.title} className={small ? "w-3" : "w-7"} />
             {small ? null : (
-              <span className="line-clamp-4 font-game text-sm leading-tight">{game.title}</span>
+              <>
+                <span className="relative mt-auto line-clamp-4 font-display text-[clamp(13px,11cqw,32px)] leading-[1.1] font-bold tracking-tight [text-wrap:balance]">
+                  {game.title}
+                </span>
+                <span className="relative mt-1.5 font-mono text-[clamp(9px,5cqw,14px)] tracking-widest uppercase opacity-80">
+                  {game.firstReleasedOn?.slice(0, 4) ?? "memcard"}
+                </span>
+              </>
             )}
           </div>
         )}
@@ -112,14 +114,50 @@ function Artwork({
   );
 }
 
-/** A stable colour per title for the no-art placeholder; dark enough for light text (≥ 4.5:1 at its lightest). */
-function placeholderStyle(title: string): CSSProperties {
+function titleHash(title: string) {
   let hash = 0;
   for (const c of title) hash = (hash * 31 + (c.codePointAt(0) ?? 0)) >>> 0;
-  const hue = hash % 360;
+  return hash;
+}
+
+/** A stable colour per title for the no-art label; dark enough for light text (≥ 4.5:1 at its lightest). */
+function placeholderStyle(title: string): CSSProperties {
+  const hue = titleHash(title) % 360;
   return {
-    background: `linear-gradient(160deg, hsl(${hue} 38% 30%), hsl(${(hue + 40) % 360} 45% 14%))`,
-  };
+    background: `linear-gradient(160deg, hsl(${hue} 42% 30%), hsl(${(hue + 40) % 360} 48% 13%))`,
+    "--label-accent": `hsl(${(hue + 180) % 360} 70% 62%)`,
+  } as CSSProperties;
+}
+
+/** 8×8 pixel drawings for no-art labels: a sword, a star, a heart, a gem, a ghost, a key. */
+const MOTIFS = [
+  ["......##", ".....###", "....###.", "#..###..", ".####...", "..##....", ".#.#....", "#...#..."],
+  ["...##...", "...##...", "########", ".######.", "..####..", ".##..##.", "##....##", "........"],
+  [".##..##.", "########", "########", "########", ".######.", "..####..", "...##...", "........"],
+  ["..####..", ".#.##.#.", "########", ".######.", "..####..", "...##...", "........", "........"],
+  ["..####..", ".######.", "##.##.##", "########", "########", "########", "#.#..#.#", "........"],
+  [".###....", "#...#...", "#...#...", ".#######", "......#.", ".....##.", "......#.", "........"],
+];
+
+/** One SVG path with a 1×1 square per "#". */
+function pixelPath(rows: string[]) {
+  return rows
+    .flatMap((row, y) => [...row].map((c, x) => (c === "#" ? `M${x} ${y}h1v1h-1z` : "")))
+    .join("");
+}
+
+function PixelMotif({ title, className }: { title: string; className: string }) {
+  const rows = MOTIFS[(titleHash(title) >>> 8) % MOTIFS.length] ?? [];
+  return (
+    <svg
+      viewBox="0 0 8 8"
+      aria-hidden="true"
+      shapeRendering="crispEdges"
+      className={`relative self-end text-[var(--label-accent)] opacity-90 ${className}`}
+    >
+      <path d={pixelPath(rows)} fill="currentColor" />
+    </svg>
+  );
 }
 
 /** "RPG · 2022", or "★ GOTY · 2022 · RPG" for award winners. */

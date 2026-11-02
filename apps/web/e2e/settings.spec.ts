@@ -54,5 +54,6 @@ test("changing the password: the old one stops working, the new one signs in", a
   await page.getByLabel("Email").fill(`${handle}@example.test`);
   await page.getByLabel("Password").fill("battery-staple-horse");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("link", { name: "Diary" })).toBeVisible();
+  // Signed in: the Log button shows (in the header on desktop, the tab bar on phones).
+  await expect(page.locator('a[href="/log"]:visible').first()).toBeVisible();
 });

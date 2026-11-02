@@ -46,7 +46,8 @@ test("a forgotten password is reset through the emailed link", async ({ page, co
   await expect(page.getByText("That email and password don't match an account.")).toBeVisible();
   await page.getByLabel("Password").fill("a-brand-new-password");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("link", { name: "Diary" })).toBeVisible();
+  // Signed in: the Log button shows (in the header on desktop, the tab bar on phones).
+  await expect(page.locator('a[href="/log"]:visible').first()).toBeVisible();
 
   // The link works once, and the older one stopped working too.
   await context.clearCookies();
