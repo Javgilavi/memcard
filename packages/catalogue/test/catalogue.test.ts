@@ -1,6 +1,6 @@
 import { games } from "@memcard/db/schema";
 import { createTestDb, resetDb } from "@memcard/db/testing";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   type CatalogueGame,
@@ -111,6 +111,56 @@ describe("storing games", () => {
       .where(eq(games.slug, "final-fantasy-vii-remake"));
     const [original] = await db.select().from(games).where(eq(games.slug, "final-fantasy-vii"));
     expect(remake?.parentGameId).toBe(original?.id);
+  });
+
+  it("rewrites nothing when the same games are imported again", async () => {
+    // Every rewritten row leaves a dead copy behind until the table is compacted; repeat
+    // imports of 175k games used to fill the database's storage that way.
+    const versions = async () => {
+      const rows = await db.execute<{ t: string; v: string }>(sql`
+        select 'games' as t, string_agg(xmin::text, ',' order by id) as v from games
+        union all select 'genres', string_agg(xmin::text, ',' order by game_id, genre_id) from game_genres
+        union all select 'companies', string_agg(xmin::text, ',' order by game_id, company_id, role) from game_companies
+        union all select 'links', string_agg(xmin::text, ',' order by game_id, kind) from game_links
+        union all select 'tags', string_agg(xmin::text, ',' order by game_id, tag_id) from game_tags
+        union all select 'platforms', string_agg(xmin::text, ',' order by game_id, platform_id) from game_platforms
+        union all select 'ids', string_agg(xmin::text, ',' order by provider, external_id) from game_external_ids
+        union all select 'refs', string_agg(xmin::text, ',' order by slug) from companies`);
+      return Object.fromEntries(rows.map((r) => [r.t, r.v]));
+    };
+    await syncCatalogue(db, new SeedProvider());
+    const before = await versions();
+    expect(before.links).toBeTruthy();
+    await syncCatalogue(db, new SeedProvider());
+    expect(await versions()).toEqual(before);
+
+    // A real change still lands, and only on that game.
+    const [game] = SEED_GAMES;
+    await storeGames(db, "seed", [{ ...game!, genres: [], links: [], popularity: 1 }]);
+    const [row] = await db.select().from(games).where(eq(games.slug, game!.slug));
+    expect(row?.popularity).toBe(1);
+    const after = await versions();
+    expect(after.genres).not.toEqual(before.genres);
+    expect(after.platforms).toEqual(before.platforms);
+  });
+
+  it("keeps a cover and summary another step added when a bare source is imported again", async () => {
+    const [seedGame] = SEED_GAMES;
+    const bare = { ...seedGame!, externalId: "Q1", coverUrl: null, summary: "", links: [] };
+    await storeGames(db, "wikidata", [bare]);
+    // As the Steam art step does for games Wikidata found.
+    await db
+      .update(games)
+      .set({ coverUrl: "https://example.com/art.jpg", summary: "From Steam." })
+      .where(eq(games.slug, bare.slug));
+
+    await storeGames(db, "wikidata", [{ ...bare, popularity: 3 }]);
+    const [row] = await db.select().from(games).where(eq(games.slug, bare.slug));
+    expect(row).toMatchObject({
+      coverUrl: "https://example.com/art.jpg",
+      summary: "From Steam.",
+      popularity: 3,
+    });
   });
 
   it("gives a different game with a colliding slug a suffix", async () => {

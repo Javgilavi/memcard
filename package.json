@@ -17,6 +17,8 @@
     "db:generate": "pnpm --filter @memcard/db generate",
     "db:migrate": "pnpm --filter @memcard/db migrate",
     "db:seed": "pnpm --filter @memcard/worker catalogue:import --seed",
+    "db:size": "pnpm --filter @memcard/db size",
+    "db:compact": "pnpm --filter @memcard/db compact",
     "catalogue:import": "pnpm --filter @memcard/worker catalogue:import",
     "e2e": "pnpm --filter @memcard/web e2e",
     "bootstrap": "pnpm db:up && pnpm db:migrate && pnpm db:migrate:test && pnpm db:seed",

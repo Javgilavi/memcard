@@ -107,7 +107,10 @@ export async function enrichFromSteam(
             summary = case when ${games.summary} = '' then v.summary else ${games.summary} end,
             primary_genre_id = coalesce(${games.primaryGenreId}, v.genre_id)
           from (values ${values}) as v(id, cover_url, summary, genre_id)
-          where ${games.id} = v.id`);
+          where ${games.id} = v.id
+            and (${games.coverUrl} is distinct from v.cover_url
+              or (${games.summary} = '' and v.summary <> '')
+              or (${games.primaryGenreId} is null and v.genre_id is not null))`);
         const genreRows = found.flatMap((f) =>
           f.game.genres.flatMap((g) => {
             const genreId = genreIds.get(g.slug);
