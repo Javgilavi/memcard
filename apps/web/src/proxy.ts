@@ -13,6 +13,9 @@ const SITE_PASSWORD_ENABLED = false;
  * is open. This only hides the site: every action still checks its user.
  */
 export function proxy(request: NextRequest) {
+  const canonical = canonicalRedirect(request);
+  if (canonical) return canonical;
+
   const password = process.env.SITE_PASSWORD;
   if (!SITE_PASSWORD_ENABLED || !password) return NextResponse.next();
 
@@ -26,6 +29,22 @@ export function proxy(request: NextRequest) {
     status: 401,
     headers: { "WWW-Authenticate": 'Basic realm="memcard", charset="UTF-8"' },
   });
+}
+
+/**
+ * In production the site answers on its own address only (BETTER_AUTH_URL,
+ * e.g. thememcard.com): the project's *.vercel.app names redirect there for
+ * good, keeping the path, so old links work and sign-in cookies, share cards
+ * and emails all use one origin. Previews keep their own addresses.
+ */
+function canonicalRedirect(request: NextRequest) {
+  const site = process.env.BETTER_AUTH_URL;
+  if (process.env.VERCEL_ENV !== "production" || !site) return null;
+  const target = new URL(site);
+  const host = request.headers.get("host") ?? "";
+  if (host === target.host || !host.endsWith(".vercel.app")) return null;
+  const { pathname, search } = request.nextUrl;
+  return NextResponse.redirect(new URL(`${pathname}${search}`, target), 308);
 }
 
 /** Compares in constant time once the lengths match (only the length can leak). */
