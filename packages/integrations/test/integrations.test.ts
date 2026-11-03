@@ -6,7 +6,7 @@ import {
   listDiary,
   setAccountApiKey,
 } from "@memcard/core";
-import { games } from "@memcard/db/schema";
+import { connectedAccounts, games } from "@memcard/db/schema";
 import { createTestDb, insertUser, resetDb } from "@memcard/db/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -15,6 +15,7 @@ import {
   encryptSecret,
   parseRiotId,
   steamLoginUrl,
+  syncAllAccounts,
   syncRiotAccount,
   syncSteamAccount,
   verifySteamLogin,
@@ -241,5 +242,39 @@ describe("Riot sync", () => {
       status: "error",
     });
     expect((await listConnectedAccounts(db, user.id))[0]).toMatchObject({ status: "error" });
+  });
+});
+
+describe("syncing every account", () => {
+  it("starts with the least recently synced, and stops starting new ones at the deadline", async () => {
+    const [fresh, never] = [await insertUser(db), await insertUser(db)];
+    for (const [user, id] of [
+      [fresh, "fresh"],
+      [never, "never"],
+    ] as const) {
+      await connectAccount(db, user.id, {
+        provider: "riot",
+        externalId: `puuid-${id}`,
+        displayName: `${id}#EUW`,
+        region: "europe",
+      });
+    }
+    await db
+      .update(connectedAccounts)
+      .set({ lastSyncedAt: new Date() })
+      .where(eq(connectedAccounts.userId, fresh.id));
+
+    // Time for one account: the one never synced goes first.
+    let clock = 0;
+    const one = await syncAllAccounts(db, { secret: SECRET }, { deadline: 1, now: () => clock++ });
+    expect(one.results.map((r) => r.userId)).toEqual([never.id]);
+    expect(one.skipped).toBe(1);
+
+    // No time left: nothing starts.
+    const none = await syncAllAccounts(db, { secret: SECRET }, { deadline: 0, now: () => 0 });
+    expect(none).toEqual({ results: [], skipped: 2 });
+
+    // No deadline: everyone.
+    expect((await syncAllAccounts(db, { secret: SECRET })).results).toHaveLength(2);
   });
 });
