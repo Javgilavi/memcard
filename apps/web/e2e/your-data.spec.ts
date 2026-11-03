@@ -56,9 +56,9 @@ test("download your data, then delete the account for good", async ({ page }) =>
   expect((await page.request.get("/settings/export")).status()).toBe(401);
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(`${handle}@example.test`);
-  await page.getByLabel("Password").fill("correct-horse-battery");
+  await page.getByLabel("Password", { exact: true }).fill("correct-horse-battery");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByText("That email and password don't match an account.")).toBeVisible();
+  await expect(page.getByText("Wrong email or password.")).toBeVisible();
 });
 
 test("the account can't be deleted around Settings' checks", async ({ page }) => {

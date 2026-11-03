@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { t } from "@/lib/i18n";
+import { PasswordInput } from "../ui/password-input";
 import { buttonClass, FieldError, Input, Label } from "../ui/primitives";
 
 /** Only same-site paths are allowed as a post-sign-in destination. */
@@ -28,7 +29,7 @@ export function AuthForm({
   notice?: string;
 }) {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<AuthError | null>(null);
   const [pending, setPending] = useState(false);
   const destination = safeNext(next);
 
@@ -50,7 +51,7 @@ export function AuthForm({
           });
     setPending(false);
     if (result.error) {
-      setError(authErrorMessage(result.error));
+      setError(authError(result.error));
       return;
     }
     router.push(destination);
@@ -96,10 +97,9 @@ export function AuthForm({
         </div>
         <div>
           <Label htmlFor="password">{t("auth.password")}</Label>
-          <Input
+          <PasswordInput
             id="password"
             name="password"
-            type="password"
             minLength={8}
             autoComplete={mode === "sign-in" ? "current-password" : "new-password"}
             required
@@ -115,7 +115,23 @@ export function AuthForm({
             </Link>
           ) : null}
         </div>
-        <FieldError message={error ?? undefined} />
+        <FieldError message={error?.message} />
+        {error?.kind === "emailTaken" ? (
+          // Most likely the player already signed up: offer the way back in.
+          <p className="-mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            <Link
+              href={`/sign-in${next ? `?next=${encodeURIComponent(destination)}` : ""}`}
+              className="font-semibold text-signal-text underline"
+            >
+              {t("auth.signInInstead")}
+            </Link>
+            {canResetPassword ? (
+              <Link href="/forgot-password" className="font-semibold text-signal-text underline">
+                {t("auth.forgotLink")}
+              </Link>
+            ) : null}
+          </p>
+        ) : null}
         {mode === "sign-up" ? (
           <p className="text-xs text-ink-muted">
             {t("legal.agreeLead")}{" "}
@@ -167,29 +183,36 @@ export function AuthForm({
   );
 }
 
+interface AuthError {
+  message: string;
+  /** Errors that come with a way forward under the message. */
+  kind?: "emailTaken";
+}
+
 /**
  * Better Auth's own errors arrive in its English ("Invalid origin"), so the
- * common ones get our wording. Errors our server raises (handle checks, the
- * write limits) have no code of Better Auth's and already read well.
+ * common ones get our wording, and say plainly what was wrong. Errors our
+ * server raises (handle checks, the write limits) have no code of Better
+ * Auth's and already read well; anything else shows Better Auth's own reason
+ * rather than a vague "that didn't work".
  */
-function authErrorMessage(error: { code?: string; message?: string }) {
+function authError(error: { code?: string; message?: string; status?: number }): AuthError {
   switch (error.code) {
     case "INVALID_EMAIL_OR_PASSWORD":
-      return t("auth.wrongCredentials");
+    case "INVALID_PASSWORD":
+    case "USER_NOT_FOUND":
+      return { message: t("auth.wrongCredentials") };
     case "USER_ALREADY_EXISTS":
     case "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL":
-      return t("auth.emailTaken");
+      return { message: t("auth.emailTaken"), kind: "emailTaken" };
     case "PASSWORD_TOO_SHORT":
-      return t("auth.passwordTooShort");
+      return { message: t("auth.passwordTooShort") };
+    case "PASSWORD_TOO_LONG":
+      return { message: t("auth.passwordTooLong") };
     case "INVALID_EMAIL":
-      return t("auth.invalidEmail");
-    // Raised by our own hooks (lib/auth.ts), with messages already in our words.
-    case undefined:
-    case "BAD_REQUEST":
-    case "FORBIDDEN":
-    case "TOO_MANY_REQUESTS":
-      return error.message || t("auth.genericError");
+      return { message: t("auth.invalidEmail") };
     default:
-      return t("auth.genericError");
+      if (error.status === 429) return { message: t("auth.tooManyTries") };
+      return { message: error.message || t("auth.genericError") };
   }
 }

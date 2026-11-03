@@ -3,7 +3,8 @@
 import { useActionState } from "react";
 import type { FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
-import { buttonClass, FieldError, Input, Label } from "../ui/primitives";
+import { PasswordInput } from "../ui/password-input";
+import { buttonClass, FieldError, Label } from "../ui/primitives";
 
 /** Sets a new password with the token from the emailed link; on success the action sends the person to sign in. */
 export function ResetPasswordForm({
@@ -17,10 +18,9 @@ export function ResetPasswordForm({
     <form action={formAction} className="space-y-4">
       <div>
         <Label htmlFor="password">{t("auth.newPassword")}</Label>
-        <Input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           minLength={8}
           autoComplete="new-password"
           aria-describedby="password-hint"

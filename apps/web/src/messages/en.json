@@ -371,8 +371,8 @@
     "haveAccount": "Already have a card?",
     "noAccount": "New here?",
     "genericError": "That didn't work. Try again.",
-    "wrongCredentials": "That email and password don't match an account.",
-    "emailTaken": "There's already an account with that email. Sign in instead?",
+    "wrongCredentials": "Wrong email or password.",
+    "emailTaken": "There's already an account with this email.",
     "invalidEmail": "That doesn't look like an email address.",
     "forgotLink": "Forgot your password?",
     "forgotTitle": "Reset your password",
@@ -392,7 +392,11 @@
     "resetEmailGreeting": "Hi,",
     "resetEmailIntro": "Someone, hopefully you, asked to reset the password of your memcard account.",
     "resetEmailButton": "Choose a new password",
-    "resetEmailExpiry": "The link works once, for one hour. If you didn't ask for this, ignore this email: your password stays the same."
+    "resetEmailExpiry": "The link works once, for one hour. If you didn't ask for this, ignore this email: your password stays the same.",
+    "signInInstead": "Sign in instead",
+    "tooManyTries": "Too many tries in a row. Wait a minute and try again.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "errors": {
     "notFoundTitle": "Nothing saved here.",
