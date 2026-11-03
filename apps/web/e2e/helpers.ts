@@ -97,6 +97,10 @@ export async function settle(page: Page) {
 export async function audit(page: Page) {
   // Contrast is measured on final colours.
   await settle(page);
+  // Next streams a page's metadata after its content: on a client navigation the old
+  // <title> goes before the new one arrives, so a slow machine can catch the page with
+  // none. Audit the page as it ends up; a page that never gets a title still fails here.
+  await page.waitForFunction(() => document.title.trim() !== "", null, { timeout: 10_000 });
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
