@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import type { FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
+import { PasswordInput } from "../ui/password-input";
 import { FieldError, Input, Label } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
 
@@ -51,10 +52,9 @@ export function DeleteAccountForm({
         {needsPassword ? (
           <div>
             <Label htmlFor="delete-password">{t("account.passwordLabel")}</Label>
-            <Input
+            <PasswordInput
               id="delete-password"
               name="password"
-              type="password"
               autoComplete="current-password"
               required
             />

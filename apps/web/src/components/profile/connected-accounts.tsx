@@ -5,6 +5,7 @@ import { type ReactNode, useActionState, useEffect, useId, useTransition } from 
 import type { FormState } from "@/lib/actions";
 import { formatRelative } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { PasswordInput } from "../ui/password-input";
 import { buttonClass, Input, Select } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
 import { useToast } from "../ui/toast";
@@ -150,10 +151,9 @@ function SteamKeyForm({ account, actions }: { account: ConnectedAccountView; act
           <label htmlFor={keyId} className="sr-only">
             {t("connections.ownKeyLabel")}
           </label>
-          <Input
+          <PasswordInput
             id={keyId}
             name="apiKey"
-            type="password"
             autoComplete="off"
             placeholder={t("connections.ownKeyLabel")}
             required

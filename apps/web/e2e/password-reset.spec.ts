@@ -41,10 +41,10 @@ test("a forgotten password is reset through the emailed link", async ({ page, co
 
   // The old password no longer works; the new one does.
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill("correct-horse-battery");
+  await page.getByLabel("Password", { exact: true }).fill("correct-horse-battery");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByText("That email and password don't match an account.")).toBeVisible();
-  await page.getByLabel("Password").fill("a-brand-new-password");
+  await expect(page.getByText("Wrong email or password.")).toBeVisible();
+  await page.getByLabel("Password", { exact: true }).fill("a-brand-new-password");
   await page.getByRole("button", { name: "Sign in" }).click();
   // Signed in: the Log button shows (in the header on desktop, the tab bar on phones).
   await expect(page.locator('a[href="/log"]:visible').first()).toBeVisible();
