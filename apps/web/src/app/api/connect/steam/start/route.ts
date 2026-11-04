@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import { siteUrl } from "@/lib/integrations";
 import { getViewer } from "@/lib/session";
 
-/** Starts "Sign in through Steam". A one-time state ties Steam's reply to this browser. */
+/** Starts "Link account" (Steam OpenID sign-in). A one-time state ties Steam's reply to this browser. */
 export async function GET(request: Request) {
   const base = siteUrl(request);
   if (!(await getViewer())) return NextResponse.redirect(`${base}/sign-in?next=/settings`);
