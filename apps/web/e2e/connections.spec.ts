@@ -6,7 +6,7 @@ test("settings offers Steam sign-in, League and explains Epic", async ({ page })
   await page.goto("/settings#connections");
   const section = page.locator("#connections");
   await expect(section.getByRole("heading", { name: "Connected accounts" })).toBeVisible();
-  await expect(section.getByRole("link", { name: "Sign in through Steam" })).toHaveAttribute(
+  await expect(section.getByRole("link", { name: "Link account" })).toHaveAttribute(
     "href",
     "/api/connect/steam/start",
   );

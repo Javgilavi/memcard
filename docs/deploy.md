@@ -188,7 +188,7 @@ Add these under **Settings → Environment Variables**, then redeploy:
 
 | Name | What it turns on |
 |---|---|
-| `STEAM_API_KEY` | Reading Steam libraries after "Sign in through Steam". The first import runs in the background after the sign-in, so Settings comes back at once. |
+| `STEAM_API_KEY` | Reading Steam libraries after **Link account** (Settings → Connected accounts → Steam). The first import runs in the background after the sign-in, so Settings comes back at once. |
 | `RIOT_API_KEY` | League of Legends match history. Development keys expire every 24 hours. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Sign in with Google. Use `https://<your address>/api/auth/callback/google` as the redirect URL. |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Sign in with Discord, with the same pattern of redirect URL. |
