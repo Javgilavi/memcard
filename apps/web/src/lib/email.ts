@@ -1,6 +1,7 @@
 import "server-only";
 import { emailConfigFromEnv, sendEmail } from "@memcard/integrations";
 import { t } from "./i18n";
+import { emailBrandHtml } from "./site";
 
 /** How the site sends email (see .env.example), or null when it can't: resets are then hidden. */
 export const emailConfig = emailConfigFromEnv();
@@ -27,7 +28,7 @@ async function sendLinkEmail(to: string, url: string, email: LinkEmail) {
     text: [email.greeting, "", email.intro, "", url, "", email.footnote].join("\n"),
     html: `<!doctype html><html><body style="margin:0;padding:32px 16px;background:#f4efe6;color:#1b1a17;font:16px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif">
 <div style="max-width:28rem;margin:0 auto">
-<p style="margin:0 0 24px;font-weight:700;font-size:22px;letter-spacing:-0.5px"><span style="color:#cf3c22">&#9632;</span> memcard</p>
+${emailBrandHtml()}
 <p>${escapeHtml(email.greeting)}</p>
 <p>${escapeHtml(email.intro)}</p>
 <p style="margin:28px 0"><a href="${escapeHtml(url)}" style="display:inline-block;background:#cf3c22;color:#fffbf4;font-weight:600;text-decoration:none;padding:12px 20px;border-radius:4px">${escapeHtml(email.button)}</a></p>

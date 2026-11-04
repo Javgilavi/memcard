@@ -2,11 +2,20 @@ import { connectAccount, isCoreError } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { SteamWebApi, syncSteamAccount, verifySteamLogin } from "@memcard/integrations";
 import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { siteUrl, syncConfig } from "@/lib/integrations";
 import { getViewer } from "@/lib/session";
 
-/** Steam sends the user back here. Verify with Steam, link the account, run a first sync. */
+/** Room for the first library import, which runs after the redirect (below). */
+export const maxDuration = 60;
+
+/**
+ * Steam sends the user back here. Verify with Steam, link the account, and
+ * send them straight back to Settings; the first sync runs after the response.
+ * A big library means many new games to look up in Steam's store, which can
+ * take a minute, and the page used to sit blank for all of it. Whatever this
+ * run doesn't reach, the next sync (daily, or "Sync now") picks up.
+ */
 export async function GET(request: Request) {
   const base = siteUrl(request);
   const back = (result: string) =>
@@ -46,6 +55,8 @@ export async function GET(request: Request) {
     if (isCoreError(error)) return back("taken");
     throw error;
   }
-  const outcome = await syncSteamAccount(getDb(), viewer.id, config);
-  return back(outcome.status === "ok" ? "connected" : outcome.status);
+  after(async () => {
+    await syncSteamAccount(getDb(), viewer.id, config);
+  });
+  return back("connected");
 }

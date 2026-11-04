@@ -1,7 +1,7 @@
 "use client";
 
 import type { ConnectedAccountView } from "@memcard/core"; // type-only: erased at build
-import { type ReactNode, useActionState, useEffect, useId, useTransition } from "react";
+import { type ReactNode, useActionState, useEffect, useId, useState, useTransition } from "react";
 import type { FormState } from "@/lib/actions";
 import { formatRelative } from "@/lib/format";
 import { t } from "@/lib/i18n";
@@ -95,7 +95,7 @@ function Linked({
         <span className="text-ink-muted">
           {account.lastSyncedAt
             ? t("connections.lastSynced", { when: formatRelative(new Date(account.lastSyncedAt)) })
-            : ""}
+            : t("connections.firstSync")}
         </span>
       </p>
       {account.status !== "ok" && account.lastError ? (
@@ -232,6 +232,14 @@ export function ConnectedAccounts({
   }, [steamResult, toast]);
   const steam = accounts.find((a) => a.provider === "steam");
   const riot = accounts.find((a) => a.provider === "riot");
+  // Steam's sign-in page can take a moment on a phone: say something's happening.
+  // Coming back with the browser's Back button restores the page as it was, so reset.
+  const [openingSteam, setOpeningSteam] = useState(false);
+  useEffect(() => {
+    const reset = () => setOpeningSteam(false);
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
 
   return (
     <div className="space-y-4">
@@ -246,8 +254,13 @@ export function ConnectedAccounts({
         ) : (
           <>
             <p className="text-sm text-ink-muted">{t("connections.steamHelp")}</p>
-            <a href="/api/connect/steam/start" className={buttonClass("primary")}>
-              {t("connections.steamConnect")}
+            <a
+              href="/api/connect/steam/start"
+              onClick={() => setOpeningSteam(true)}
+              aria-busy={openingSteam}
+              className={buttonClass("primary")}
+            >
+              {openingSteam ? t("connections.steamOpening") : t("connections.steamConnect")}
             </a>
             {!available.steamSiteKey ? (
               <p className="text-xs text-ink-muted">{t("connections.steamNoSiteKey")}</p>

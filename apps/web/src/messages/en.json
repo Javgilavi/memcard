@@ -521,6 +521,8 @@
     "intro": "Link your accounts and memcard fills your diary by itself: games you play, how long, and when.",
     "steamHelp": "Sign in on Steam's own site (we never see your password). We import every game you've played with its total playtime, and from then on each sync adds new play to your diary.",
     "steamConnect": "Sign in through Steam",
+    "steamOpening": "Opening Steam…",
+    "firstSync": "importing your library…",
     "steamNoSiteKey": "This server has no STEAM_API_KEY yet: after signing in, add your own Steam Web API key to sync.",
     "ownKeyTitle": "Private Steam profile? Use your own Web API key",
     "ownKeyHelp": "Steam only shares a private library with its owner's key. Create one (any domain name works) and paste it here; it's stored encrypted and used only to read your library:",
@@ -559,7 +561,7 @@
       "error": "needs attention"
     },
     "steamResult": {
-      "connected": "Steam connected and synced.",
+      "connected": "Steam connected. Your library is importing now; refresh in a minute to see it.",
       "private": "Steam connected, but your game details are private.",
       "error": "Steam connected, but the first sync failed.",
       "expired": "The Steam sign-in expired. Try again.",
