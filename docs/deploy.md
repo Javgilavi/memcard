@@ -142,6 +142,23 @@ through Brevo can land in spam (new players then use **Resend email** in the ban
 check their spam folder); once memcard has its own domain, verify the domain in Brevo (or
 switch to Resend with `RESEND_API_KEY`) and they'll arrive reliably.
 
+### With the site's own domain (how thememcard.com is set up)
+
+- **Receiving:** [ImprovMX](https://improvmx.com) (free) forwards `hello@thememcard.com` (and a
+  catch-all) to a personal inbox. DNS: `MX mx1.improvmx.com` (10), `MX mx2.improvmx.com` (20) and
+  the SPF TXT `v=spf1 include:spf.improvmx.com ~all`.
+- **Sending:** in Brevo, **Senders, domains & dedicated IPs → Domains → Add a domain**, choose
+  **Manual**, and add the records it lists: the `brevo-code` TXT on the root, the
+  `brevo1._domainkey` / `brevo2._domainkey` CNAMEs (DKIM) and `_dmarc`. Then add the sender
+  `hello@<domain>` (its confirmation code arrives through the forwarding) and create a
+  **Restricted** API key with only **Transactional email: All**.
+- **Vercel:** `BREVO_API_KEY` (the key), `EMAIL_FROM=memcard <hello@<domain>>`,
+  `CONTACT_EMAIL=hello@<domain>`, then redeploy. **Forgot your password?** appears once both
+  the key and the sender are set.
+- Emails start with the logo from `/icons/email-logo.png`. The round picture Gmail shows next to
+  the sender comes from a Google account for that address: create one with "Use your existing
+  email" and set `public/icons/icon-512.png` as its photo.
+
 ## The weekly email
 
 Players can turn on a weekly email in **Settings → Weekly email** (it's off until they do). It
@@ -171,7 +188,7 @@ Add these under **Settings → Environment Variables**, then redeploy:
 
 | Name | What it turns on |
 |---|---|
-| `STEAM_API_KEY` | Reading Steam libraries after "Sign in through Steam". |
+| `STEAM_API_KEY` | Reading Steam libraries after "Sign in through Steam". The first import runs in the background after the sign-in, so Settings comes back at once. |
 | `RIOT_API_KEY` | League of Legends match history. Development keys expire every 24 hours. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Sign in with Google. Use `https://<your address>/api/auth/callback/google` as the redirect URL. |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Sign in with Discord, with the same pattern of redirect URL. |

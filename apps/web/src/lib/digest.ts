@@ -5,7 +5,7 @@ import { formatBlocks } from "@memcard/core/ratings";
 import type { EmailMessage } from "@memcard/integrations";
 import type { MessageKey } from "./i18n";
 import { t } from "./i18n";
-import { absoluteUrl } from "./site";
+import { absoluteUrl, emailBrandHtml } from "./site";
 
 /**
  * The weekly email (migration 0017). Previews share the production database
@@ -93,7 +93,7 @@ export function digestEmail(recipient: DigestRecipient, digest: WeeklyDigest): E
     `<p style="margin:16px 0"><a href="${escapeHtml(url)}" style="display:inline-block;background:#cf3c22;color:#fffbf4;font-weight:600;text-decoration:none;padding:10px 18px;border-radius:4px">${escapeHtml(label)}</a></p>`;
   const html = `<!doctype html><html lang="en"><body style="margin:0;padding:32px 16px;background:#f4efe6;color:#1b1a17;font:16px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif">
 <div style="max-width:32rem;margin:0 auto">
-<p style="margin:0 0 24px;font-weight:700;font-size:22px;letter-spacing:-0.5px"><span style="color:#cf3c22">&#9632;</span> memcard</p>
+${emailBrandHtml()}
 <p>${escapeHtml(greeting)}</p>
 ${
   inbox.length
