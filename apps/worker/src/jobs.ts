@@ -59,7 +59,7 @@ export async function catalogueCovers(db: Db) {
 
 /** Re-reads every connected Steam and Riot account so diaries fill themselves. */
 export async function accountsSync(db: Db) {
-  const results = await syncAllAccounts(db, {
+  const { results } = await syncAllAccounts(db, {
     steamApiKey: process.env.STEAM_API_KEY || undefined,
     riotApiKey: process.env.RIOT_API_KEY || undefined,
     secret: process.env.BETTER_AUTH_SECRET ?? "",

@@ -8,7 +8,7 @@ import {
 } from "@memcard/core";
 import type { Db } from "@memcard/db";
 import { connectedAccounts, gameLinks, games } from "@memcard/db/schema";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { decryptSecret } from "./crypto.ts";
 import { RiotApi, type RiotRegion } from "./riot-api.ts";
 import { SteamWebApi } from "./steam-web-api.ts";
@@ -154,13 +154,25 @@ export async function syncRiotAccount(
   }
 }
 
-/** Syncs every connected account (used by the worker). */
-export async function syncAllAccounts(db: Db, config: SyncConfig) {
+/**
+ * Syncs every connected account (the worker, and Vercel Cron through
+ * /api/cron/accounts). The least recently synced go first, so with a
+ * `deadline` (a timestamp after which no new account starts) a run that
+ * can't finish leaves the freshest ones for next time.
+ */
+export async function syncAllAccounts(
+  db: Db,
+  config: SyncConfig,
+  options: { deadline?: number; now?: () => number } = {},
+) {
+  const now = options.now ?? Date.now;
   const all = await db
     .select({ userId: connectedAccounts.userId, provider: connectedAccounts.provider })
-    .from(connectedAccounts);
+    .from(connectedAccounts)
+    .orderBy(sql`${connectedAccounts.lastSyncedAt} asc nulls first`);
   const results = [];
   for (const a of all) {
+    if (options.deadline !== undefined && now() >= options.deadline) break;
     results.push({
       ...a,
       outcome:
@@ -169,5 +181,5 @@ export async function syncAllAccounts(db: Db, config: SyncConfig) {
           : await syncRiotAccount(db, a.userId, config),
     });
   }
-  return results;
+  return { results, skipped: all.length - results.length };
 }
