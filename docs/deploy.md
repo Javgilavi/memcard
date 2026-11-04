@@ -176,7 +176,7 @@ Add these under **Settings → Environment Variables**, then redeploy:
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Sign in with Google. Use `https://<your address>/api/auth/callback/google` as the redirect URL. |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Sign in with Discord, with the same pattern of redirect URL. |
 | `DIGEST_DAILY_LIMIT` | Most weekly emails sent in a day (default 50). Raise it on a paid email plan. |
-| `BETTER_AUTH_URL` | Only with your own domain. Without it, the site uses Vercel's production address. |
+| `BETTER_AUTH_URL` | Only with your own domain (`https://thememcard.com`). Without it, the site uses Vercel's production address. With it, production's `*.vercel.app` addresses redirect there for good (`proxy.ts`), keeping the path. |
 | `CONTACT_EMAIL` | The address shown on the Privacy and Guidelines pages for privacy requests, appeals and urgent reports. Set it before inviting people: GDPR expects one. |
 
 ## If something goes wrong
