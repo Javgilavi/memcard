@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { signUp } from "./helpers";
 
-// Signed-out game pages are shared at Vercel's CDN (proxy.ts); signed-in ones never are.
+// Signed-out game pages are shared at Vercel's CDN (next.config.ts + proxy.ts); signed-in ones never are.
 test("signed-out game pages may be cached at the CDN, signed-in ones stay personal", async ({
   page,
   request,
