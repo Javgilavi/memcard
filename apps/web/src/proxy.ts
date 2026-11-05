@@ -17,7 +17,7 @@ export function proxy(request: NextRequest) {
   if (canonical) return canonical;
 
   const password = process.env.SITE_PASSWORD;
-  if (!SITE_PASSWORD_ENABLED || !password) return NextResponse.next();
+  if (!SITE_PASSWORD_ENABLED || !password) return anonymousGamePage(request) ?? NextResponse.next();
 
   const header = request.headers.get("authorization") ?? "";
   if (header.startsWith("Basic ")) {
@@ -45,6 +45,36 @@ function canonicalRedirect(request: NextRequest) {
   if (host === target.host || !host.endsWith(".vercel.app")) return null;
   const { pathname, search } = request.nextUrl;
   return NextResponse.redirect(new URL(`${pathname}${search}`, target), 308);
+}
+
+/** Better Auth's session cookies, plain or with the `__Secure-` prefix it uses over HTTPS. */
+const SESSION_COOKIE = /^(__Secure-)?better-auth\.session_(token|data)$/;
+const GAME_PAGE = /^\/games\/[^/]+\/?$/;
+
+/**
+ * How long Vercel's CDN keeps the signed-out copy of a game page: an hour fresh, then served
+ * once more while it's rebuilt in the background, for up to a day.
+ */
+export const ANONYMOUS_CDN_CACHE = "max-age=3600, stale-while-revalidate=86400";
+
+/**
+ * Signed-out visits to a game page, crawlers above all, share one copy kept at Vercel's CDN
+ * instead of each rendering the page again (the free plan's CPU allowance is small, and
+ * search engines walk the whole catalogue). Anyone carrying a session cookie gets the live,
+ * personal page as before. The copy is reached through a rewrite to `?_anon=1`, so it has its
+ * own cache entry: the CDN keys on the rewritten address, and a signed-in request for the same
+ * page, which isn't rewritten, can never be answered with it. `Vercel-CDN-Cache-Control` only
+ * talks to Vercel's CDN; browsers still get Next's own no-store header.
+ */
+export function anonymousGamePage(request: NextRequest) {
+  if (request.method !== "GET" && request.method !== "HEAD") return null;
+  if (!GAME_PAGE.test(request.nextUrl.pathname)) return null;
+  if (request.cookies.getAll().some((cookie) => SESSION_COOKIE.test(cookie.name))) return null;
+  const url = request.nextUrl.clone();
+  url.searchParams.set("_anon", "1");
+  return NextResponse.rewrite(url, {
+    headers: { "Vercel-CDN-Cache-Control": ANONYMOUS_CDN_CACHE },
+  });
 }
 
 /** Compares in constant time once the lengths match (only the length can leak). */

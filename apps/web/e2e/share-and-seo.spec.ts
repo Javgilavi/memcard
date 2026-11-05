@@ -24,6 +24,8 @@ test("search engines get robots.txt, a sitemap index and its parts", async ({ re
   const indexUrl = robots.match(/Sitemap: (\S+)/)?.[1];
   expect(indexUrl).toMatch(/\/sitemap-index\.xml$/);
   expect(robots).toContain("Disallow: /settings");
+  // Bulk AI and SEO crawlers are asked to stay out; everyone else may read public pages.
+  expect(robots).toMatch(/User-Agent: GPTBot[\s\S]*?Disallow: \/\n/i);
 
   const index = await (await request.get(new URL(indexUrl!).pathname)).text();
   const parts = [...index.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]!).pathname);
