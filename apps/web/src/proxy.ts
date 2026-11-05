@@ -17,13 +17,13 @@ export function proxy(request: NextRequest) {
   if (canonical) return canonical;
 
   const password = process.env.SITE_PASSWORD;
-  if (!SITE_PASSWORD_ENABLED || !password) return NextResponse.next();
+  if (!SITE_PASSWORD_ENABLED || !password) return anonymousGamePage(request) ?? NextResponse.next();
 
   const header = request.headers.get("authorization") ?? "";
   if (header.startsWith("Basic ")) {
     const decoded = Buffer.from(header.slice(6), "base64").toString("utf8");
     const given = decoded.slice(decoded.indexOf(":") + 1);
-    if (sameSecret(given, password)) return NextResponse.next();
+    if (sameSecret(given, password)) return anonymousGamePage(request) ?? NextResponse.next();
   }
   return new NextResponse("Password required", {
     status: 401,
@@ -45,6 +45,31 @@ function canonicalRedirect(request: NextRequest) {
   if (host === target.host || !host.endsWith(".vercel.app")) return null;
   const { pathname, search } = request.nextUrl;
   return NextResponse.redirect(new URL(`${pathname}${search}`, target), 308);
+}
+
+/** Better Auth's session cookies, plain or with the `__Secure-` prefix it uses over HTTPS. */
+const SESSION_COOKIE = /^(__Secure-)?better-auth\.session_(token|data)$/;
+const GAME_PAGE = /^\/games\/[^/]+\/?$/;
+
+/**
+ * Signed-out visits to a game page, crawlers above all, share one copy kept at Vercel's CDN
+ * instead of each rendering the page again (the free plan's CPU allowance is small, and
+ * search engines walk the whole catalogue). Anyone carrying a session cookie gets the live,
+ * personal page as before.
+ *
+ * Two halves, and both are needed. The CDN header itself comes from a route rule in
+ * next.config.ts (Vercel ignores one set here on a rewrite), which applies only to requests
+ * without a session cookie, the same test as below. This rewrite gives the copy its own
+ * address, `?_anon=1`: the CDN keys on the rewritten address, so a signed-in request for the
+ * same page, which isn't rewritten, can never be answered with the shared copy.
+ */
+export function anonymousGamePage(request: NextRequest) {
+  if (request.method !== "GET" && request.method !== "HEAD") return null;
+  if (!GAME_PAGE.test(request.nextUrl.pathname)) return null;
+  if (request.cookies.getAll().some((cookie) => SESSION_COOKIE.test(cookie.name))) return null;
+  const url = request.nextUrl.clone();
+  url.searchParams.set("_anon", "1");
+  return NextResponse.rewrite(url);
 }
 
 /** Compares in constant time once the lengths match (only the length can leak). */

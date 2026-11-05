@@ -5,6 +5,12 @@ import type { NextConfig } from "next";
 const rootEnv = new URL("../../.env", import.meta.url);
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
+/** Better Auth's session cookies, plain and with the `__Secure-` prefix it uses over HTTPS. */
+const SESSION_COOKIES = ["session_token", "session_data"].flatMap((name) => [
+  `better-auth.${name}`,
+  `__Secure-better-auth.${name}`,
+]);
+
 const nextConfig: NextConfig = {
   transpilePackages: [
     "@memcard/core",
@@ -33,6 +39,20 @@ const nextConfig: NextConfig = {
         // including the page's own scripts and fonts (a meta tag comes too late for those).
         source: "/reset-password",
         headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      },
+      {
+        // Signed-out game pages are kept at Vercel's CDN for an hour, then served once more
+        // while they're rebuilt in the background, for up to a day. Only requests without a
+        // session cookie: proxy.ts rewrites exactly those to their own cache address. The
+        // header only talks to Vercel's CDN; browsers still get Next's own no-store.
+        source: "/games/:slug",
+        missing: SESSION_COOKIES.map((key) => ({ type: "cookie" as const, key })),
+        headers: [
+          {
+            key: "Vercel-CDN-Cache-Control",
+            value: "max-age=3600, stale-while-revalidate=86400",
+          },
+        ],
       },
       {
         // Browsers check the service worker for updates; never let a cache answer for it.
