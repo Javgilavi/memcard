@@ -50,6 +50,13 @@ and CDN in front of any host above. A real domain also helps:
 - Email: Brevo/Resend can verify it, so reset and verification emails stop landing in spam.
 - Google: rankings are better than on a `vercel.app` address.
 
+## Decision (November 2026)
+
+Vercel's Hobby plan paused the site on November 7, 2026: crawlers reading the catalogue used up
+its 4 h of CPU a month. memcard moved to a **Hetzner server** (option 2 below), set up with Docker
+Compose and Caddy instead of Coolify, so the whole setup is one paste when the server is created.
+See [deploy-server.md](deploy-server.md).
+
 ## Recommendation
 
 1. **Now, while it's free and you're the only one deploying:** stay on Vercel Hobby. Add the domain

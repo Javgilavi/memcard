@@ -1,0 +1,30 @@
+#cloud-config
+# memcard server setup (docs/deploy-server.md). Put your values between the quotes below,
+# then paste this whole text into the "Cloud config" box when you create the server.
+# Leave a value empty ('') to skip it. The server reads it once and then deletes the file.
+packages:
+  - git
+write_files:
+  - path: /root/memcard-setup.env
+    permissions: "0600"
+    content: |
+      # GitHub token with read access to the memcard repository (step 1 of the guide).
+      GITHUB_TOKEN=''
+      # Neon connection string, to copy the current database over (step 2).
+      NEON_DATABASE_URL=''
+      # Brevo API key, for sign-up and password emails (step 3).
+      BREVO_API_KEY=''
+      # Steam Web API key, for linking Steam accounts (step 3).
+      STEAM_API_KEY=''
+      # Optional: Riot API key, for League of Legends syncing.
+      RIOT_API_KEY=''
+      # Optional: the old BETTER_AUTH_SECRET, if you still have it. Empty makes a new one
+      # (everyone signs in again once).
+      KEEP_AUTH_SECRET=''
+runcmd:
+  - - bash
+    - -c
+    - >-
+      set -a; . /root/memcard-setup.env; set +a;
+      git clone --quiet "https://x-access-token:${GITHUB_TOKEN}@github.com/Javgilavi/memcard.git" /opt/memcard
+      && bash /opt/memcard/deploy/server-setup.sh > /var/log/memcard-setup.log 2>&1
