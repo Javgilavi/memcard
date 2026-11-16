@@ -6,6 +6,8 @@ for structure and conventions. This file is the short version plus the traps.
 ## Setup and commands
 
 Node 22 via nvm (`source ~/.nvm/nvm.sh && nvm use` in every new shell), pnpm 10, Docker for Postgres.
+Production runs on a Hetzner server (`deploy/`, guide in `docs/deploy-server.md`): merging into `main`
+deploys within about 5 minutes. Settings the server needs go in `deploy/server-setup.sh`, not Vercel.
 
 | | |
 |---|---|

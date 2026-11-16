@@ -1,0 +1,15 @@
+# Everything the image doesn't need; dependencies and builds are made inside it.
+.git
+**/node_modules
+**/.next
+**/.turbo
+**/dist
+.env
+.env.*
+!.env.example
+deploy/.env
+apps/web/test-results
+apps/web/playwright-report
+apps/web/.e2e-outbox
+.data
+design

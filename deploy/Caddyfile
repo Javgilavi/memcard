@@ -1,0 +1,24 @@
+# HTTPS in front of the site. Caddy gets and renews the certificates by itself once the
+# domain points at this server.
+{$DOMAIN}, www.{$DOMAIN} {
+	@www host www.{$DOMAIN}
+	redir @www https://{$DOMAIN}{uri} permanent
+
+	# Crawlers that train AI models or sell SEO data (the same list as robots.txt) get only
+	# robots.txt, which tells them to stay out; anything else from them is refused here,
+	# before it costs the site anything.
+	@bulk {
+		header_regexp User-Agent (?i)(GPTBot|ClaudeBot|anthropic-ai|CCBot|Bytespider|meta-externalagent|Amazonbot|PerplexityBot|Diffbot|ImagesiftBot|Timpibot|omgili|AhrefsBot|SemrushBot|MJ12bot|DotBot|PetalBot|DataForSeoBot)
+		not path /robots.txt
+	}
+	respond @bulk 403
+
+	encode zstd gzip
+	reverse_proxy web:3000
+}
+
+# Any other address, such as the server's IP: plain HTTP to the same site, so it can be
+# checked before the domain is switched over.
+:80 {
+	reverse_proxy web:3000
+}
