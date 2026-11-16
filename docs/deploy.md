@@ -53,9 +53,13 @@ use, so what you see is always current.
 
 ## How it behaves
 
-- **Updates:** merging into `main` redeploys production. Other branches and pull requests get
-  their own preview address that shares the production database. Previews never run migrations,
-  so a branch that changes the schema only works on its preview after it's merged.
+- **Updates:** merging into `main` redeploys production, and only `main` deploys. Other branches
+  and pull requests are not built on Vercel (`ignoreCommand` in `apps/web/vercel.json`): they are
+  checked locally and by GitHub Actions, so Vercel's build minutes and the free plan's function
+  CPU go to the live site alone. To preview a branch on Vercel anyway, use **Redeploy** on it in
+  the dashboard, or remove the `ignoreCommand` line for that branch. A preview shares the
+  production database and never runs migrations, so a branch that changes the schema only works
+  there after it's merged.
 - **Database size:** Neon's free plan stops every write, sign-ups included, at 512 MB. Each
   production build log ends its database step with the size and the largest tables. Imports
   only write what changed, so re-running them doesn't grow it; if it has grown anyway, add the
