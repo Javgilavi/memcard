@@ -29,13 +29,15 @@ test("search engines get robots.txt, a sitemap index and its parts", async ({ re
 
   const index = await (await request.get(new URL(indexUrl!).pathname)).text();
   const parts = [...index.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]!).pathname);
-  expect(parts.slice(0, 2)).toEqual(["/sitemap-0.xml", "/sitemap-1.xml"]);
+  // Two parts: main pages, then a capped selection of games (not the whole catalogue).
+  expect(parts).toEqual(["/sitemap-0.xml", "/sitemap-1.xml"]);
 
   const main = await (await request.get("/sitemap-0.xml")).text();
   expect(main).toContain("<urlset");
   expect(main).toMatch(/<loc>http[^<]+\/games<\/loc>/);
   const games = await Promise.all(parts.slice(1).map(async (p) => (await request.get(p)).text()));
   expect(games.join("")).toContain("/games/hades</loc>");
+  expect((await request.get("/sitemap-2.xml")).status()).toBe(404);
   expect((await request.get("/sitemap-999.xml")).status()).toBe(404);
 });
 

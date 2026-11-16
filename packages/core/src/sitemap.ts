@@ -1,32 +1,43 @@
 import type { DbOrTx } from "@memcard/db";
-import { games, listItems, lists, reviews, saves, users } from "@memcard/db/schema";
-import { and, asc, count, desc, eq, max, ne, sql } from "drizzle-orm";
+import { games, libraryEntries, listItems, lists, reviews, saves, users } from "@memcard/db/schema";
+import { and, asc, desc, eq, max, ne, sql } from "drizzle-orm";
 import { hasCover } from "./games.ts";
 import { reviewShown, type SafetyOptions } from "./safety.ts";
 
 /**
- * What search engines are told about. Only pages worth landing on: games with
- * cover art (the same ones Browse shows), people who have saved something,
- * written reviews and lists with games on them (none moderators hid). Game pages come in fixed-size parts, since the catalogue
- * is far bigger than one sitemap file may hold (50,000 addresses).
+ * What search engines are told about. Only pages worth landing on: the games players care
+ * about (below), people who have saved something, written reviews and lists with games on
+ * them (none moderators hid).
+ *
+ * Game pages are capped: the catalogue has well over 100,000 games, and every page a crawler
+ * reads is rendered on the server, which the free hosting plan pays for in CPU time. Listing
+ * them all got the site paused. Pages left out still work and can still be found through
+ * links; they just aren't handed to crawlers as a to-do list.
  */
-export const SITEMAP_GAMES_PER_PART = 10_000;
+export const SITEMAP_GAME_LIMIT = 5_000;
 
-/** How many sitemap parts the catalogue needs. */
-export async function countSitemapGameParts(db: DbOrTx) {
-  const [row] = await db.select({ n: count() }).from(games).where(hasCover);
-  return Math.ceil((row?.n ?? 0) / SITEMAP_GAMES_PER_PART);
-}
+/**
+ * Someone logged it, has it in their library (queue, playing…) or put it on a shelf. One set
+ * built once (a hashed lookup), not a check against three tables for each of the catalogue's
+ * games.
+ */
+const playersCare = sql<boolean>`${games.id} in (
+  select ${saves.gameId} from ${saves}
+  union select ${libraryEntries.gameId} from ${libraryEntries}
+  union select ${listItems.gameId} from ${listItems}
+)`;
 
-/** One part of the game list, in a stable order so each part keeps its games. */
-export async function listSitemapGames(db: DbOrTx, part: number) {
+/**
+ * The game pages in the sitemap: games with cover art (the same ones Browse shows), those
+ * players care about first, then the most popular, up to `limit`.
+ */
+export async function listSitemapGames(db: DbOrTx, limit = SITEMAP_GAME_LIMIT) {
   return db
     .select({ slug: games.slug, updatedAt: games.updatedAt })
     .from(games)
     .where(hasCover)
-    .orderBy(asc(games.id))
-    .limit(SITEMAP_GAMES_PER_PART)
-    .offset(Math.max(0, Math.floor(part)) * SITEMAP_GAMES_PER_PART);
+    .orderBy(desc(playersCare), desc(games.popularity), asc(games.id))
+    .limit(limit);
 }
 
 /** Profiles with at least one save, most recently active first. */

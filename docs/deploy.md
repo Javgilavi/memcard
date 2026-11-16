@@ -24,8 +24,8 @@ see [hosting-options.md](hosting-options.md).
    | `BETTER_AUTH_SECRET` | A long random string, 32+ characters. Any password generator works. Keep it secret and never change it, or everyone is signed out. |
    | `SITE_PASSWORD` | Optional. A password the whole site asks for, so only you (and whoever you tell) can get in while it's a test. **Currently switched off in code** (`SITE_PASSWORD_ENABLED` in `apps/web/src/proxy.ts`), so the site is open even when this is set. |
 
-5. Press **Deploy**. This first build works but the site can't load data yet: there's no
-   database. That's the next step.
+5. Press **Deploy**. **This first build fails with "No database connected"**: that's expected,
+   because the site can't build until it has a database. The next step adds it.
 
 ## 2. Add the database
 
@@ -53,9 +53,13 @@ use, so what you see is always current.
 
 ## How it behaves
 
-- **Updates:** merging into `main` redeploys production. Other branches and pull requests get
-  their own preview address that shares the production database. Previews never run migrations,
-  so a branch that changes the schema only works on its preview after it's merged.
+- **Updates:** merging into `main` redeploys production, and only `main` deploys. Other branches
+  and pull requests are not built on Vercel (`ignoreCommand` in `apps/web/vercel.json`): they are
+  checked locally and by GitHub Actions, so Vercel's build minutes and the free plan's function
+  CPU go to the live site alone. To preview a branch on Vercel anyway, use **Redeploy** on it in
+  the dashboard, or remove the `ignoreCommand` line for that branch. A preview shares the
+  production database and never runs migrations, so a branch that changes the schema only works
+  there after it's merged.
 - **Database size:** Neon's free plan stops every write, sign-ups included, at 512 MB. Each
   production build log ends its database step with the size and the largest tables. Imports
   only write what changed, so re-running them doesn't grow it; if it has grown anyway, add the
@@ -200,7 +204,7 @@ Add these under **Settings → Environment Variables**, then redeploy:
 
 | What you see | What to do |
 |---|---|
-| Error page on every route | The database isn't connected. Do step 2, then redeploy. |
-| Build log says "No DATABASE_URL yet" | Same: connect Neon for the **Production** environment and redeploy. |
+| Build log says "No database connected" | Do step 2: connect Neon for all environments, then redeploy. |
+| Error page on every route | The database is connected but the tables are missing: redeploy production. |
 | Sign-in fails on a preview address | Sign in on the production address instead; previews share its accounts. |
 | Asked for the password again and again | The password is wrong; the user name can be anything. |
