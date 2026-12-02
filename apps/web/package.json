@@ -14,24 +14,24 @@
     "@memcard/core": "workspace:*",
     "@memcard/db": "workspace:*",
     "@memcard/integrations": "workspace:*",
-    "better-auth": "1.7.12",
-    "drizzle-orm": "0.45.3",
-    "next": "^16.4.3",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0",
+    "better-auth": "1.7.29",
+    "drizzle-orm": "0.45.4",
+    "next": "^16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "server-only": "^0.0.1",
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.13.0",
+    "@axe-core/playwright": "^4.14.1",
     "@memcard/config": "workspace:*",
-    "@playwright/test": "1.63.0",
-    "@tailwindcss/postcss": "^4.3.3",
+    "@playwright/test": "1.65.1",
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^22.20.4",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "tailwindcss": "^4.3.3",
-    "vite": "^8.3.5"
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.0"
   }
 }
