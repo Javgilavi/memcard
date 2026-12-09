@@ -59,7 +59,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: year ? `${game.title} (${year})` : game.title,
     description,
-    alternates: { canonical: `/games/${game.slug}` },
+    alternates: {
+      canonical: `/games/${game.slug}`,
+      // The light versions for AI assistants and other programs (lib/agent-views.ts).
+      types: {
+        "text/markdown": `/games/${game.slug}.md`,
+        "application/json": `/games/${game.slug}.json`,
+      },
+    },
     openGraph: { ...openGraphBase, title: game.title, description, url: `/games/${game.slug}` },
   };
 }

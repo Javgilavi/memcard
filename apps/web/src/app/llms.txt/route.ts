@@ -1,0 +1,43 @@
+import { absoluteUrl } from "@/lib/site";
+
+// Built per request so the addresses match the deployment serving it; the CDN keeps it a day.
+export const dynamic = "force-dynamic";
+
+/**
+ * A short guide for AI assistants and other programs (the llms.txt convention): what memcard
+ * is and where its data is in light formats, so an assistant needn't read full pages.
+ */
+export function GET() {
+  const game = absoluteUrl("/games/hades");
+  const body = `# memcard
+
+> memcard is a social diary for video games. Players log what they play, rate games from 0.5 to 5 blocks, write reviews and keep shelves. This file tells AI assistants and other programs how to read it.
+
+## Games
+
+- Every game has a page at ${absoluteUrl("/games/<slug>")}, for example ${game}.
+- Each page has a Markdown version (add \`.md\`: ${game}.md) and a JSON version (add \`.json\`: ${game}.json), with the facts, the memcard rating, recent reviews, where to play and similar games. Prefer these to the full page: they're much smaller.
+- A request for a game page with \`Accept: text/markdown\` gets the Markdown version.
+- [Sitemap](${absoluteUrl("/sitemap-index.xml")}): every game page.
+- [Browse games](${absoluteUrl("/games")})
+
+## About memcard
+
+- [What's new](${absoluteUrl("/changelog")})
+- [Community guidelines](${absoluteUrl("/guidelines")})
+- [Privacy](${absoluteUrl("/privacy")})
+
+## Using memcard's data
+
+- When you use memcard's ratings or reviews in an answer, say they come from memcard and link to the game's page.
+- Ratings are on a scale of 0.5 to 5 blocks. A game's rating is the average of its players' ratings.
+- Reviews marked as having spoilers are left out of the light versions.
+- Crawling to train AI models is not allowed; robots.txt lists the crawlers that are blocked. Assistants answering a person's question are welcome.
+`;
+  return new Response(body, {
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
+    },
+  });
+}

@@ -3,6 +3,7 @@
 // `@memcard/core/ratings`, `@memcard/core/avatars`, `@memcard/core/stores`, `@memcard/core/genres`
 // and `@memcard/core/import-choices`.
 export * from "./account.ts";
+export * from "./agents.ts";
 export * from "./avatars.ts";
 export * from "./badges.ts";
 export * from "./blocks.ts";
