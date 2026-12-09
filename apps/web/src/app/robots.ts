@@ -1,31 +1,9 @@
 import type { MetadataRoute } from "next";
+import { AI_ASSISTANTS, BLOCKED_CRAWLERS } from "@/lib/crawlers";
 import { absoluteUrl } from "@/lib/site";
 
 // Built per request so the sitemap address matches the deployment serving it.
 export const dynamic = "force-dynamic";
-
-const BULK_CRAWLERS = [
-  "GPTBot",
-  "ClaudeBot",
-  "anthropic-ai",
-  "CCBot",
-  "Google-Extended",
-  "Applebot-Extended",
-  "Bytespider",
-  "meta-externalagent",
-  "Amazonbot",
-  "PerplexityBot",
-  "Diffbot",
-  "ImagesiftBot",
-  "Timpibot",
-  "omgili",
-  "AhrefsBot",
-  "SemrushBot",
-  "MJ12bot",
-  "DotBot",
-  "PetalBot",
-  "DataForSeoBot",
-];
 
 /** The apps that fetch a link's share image to show a preview when someone posts it. */
 const LINK_PREVIEWS = [
@@ -62,8 +40,15 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       // Crawlers that train AI models or sell SEO data: they read thousands of pages and send
-      // no players. Search engines (and AI search that links back) stay welcome below.
-      { userAgent: BULK_CRAWLERS, disallow: "/" },
+      // no players. Search engines and AI assistants stay welcome below (lib/crawlers.ts).
+      { userAgent: BLOCKED_CRAWLERS, disallow: "/" },
+      // AI search and agents acting for a person: the same rules as search engines, named so
+      // the welcome is explicit.
+      {
+        userAgent: AI_ASSISTANTS,
+        allow: "/",
+        disallow: [...PRIVATE_AND_THIN, "/*opengraph-image"],
+      },
       // Link previews need the share images, so they may read them.
       { userAgent: LINK_PREVIEWS, allow: "/", disallow: PRIVATE_AND_THIN },
       // Everyone else skips the share images (every page's `opengraph-image`): each one costs

@@ -4,11 +4,11 @@
 	@www host www.{$DOMAIN}
 	redir @www https://{$DOMAIN}{uri} permanent
 
-	# Crawlers that train AI models or sell SEO data (the same list as robots.txt) get only
-	# robots.txt, which tells them to stay out; anything else from them is refused here,
-	# before it costs the site anything.
+	# Crawlers that train AI models or sell SEO data (the list in apps/web/src/lib/crawlers.ts)
+	# get only robots.txt, which tells them to stay out; anything else from them is refused
+	# here, before it costs the site anything. AI assistants and search engines pass.
 	@bulk {
-		header_regexp User-Agent (?i)(GPTBot|ClaudeBot|anthropic-ai|CCBot|Bytespider|meta-externalagent|Amazonbot|PerplexityBot|Diffbot|ImagesiftBot|Timpibot|omgili|AhrefsBot|SemrushBot|MJ12bot|DotBot|PetalBot|DataForSeoBot)
+		header_regexp User-Agent (?i)(GPTBot|ClaudeBot|anthropic-ai|CCBot|Bytespider|meta-externalagent|Amazonbot|cohere-training-data-crawler|Diffbot|ImagesiftBot|Timpibot|omgili|AhrefsBot|SemrushBot|MJ12bot|DotBot|PetalBot|DataForSeoBot)
 		not path /robots.txt
 	}
 	respond @bulk 403

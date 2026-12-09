@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { type NextRequest, NextResponse } from "next/server";
+import { isBlockedCrawler } from "@/lib/crawlers";
 
 /**
  * Turned off for now, so the site opens without the password prompt even
@@ -15,6 +16,21 @@ const SITE_PASSWORD_ENABLED = false;
 export function proxy(request: NextRequest) {
   const canonical = canonicalRedirect(request);
   if (canonical) return canonical;
+
+  // Training and SEO crawlers that ignore robots.txt stop here, before any page renders.
+  // robots.txt stays readable, since it's what tells them to stay out.
+  if (
+    request.nextUrl.pathname !== "/robots.txt" &&
+    isBlockedCrawler(request.headers.get("user-agent"))
+  ) {
+    return new NextResponse(
+      "This site doesn't allow AI-training or SEO crawlers. See /robots.txt.\n",
+      {
+        status: 403,
+        headers: { "Content-Type": "text/plain; charset=utf-8" },
+      },
+    );
+  }
 
   const password = process.env.SITE_PASSWORD;
   if (!SITE_PASSWORD_ENABLED || !password) return anonymousGamePage(request) ?? NextResponse.next();
