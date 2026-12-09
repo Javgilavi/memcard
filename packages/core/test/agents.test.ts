@@ -1,0 +1,73 @@
+import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { agentGameMarkdown, describeGameForAgents, logSave } from "../src/index.ts";
+
+const db = createTestDb();
+afterAll(() => db.close());
+beforeEach(() => resetDb(db));
+
+describe("games for AI assistants", () => {
+  it("returns null for a game that doesn't exist", async () => {
+    expect(await describeGameForAgents(db, "no-such-game")).toBeNull();
+  });
+
+  it("describes a game with its rating on the five-block scale and recent reviews", async () => {
+    const game = await insertGame(db, {
+      title: "Outer Wilds",
+      slug: "outer-wilds",
+      summary: "A solar system stuck in a 22-minute time loop.",
+      firstReleasedOn: "2019-05-28",
+    });
+    const ana = await insertUser(db, { handle: "ana" });
+    const ben = await insertUser(db, { handle: "ben" });
+    await logSave(db, ana.id, {
+      gameId: game.id,
+      rating: 10,
+      review: { body: "Curiosity is the only upgrade.", hasSpoilers: false },
+    });
+    await logSave(db, ben.id, {
+      gameId: game.id,
+      rating: 7,
+      review: { body: "The ending is that the sun explodes.", hasSpoilers: true },
+    });
+
+    const view = await describeGameForAgents(db, "outer-wilds");
+    expect(view).toMatchObject({
+      slug: "outer-wilds",
+      title: "Outer Wilds",
+      summary: "A solar system stuck in a 22-minute time loop.",
+      releasedOn: "2019-05-28",
+      rating: { average: 4.3, count: 2, scale: "0.5-5 blocks" },
+      saves: 2,
+    });
+    expect(view?.reviews).toHaveLength(2);
+    const byAuthor = Object.fromEntries((view?.reviews ?? []).map((r) => [r.author, r]));
+    expect(byAuthor.ana).toMatchObject({ rating: 5, text: "Curiosity is the only upgrade." });
+    // Spoilers stay on memcard.
+    expect(byAuthor.ben).toMatchObject({ rating: 3.5, text: null, hasSpoilers: true });
+
+    const md = agentGameMarkdown(view!, "https://thememcard.com");
+    expect(md).toMatch(/^# Outer Wilds \(2019\)\n/);
+    expect(md).toContain("- **memcard rating:** 4.3 / 5 from 2 ratings");
+    expect(md).toContain("- **Page:** https://thememcard.com/games/outer-wilds");
+    expect(md).toContain("**@ana**, 5 / 5");
+    expect(md).toContain("_Contains spoilers; read it on memcard._");
+    expect(md).not.toContain("sun explodes");
+  });
+
+  it("says when a game has no ratings yet and shortens long reviews", async () => {
+    const game = await insertGame(db, { title: "Quiet Game", slug: "quiet-game" });
+    expect(
+      agentGameMarkdown((await describeGameForAgents(db, "quiet-game"))!, "https://x.test"),
+    ).toContain("- **memcard rating:** not rated yet");
+    const writer = await insertUser(db, { handle: "longwinded" });
+    await logSave(db, writer.id, {
+      gameId: game.id,
+      rating: 6,
+      review: { body: `${"words ".repeat(300)}end`, hasSpoilers: false },
+    });
+    const [review] = (await describeGameForAgents(db, "quiet-game"))?.reviews ?? [];
+    expect(review?.text?.length).toBeLessThanOrEqual(601);
+    expect(review?.text?.endsWith("…")).toBe(true);
+  });
+});

@@ -30,7 +30,12 @@ const nextConfig: NextConfig = {
   async rewrites() {
     // Sitemap parts live at the site root (/sitemap-1.xml): a sitemap may only list addresses
     // under its own folder, and every page is under the root.
-    return [{ source: "/sitemap-:part(\\d+).xml", destination: "/sitemaps/:part" }];
+    return [
+      { source: "/sitemap-:part(\\d+).xml", destination: "/sitemaps/:part" },
+      // Light versions of game pages for AI assistants and other programs (lib/agent-views.ts).
+      { source: "/games/:slug.md", destination: "/games/:slug/md" },
+      { source: "/games/:slug.json", destination: "/games/:slug/json" },
+    ];
   },
   async headers() {
     return [

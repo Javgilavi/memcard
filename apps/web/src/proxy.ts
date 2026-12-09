@@ -65,7 +65,8 @@ function canonicalRedirect(request: NextRequest) {
 
 /** Better Auth's session cookies, plain or with the `__Secure-` prefix it uses over HTTPS. */
 const SESSION_COOKIE = /^(__Secure-)?better-auth\.session_(token|data)$/;
-const GAME_PAGE = /^\/games\/[^/]+\/?$/;
+// A game page; `/games/<slug>.md` and `.json` (the light versions) are not.
+const GAME_PAGE = /^\/games\/[^/.]+\/?$/;
 
 /**
  * Signed-out visits to a game page, crawlers above all, share one copy kept at Vercel's CDN
@@ -82,6 +83,14 @@ const GAME_PAGE = /^\/games\/[^/]+\/?$/;
 export function anonymousGamePage(request: NextRequest) {
   if (request.method !== "GET" && request.method !== "HEAD") return null;
   if (!GAME_PAGE.test(request.nextUrl.pathname)) return null;
+  // Programs that ask for Markdown (AI assistants, mostly) get the game's light version, which
+  // is the same for everyone and far cheaper than the page.
+  const accept = request.headers.get("accept") ?? "";
+  if (accept.includes("text/markdown") && !accept.includes("text/html")) {
+    const url = request.nextUrl.clone();
+    url.pathname = `${url.pathname.replace(/\/$/, "")}/md`;
+    return NextResponse.rewrite(url);
+  }
   if (request.cookies.getAll().some((cookie) => SESSION_COOKIE.test(cookie.name))) return null;
   const url = request.nextUrl.clone();
   url.searchParams.set("_anon", "1");
