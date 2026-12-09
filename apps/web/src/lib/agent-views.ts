@@ -12,8 +12,8 @@ import { socialAvailable } from "./social-availability";
 export const AGENT_VIEW_CACHE =
   "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800";
 
-export function loadAgentGame(slug: string) {
-  return describeGameForAgents(getDb(), slug, { safety: socialAvailable() });
+export function loadAgentGame(slug: string, options: { reviews?: number } = {}) {
+  return describeGameForAgents(getDb(), slug, { ...options, safety: socialAvailable() });
 }
 
 /** Headers for a game's light version: cached, pointing at the real page, not indexed. */
