@@ -17,18 +17,16 @@ function changelogUpdated() {
   return latest ? new Date(`${latest.date}T00:00:00Z`) : null;
 }
 
-/** Sitemap part 0 or 1, served at /sitemap-<part>.xml (a rewrite in next.config.ts); see sitemap-index.xml. */
+/** One sitemap part, served at /sitemap-<part>.xml (a rewrite in next.config.ts); see sitemap-index.xml. */
 export async function GET(_request: Request, { params }: { params: Promise<{ part: string }> }) {
   const { part: raw } = await params;
   const part = /^\d{1,4}$/.test(raw) ? Number(raw) : -1;
   if (part < 0) return new Response("Not found", { status: 404 });
   const db = getDb();
 
-  // Parts past 1 split the whole catalogue once; search engines that still ask get a 404
-  // and drop them.
-  if (part > 1) return new Response("Not found", { status: 404 });
-  if (part === 1) {
-    const games = await listSitemapGames(db);
+  if (part > 0) {
+    const games = await listSitemapGames(db, part - 1);
+    if (games.length === 0) return new Response("Not found", { status: 404 });
     return xmlResponse(
       urlset(
         games.map((g) => ({ url: absoluteUrl(`/games/${g.slug}`), lastModified: g.updatedAt })),
