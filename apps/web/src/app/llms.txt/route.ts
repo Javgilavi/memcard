@@ -1,4 +1,4 @@
-import { absoluteUrl } from "@/lib/site";
+import { absoluteUrl, siteOrigin } from "@/lib/site";
 
 // Built per request so the addresses match the deployment serving it; the CDN keeps it a day.
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ export function GET() {
 
 ## Games
 
-- Every game has a page at ${absoluteUrl("/games/<slug>")}, for example ${game}.
+- Every game has a page at ${siteOrigin()}/games/<slug>, for example ${game}.
 - Each page has a Markdown version (add \`.md\`: ${game}.md) and a JSON version (add \`.json\`: ${game}.json), with the facts, the memcard rating, recent reviews, where to play and similar games. Prefer these to the full page: they're much smaller.
 - A request for a game page with \`Accept: text/markdown\` gets the Markdown version.
 - [Sitemap](${absoluteUrl("/sitemap-index.xml")}): every game page.
@@ -25,6 +25,7 @@ export function GET() {
 
 - memcard has an MCP server at ${absoluteUrl("/mcp")} (Streamable HTTP, no sign-in needed). Add it to Claude, ChatGPT or another assistant as a custom connector.
 - Tools: \`search_games\` (find a game's slug), \`get_game\` (facts, rating, recent reviews, where to play) and \`get_game_reviews\`.
+- Players can also connect their own account at ${absoluteUrl("/mcp/me")}: it signs them in with OAuth (discovery at ${absoluteUrl("/.well-known/oauth-protected-resource/mcp/me")}) and adds \`get_my_diary\`, \`get_my_library\`, \`log_play\` and \`set_game_status\`. Only log or change what the player asked for.
 
 ## About memcard
 

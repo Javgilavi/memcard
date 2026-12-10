@@ -4,6 +4,7 @@ import {
   hasPassword,
   listBlockedUsers,
   listConnectedAccounts,
+  listConnectedApps,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
@@ -38,6 +39,7 @@ import {
   updateProfileAction,
   uploadAvatarAction,
 } from "./actions";
+import { disconnectAssistantAction } from "./assistant-actions";
 import {
   connectRiotAction,
   disconnectAccountAction,
@@ -56,14 +58,16 @@ export default async function SettingsPage({
   const viewer = await requireViewer("/settings");
   const social = socialAvailable();
   const digest = digestAvailable();
-  const [profile, accounts, needsPassword, blocked, weeklyEmail, { steam }] = await Promise.all([
-    getProfileByHandle(getDb(), viewer.handle),
-    listConnectedAccounts(getDb(), viewer.id),
-    hasPassword(getDb(), viewer.id),
-    social ? listBlockedUsers(getDb(), viewer.id) : Promise.resolve([]),
-    digest ? getDigestPreference(getDb(), viewer.id) : Promise.resolve(false),
-    searchParams,
-  ]);
+  const [profile, accounts, needsPassword, blocked, weeklyEmail, assistants, { steam }] =
+    await Promise.all([
+      getProfileByHandle(getDb(), viewer.handle),
+      listConnectedAccounts(getDb(), viewer.id),
+      hasPassword(getDb(), viewer.id),
+      social ? listBlockedUsers(getDb(), viewer.id) : Promise.resolve([]),
+      digest ? getDigestPreference(getDb(), viewer.id) : Promise.resolve(false),
+      listConnectedApps(getDb(), viewer.id),
+      searchParams,
+    ]);
   if (!profile) notFound();
 
   return (
@@ -99,6 +103,49 @@ export default async function SettingsPage({
               connectRiot: connectRiotAction,
             }}
           />
+        </section>
+        <section id="assistants" className="scroll-mt-24 space-y-4">
+          <SectionTitle>{t("settings.assistantsTitle")}</SectionTitle>
+          <p className="text-sm text-ink-muted">{t("settings.assistantsHint")}</p>
+          {assistants.length === 0 ? (
+            <p className="text-ink-muted">{t("settings.assistantsEmpty")}</p>
+          ) : (
+            <ul className="divide-y divide-line border border-line bg-surface">
+              {assistants.map((app) => {
+                const name = app.name?.trim() || t("connect.unnamed");
+                return (
+                  <li key={app.clientId} className="flex items-center gap-3 px-4 py-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold break-words">{name}</p>
+                      <p className="font-mono text-xs text-ink-muted">
+                        {[
+                          app.scopes.includes("diary:write")
+                            ? t("settings.assistantsCanWrite")
+                            : t("settings.assistantsReadOnly"),
+                          app.connectedAt
+                            ? t("settings.assistantsSince", {
+                                date: formatDate(app.connectedAt, "short"),
+                              })
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    </div>
+                    <form action={disconnectAssistantAction.bind(null, app.clientId)}>
+                      <button
+                        type="submit"
+                        className={buttonClass("secondary", "px-3 py-1.5")}
+                        aria-label={t("settings.assistantsDisconnectName", { name })}
+                      >
+                        {t("settings.assistantsDisconnect")}
+                      </button>
+                    </form>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </section>
         <section id="slots" className="scroll-mt-24">
           <SectionTitle>{t("settings.slots")}</SectionTitle>

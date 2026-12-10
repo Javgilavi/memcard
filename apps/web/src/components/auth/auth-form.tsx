@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { t } from "@/lib/i18n";
 import { PasswordInput } from "../ui/password-input";
@@ -32,6 +32,13 @@ export function AuthForm({
   const [error, setError] = useState<AuthError | null>(null);
   const [pending, setPending] = useState(false);
   const destination = safeNext(next);
+  // Set when an AI assistant sent the player here to connect it (lib/assistants.ts): the signed
+  // request in the address must survive switching between sign-in and sign-up.
+  const [assistantQuery, setAssistantQuery] = useState<string | null>(null);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("sig") && params.has("ba_param")) setAssistantQuery(window.location.search);
+  }, []);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -52,6 +59,12 @@ export function AuthForm({
     setPending(false);
     if (result.error) {
       setError(authError(result.error));
+      return;
+    }
+    // Connecting an assistant: Better Auth answers with where the approval continues.
+    const continued = result.data as { redirect?: boolean; url?: string } | null;
+    if (continued?.redirect && continued.url) {
+      window.location.assign(continued.url);
       return;
     }
     router.push(destination);
@@ -173,7 +186,7 @@ export function AuthForm({
       <p className="mt-8 text-center text-sm text-ink-muted">
         {mode === "sign-in" ? t("auth.noAccount") : t("auth.haveAccount")}{" "}
         <Link
-          href={`${mode === "sign-in" ? "/sign-up" : "/sign-in"}${next ? `?next=${encodeURIComponent(destination)}` : ""}`}
+          href={`${mode === "sign-in" ? "/sign-up" : "/sign-in"}${assistantQuery ?? (next ? `?next=${encodeURIComponent(destination)}` : "")}`}
           className="font-semibold text-signal-text underline"
         >
           {mode === "sign-in" ? t("nav.signUp") : t("nav.signIn")}

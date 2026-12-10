@@ -33,8 +33,9 @@ const PRIVATE_AND_THIN = [
   "/reset-password",
   "/offline",
   "/media/",
-  // The MCP endpoint answers assistants that a person connected, not crawlers.
+  // The MCP endpoints and the assistant sign-in answer assistants a person connected, not crawlers.
   "/mcp",
+  "/connect",
 ];
 
 /** Search engines may read every public page; private and thin pages are left out. */

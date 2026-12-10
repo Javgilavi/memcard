@@ -1,18 +1,35 @@
 import "server-only";
-import { agentGameMarkdown, searchGames } from "@memcard/core";
+import {
+  agentGameMarkdown,
+  blocksToRating,
+  getGameBySlug,
+  isCoreError,
+  listByStatus,
+  listDiary,
+  logSave,
+  searchGames,
+  setStatus,
+} from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { loadAgentGame } from "./agent-views";
 import { absoluteUrl, siteOrigin } from "./site";
+import { socialAvailable } from "./social-availability";
+
+/** The player an assistant acts for on /mcp/me, and what they allowed it to do. */
+export interface AssistantViewer {
+  userId: string;
+  scopes: string[];
+}
 
 /**
- * memcard's MCP server (served at /mcp): lets AI assistants such as Claude or ChatGPT look up
- * games, ratings and reviews when a person asks. Read-only and public for now. Each tool
- * answers from the same core functions as the site's light versions (lib/agent-views.ts),
- * with small text results and no page render.
+ * memcard's MCP server: lets AI assistants such as Claude or ChatGPT look up games, ratings
+ * and reviews when a person asks (/mcp, public), and, for a player who connected their
+ * assistant (/mcp/me), read their diary and library and log plays. Each tool answers from
+ * the same core functions as the site, with small text results and no page render.
  */
-export function buildMcpServer() {
+export function buildMcpServer(viewer?: AssistantViewer) {
   const server = new McpServer(
     { name: "memcard", title: "memcard", version: "1.0.0", websiteUrl: siteOrigin() },
     {
@@ -103,7 +120,201 @@ export function buildMcpServer() {
     },
   );
 
+  if (viewer) registerPersonalTools(server, viewer);
   return server;
+}
+
+const LIBRARY_STATUSES = [
+  "playing",
+  "queued",
+  "wishlist",
+  "paused",
+  "dropped",
+  "finished",
+] as const;
+const PLAY_STATUSES = ["finished", "playing", "paused", "dropped"] as const;
+
+/** Tools for the signed-in player (/mcp/me). Writing needs the `diary:write` scope. */
+function registerPersonalTools(server: McpServer, viewer: AssistantViewer) {
+  const { userId } = viewer;
+  const canWrite = viewer.scopes.includes("diary:write");
+  const readOnly = { readOnlyHint: true, openWorldHint: false } as const;
+  const writes = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
+
+  server.registerTool(
+    "get_my_diary",
+    {
+      title: "My diary",
+      description:
+        "The signed-in player's diary on memcard: the games they logged, newest first, with dates, ratings out of 5 and whether they wrote a review.",
+      inputSchema: z.object({
+        limit: z.number().int().min(1).max(50).optional().describe("How many entries (default 20)"),
+      }),
+      annotations: readOnly,
+    },
+    async ({ limit }) => {
+      const entries = await listDiary(getDb(), userId, {
+        limit: limit ?? 20,
+        safety: socialAvailable(),
+      });
+      const diary = entries.map((e) => ({
+        game: { slug: e.game.slug, title: e.game.title },
+        date: e.day,
+        rating: e.rating === null ? null : e.rating / 2,
+        replay: e.isReplay,
+        reviewed: Boolean(e.review),
+        url: absoluteUrl(`/saves/${e.id}`),
+      }));
+      const text = diary.length
+        ? diary
+            .map(
+              (d) =>
+                `- ${d.date}: ${d.game.title}${d.rating === null ? "" : `, ${d.rating} / 5`}${d.replay ? " (replay)" : ""}${d.reviewed ? ", reviewed" : ""}`,
+            )
+            .join("\n")
+        : "The diary is empty so far.";
+      return { content: [{ type: "text", text }], structuredContent: { diary } };
+    },
+  );
+
+  server.registerTool(
+    "get_my_library",
+    {
+      title: "My library",
+      description:
+        "Games in the signed-in player's library with one status: playing, queued (want to play next), wishlist, paused, dropped or finished.",
+      inputSchema: z.object({
+        status: z.enum(LIBRARY_STATUSES).describe("Which shelf of the library"),
+        limit: z.number().int().min(1).max(100).optional().describe("How many games (default 50)"),
+      }),
+      annotations: readOnly,
+    },
+    async ({ status, limit }) => {
+      const found = await listByStatus(getDb(), userId, status, { limit: limit ?? 50 });
+      const games = found.map((g) => ({
+        slug: g.slug,
+        title: g.title,
+        url: absoluteUrl(`/games/${g.slug}`),
+      }));
+      const text = games.length
+        ? games.map((g) => `- ${g.title} (slug \`${g.slug}\`)`).join("\n")
+        : `No games marked ${status}.`;
+      return { content: [{ type: "text", text }], structuredContent: { status, games } };
+    },
+  );
+
+  server.registerTool(
+    "log_play",
+    {
+      title: "Log a play",
+      description:
+        "Adds a game to the signed-in player's diary, as they would on memcard: how it went, an optional rating out of 5 (in halves) and an optional review. Only log what the player asked for.",
+      inputSchema: z.object({
+        slug: z.string().trim().min(1).max(200).describe("The game's slug, from search_games"),
+        status: z.enum(PLAY_STATUSES).optional().describe("How it went (default finished)"),
+        rating: z
+          .number()
+          .min(0.5)
+          .max(5)
+          .multipleOf(0.5)
+          .optional()
+          .describe("Rating from 0.5 to 5, in halves"),
+        review: z
+          .string()
+          .trim()
+          .min(1)
+          .max(20_000)
+          .optional()
+          .describe("The player's review, in their words"),
+        has_spoilers: z.boolean().optional().describe("Whether the review gives away the story"),
+        finished_on: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional()
+          .describe("When they finished, YYYY-MM-DD"),
+      }),
+      annotations: writes,
+    },
+    async ({ slug, status, rating, review, has_spoilers, finished_on }) => {
+      if (!canWrite) return readOnlyConnection();
+      const game = await getGameBySlug(getDb(), slug);
+      if (!game) return notFound(slug);
+      return asToolError(async () => {
+        const save = await logSave(getDb(), userId, {
+          gameId: game.id,
+          status: status ?? "finished",
+          rating: rating === undefined ? null : blocksToRating(rating),
+          finishedOn: finished_on ?? null,
+          review: review ? { body: review, hasSpoilers: has_spoilers ?? false } : null,
+        });
+        const url = absoluteUrl(`/saves/${save.id}`);
+        const rated = rating === undefined ? "" : `, rated ${rating} / 5`;
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Logged ${game.title} as ${status ?? "finished"}${rated}. ${url}`,
+            },
+          ],
+          structuredContent: { saveId: save.id, url },
+        };
+      });
+    },
+  );
+
+  server.registerTool(
+    "set_game_status",
+    {
+      title: "Set a game's status",
+      description:
+        "Puts a game on one of the signed-in player's library shelves (playing, queued, wishlist, paused, dropped, finished), or takes it off with 'none'.",
+      inputSchema: z.object({
+        slug: z.string().trim().min(1).max(200).describe("The game's slug, from search_games"),
+        status: z.enum([...LIBRARY_STATUSES, "none"]).describe("The shelf, or 'none' to remove it"),
+      }),
+      annotations: { ...writes, idempotentHint: true },
+    },
+    async ({ slug, status }) => {
+      if (!canWrite) return readOnlyConnection();
+      const game = await getGameBySlug(getDb(), slug);
+      if (!game) return notFound(slug);
+      return asToolError(async () => {
+        await setStatus(getDb(), userId, game.id, status === "none" ? null : status);
+        const text =
+          status === "none"
+            ? `Removed ${game.title} from the library.`
+            : `${game.title} is now marked ${status}.`;
+        return {
+          content: [{ type: "text", text }],
+          structuredContent: { slug: game.slug, status },
+        };
+      });
+    },
+  );
+}
+
+/** Turns memcard's own errors (limits, validation) into a tool error the assistant can relay. */
+async function asToolError<T>(run: () => Promise<T>) {
+  try {
+    return await run();
+  } catch (error) {
+    if (isCoreError(error)) {
+      return { content: [{ type: "text" as const, text: error.message }], isError: true };
+    }
+    throw error;
+  }
+}
+
+function readOnlyConnection() {
+  return {
+    content: [
+      {
+        type: "text" as const,
+        text: "This connection can only read. Reconnect memcard and allow logging plays to do this.",
+      },
+    ],
+    isError: true,
+  };
 }
 
 function notFound(slug: string) {
