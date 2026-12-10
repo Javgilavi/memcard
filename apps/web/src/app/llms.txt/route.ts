@@ -21,6 +21,11 @@ export function GET() {
 - [Sitemap](${absoluteUrl("/sitemap-index.xml")}): every game page.
 - [Browse games](${absoluteUrl("/games")})
 
+## MCP server
+
+- memcard has an MCP server at ${absoluteUrl("/mcp")} (Streamable HTTP, no sign-in needed). Add it to Claude, ChatGPT or another assistant as a custom connector.
+- Tools: \`search_games\` (find a game's slug), \`get_game\` (facts, rating, recent reviews, where to play) and \`get_game_reviews\`.
+
 ## About memcard
 
 - [What's new](${absoluteUrl("/changelog")})
