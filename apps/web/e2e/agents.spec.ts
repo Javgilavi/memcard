@@ -70,6 +70,7 @@ test("llms.txt explains where the data is", async ({ request }) => {
   expect(res.status()).toBe(200);
   const text = await res.text();
   expect(text).toMatch(/^# memcard\n/);
+  expect(text).toMatch(/page at http[^\s]+\/games\/<slug>,/);
   expect(text).toMatch(/\/games\/hades\.md/);
   expect(text).toContain("Accept: text/markdown");
   expect(text).toMatch(/sitemap-index\.xml/);
