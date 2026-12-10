@@ -34,6 +34,17 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-09-assistant-account",
+    date: "2026-12-09",
+    title: "Let your assistant log games for you",
+    lines: [
+      "Connect Claude, ChatGPT or another assistant to your memcard account with the address thememcard.com/mcp/me.",
+      "You sign in on memcard and choose what it can do: read your diary, or also log plays and set statuses.",
+      "It never sees your email or password. Disconnect it any time in Settings.",
+    ],
+    links: [{ label: "Connected assistants", href: "/settings#assistants" }],
+  },
+  {
     id: "2026-12-09-assistants",
     date: "2026-12-09",
     title: "Ask your AI assistant about any game on memcard",

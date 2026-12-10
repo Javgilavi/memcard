@@ -10,6 +10,7 @@ export * from "./blocks.ts";
 export * from "./browse.ts";
 export * from "./comments.ts";
 export * from "./community.ts";
+export * from "./connected-apps.ts";
 export * from "./daily.ts";
 export * from "./digest.ts";
 export * from "./email-verification.ts";

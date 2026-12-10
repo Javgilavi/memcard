@@ -352,7 +352,15 @@
     "avatarUploading": "Uploading…",
     "avatarRemove": "Back to the default invader",
     "avatarSaved": "Picture updated",
-    "avatarPick": "Choose a picture first."
+    "avatarPick": "Choose a picture first.",
+    "assistantsTitle": "Connected assistants",
+    "assistantsHint": "AI assistants you allowed to use your memcard account, such as Claude or ChatGPT. Disconnecting one stops it at once.",
+    "assistantsEmpty": "No assistants connected. Add memcard to your assistant with the address thememcard.com/mcp/me.",
+    "assistantsCanWrite": "Can read your diary and log plays",
+    "assistantsReadOnly": "Can read your diary",
+    "assistantsSince": "Connected {date}",
+    "assistantsDisconnect": "Disconnect",
+    "assistantsDisconnectName": "Disconnect {name}"
   },
   "auth": {
     "signInTitle": "Sign in",
@@ -1040,5 +1048,25 @@
     "streakOne": "1 day: keep it going",
     "streakNone": "No streak right now",
     "weekOne": "{time} this week · 1 session"
+  },
+  "connect": {
+    "title": "Connect an assistant",
+    "heading": "Connect {name} to your memcard?",
+    "from": "From {site}",
+    "signedInAs": "Signed in as @{handle}",
+    "canDo": "It will be able to:",
+    "scopeRead": "See your diary, ratings, reviews and library",
+    "scopeWrite": "Log plays, rate and review games, and change their status for you",
+    "scopeProfile": "See your name, handle and picture",
+    "scopeStay": "Stay connected until you disconnect it",
+    "never": "It can't see your email address or password, and it can't change your settings.",
+    "allow": "Allow",
+    "deny": "Cancel",
+    "working": "Connecting…",
+    "failed": "That didn't work. Start again from your assistant.",
+    "disconnectLater": "You can disconnect it any time in Settings → Connected assistants.",
+    "invalid": "This connection request isn't valid any more. Start again from your assistant.",
+    "home": "Go to memcard",
+    "unnamed": "An assistant"
   }
 }

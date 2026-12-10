@@ -1,4 +1,5 @@
 import "server-only";
+import { oauthProvider } from "@better-auth/oauth-provider";
 import {
   assertWithinLimit,
   clearEmailVerification,
@@ -13,12 +14,27 @@ import {
   secureLinkedAccount,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
-import { authAccounts, authSessions, authVerifications, users } from "@memcard/db/schema";
+import {
+  authAccounts,
+  authJwks,
+  authSessions,
+  authVerifications,
+  oauthAccessTokens,
+  oauthClientAssertions,
+  oauthClientResources,
+  oauthClients,
+  oauthConsents,
+  oauthRefreshTokens,
+  oauthResources,
+  users,
+} from "@memcard/db/schema";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { jwt } from "better-auth/plugins";
 import { after } from "next/server";
+import { ASSISTANT_SCOPES, mcpAccountUrl } from "./assistants";
 import { emailAvailable, sendPasswordResetEmail, sendVerificationEmail } from "./email";
 import { t } from "./i18n";
 import { configuredSiteUrl, previewOrigins } from "./integrations";
@@ -47,8 +63,18 @@ export const auth = betterAuth({
       session: authSessions,
       account: authAccounts,
       verification: authVerifications,
+      jwks: authJwks,
+      oauthClient: oauthClients,
+      oauthResource: oauthResources,
+      oauthClientResource: oauthClientResources,
+      oauthRefreshToken: oauthRefreshTokens,
+      oauthAccessToken: oauthAccessTokens,
+      oauthConsent: oauthConsents,
+      oauthClientAssertion: oauthClientAssertions,
     },
   }),
+  // The JWT plugin's own session-token endpoint; assistants get tokens from /oauth2/token.
+  disabledPaths: ["/token"],
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
@@ -228,5 +254,27 @@ export const auth = betterAuth({
       },
     },
   },
-  plugins: [nextCookies()],
+  plugins: [
+    // Signs the access tokens assistants get (keys in auth_jwks), so /mcp/me checks them
+    // without a database read.
+    jwt({ disableSettingJwtHeader: true }),
+    // Sign-in for AI assistants (lib/assistants.ts). Assistants register themselves (RFC 7591,
+    // as MCP clients do), send the player to sign in and approve them on /connect, and get
+    // tokens for /mcp/me only. Public clients must use PKCE.
+    oauthProvider({
+      loginPage: "/sign-in",
+      consentPage: "/connect",
+      scopes: ASSISTANT_SCOPES,
+      allowDynamicClientRegistration: true,
+      allowUnauthenticatedClientRegistration: true,
+      clientRegistrationDefaultScopes: ASSISTANT_SCOPES,
+      clientRegistrationAllowedScopes: ASSISTANT_SCOPES,
+      clientRegistrationRequirePKCE: true,
+      resources: [mcpAccountUrl()],
+      clientRegistrationDefaultResources: [mcpAccountUrl()],
+      accessTokenExpiresIn: 60 * 60,
+    }),
+    // Last, as Better Auth asks.
+    nextCookies(),
+  ],
 });

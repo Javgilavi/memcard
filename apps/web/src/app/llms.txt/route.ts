@@ -25,6 +25,7 @@ export function GET() {
 
 - memcard has an MCP server at ${absoluteUrl("/mcp")} (Streamable HTTP, no sign-in needed). Add it to Claude, ChatGPT or another assistant as a custom connector.
 - Tools: \`search_games\` (find a game's slug), \`get_game\` (facts, rating, recent reviews, where to play) and \`get_game_reviews\`.
+- Players can also connect their own account at ${absoluteUrl("/mcp/me")}: it signs them in with OAuth (discovery at ${absoluteUrl("/.well-known/oauth-protected-resource/mcp/me")}) and adds \`get_my_diary\`, \`get_my_library\`, \`log_play\` and \`set_game_status\`. Only log or change what the player asked for.
 
 ## About memcard
 
