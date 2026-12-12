@@ -25,4 +25,5 @@ main() {
   echo "Deployed."
 }
 
-main "$@"
+# On one line, so bash never reads past it into the copy `git reset` wrote.
+main "$@"; exit
