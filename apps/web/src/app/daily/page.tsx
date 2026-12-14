@@ -1,8 +1,9 @@
-import { dailyLeaderboards, getDailyState } from "@memcard/core";
+import { dailyFriendsToday, dailyLeaderboards, getDailyState } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DailyFriends } from "@/components/daily/daily-friends";
 import { DailyGame } from "@/components/daily/daily-game";
 import { PageTransition } from "@/components/ui/transitions";
 import { dailyAvailable } from "@/lib/daily-availability";
@@ -36,6 +37,8 @@ export default async function DailyPage({
     getDailyState(db, viewer.id, day),
     dailyLeaderboards(db, viewer.id, day),
   ]);
+  // After the puzzle: the first visit of the day is what creates it.
+  const friends = await dailyFriendsToday(db, viewer.id, day);
 
   return (
     <PageTransition>
@@ -68,6 +71,8 @@ export default async function DailyPage({
         </header>
 
         <DailyGame key={day} puzzle={puzzle} />
+
+        <DailyFriends friends={friends} finished={puzzle.finished} />
 
         <section className="grid gap-6 sm:grid-cols-2">
           {(

@@ -3,9 +3,11 @@
 import type { getDailyState } from "@memcard/core";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { submitDailyGuessAction } from "@/app/daily/actions";
 import { t } from "@/lib/i18n";
+import { DailyKeyboard, letterStates } from "./daily-keyboard";
+import { DailyShare } from "./daily-share";
 
 type Puzzle = Awaited<ReturnType<typeof getDailyState>>;
 type Suggestion = { id: string; title: string };
@@ -46,6 +48,13 @@ export function DailyGame({ puzzle }: { puzzle: Puzzle }) {
   const gameAnswer =
     puzzle.kind === "cover" || (puzzle.kind === "clues" && puzzle.subject === "game");
   const activeAttempt = puzzle.finished ? 6 : Math.min(puzzle.guesses.length + 1, 6);
+  const letters = useMemo(() => letterStates(puzzle.guesses), [puzzle.guesses]);
+  const modeLabel =
+    puzzle.kind === "wordle"
+      ? t("daily.word")
+      : puzzle.kind === "clues"
+        ? t("daily.clues")
+        : t("daily.cover");
 
   useEffect(() => {
     if (!gameAnswer || puzzle.finished || guess.trim().length < 2) {
@@ -101,13 +110,7 @@ export function DailyGame({ puzzle }: { puzzle: Puzzle }) {
       </div>
       <div className="daily-machine-content">
         <div className="daily-heading">
-          <p className="daily-mode-label">
-            {puzzle.kind === "wordle"
-              ? t("daily.word")
-              : puzzle.kind === "clues"
-                ? t("daily.clues")
-                : t("daily.cover")}
-          </p>
+          <p className="daily-mode-label">{modeLabel}</p>
           <span className="daily-challenge-mark" aria-hidden="true">
             ✦
           </span>
@@ -258,6 +261,12 @@ export function DailyGame({ puzzle }: { puzzle: Puzzle }) {
               {puzzle.solved ? t("daily.solved", { points: puzzle.points }) : t("daily.failed")}
             </strong>
             <p className="mt-1 text-sm">{t("daily.answer", { answer: puzzle.answer ?? "" })}</p>
+            <DailyShare
+              day={puzzle.day}
+              mode={modeLabel}
+              solved={puzzle.solved}
+              guesses={puzzle.guesses}
+            />
             <p className="mt-2 text-xs text-ink-muted">{t("daily.comeBack")}</p>
           </div>
         ) : (
@@ -326,6 +335,17 @@ export function DailyGame({ puzzle }: { puzzle: Puzzle }) {
               <p className="text-sm text-red-600" role="alert">
                 {error}
               </p>
+            ) : null}
+            {puzzle.kind === "wordle" ? (
+              <DailyKeyboard
+                states={letters}
+                disabled={pending}
+                onLetter={(letter) =>
+                  setGuess((current) => (current.length < 5 ? current + letter : current))
+                }
+                onBackspace={() => setGuess((current) => current.slice(0, -1))}
+                onEnter={() => submit()}
+              />
             ) : null}
           </form>
         )}

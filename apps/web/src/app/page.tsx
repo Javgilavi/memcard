@@ -1,5 +1,6 @@
 import {
   finishedDaily,
+  friendsPlaying,
   type GameSummary,
   getReviewLikes,
   listCommunityThreads,
@@ -17,6 +18,7 @@ import { DailyBanner } from "@/components/daily/daily-banner";
 import { GameCard } from "@/components/game/game-card";
 import { GameRow } from "@/components/game/game-row";
 import { ListCard } from "@/components/list/list-card";
+import { FriendsPlaying } from "@/components/people/friends-playing";
 import { ActivityCard } from "@/components/save/activity-card";
 import { ReviewCard } from "@/components/save/review-card";
 import { ReviewLike } from "@/components/save/review-like";
@@ -173,22 +175,24 @@ export default async function HomePage() {
   const db = getDb();
   const viewer = await getViewer();
   const safety = socialAvailable();
-  const [{ popular, fresh, topRated }, visitor, playing, feed, discussions] = await Promise.all([
-    cachedHomeRows(),
-    // Visitors all see the same sections, so they come from a short cache; a
-    // signed-in player sees their own new review at once.
-    viewer
-      ? listFrontPageReviews(db, 6, { viewerId: viewer.id, safety }).then((reviews) => ({
-          reviews,
-          shelves: [],
-        }))
-      : cachedVisitorSections(),
-    viewer ? listGamesToLog(db, viewer.id, 8) : Promise.resolve([]),
-    viewer ? listFeed(db, viewer.id, { limit: 6, safety }) : Promise.resolve([]),
-    communityAvailable()
-      ? listCommunityThreads(db, { limit: 3, viewerId: viewer?.id })
-      : Promise.resolve(null),
-  ]);
+  const [{ popular, fresh, topRated }, visitor, playing, feed, discussions, friends] =
+    await Promise.all([
+      cachedHomeRows(),
+      // Visitors all see the same sections, so they come from a short cache; a
+      // signed-in player sees their own new review at once.
+      viewer
+        ? listFrontPageReviews(db, 6, { viewerId: viewer.id, safety }).then((reviews) => ({
+            reviews,
+            shelves: [],
+          }))
+        : cachedVisitorSections(),
+      viewer ? listGamesToLog(db, viewer.id, 8) : Promise.resolve([]),
+      viewer ? listFeed(db, viewer.id, { limit: 6, safety }) : Promise.resolve([]),
+      communityAvailable()
+        ? listCommunityThreads(db, { limit: 3, viewerId: viewer?.id })
+        : Promise.resolve(null),
+      viewer ? friendsPlaying(db, viewer.id, { limit: 12, safety }) : Promise.resolve([]),
+    ]);
   const { reviews, shelves } = visitor;
   // Today's puzzle, until it's played or closed for the day.
   const today = utcDay();
@@ -262,7 +266,7 @@ export default async function HomePage() {
                 action={
                   feed.length > 0 ? null : (
                     <Link
-                      href="/games"
+                      href="/people"
                       className="text-sm font-semibold text-signal-text hover:underline"
                     >
                       {t("feed.findPeople")}
@@ -288,6 +292,24 @@ export default async function HomePage() {
         ) : (
           <Hero covers={popular.games} />
         )}
+
+        {friends.length > 0 ? (
+          <section>
+            <SectionTitle
+              action={
+                <Link
+                  href="/people"
+                  className="text-sm font-semibold text-signal-text hover:underline"
+                >
+                  {t("people.homeLink")} →
+                </Link>
+              }
+            >
+              {t("people.playingTitle")}
+            </SectionTitle>
+            <FriendsPlaying rows={friends} />
+          </section>
+        ) : null}
 
         <CardRow
           title={popular.thisWeek ? t("home.popularWeek") : t("home.popular")}

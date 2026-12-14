@@ -281,7 +281,7 @@
   background: #287d63;
 }
 .daily-word-tile.is-present {
-  background: #a97516;
+  background: #946510;
 }
 .daily-word-tile.is-absent {
   background: #565b60;
@@ -698,6 +698,124 @@
     transform: translateY(0);
   }
 }
+/* The word puzzle's keyboard: tried letters keep their colour, like the tiles above. */
+.daily-keyboard {
+  display: grid;
+  min-width: 0;
+  gap: 0.4rem;
+  margin-top: 1.1rem;
+  user-select: none;
+}
+.daily-keyboard-row {
+  display: flex;
+  justify-content: center;
+  gap: 0.3rem;
+}
+.daily-key {
+  display: grid;
+  flex: 1 1 0;
+  max-width: 2.6rem;
+  min-height: 3.1rem;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 0.95rem var(--font-game);
+  box-shadow: inset 0 -3px rgb(0 0 0 / 0.12);
+  cursor: pointer;
+  transition:
+    transform 120ms var(--ease-out),
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+.daily-key:hover:not(:disabled) {
+  border-color: var(--signal);
+}
+.daily-key:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 -1px rgb(0 0 0 / 0.12);
+}
+.daily-key:disabled {
+  cursor: progress;
+}
+.daily-key.is-wide {
+  flex-grow: 1.6;
+  max-width: 4.2rem;
+  font: 650 0.78rem var(--font-sans);
+}
+.daily-key.is-correct,
+.daily-key.is-present,
+.daily-key.is-absent {
+  border-color: transparent;
+  color: #fff;
+}
+.daily-key.is-correct {
+  background: #287d63;
+}
+.daily-key.is-present {
+  background: #946510;
+}
+.daily-key.is-absent {
+  background: #565b60;
+}
+
+.daily-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+.daily-share-button {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 1rem;
+  border-radius: 0.4rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 650;
+  cursor: pointer;
+  transition: transform 120ms var(--ease-out);
+}
+.daily-share-button:hover {
+  transform: translateY(-1px);
+}
+.daily-share-status {
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+}
+
+/* A friend's grid: one row per try, coloured squares only. */
+.daily-mini-grid {
+  display: grid;
+  flex: none;
+  gap: 2px;
+}
+.daily-mini-row {
+  display: flex;
+  gap: 2px;
+}
+.daily-mini-cell {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 1px;
+}
+.daily-mini-cell.is-correct {
+  background: #287d63;
+}
+.daily-mini-cell.is-present {
+  background: #946510;
+}
+.daily-mini-cell.is-absent {
+  background: #565b60;
+}
+.daily-mini-cell.is-miss {
+  background: var(--signal);
+}
+
 @media (max-width: 420px) {
   .daily-input-wrap {
     flex-wrap: wrap;
@@ -721,5 +839,9 @@
   .daily-result.is-animated .daily-result-icon,
   .daily-result-burst span {
     animation: none;
+  }
+  .daily-key,
+  .daily-share-button {
+    transition: none;
   }
 }

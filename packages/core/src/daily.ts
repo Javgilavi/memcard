@@ -239,3 +239,53 @@ export async function dailyLeaderboards(db: DbOrTx, viewerId: string, day: strin
   ]);
   return { global, following, month };
 }
+
+export type DailyPatternRow = Mark[] | "miss" | "hit";
+
+/**
+ * How the people a user follows did on one day's puzzle, best first. Never their guesses: only
+ * how many tries they used and, once the viewer has finished too, the pattern of each try
+ * (Wordle colours without the letters, or a miss/hit per try), like a shared Wordle grid.
+ */
+export async function dailyFriendsToday(db: DbOrTx, viewerId: string, day: string) {
+  const [challenge] = await db.select().from(dailyChallenges).where(eq(dailyChallenges.day, day));
+  if (!challenge) return [];
+  const rows = await db
+    .select({
+      id: users.id,
+      handle: users.handle,
+      name: users.name,
+      image: users.image,
+      guesses: dailyProgress.guesses,
+      points: dailyProgress.points,
+      completedAt: dailyProgress.completedAt,
+    })
+    .from(follows)
+    .innerJoin(
+      dailyProgress,
+      and(eq(dailyProgress.userId, follows.followedId), eq(dailyProgress.day, day)),
+    )
+    .innerJoin(users, eq(users.id, follows.followedId))
+    .where(and(eq(follows.followerId, viewerId), gt(sql`cardinality(${dailyProgress.guesses})`, 0)))
+    .orderBy(desc(dailyProgress.points), asc(users.handle))
+    .limit(50);
+  const viewerDone = await finishedDaily(db, viewerId, day);
+  const accepted = [challenge.answer, ...challenge.aliases].map(normalizeAnswer);
+  return rows.map(({ guesses, points, completedAt, ...person }) => ({
+    ...person,
+    tries: guesses.length,
+    finished: !!completedAt,
+    solved: !!completedAt && points > 0,
+    points,
+    pattern: viewerDone
+      ? guesses.map(
+          (guess): DailyPatternRow =>
+            challenge.kind === "wordle"
+              ? wordleMarks(challenge.answer, guess)
+              : accepted.includes(normalizeAnswer(guess))
+                ? "hit"
+                : "miss",
+        )
+      : null,
+  }));
+}

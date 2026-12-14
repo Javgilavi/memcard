@@ -28,13 +28,16 @@ export class RiotApi {
         `https://${region}.api.riotgames.com${path}`,
         {
           headers: { "X-Riot-Token": this.key },
+          signal: AbortSignal.timeout(15_000),
         },
       );
       if (response.ok) return (await response.json()) as T;
       if (response.status === 404)
         throw new Error("Riot account not found — check the name and #tag");
       if (response.status === 401 || response.status === 403)
-        throw new Error("Riot rejected the API key");
+        // Usually memcard's key expired (Riot's development keys last a day): nothing the player
+        // can fix, so say so plainly.
+        throw new Error("League of Legends can't be reached right now. Please try again later.");
       if (response.status === 429 && attempt < 3) {
         await this.sleep(Number(response.headers.get("retry-after") ?? 2) * 1000);
         continue;

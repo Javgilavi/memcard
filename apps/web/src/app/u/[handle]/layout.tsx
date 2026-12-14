@@ -30,10 +30,11 @@ export default async function ProfileLayout({
   const viewer = await getViewer();
   const other = viewer && viewer.id !== profile.id ? viewer : null;
   const social = socialAvailable();
-  const [counts, network, following, blocked] = await Promise.all([
+  const [counts, network, following, followsYou, blocked] = await Promise.all([
     loadCounts(profile.id),
     getFollowCounts(db, profile.id),
     other ? isFollowing(db, other.id, profile.id) : Promise.resolve(false),
+    other ? isFollowing(db, profile.id, other.id) : Promise.resolve(false),
     // Only whether the viewer blocked them: being blocked is never shown.
     other && social ? hasBlocked(db, other.id, profile.id) : Promise.resolve(false),
   ]);
@@ -49,6 +50,11 @@ export default async function ProfileLayout({
           <div className="min-w-0 flex-[1_1_12rem]">
             <h1 className="text-4xl font-bold break-words">{profile.name}</h1>
             <Mono>{`@${profile.handle} · ${t("profile.joined", { date: formatDate(profile.createdAt, "short") })}`}</Mono>
+            {followsYou && !blocked ? (
+              <span className="ml-2 inline-block border border-line bg-surface px-1.5 py-0.5 align-middle font-mono text-[11px] text-ink-muted">
+                {t("people.followsYou")}
+              </span>
+            ) : null}
             <p className="mt-1 flex gap-4 text-sm">
               <Link href={`${base}/followers`} className="hover:text-signal-text">
                 <strong className="font-display">{network.followers}</strong>{" "}
@@ -66,9 +72,14 @@ export default async function ProfileLayout({
               text={t("share.profileText", { name: profile.name })}
             />
             {isMe ? (
-              <Link href="/settings" className={buttonClass("secondary", "px-3 py-1.5")}>
-                {t("profile.editProfile")}
-              </Link>
+              <>
+                <Link href="/people" className={buttonClass("secondary", "px-3 py-1.5")}>
+                  {t("people.homeLink")}
+                </Link>
+                <Link href="/settings" className={buttonClass("secondary", "px-3 py-1.5")}>
+                  {t("profile.editProfile")}
+                </Link>
+              </>
             ) : other ? (
               <>
                 {blocked ? null : (

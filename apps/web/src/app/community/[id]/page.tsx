@@ -1,12 +1,12 @@
 import { getCommunityThread, isCommunityModerator } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ReplyEditor } from "@/components/community/reply-editor";
 import { SpoilerTitle } from "@/components/community/spoiler-title";
-import { ThreadKind } from "@/components/community/thread-card";
+import { ThreadKind, threadGame } from "@/components/community/thread-card";
+import { GameCard } from "@/components/game/game-card";
 import { Avatar } from "@/components/profile/avatar";
 import { Spoiler } from "@/components/save/spoiler";
 import { PageTransition } from "@/components/ui/transitions";
@@ -73,11 +73,7 @@ export default async function ThreadPage({ params, searchParams }: Props) {
         </nav>
         <header className="community-detail-hero">
           <div className="community-detail-hero-cover">
-            {thread.gameCover ? (
-              <Image src={thread.gameCover} alt="" fill sizes="100px" className="object-cover" />
-            ) : (
-              <span aria-hidden="true">▣</span>
-            )}
+            <GameCard game={threadGame(thread)} size="fill" eager />
           </div>
           <div className="community-detail-heading">
             <div className="community-thread-eyebrow">
@@ -240,18 +236,19 @@ export default async function ThreadPage({ params, searchParams }: Props) {
             </section>
           </div>
           <aside className="community-detail-aside">
-            <p className="community-overline">ON THIS CARD</p>
+            <p className="community-overline">{t("community.asideOverline")}</p>
             <h2>{thread.gameTitle}</h2>
             <p>
-              {thread.replies.length} replies · {thread.helpfulCount} helpful
+              {t("community.asideStats", {
+                replies: thread.replies.length,
+                helpful: thread.helpfulCount,
+              })}
             </p>
             <Link href={`/community?game=${thread.gameSlug}`}>
               {t("community.allGameThreads")} ↗
             </Link>
             <div className="community-side-rule" />
-            <p className="community-side-small">
-              Good discussions leave room for another point of view.
-            </p>
+            <p className="community-side-small">{t("community.asideNote")}</p>
           </aside>
         </div>
       </article>
