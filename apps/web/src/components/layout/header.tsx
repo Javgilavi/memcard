@@ -34,7 +34,7 @@ export async function Header() {
           <SearchBox className="min-w-0 flex-1" />
           <nav
             aria-label={t("nav.main")}
-            className="hidden items-center gap-5 text-sm font-semibold sm:flex"
+            className="hidden items-center gap-5 text-sm font-semibold lg:flex"
           >
             {viewer ? (
               <>
@@ -45,6 +45,7 @@ export async function Header() {
                     ...(communityAvailable()
                       ? [{ href: "/community", label: t("nav.community") }]
                       : []),
+                    { href: "/people", label: t("nav.people") },
                     { href: `/u/${viewer.handle}/diary`, label: t("nav.diary") },
                   ]}
                 />
@@ -83,7 +84,7 @@ export async function Header() {
             <Link
               href="/community"
               aria-label={t("nav.community")}
-              className="grid size-9 shrink-0 place-items-center text-ink-muted hover:text-ink sm:hidden"
+              className="grid size-9 shrink-0 place-items-center text-ink-muted hover:text-ink lg:hidden"
             >
               <svg
                 viewBox="0 0 24 24"

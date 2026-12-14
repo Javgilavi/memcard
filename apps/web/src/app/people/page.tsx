@@ -1,0 +1,169 @@
+import { friendsPlaying, type PersonSuggestion, searchPeople, suggestPeople } from "@memcard/core";
+import { getDb } from "@memcard/db";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { FriendsPlaying } from "@/components/people/friends-playing";
+import { PersonCard } from "@/components/people/person-card";
+import { FollowButton } from "@/components/profile/follow-button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { buttonClass, SectionTitle } from "@/components/ui/primitives";
+import { ShareButton } from "@/components/ui/share-button";
+import { PageTransition } from "@/components/ui/transitions";
+import { t } from "@/lib/i18n";
+import { getViewer } from "@/lib/session";
+import { socialAvailable } from "@/lib/social-availability";
+import { followPersonAction } from "./actions";
+
+export const metadata: Metadata = {
+  title: t("people.title"),
+  description: t("people.lead"),
+  alternates: { canonical: "/people" },
+};
+
+function reasonFor(person: PersonSuggestion) {
+  if (person.followsYou) return t("people.followsYou");
+  if (person.mutual === 1) return t("people.mutualOne");
+  if (person.mutual > 1) return t("people.mutualMany", { count: person.mutual });
+  if (person.shared === 1) return t("people.sharedOne");
+  if (person.shared > 1) return t("people.sharedMany", { count: person.shared });
+  return undefined;
+}
+
+export default async function PeoplePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const { q = "" } = await searchParams;
+  const query = q.trim().slice(0, 60);
+  const db = getDb();
+  const viewer = await getViewer();
+  const safety = socialAvailable();
+  const [found, playing, suggested] = await Promise.all([
+    query ? searchPeople(db, query, { viewerId: viewer?.id, safety }) : Promise.resolve([]),
+    viewer ? friendsPlaying(db, viewer.id, { limit: 24, safety }) : Promise.resolve([]),
+    viewer ? suggestPeople(db, viewer.id, { limit: 12, safety }) : Promise.resolve([]),
+  ]);
+  const followButton = (person: { id: string; name: string; following: boolean }) =>
+    viewer ? (
+      <FollowButton
+        following={person.following}
+        name={person.name}
+        toggle={followPersonAction.bind(null, person.id)}
+      />
+    ) : null;
+
+  return (
+    <PageTransition>
+      <div className="space-y-9 sm:space-y-12">
+        <header className="space-y-4">
+          <div>
+            <h1 className="text-3xl font-bold">{t("people.title")}</h1>
+            <p className="mt-2 max-w-2xl text-ink-muted">{t("people.lead")}</p>
+          </div>
+          <search className="block max-w-xl">
+            <form action="/people" className="flex gap-2">
+              <label htmlFor="people-search" className="sr-only">
+                {t("people.searchLabel")}
+              </label>
+              <input
+                id="people-search"
+                name="q"
+                type="search"
+                defaultValue={query}
+                maxLength={60}
+                autoComplete="off"
+                placeholder={t("people.searchPlaceholder")}
+                className="min-h-11 min-w-0 flex-1 border border-line bg-surface px-3 text-ink placeholder:text-ink-muted focus:border-signal focus:outline-none"
+              />
+              <button type="submit" className={buttonClass("primary")}>
+                {t("people.searchButton")}
+              </button>
+            </form>
+          </search>
+        </header>
+
+        {query ? (
+          <section aria-labelledby="people-results">
+            <SectionTitle>
+              <span id="people-results">{t("people.results", { query })}</span>
+            </SectionTitle>
+            {found.length === 0 ? (
+              <EmptyState
+                title={t("people.noResults", { query })}
+                body={t("people.noResultsHint")}
+              />
+            ) : (
+              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {found.map((person) => (
+                  <li key={person.id}>
+                    <PersonCard person={person} action={followButton(person)} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ) : null}
+
+        {viewer ? (
+          <>
+            <section className="notch flex flex-col gap-4 border border-line bg-surface/90 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+              <div>
+                <h2 className="text-xl font-bold">{t("people.inviteTitle")}</h2>
+                <p className="mt-1 max-w-xl text-ink-muted">{t("people.inviteBody")}</p>
+              </div>
+              <div className="flex shrink-0 flex-wrap gap-3">
+                <ShareButton
+                  path={`/u/${viewer.handle}`}
+                  text={t("people.inviteText")}
+                  label={t("people.inviteButton")}
+                />
+                <Link href={`/u/${viewer.handle}/following`} className={buttonClass("secondary")}>
+                  {t("people.yourFollowing")}
+                </Link>
+              </div>
+            </section>
+
+            <section>
+              <SectionTitle>{t("people.playingTitle")}</SectionTitle>
+              {playing.length === 0 ? (
+                <p className="text-ink-muted">{t("people.playingEmpty")}</p>
+              ) : (
+                <FriendsPlaying rows={playing} />
+              )}
+            </section>
+
+            <section>
+              <SectionTitle>{t("people.suggestedTitle")}</SectionTitle>
+              {suggested.length === 0 ? (
+                <p className="text-ink-muted">{t("people.suggestedEmpty")}</p>
+              ) : (
+                <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {suggested.map((person) => (
+                    <li key={person.id}>
+                      <PersonCard
+                        person={person}
+                        reason={reasonFor(person)}
+                        action={followButton(person)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
+        ) : (
+          <EmptyState
+            title={t("people.signedOutTitle")}
+            body={t("people.signedOutBody")}
+            action={
+              <Link href="/sign-up?next=/people" className={buttonClass("primary")}>
+                {t("home.heroCta")}
+              </Link>
+            }
+          />
+        )}
+      </div>
+    </PageTransition>
+  );
+}

@@ -47,7 +47,8 @@
     "stats": "Stats",
     "main": "Main",
     "log": "Log",
-    "you": "You"
+    "you": "You",
+    "people": "Friends"
   },
   "home": {
     "dailyTitle": "Today's daily puzzle is waiting",
@@ -353,7 +354,9 @@
     "followersOf": "People following {name}",
     "followingBy": "People {name} follows",
     "noFollowers": "No followers yet",
-    "noFollowing": "Not following anyone yet"
+    "noFollowing": "Not following anyone yet",
+    "playingNow": "Playing now",
+    "playingSince": "Since {date}"
   },
   "settings": {
     "title": "Settings",
@@ -386,7 +389,13 @@
     "assistantsReadOnly": "Can read your diary",
     "assistantsSince": "Connected {date}",
     "assistantsDisconnect": "Disconnect",
-    "assistantsDisconnectName": "Disconnect {name}"
+    "assistantsDisconnectName": "Disconnect {name}",
+    "sections": "Settings sections",
+    "viewProfile": "View your profile",
+    "groupProfile": "Profile",
+    "groupConnections": "Games and apps",
+    "groupUpdates": "Email and news",
+    "groupAccount": "Privacy and account"
   },
   "auth": {
     "signInTitle": "Sign in",
@@ -479,7 +488,7 @@
   },
   "feed": {
     "title": "From people you follow",
-    "empty": "Follow people to see what they play here. Find them through reviews on game pages.",
+    "empty": "Follow people to see what they play here.",
     "findPeople": "Find people",
     "finished": "finished",
     "replayed": "replayed",
@@ -1094,5 +1103,36 @@
     "invalid": "This connection request isn't valid any more. Start again from your assistant.",
     "home": "Go to memcard",
     "unnamed": "An assistant"
+  },
+  "people": {
+    "title": "Find friends",
+    "lead": "Follow friends to see what they're playing, their reviews and how they did on the daily puzzle.",
+    "searchLabel": "Search players by name or handle",
+    "searchPlaceholder": "Name or @handle",
+    "searchButton": "Search",
+    "results": "Players matching “{query}”",
+    "noResults": "No one called “{query}” yet",
+    "noResultsHint": "Check the spelling, or send them an invite so they can join.",
+    "inviteTitle": "Invite your friends",
+    "inviteBody": "Send them your profile. Once they sign up, follow each other to see what you're both playing.",
+    "inviteText": "Follow me on memcard, my game diary",
+    "inviteButton": "Share my profile",
+    "yourFollowing": "People you follow",
+    "playingTitle": "Your friends are playing",
+    "playingEmpty": "When people you follow mark a game as Playing, it shows up here.",
+    "playingLabel": "Playing",
+    "playingTwo": "{a} and {b}",
+    "playingMany": "{a} and {count} more",
+    "profileOf": "{name}'s profile",
+    "suggestedTitle": "People you might know",
+    "suggestedEmpty": "No suggestions yet. Search for a friend above, or invite them.",
+    "followsYou": "Follows you",
+    "mutualOne": "Followed by someone you follow",
+    "mutualMany": "Followed by {count} people you follow",
+    "sharedOne": "1 game in common",
+    "sharedMany": "{count} games in common",
+    "signedOutTitle": "Play along with your friends",
+    "signedOutBody": "Sign up to follow friends and see what they're playing.",
+    "homeLink": "Find friends"
   }
 }

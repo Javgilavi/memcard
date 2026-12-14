@@ -30,6 +30,7 @@ export * from "./media.ts";
 export * from "./notices.ts";
 export * from "./notifications.ts";
 export * from "./password-reset.ts";
+export * from "./people.ts";
 export * from "./picker.ts";
 export * from "./play-log.ts";
 export * from "./playtime.ts";
