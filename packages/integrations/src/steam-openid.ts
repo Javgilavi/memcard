@@ -39,11 +39,18 @@ export async function verifySteamLogin(
   const body = new URLSearchParams();
   for (const [key, value] of query) if (key.startsWith("openid.")) body.set(key, value);
   body.set("openid.mode", "check_authentication");
-  const response = await fetchFn(STEAM_LOGIN, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body,
-  });
-  const text = await response.text();
-  return /^is_valid\s*:\s*true$/m.test(text) ? (match[1] ?? null) : null;
+  // Steam can be slow to answer: give up after 10 seconds rather than leave the player on a page
+  // that never loads. They're sent back to Settings with "couldn't link" and can try again.
+  try {
+    const response = await fetchFn(STEAM_LOGIN, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+      signal: AbortSignal.timeout(10_000),
+    });
+    const text = await response.text();
+    return /^is_valid\s*:\s*true$/m.test(text) ? (match[1] ?? null) : null;
+  } catch {
+    return null;
+  }
 }

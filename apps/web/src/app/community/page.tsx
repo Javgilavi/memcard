@@ -93,7 +93,7 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
       <div className="community-page">
         <header className="community-hero">
           <div className="community-hero-copy">
-            <p className="community-overline">MEMCARD / OPEN CHANNEL</p>
+            <p className="community-overline">{t("community.heroOverline")}</p>
             <h1>{game ? game.title : t("community.title")}</h1>
             <p>{game ? t("community.gameThreads") : t("community.intro")}</p>
             <div className="community-hero-actions">
@@ -274,11 +274,11 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
             <span className="community-side-icon" aria-hidden="true">
               ✦
             </span>
-            <p className="community-overline">A PLACE TO COMPARE NOTES</p>
-            <h2>Every game has a story beyond the credits.</h2>
-            <p>Bring a question, a route through a tough fight, or the detail everyone missed.</p>
+            <p className="community-overline">{t("community.sideOverline")}</p>
+            <h2>{t("community.sideTitle")}</h2>
+            <p>{t("community.sideBody")}</p>
             <div className="community-side-rule" />
-            <p className="community-side-small">Share the discovery. Cover the spoiler.</p>
+            <p className="community-side-small">{t("community.sideSmall")}</p>
           </aside>
         </div>
       </div>

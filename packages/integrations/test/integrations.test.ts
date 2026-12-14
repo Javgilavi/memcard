@@ -84,6 +84,16 @@ describe("Steam sign-in", () => {
     swapped.set("openid.identity", "https://steamcommunity.com/openid/id/76561198000000002");
     expect(await verifySteamLogin(swapped, returnTo, yes)).toBeNull();
   });
+
+  it("gives up on a Steam that doesn't answer, so the page never hangs", async () => {
+    let signal: AbortSignal | null | undefined;
+    const stuck = (async (_url: string, init?: RequestInit) => {
+      signal = init?.signal;
+      throw new DOMException("The operation timed out.", "TimeoutError");
+    }) as typeof fetch;
+    expect(await verifySteamLogin(valid(), returnTo, stuck)).toBeNull();
+    expect(signal).toBeInstanceOf(AbortSignal);
+  });
 });
 
 describe("Steam sync", () => {

@@ -203,7 +203,15 @@
     "hide": "Hide content",
     "lock": "Close discussion",
     "loadMore": "More discussions",
-    "discussionReports": "Discussions"
+    "discussionReports": "Discussions",
+    "heroOverline": "memcard / open channel",
+    "sideOverline": "A place to compare notes",
+    "sideTitle": "Every game has a story beyond the credits.",
+    "sideBody": "Bring a question, a route through a tough fight, or the detail everyone missed.",
+    "sideSmall": "Share the discovery. Cover the spoiler.",
+    "asideOverline": "On this card",
+    "asideStats": "{replies} replies · {helpful} helpful",
+    "asideNote": "Good discussions leave room for another point of view."
   },
   "search": {
     "title": "Search",

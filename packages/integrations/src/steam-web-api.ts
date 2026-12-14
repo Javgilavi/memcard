@@ -15,7 +15,7 @@ export class SteamWebApi {
 
   private async get<T>(path: string, params: Record<string, string>): Promise<T> {
     const url = `https://api.steampowered.com/${path}?${new URLSearchParams({ key: this.key, format: "json", ...params })}`;
-    const response = await this.fetchFn(url);
+    const response = await this.fetchFn(url, { signal: AbortSignal.timeout(15_000) });
     if (response.status === 401 || response.status === 403)
       throw new Error("Steam rejected the API key");
     if (!response.ok) throw new Error(`Steam Web API error ${response.status}`);
