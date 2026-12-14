@@ -57,3 +57,18 @@ test("changing the password: the old one stops working, the new one signs in", a
   // Signed in: the Log button shows (in the header on desktop, the tab bar on phones).
   await expect(page.locator('a[href="/log"]:visible').first()).toBeVisible();
 });
+
+test("the settings menu jumps to a section and marks it", async ({ page }) => {
+  await signUp(page, "menu");
+  await page.goto("/settings");
+  const menu = page.getByRole("navigation", { name: "Settings sections" });
+  await menu.getByRole("link", { name: "Your account and data" }).click();
+  await expect(page).toHaveURL(/#data$/);
+  await expect(page.getByRole("heading", { name: "Your account and data" })).toBeInViewport();
+  await expect(menu.getByRole("link", { name: "Your account and data" })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  await page.getByRole("link", { name: "View your profile" }).click();
+  await expect(page).toHaveURL(/\/u\/menu_/);
+});
