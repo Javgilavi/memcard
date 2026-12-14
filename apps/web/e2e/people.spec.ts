@@ -15,6 +15,13 @@ test("find a friend, follow them back, and see what they're playing", async ({ b
   await expect(pal.getByText(/You're following/)).toBeVisible();
   await openGame(pal, "hades", "Hades");
   await pal.getByRole("button", { name: "Playing", exact: true }).click();
+  // The button flips at once; a reload shows the server saved it.
+  await expect(pal.getByRole("button", { name: "Playing", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await pal.waitForLoadState("networkidle");
+  await pal.reload();
   await expect(pal.getByRole("button", { name: "Playing", exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -81,6 +88,13 @@ test("a profile shows what they're playing and whether they follow you", async (
   await expect(pal.getByText(/You're following/)).toBeVisible();
   await openGame(pal, "celeste", "Celeste");
   await pal.getByRole("button", { name: "Playing", exact: true }).click();
+  // The button flips at once; a reload shows the server saved it.
+  await expect(pal.getByRole("button", { name: "Playing", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await pal.waitForLoadState("networkidle");
+  await pal.reload();
   await expect(pal.getByRole("button", { name: "Playing", exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",

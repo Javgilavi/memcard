@@ -22,21 +22,38 @@ export function SettingsNav({ groups }: { groups: SettingsNavGroup[] }) {
       .split(" ")
       .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => el !== null);
-    const visible = new Set<string>();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) visible.add(entry.target.id);
-          else visible.delete(entry.target.id);
-        }
-        // The first section, in page order, inside the band near the top.
-        const first = sections.find((section) => visible.has(section.id));
-        if (first) setActive(first.id);
-      },
-      { rootMargin: "-20% 0px -65% 0px" },
-    );
-    for (const section of sections) observer.observe(section);
-    return () => observer.disconnect();
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      // The last section whose top has passed a line near the top of the screen…
+      const line = window.innerHeight * 0.3;
+      let current = sections[0]?.id ?? null;
+      for (const section of sections) {
+        if (section.getBoundingClientRect().top <= line) current = section.id;
+      }
+      // …except at the very bottom, where the last sections can't scroll up that far:
+      // the one jumped to, if it's on screen, else the last.
+      const root = document.documentElement;
+      if (window.innerHeight + window.scrollY >= root.scrollHeight - 4) {
+        const jumped = sections.find((section) => section.id === window.location.hash.slice(1));
+        current =
+          jumped && jumped.getBoundingClientRect().top < window.innerHeight
+            ? jumped.id
+            : (sections.at(-1)?.id ?? current);
+      }
+      setActive(current);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("hashchange", update);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("hashchange", update);
+    };
   }, [key]);
 
   return (

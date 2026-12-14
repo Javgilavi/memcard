@@ -62,6 +62,12 @@ test("the settings menu jumps to a section and marks it", async ({ page }) => {
   await signUp(page, "menu");
   await page.goto("/settings");
   const menu = page.getByRole("navigation", { name: "Settings sections" });
+  await menu.getByRole("link", { name: "Connected accounts" }).click();
+  await expect(page.getByRole("heading", { name: "Connected accounts" })).toBeInViewport();
+  await expect(menu.getByRole("link", { name: "Connected accounts" })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
   await menu.getByRole("link", { name: "Your account and data" }).click();
   await expect(page).toHaveURL(/#data$/);
   await expect(page.getByRole("heading", { name: "Your account and data" })).toBeInViewport();
