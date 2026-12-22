@@ -9,6 +9,7 @@ import { NoteForm } from "@/components/list/note-form";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { buttonClass, Input, Mono, SectionTitle } from "@/components/ui/primitives";
 import { t } from "@/lib/i18n";
+import { firstValues } from "@/lib/search-params";
 import { requireViewer } from "@/lib/session";
 import {
   addToListAction,
@@ -38,7 +39,7 @@ export default async function EditListPage({ params, searchParams }: Props) {
   if (!loaded || loaded.profile.id !== viewer.id) notFound();
   const { list } = loaded;
   const path = `/u/${encodeURIComponent(loaded.profile.handle)}/shelves/${list.id}`;
-  const query = ((await searchParams).q ?? "").trim().slice(0, 100);
+  const query = (firstValues(await searchParams).q ?? "").trim().slice(0, 100);
   const results = query ? await searchGames(getDb(), query, 8) : [];
   const onList = new Set(list.items.map((item) => item.id));
   const full = list.items.length >= MAX_LIST_ITEMS;

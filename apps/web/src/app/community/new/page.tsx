@@ -8,6 +8,7 @@ import { ThreadEditor } from "@/components/community/thread-editor";
 import { PageTransition } from "@/components/ui/transitions";
 import { communityAvailable } from "@/lib/community-availability";
 import { t } from "@/lib/i18n";
+import { firstValues } from "@/lib/search-params";
 import { requireViewer } from "@/lib/session";
 import { createThreadAction } from "../actions";
 
@@ -19,7 +20,7 @@ export default async function NewThreadPage({
   searchParams: Promise<{ game?: string }>;
 }) {
   if (!communityAvailable()) notFound();
-  const { game: slug } = await searchParams;
+  const { game: slug } = firstValues(await searchParams);
   // Keep the game through sign-in, so the thread still starts about it.
   await requireViewer(slug ? `/community/new?game=${encodeURIComponent(slug)}` : "/community/new");
   const [game] = slug

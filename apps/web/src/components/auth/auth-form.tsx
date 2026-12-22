@@ -5,13 +5,9 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { t } from "@/lib/i18n";
+import { safeNext } from "@/lib/safe-next";
 import { PasswordInput } from "../ui/password-input";
 import { buttonClass, FieldError, Input, Label } from "../ui/primitives";
-
-/** Only same-site paths are allowed as a post-sign-in destination. */
-function safeNext(next: string | undefined) {
-  return next?.startsWith("/") && !next.startsWith("//") ? next : "/";
-}
 
 export function AuthForm({
   mode,

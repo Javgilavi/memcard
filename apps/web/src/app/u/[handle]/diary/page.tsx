@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
+import { firstValues } from "@/lib/search-params";
 import { socialAvailable } from "@/lib/social-availability";
 import { loadProfile } from "../load";
 
@@ -27,8 +28,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function DiaryPage({ params, searchParams }: Props) {
   const profile = await loadProfile((await params).handle);
   if (!profile) notFound();
-  const { before, after } = await searchParams;
-  const validBefore = before && /^\d{4}-\d{2}-\d{2}$/.test(before) ? before : undefined;
+  const { before, after } = firstValues(await searchParams);
+  const validBefore = before && z.iso.date().safeParse(before).success ? before : undefined;
   const validAfter = after && z.uuid().safeParse(after).success ? after : undefined;
   const entries = await listDiary(getDb(), profile.id, {
     before: validBefore,

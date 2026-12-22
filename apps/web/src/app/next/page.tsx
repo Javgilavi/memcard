@@ -9,6 +9,7 @@ import { buttonClass } from "@/components/ui/primitives";
 import { TabNav } from "@/components/ui/tab-nav";
 import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
+import { firstValues } from "@/lib/search-params";
 import { requireViewer } from "@/lib/session";
 import { startPlayingAction } from "./actions";
 import { PlayItForm } from "./play-it-form";
@@ -22,7 +23,7 @@ const uuid = z.uuid();
 /** "What should I play next?": one game from the queue, picked for the player, with a reroll. */
 export default async function PlayNextPage({ searchParams }: Props) {
   const viewer = await requireViewer("/next");
-  const query = await searchParams;
+  const query = firstValues(await searchParams);
   const mood = isPickerMood(query.mood) ? query.mood : undefined;
   const skip = (query.skip ?? "")
     .split(",")

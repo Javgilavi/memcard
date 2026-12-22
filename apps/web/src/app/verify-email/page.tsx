@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { buttonClass } from "@/components/ui/primitives";
 import { emailAvailable } from "@/lib/email";
 import { t } from "@/lib/i18n";
+import { firstValues } from "@/lib/search-params";
 import { getPendingVerification } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -22,7 +23,8 @@ export default async function VerifyEmailPage({
 }) {
   if (!emailAvailable()) notFound();
   // A bad link, or a visit while the address still waits (a link from an older email).
-  const failed = Boolean((await searchParams).error) || Boolean(await getPendingVerification());
+  const failed =
+    Boolean(firstValues(await searchParams).error) || Boolean(await getPendingVerification());
   return (
     <div className="mx-auto max-w-sm space-y-4">
       <h1 className="text-4xl font-bold">

@@ -4,6 +4,7 @@ import { AuthForm } from "@/components/auth/auth-form";
 import { enabledSocialProviders } from "@/lib/auth";
 import { emailAvailable } from "@/lib/email";
 import { t } from "@/lib/i18n";
+import { firstValues } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
 
 export const metadata: Metadata = { title: t("auth.signInTitle") };
@@ -14,7 +15,7 @@ export default async function SignInPage({
   searchParams: Promise<{ next?: string; reset?: string }>;
 }) {
   if (await getViewer()) redirect("/");
-  const { next, reset } = await searchParams;
+  const { next, reset } = firstValues(await searchParams);
   return (
     <AuthForm
       mode="sign-in"

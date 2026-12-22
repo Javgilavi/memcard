@@ -9,6 +9,7 @@ import { PageTransition } from "@/components/ui/transitions";
 import { dailyAvailable } from "@/lib/daily-availability";
 import { formatMonth } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { firstValues } from "@/lib/search-params";
 import { requireViewer } from "@/lib/session";
 import { resetDailyProgressAction } from "./actions";
 import { selectedDailyDay } from "./day";
@@ -30,7 +31,7 @@ export default async function DailyPage({
 }) {
   if (!dailyAvailable()) notFound();
   const viewer = await requireViewer("/daily");
-  const { date } = await searchParams;
+  const { date } = firstValues(await searchParams);
   const day = selectedDailyDay(date);
   const db = getDb();
   const [puzzle, boards] = await Promise.all([

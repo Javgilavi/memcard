@@ -11,6 +11,24 @@ const SESSION_COOKIES = ["session_token", "session_data"].flatMap((name) => [
   `__Secure-better-auth.${name}`,
 ]);
 
+/**
+ * What pages may load. Scripts and styles may be inline because Next writes both into its pages,
+ * and a per-request nonce would rule out the shared copies of game pages at the CDN. Everything
+ * else is closed: no other site's scripts, no plugins, no framing, no calls to other sites.
+ */
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  // Pictures come from game stores and from Google, Discord and Steam profiles.
+  "img-src 'self' data: blob: https:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   transpilePackages: [
     "@memcard/core",
@@ -39,6 +57,20 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      {
+        // First, so the rules below can say otherwise.
+        source: "/:path*",
+        headers: [
+          // `next dev` needs eval and a websocket, so only builds get it.
+          ...(process.env.NODE_ENV === "production"
+            ? [{ key: "Content-Security-Policy", value: CONTENT_SECURITY_POLICY }]
+            : []),
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
       {
         // The address carries the reset token: keep it out of every request's Referer,
         // including the page's own scripts and fonts (a meta tag comes too late for those).

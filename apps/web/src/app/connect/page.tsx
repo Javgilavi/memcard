@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ConsentButtons } from "@/components/assistants/consent-buttons";
 import { t } from "@/lib/i18n";
+import { firstValues } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
 
 export const metadata: Metadata = { title: t("connect.title"), robots: { index: false } };
@@ -25,7 +26,10 @@ export default async function ConnectPage({
 }: {
   searchParams: Promise<{ client_id?: string; scope?: string }>;
 }) {
-  const [viewer, { client_id: clientId, scope }] = await Promise.all([getViewer(), searchParams]);
+  const [viewer, { client_id: clientId, scope }] = await Promise.all([
+    getViewer(),
+    searchParams.then(firstValues),
+  ]);
   const client = clientId ? await getOAuthClient(getDb(), clientId) : null;
 
   if (!viewer || !client || client.disabled) {
