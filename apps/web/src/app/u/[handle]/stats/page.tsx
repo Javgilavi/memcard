@@ -7,7 +7,7 @@ import { BarList, ColumnChart, StatTile } from "@/components/profile/stat-charts
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
-import { t } from "@/lib/i18n";
+import { t, tn } from "@/lib/i18n";
 import { loadProfile } from "../load";
 
 type Props = { params: Promise<{ handle: string }> };
@@ -71,18 +71,18 @@ export default async function StatsPage({ params }: Props) {
               <StatTile
                 label={t("stats.games")}
                 value={totals.games}
-                hint={t("stats.savesHint", { count: totals.saves })}
+                hint={tn("stats.savesHint", totals.saves)}
               />
               <StatTile label={t("stats.finished")} value={totals.finished} />
               <StatTile
                 label={t("stats.hours")}
                 value={hours}
-                hint={t("stats.sessionsHint", { count: totals.sessions })}
+                hint={tn("stats.sessionsHint", totals.sessions)}
               />
               <StatTile
                 label={t("stats.average")}
                 value={formatAverage(totals.ratingAvg) ?? "–"}
-                hint={t("stats.ratedHint", { count: totals.rated })}
+                hint={tn("stats.ratedHint", totals.rated)}
               />
             </dl>
             <div className="grid gap-4 md:grid-cols-2">

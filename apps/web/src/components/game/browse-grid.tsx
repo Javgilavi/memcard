@@ -2,7 +2,7 @@
 
 import type { GameSummary } from "@memcard/core";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { t } from "@/lib/i18n";
+import { t, tn } from "@/lib/i18n";
 import { buttonClass } from "../ui/primitives";
 import { CardGridSkeleton } from "../ui/skeletons";
 import { GameCard } from "./game-card";
@@ -95,9 +95,7 @@ export function BrowseGrid({ first, query }: { first: Page; query: Record<string
                 : t("browse.loadMore")}
           </button>
         ) : games.length > 0 ? (
-          <p className="font-mono text-xs text-ink-muted">
-            {t("browse.end", { count: games.length })}
-          </p>
+          <p className="font-mono text-xs text-ink-muted">{tn("browse.end", games.length)}</p>
         ) : null}
       </div>
     </div>

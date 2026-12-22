@@ -1,4 +1,10 @@
-import { type LibrarySort, type LibraryStatus, listByStatus, statusSchema } from "@memcard/core";
+import {
+  countByStatus,
+  type LibrarySort,
+  type LibraryStatus,
+  listByStatus,
+  statusSchema,
+} from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -9,6 +15,7 @@ import { buttonClass } from "@/components/ui/primitives";
 import { TabNav } from "@/components/ui/tab-nav";
 import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
+import { firstValues } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
 import { loadProfile } from "../load";
 
@@ -19,9 +26,11 @@ const SORTS: { value: LibrarySort; label: string }[] = [
   { value: "release", label: t("queue.sortRelease") },
 ];
 
+const PAGE_SIZE = 60;
+
 type Props = {
   params: Promise<{ handle: string }>;
-  searchParams: Promise<{ status?: string; sort?: string }>;
+  searchParams: Promise<{ status?: string; sort?: string; q?: string; page?: string }>;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -32,16 +41,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function QueuePage({ params, searchParams }: Props) {
   const profile = await loadProfile((await params).handle);
   if (!profile) notFound();
-  const query = await searchParams;
+  const query = firstValues(await searchParams);
   const status = statusSchema.catch("queued").parse(query.status);
   const sort = SORTS.find((s) => s.value === query.sort)?.value ?? "added";
-  const [games, viewer] = await Promise.all([
-    listByStatus(getDb(), profile.id, status, { sort }),
+  const search = (query.q ?? "").trim().slice(0, 60);
+  const page = Math.max(1, Math.min(1000, Math.trunc(Number(query.page)) || 1));
+  const offset = (page - 1) * PAGE_SIZE;
+  const [found, counts, viewer] = await Promise.all([
+    // One more than fits, to know whether there's another page.
+    listByStatus(getDb(), profile.id, status, { sort, search, offset, limit: PAGE_SIZE + 1 }),
+    countByStatus(getDb(), profile.id),
     getViewer(),
   ]);
+  const games = found.slice(0, PAGE_SIZE);
+  const more = found.length > PAGE_SIZE;
   const isMe = viewer?.id === profile.id;
-  const href = (next: { status?: string; sort?: string }) =>
-    `?${new URLSearchParams({ status, sort, ...next }).toString()}`;
+  // Changing the status, sort or search starts again at the first page.
+  const href = (next: { status?: string; sort?: string; q?: string; page?: string }) => {
+    const params = { status, sort, q: search, ...next };
+    return `?${new URLSearchParams(Object.entries(params).filter(([, value]) => value))}`;
+  };
 
   return (
     <PageTransition>
@@ -55,6 +74,7 @@ export default async function QueuePage({ params, searchParams }: Props) {
               href: href({ status: tab }),
               label: t(`status.${tab}`),
               active: tab === status,
+              count: counts[tab],
             }))}
           />
           <TabNav
@@ -71,11 +91,67 @@ export default async function QueuePage({ params, searchParams }: Props) {
             {t("picker.link")}
           </Link>
         ) : null}
-        {games.length === 0 ? (
-          <EmptyState title={t("queue.empty")} body={t("queue.emptyHint")} />
-        ) : (
+        {/* Worth a search box once the list no longer fits on a couple of screens. */}
+        {counts[status] > 12 || search ? (
+          <search className="block max-w-md">
+            <form className="flex gap-2">
+              <input type="hidden" name="status" value={status} />
+              <input type="hidden" name="sort" value={sort} />
+              <input
+                key={search}
+                name="q"
+                type="search"
+                defaultValue={search}
+                maxLength={60}
+                autoComplete="off"
+                aria-label={t("queue.search")}
+                placeholder={t("queue.search")}
+                className="min-h-10 min-w-0 flex-1 border border-line bg-surface px-3 text-ink placeholder:text-ink-muted focus:border-signal focus:outline-none"
+              />
+              <button type="submit" className={buttonClass("secondary")}>
+                {t("queue.searchButton")}
+              </button>
+            </form>
+          </search>
+        ) : null}
+        {games.length > 0 ? (
           <GameGrid games={games} />
+        ) : search ? (
+          <EmptyState
+            title={t("queue.noMatch", { query: search })}
+            body={t("queue.noMatchHint")}
+            action={
+              <Link href={href({ q: "" })} className={buttonClass("secondary")}>
+                {t("queue.clearSearch")}
+              </Link>
+            }
+          />
+        ) : (
+          <EmptyState title={t("queue.empty")} body={t("queue.emptyHint")} />
         )}
+        {page > 1 || more ? (
+          <nav aria-label={t("queue.pages")} className="flex items-center gap-3">
+            {page > 1 ? (
+              <Link href={href({ page: String(page - 1) })} className={buttonClass("secondary")}>
+                ← {t("queue.previous")}
+              </Link>
+            ) : null}
+            {games.length > 0 && !search ? (
+              <span className="font-mono text-xs text-ink-muted">
+                {t("queue.pageOf", {
+                  from: offset + 1,
+                  to: offset + games.length,
+                  total: counts[status],
+                })}
+              </span>
+            ) : null}
+            {more ? (
+              <Link href={href({ page: String(page + 1) })} className={buttonClass("secondary")}>
+                {t("queue.next")} →
+              </Link>
+            ) : null}
+          </nav>
+        ) : null}
       </div>
     </PageTransition>
   );

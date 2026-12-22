@@ -10,6 +10,7 @@ import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { ShareButton } from "@/components/ui/share-button";
 import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
+import { firstValues } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 import { followPersonAction } from "./actions";
@@ -34,7 +35,7 @@ export default async function PeoplePage({
 }: {
   searchParams: Promise<{ q?: string }>;
 }) {
-  const { q = "" } = await searchParams;
+  const { q = "" } = firstValues(await searchParams);
   const query = q.trim().slice(0, 60);
   const db = getDb();
   const viewer = await getViewer();
@@ -94,7 +95,7 @@ export default async function PeoplePage({
                 body={t("people.noResultsHint")}
               />
             ) : (
-              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {found.map((person) => (
                   <li key={person.id}>
                     <PersonCard person={person} action={followButton(person)} />
@@ -138,7 +139,7 @@ export default async function PeoplePage({
               {suggested.length === 0 ? (
                 <p className="text-ink-muted">{t("people.suggestedEmpty")}</p>
               ) : (
-                <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {suggested.map((person) => (
                     <li key={person.id}>
                       <PersonCard

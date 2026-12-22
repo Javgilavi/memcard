@@ -1,5 +1,6 @@
 import {
   formatAverage,
+  friendsOnGame,
   genreStyle,
   getCommentCounts,
   getGameStats,
@@ -27,6 +28,7 @@ import { StatusPicker } from "@/components/game/status-picker";
 import { StoreLinks } from "@/components/game/store-links";
 import { AddToList } from "@/components/list/add-to-list";
 import { gameCount } from "@/components/list/list-card";
+import { FriendsOnGame } from "@/components/people/friends-on-game";
 import { LogSaveDialog } from "@/components/save/log-save-dialog";
 import { ReviewCard } from "@/components/save/review-card";
 import { ReviewLike } from "@/components/save/review-like";
@@ -38,7 +40,7 @@ import { PageTransition } from "@/components/ui/transitions";
 import { cachedGame, cachedSimilarGames } from "@/lib/catalogue-cache";
 import { communityAvailable } from "@/lib/community-availability";
 import { formatDate, formatYear } from "@/lib/format";
-import { t } from "@/lib/i18n";
+import { t, tn } from "@/lib/i18n";
 import { getPendingVerification, getViewer } from "@/lib/session";
 import { absoluteUrl, openGraphBase } from "@/lib/site";
 import { socialAvailable } from "@/lib/social-availability";
@@ -78,7 +80,7 @@ export default async function GamePage({ params }: Props) {
 
   const db = getDb();
   const social = socialAvailable();
-  const [stats, reviews, mySaves, myStatus, similar, community, pendingVerification] =
+  const [stats, reviews, mySaves, myStatus, similar, community, pendingVerification, friends] =
     await Promise.all([
       getGameStats(db, game.id),
       listGameReviews(db, game.id, { limit: 10, viewerId: viewer?.id, safety: social }),
@@ -89,6 +91,7 @@ export default async function GamePage({ params }: Props) {
         ? listCommunityThreads(db, { gameId: game.id, limit: 4, viewerId: viewer?.id })
         : Promise.resolve(null),
       viewer ? getPendingVerification() : Promise.resolve(null),
+      viewer ? friendsOnGame(db, viewer.id, game.id, { safety: social }) : Promise.resolve([]),
     ]);
   const [likes, commentCounts, myLists, featuring] = social
     ? await Promise.all([
@@ -184,13 +187,13 @@ export default async function GamePage({ params }: Props) {
                   <div className="font-display text-4xl font-bold">{average ?? "–"}</div>
                   <Mono>
                     {stats?.ratingCount
-                      ? t("game.ratings", { count: stats.ratingCount })
+                      ? tn("game.ratings", stats.ratingCount)
                       : t("game.noRatings")}
                   </Mono>
                 </div>
                 {stats?.ratingCount ? <RatingHistogram histogram={stats.histogram} /> : null}
                 <div className="ml-auto flex items-center gap-3">
-                  <Mono>{t("game.saves", { count: stats?.saveCount ?? 0 })}</Mono>
+                  <Mono>{tn("game.saves", stats?.saveCount ?? 0)}</Mono>
                   <ShareButton
                     path={`/games/${game.slug}`}
                     text={t("share.gameText", { title: game.title })}
@@ -275,6 +278,8 @@ export default async function GamePage({ params }: Props) {
                 </ul>
               </section>
             ) : null}
+
+            <FriendsOnGame friends={friends} />
 
             <section>
               <SectionTitle>{t("game.reviews")}</SectionTitle>

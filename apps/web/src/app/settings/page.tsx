@@ -10,6 +10,7 @@ import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SignOutButton } from "@/components/layout/sign-out-button";
 import { Avatar } from "@/components/profile/avatar";
 import { AvatarPicker } from "@/components/profile/avatar-picker";
 import { ChangePasswordForm } from "@/components/profile/change-password-form";
@@ -27,6 +28,7 @@ import { emailAvailable } from "@/lib/email";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { integrationsAvailable } from "@/lib/integrations";
+import { firstValues } from "@/lib/search-params";
 import { requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 import {
@@ -69,7 +71,7 @@ export default async function SettingsPage({
       social ? listBlockedUsers(getDb(), viewer.id) : Promise.resolve([]),
       digest ? getDigestPreference(getDb(), viewer.id) : Promise.resolve(false),
       listConnectedApps(getDb(), viewer.id),
-      searchParams,
+      searchParams.then(firstValues),
     ]);
   if (!profile) notFound();
   const navGroups: SettingsNavGroup[] = [
@@ -298,6 +300,11 @@ export default async function SettingsPage({
                 {t("account.export")}
               </a>
               {needsPassword ? <ChangePasswordForm action={changePasswordAction} /> : null}
+              {/* Wide screens have it in the header; phones and tablets only here. */}
+              <div className="space-y-2 lg:hidden">
+                <p className="text-sm text-ink-muted">{t("settings.signOutHint")}</p>
+                <SignOutButton className={buttonClass("secondary")} />
+              </div>
               <DeleteAccountForm
                 action={deleteAccountAction}
                 handle={profile.handle}

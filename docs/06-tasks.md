@@ -68,7 +68,7 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 ## R2 — Closed beta
 
 - [x] B1 · Follows and activity table; write activities from core — M · `DATA` — *v0.1: follows done; the feed reads saves directly, no separate activities table yet.*
-- [x] B2 · Feed page with cursor pagination — M · `UI` — *v0.1: on the home page; `listFeed` supports a `before` cursor, the UI shows the latest 6.*
+- [x] B2 · Feed page with cursor pagination — M · `UI` — *v0.1: on the home page; the home page shows the latest 6, `/feed` has everything, page by page.*
 - [x] B3 · Likes on reviews — S · `BOTH` — *On game pages, the home page and each review; the author gets a notification.*
 - [ ] B4 · Shelves: create, reorder, notes, visibility — L · `BOTH`
 - [x] B5 · Steam link (OpenID) and owned-games import with playtime — L · `DATA` — *v0.1: plus playtime-delta sessions every 6 h, private profiles via the user's own key, and League of Legends via the Riot API. Untested against live Steam/Riot until keys are added.*
@@ -113,8 +113,8 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 
 - [ ] O1 · Personal access tokens and per-token rate limits — M · `DATA`
 - [ ] O2 · OpenAPI document and developer docs page — M · `DATA`
-- [ ] O3 · MCP server: read-only tools first — M · `DATA`
-- [ ] O4 · OAuth for MCP and third-party apps; write tools — L · `DATA`
+- [x] O3 · MCP server: read-only tools first — M · `DATA` — *`/mcp`: public game data.*
+- [ ] O4 · OAuth for MCP and third-party apps; write tools — L · `DATA` — *Done for AI assistants (`/mcp/me`, Settings → Connected assistants); other apps still to do.*
 - [ ] O5 · Game embeddings with `pgvector`; "similar games" — M · `DATA`
 - [ ] O6 · "What should I play next" — L · `BOTH` — *A first, non-AI version shipped: `/next` picks from the queue by mood (catalogue tags), with a reroll.*
 - [ ] O7 · Natural-language search — M · `BOTH`

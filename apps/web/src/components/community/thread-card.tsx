@@ -3,7 +3,7 @@ import Link from "next/link";
 import { type CardGame, GameCard } from "@/components/game/game-card";
 import { Avatar } from "@/components/profile/avatar";
 import { formatRelative } from "@/lib/format";
-import { t } from "@/lib/i18n";
+import { t, tn } from "@/lib/i18n";
 import { SpoilerTitle } from "./spoiler-title";
 
 export type ThreadPreview = Awaited<ReturnType<typeof listCommunityThreads>>["threads"][number];
@@ -81,16 +81,18 @@ export function ThreadCard({
             {formatRelative(thread.lastActivityAt)}
           </time>
           <span aria-hidden="true">·</span>
-          <span>{t("community.replies", { count: thread.replyCount })}</span>
+          <span>{tn("community.replies", thread.replyCount)}</span>
           {thread.kind === "guide" && thread.helpfulCount > 0 ? (
-            <span>· {t("community.helpfulCount", { count: thread.helpfulCount })}</span>
+            <span>· {tn("community.helpfulCount", thread.helpfulCount)}</span>
           ) : null}
         </div>
       </div>
       <Link
         href={`/community/${thread.id}`}
         className="community-thread-arrow"
-        aria-label={`Open ${thread.hasSpoilers ? t("community.spoilerTitle") : thread.title}`}
+        aria-label={t("community.open", {
+          title: thread.hasSpoilers ? t("community.spoilerTitle") : thread.title,
+        })}
       >
         ↗
       </Link>

@@ -12,7 +12,8 @@ import { Spoiler } from "@/components/save/spoiler";
 import { PageTransition } from "@/components/ui/transitions";
 import { communityAvailable } from "@/lib/community-availability";
 import { formatDate } from "@/lib/format";
-import { t } from "@/lib/i18n";
+import { t, tn } from "@/lib/i18n";
+import { firstValues } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
 import {
   acceptReplyAction,
@@ -59,7 +60,7 @@ export default async function ThreadPage({ params, searchParams }: Props) {
   const db = getDb();
   const thread = await getCommunityThread(db, id, viewer?.id);
   if (!thread) notFound();
-  const { reported } = await searchParams;
+  const { reported } = firstValues(await searchParams);
   const admin = viewer ? await isCommunityModerator(db, viewer.id) : false;
   const canEdit = viewer?.id === thread.authorId;
 
@@ -152,7 +153,7 @@ export default async function ThreadPage({ params, searchParams }: Props) {
 
             <section id="replies" className="community-replies">
               <header>
-                <h2>{t("community.replies", { count: thread.replies.length })}</h2>
+                <h2>{tn("community.replies", thread.replies.length)}</h2>
                 <span aria-hidden="true">▤</span>
               </header>
               {thread.replies.length === 0 ? (
@@ -240,8 +241,8 @@ export default async function ThreadPage({ params, searchParams }: Props) {
             <h2>{thread.gameTitle}</h2>
             <p>
               {t("community.asideStats", {
-                replies: thread.replies.length,
-                helpful: thread.helpfulCount,
+                replies: tn("community.replies", thread.replies.length),
+                helpful: t("community.helpfulShort", { count: thread.helpfulCount }),
               })}
             </p>
             <Link href={`/community?game=${thread.gameSlug}`}>

@@ -9,7 +9,7 @@ import { buttonClass, Mono } from "@/components/ui/primitives";
 import { ReportForm } from "@/components/ui/report-form";
 import { ShareButton } from "@/components/ui/share-button";
 import { formatDate } from "@/lib/format";
-import { t } from "@/lib/i18n";
+import { t, tn } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 import { reportProfileAction, setBlockedAction, setFollowingAction } from "./actions";
@@ -58,7 +58,7 @@ export default async function ProfileLayout({
             <p className="mt-1 flex gap-4 text-sm">
               <Link href={`${base}/followers`} className="hover:text-signal-text">
                 <strong className="font-display">{network.followers}</strong>{" "}
-                <span className="text-ink-muted">{t("profile.followers")}</span>
+                <span className="text-ink-muted">{tn("profile.followers", network.followers)}</span>
               </Link>
               <Link href={`${base}/following`} className="hover:text-signal-text">
                 <strong className="font-display">{network.following}</strong>{" "}
@@ -127,7 +127,7 @@ export default async function ProfileLayout({
             >
               <dd className="font-display text-2xl font-bold">{counts[key]}</dd>
               <dt className="font-mono text-[10px] leading-tight text-ink-muted">
-                {t(`profile.counts.${key}`)}
+                {tn(`profile.counts.${key}`, counts[key])}
               </dt>
             </div>
           ))}

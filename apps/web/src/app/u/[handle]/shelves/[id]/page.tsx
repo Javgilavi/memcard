@@ -10,7 +10,7 @@ import { ReportForm } from "@/components/ui/report-form";
 import { ShareButton } from "@/components/ui/share-button";
 import { PageTransition } from "@/components/ui/transitions";
 import { formatDate, formatYear } from "@/lib/format";
-import { t } from "@/lib/i18n";
+import { t, tn } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
 import { absoluteUrl, openGraphBase } from "@/lib/site";
 import { truncate } from "@/lib/text";
@@ -27,9 +27,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const path = `/u/${encodeURIComponent(profile.handle)}/shelves/${list.id}`;
   const description = list.description
     ? truncate(list.description, 200)
-    : t("lists.metaDescription", {
+    : tn("lists.metaDescription", list.items.length, {
         title: list.title,
-        count: list.items.length,
         name: profile.name,
       });
   return {

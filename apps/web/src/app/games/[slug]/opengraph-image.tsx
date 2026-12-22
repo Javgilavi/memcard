@@ -2,7 +2,7 @@ import { formatAverage, getGameStats } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { cachedGame } from "@/lib/catalogue-cache";
 import { formatYear } from "@/lib/format";
-import { t } from "@/lib/i18n";
+import { t, tn } from "@/lib/i18n";
 import {
   Blocks,
   CARD_SIZE,
@@ -37,7 +37,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         <Blocks rating={stats?.ratingAvg ? Math.round(stats.ratingAvg) : null} />
         <Muted>
           {stats?.ratingCount && average
-            ? t("share.ratings", { avg: average, count: stats.ratingCount })
+            ? tn("share.ratings", stats.ratingCount, { avg: average })
             : t("share.noRatings")}
         </Muted>
       </div>

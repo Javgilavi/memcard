@@ -219,6 +219,10 @@ We do not build a game database. We mirror public ones. The full comparison of s
 - Rate limits on sign-in, sign-up, and every write.
 - User text rendered as plain text or a small Markdown subset, sanitised; no raw HTML.
 - Uploaded avatars re-encoded on the server and size-limited.
+- Security headers on every response (`next.config.ts`): a content policy, no framing, no MIME sniffing. Scripts allow
+  `'unsafe-inline'` because Next streams inline scripts; nonces would make every page dynamic.
+- Addresses are untrusted: pages read `searchParams` through `firstValues()` (a repeated parameter arrives as an array),
+  `proxy.ts` answers 400 to null bytes and broken escapes, and `next=` goes through `safeNext()` so a link can't lead off the site.
 - Secrets only in the host's environment configuration, never in the repo.
 - Dependabot and `pnpm audit` in CI.
 

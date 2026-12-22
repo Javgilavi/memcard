@@ -20,10 +20,13 @@ export function RatingInput({
   const [hover, setHover] = useState<number | null>(null);
   const shown = hover ?? value;
 
-  function valueAt(event: MouseEvent<HTMLButtonElement>, block: number) {
-    const rect = event.currentTarget.getBoundingClientRect();
+  // The blocks are drawn inside one slider, so the pointer is read here, not per block.
+  function valueAt(event: MouseEvent<HTMLElement>) {
+    const block = (event.target as HTMLElement).closest<HTMLElement>("[data-block]");
+    if (!block) return null;
+    const rect = block.getBoundingClientRect();
     const leftHalf = event.clientX - rect.left < rect.width / 2;
-    return block * 2 - (leftHalf ? 1 : 0);
+    return Number(block.dataset.block) * 2 - (leftHalf ? 1 : 0);
   }
 
   function onKeyDown(event: KeyboardEvent) {
@@ -52,26 +55,28 @@ export function RatingInput({
         aria-valuemin={0}
         aria-valuemax={10}
         aria-valuenow={value}
-        aria-valuetext={value ? `${formatBlocks(value)} blocks` : "No rating"}
+        aria-valuetext={
+          value ? t("save.ratingBlocks", { blocks: formatBlocks(value) }) : t("save.ratingNone")
+        }
         onKeyDown={onKeyDown}
+        onPointerMove={(e) => {
+          const at = valueAt(e);
+          if (at !== null) setHover(at);
+        }}
         onPointerLeave={() => setHover(null)}
-        className="flex gap-1 rounded-sm"
+        onClick={(e) => {
+          const next = valueAt(e);
+          if (next !== null) setValue(next === value ? 0 : next);
+        }}
+        className="flex cursor-pointer gap-1 rounded-sm"
         data-testid="rating-input"
       >
         {[1, 2, 3, 4, 5].map((block) => {
           const fill = shown >= block * 2 ? 1 : shown === block * 2 - 1 ? 0.5 : 0;
           return (
-            <button
+            <span
               key={block}
-              type="button"
-              tabIndex={-1}
-              aria-label={`${block} blocks`}
               data-block={block}
-              onPointerMove={(e) => setHover(valueAt(e, block))}
-              onClick={(e) => {
-                const next = valueAt(e, block);
-                setValue(next === value ? 0 : next);
-              }}
               className="relative size-9 border-2 border-signal transition active:scale-95"
             >
               <span
@@ -80,7 +85,7 @@ export function RatingInput({
                 className={`absolute inset-y-0 left-0 bg-signal transition-[width] duration-150 ${fill > 0 ? "block-pop" : ""}`}
                 style={{ width: `${fill * 100}%` }}
               />
-            </button>
+            </span>
           );
         })}
       </div>
