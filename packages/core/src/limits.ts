@@ -38,6 +38,8 @@ export const HOURLY_LIMITS = {
   upload: 20,
   /** Confirmed imports (each one may add hundreds of games). */
   import: 20,
+  /** Syncing a connected account by hand, and connecting one. */
+  sync: 30,
   /** Verification emails, the one sent at sign-up included. */
   "verify-email": 3,
 } as const;

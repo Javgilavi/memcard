@@ -3,6 +3,7 @@
 import {
   assertCanPostPublicly,
   assertWithinLimit,
+  disconnectAllApps,
   forgetDeletedAccount,
   hasPassword,
   listSavedGameIds,
@@ -180,7 +181,8 @@ export async function setWeeklyEmailAction(weekly: boolean) {
 
 /**
  * Changes the password: the current one first, checked against the same five
- * tries an hour as deleting the account. Every other device is signed out.
+ * tries an hour as deleting the account. Every other device is signed out, and
+ * AI assistants have to be connected again.
  */
 export async function changePasswordAction(_state: FormState, data: FormData): Promise<FormState> {
   const viewer = await requireViewer("/settings");
@@ -214,5 +216,6 @@ export async function changePasswordAction(_state: FormState, data: FormData): P
     return { ok: false, message: t("errors.generic") };
   }
   await releaseDeleteAttempt(db, attempt);
+  await disconnectAllApps(db, viewer.id);
   return { ok: true };
 }

@@ -50,8 +50,10 @@ export async function listFeed(
         isNull(saves.importedAt),
         options.before ? lt(saves.createdAt, options.before) : undefined,
         options.after
-          ? sql`(${saves.createdAt}, ${saves.id}) < (
-              select c.created_at, c.id from ${saves} c where c.id = ${options.after})`
+          ? // A save deleted since the last page can't say where to go on: start again.
+            sql`(not exists (select 1 from ${saves} c where c.id = ${options.after})
+              or (${saves.createdAt}, ${saves.id}) < (
+                select c.created_at, c.id from ${saves} c where c.id = ${options.after}))`
           : undefined,
       ),
     )

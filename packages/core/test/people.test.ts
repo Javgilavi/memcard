@@ -34,6 +34,11 @@ describe("people", () => {
     expect(rows.map((row) => row.game.title)).toEqual(["Hades"]);
     expect(rows[0]?.friends.map((f) => f.name)).toEqual(["Luis", "Ana"]);
     expect(await friendsPlaying(db, stranger.id)).toEqual([]);
+
+    // One card asked for: the newest game, with everybody on it.
+    await setStatus(db, ana.id, celeste.id, "playing");
+    const [one, ...rest] = await friendsPlaying(db, me.id, { limit: 1 });
+    expect([one?.game.title, one?.friends.length, rest.length]).toEqual(["Celeste", 1, 0]);
   });
 
   it("shows how followed people rated a game, best first, and who still plays it", async () => {

@@ -65,6 +65,8 @@ const nextConfig: NextConfig = {
           ...(process.env.NODE_ENV === "production"
             ? [{ key: "Content-Security-Policy", value: CONTENT_SECURITY_POLICY }]
             : []),
+          // Browsers ignore it over plain http, so local builds are unaffected.
+          { key: "Strict-Transport-Security", value: "max-age=63072000" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

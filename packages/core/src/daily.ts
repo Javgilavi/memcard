@@ -3,6 +3,7 @@ import { dailyChallenges, dailyProgress, follows, games, users } from "@memcard/
 import { and, asc, desc, eq, gt, gte, inArray, lt, sql } from "drizzle-orm";
 import { draftForDay } from "./daily-content.ts";
 import { CoreError } from "./errors.ts";
+import { notBlocked, type SafetyOptions } from "./safety.ts";
 
 export const MAX_DAILY_GUESSES = 6;
 export type DailyKind = "wordle" | "clues" | "cover" | "audio";
@@ -247,7 +248,12 @@ export type DailyPatternRow = Mark[] | "miss" | "hit";
  * how many tries they used and, once the viewer has finished too, the pattern of each try
  * (Wordle colours without the letters, or a miss/hit per try), like a shared Wordle grid.
  */
-export async function dailyFriendsToday(db: DbOrTx, viewerId: string, day: string) {
+export async function dailyFriendsToday(
+  db: DbOrTx,
+  viewerId: string,
+  day: string,
+  safety: SafetyOptions = {},
+) {
   const [challenge] = await db.select().from(dailyChallenges).where(eq(dailyChallenges.day, day));
   if (!challenge) return [];
   const rows = await db
@@ -266,7 +272,13 @@ export async function dailyFriendsToday(db: DbOrTx, viewerId: string, day: strin
       and(eq(dailyProgress.userId, follows.followedId), eq(dailyProgress.day, day)),
     )
     .innerJoin(users, eq(users.id, follows.followedId))
-    .where(and(eq(follows.followerId, viewerId), gt(sql`cardinality(${dailyProgress.guesses})`, 0)))
+    .where(
+      and(
+        eq(follows.followerId, viewerId),
+        notBlocked(viewerId, users.id, safety),
+        gt(sql`cardinality(${dailyProgress.guesses})`, 0),
+      ),
+    )
     .orderBy(desc(dailyProgress.points), asc(users.handle))
     .limit(50);
   const viewerDone = await finishedDaily(db, viewerId, day);

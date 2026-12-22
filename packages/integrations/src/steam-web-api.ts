@@ -1,5 +1,7 @@
 /** The official Steam Web API (needs a Web API key: ours, or the user's own for a private profile). */
 
+import { IntegrationError } from "./errors.ts";
+
 export interface OwnedGame {
   appid: number;
   name?: string;
@@ -17,8 +19,8 @@ export class SteamWebApi {
     const url = `https://api.steampowered.com/${path}?${new URLSearchParams({ key: this.key, format: "json", ...params })}`;
     const response = await this.fetchFn(url, { signal: AbortSignal.timeout(15_000) });
     if (response.status === 401 || response.status === 403)
-      throw new Error("Steam rejected the API key");
-    if (!response.ok) throw new Error(`Steam Web API error ${response.status}`);
+      throw new IntegrationError("Steam rejected the API key");
+    if (!response.ok) throw new IntegrationError(`Steam Web API error ${response.status}`);
     return (await response.json()) as T;
   }
 

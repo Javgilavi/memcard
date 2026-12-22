@@ -125,6 +125,8 @@ test("a library list counts its games and can be searched", async ({ page }) => 
   await page.goto(`/u/${handle}/queue`);
   await expect(page.getByRole("link", { name: "Queued 2" })).toBeVisible();
   await expect(gameCardLinks(page)).toHaveCount(2);
+  await page.goto(`/u/${handle}/queue?page=9`); // past the end: the last page there is
+  await expect(gameCardLinks(page)).toHaveCount(2);
   await page.goto(`/u/${handle}/queue?q=CELEST`);
   await expect(gameCardLinks(page)).toHaveCount(1);
   await page.getByRole("searchbox", { name: "Search this list" }).fill("zelda");

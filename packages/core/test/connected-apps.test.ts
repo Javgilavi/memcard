@@ -7,7 +7,13 @@ import {
 import { createTestDb, insertUser, resetDb } from "@memcard/db/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { disconnectApp, getOAuthClient, isAppConnected, listConnectedApps } from "../src/index.ts";
+import {
+  disconnectAllApps,
+  disconnectApp,
+  getOAuthClient,
+  isAppConnected,
+  listConnectedApps,
+} from "../src/index.ts";
 
 const db = createTestDb();
 afterAll(() => db.close());
@@ -95,5 +101,17 @@ describe("assistants connected to an account", () => {
     expect(
       await db.select().from(oauthAccessTokens).where(eq(oauthAccessTokens.userId, ben.id)),
     ).toHaveLength(1);
+  });
+
+  it("disconnects every assistant of one player, and nobody else's", async () => {
+    const [ana, ben] = [await insertUser(db), await insertUser(db)];
+    await connect(ana.id, "claude", ["diary:read"]);
+    await connect(ana.id, "chatgpt", ["diary:read"]);
+    await connect(ben.id, "claude", ["diary:read"]);
+    await disconnectAllApps(db, ana.id);
+    expect(await listConnectedApps(db, ana.id)).toEqual([]);
+    const left = await db.select({ userId: oauthRefreshTokens.userId }).from(oauthRefreshTokens);
+    expect(left).toEqual([{ userId: ben.id }]);
+    expect(await isAppConnected(db, ben.id, "claude")).toBe(true);
   });
 });

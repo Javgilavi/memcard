@@ -8,7 +8,7 @@ import {
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { GameGrid } from "@/components/game/game-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass } from "@/components/ui/primitives";
@@ -61,6 +61,11 @@ export default async function QueuePage({ params, searchParams }: Props) {
     const params = { status, sort, q: search, ...next };
     return `?${new URLSearchParams(Object.entries(params).filter(([, value]) => value))}`;
   };
+  // A page past the end (the list got shorter): the last one, or the first of a search.
+  if (games.length === 0 && page > 1) {
+    const last = search ? 1 : Math.max(1, Math.ceil(counts[status] / PAGE_SIZE));
+    redirect(`/u/${encodeURIComponent(profile.handle)}/queue${href({ page: String(last) })}`);
+  }
 
   return (
     <PageTransition>

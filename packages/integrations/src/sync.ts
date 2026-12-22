@@ -10,6 +10,7 @@ import type { Db } from "@memcard/db";
 import { connectedAccounts, gameLinks, games } from "@memcard/db/schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { decryptSecret } from "./crypto.ts";
+import { IntegrationError, playerMessage } from "./errors.ts";
 import { RiotApi, type RiotRegion } from "./riot-api.ts";
 import { SteamWebApi } from "./steam-web-api.ts";
 
@@ -67,7 +68,7 @@ export async function syncSteamAccount(
       ? decryptSecret(linked.encryptedApiKey, config.secret)
       : config.steamApiKey;
     if (!key)
-      throw new Error("No Steam Web API key: add STEAM_API_KEY, or your own key in Settings");
+      throw new IntegrationError("Add your own Steam Web API key below to bring your library in.");
     const owned = await new SteamWebApi(key, config.fetch).ownedGames(linked.externalId);
     if (owned === null) {
       await recordSyncResult(db, userId, "steam", { status: "private" });
@@ -103,7 +104,7 @@ export async function syncSteamAccount(
     await recordSyncResult(db, userId, "steam", { status: "ok" });
     return { status: "ok", games: result.tracked, minutes: result.sessionMinutes };
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = playerMessage(error);
     await recordSyncResult(db, userId, "steam", { status: "error", error: message });
     return { status: "error", error: message };
   }
@@ -127,9 +128,12 @@ export async function syncRiotAccount(
   const linked = await account(db, userId, "riot");
   if (!linked) return { status: "error", error: "Riot isn't connected" };
   try {
-    if (!config.riotApiKey) throw new Error("No Riot API key: add RIOT_API_KEY");
+    if (!config.riotApiKey)
+      throw new IntegrationError(
+        "League of Legends can't be reached right now. Please try again later.",
+      );
     const gameId = await leagueOfLegends(db);
-    if (!gameId) throw new Error("League of Legends isn't in the catalogue (run pnpm db:seed)");
+    if (!gameId) throw new IntegrationError("League of Legends isn't in our catalogue yet.");
     // Re-read a day before the last sync so a day's session is complete.
     const since = linked.lastSyncedAt
       ? new Date(linked.lastSyncedAt.getTime() - 86_400_000)
@@ -148,7 +152,7 @@ export async function syncRiotAccount(
       minutes: Math.round(days.reduce((n, d) => n + d.minutes, 0)),
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = playerMessage(error);
     await recordSyncResult(db, userId, "riot", { status: "error", error: message });
     return { status: "error", error: message };
   }

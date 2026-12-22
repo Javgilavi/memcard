@@ -1,6 +1,6 @@
 import type { DbOrTx } from "@memcard/db";
 import { follows, games, libraryEntries, reviews, saves, users } from "@memcard/db/schema";
-import { and, desc, eq, ne, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { type GameSummary, summaryColumns } from "./games.ts";
 import { notBlocked, type SafetyOptions, shownReview } from "./safety.ts";
 import type { LibraryStatus } from "./validation.ts";
@@ -32,6 +32,20 @@ export async function friendsPlaying(
   viewerId: string,
   { limit = 12, safety }: { limit?: number } & SafetyOptions = {},
 ): Promise<FriendsPlayingGame[]> {
+  const theirs = and(eq(follows.followerId, viewerId), notBlocked(viewerId, users.id, { safety }));
+  const playing = and(eq(libraryEntries.userId, users.id), eq(libraryEntries.status, "playing"));
+  // The games first, so one that everybody plays doesn't crowd out the rest.
+  const newest = await db
+    .select({ gameId: libraryEntries.gameId })
+    .from(follows)
+    .innerJoin(users, eq(users.id, follows.followedId))
+    .innerJoin(libraryEntries, playing)
+    .where(theirs)
+    .groupBy(libraryEntries.gameId)
+    .orderBy(desc(sql`max(${libraryEntries.updatedAt})`), libraryEntries.gameId)
+    .limit(Math.min(Math.max(limit, 1), 50));
+  if (newest.length === 0) return [];
+  const gameIds = newest.map((g) => g.gameId);
   const rows = await db
     .select({
       game: summaryColumns,
@@ -42,21 +56,20 @@ export async function friendsPlaying(
     })
     .from(follows)
     .innerJoin(users, eq(users.id, follows.followedId))
-    .innerJoin(
-      libraryEntries,
-      and(eq(libraryEntries.userId, users.id), eq(libraryEntries.status, "playing")),
-    )
+    .innerJoin(libraryEntries, playing)
     .innerJoin(games, eq(games.id, libraryEntries.gameId))
-    .where(and(eq(follows.followerId, viewerId), notBlocked(viewerId, users.id, { safety })))
-    .orderBy(desc(libraryEntries.updatedAt), users.handle)
-    .limit(Math.min(Math.max(limit, 1), 50) * 4);
+    .where(and(theirs, inArray(libraryEntries.gameId, gameIds)))
+    .orderBy(desc(libraryEntries.updatedAt), users.handle);
   const byGame = new Map<string, FriendsPlayingGame>();
   for (const { game, ...friend } of rows) {
     const entry = byGame.get(game.id);
     if (entry) entry.friends.push(friend);
-    else if (byGame.size < limit) byGame.set(game.id, { game, friends: [friend] });
+    else byGame.set(game.id, { game, friends: [friend] });
   }
-  return [...byGame.values()];
+  return gameIds.flatMap((id) => {
+    const entry = byGame.get(id);
+    return entry ? [entry] : [];
+  });
 }
 
 export interface FriendOnGame extends PersonBrief {

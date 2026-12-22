@@ -5,6 +5,7 @@ import {
   clearEmailVerification,
   clearResetLinks,
   discardResetLink,
+  disconnectAllApps,
   isCoreError,
   isRateLimited,
   newAccountProfile,
@@ -117,6 +118,7 @@ const createAuth = () =>
             },
             onPasswordReset: async ({ user }: { user: { id: string } }) => {
               await clearResetLinks(getDb(), user.id);
+              await disconnectAllApps(getDb(), user.id);
             },
             resetPasswordTokenExpiresIn: 60 * 60,
             revokeSessionsOnPasswordReset: true,
@@ -237,7 +239,7 @@ const createAuth = () =>
           before: async (user) => {
             const requested = typeof user.handle === "string" ? user.handle : undefined;
             try {
-              const handle = await resolveNewHandle(getDb(), requested, user.name || user.email);
+              const handle = await resolveNewHandle(getDb(), requested, user.name || "player");
               const { name, image } = newAccountProfile(user);
               return { data: { ...user, handle, name, image } };
             } catch (error) {

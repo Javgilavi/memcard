@@ -11,6 +11,7 @@ import { formatMonth } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { firstValues } from "@/lib/search-params";
 import { requireViewer } from "@/lib/session";
+import { socialAvailable } from "@/lib/social-availability";
 import { resetDailyProgressAction } from "./actions";
 import { selectedDailyDay } from "./day";
 import "./daily.css";
@@ -39,7 +40,7 @@ export default async function DailyPage({
     dailyLeaderboards(db, viewer.id, day),
   ]);
   // After the puzzle: the first visit of the day is what creates it.
-  const friends = await dailyFriendsToday(db, viewer.id, day);
+  const friends = await dailyFriendsToday(db, viewer.id, day, { safety: socialAvailable() });
 
   return (
     <PageTransition>
