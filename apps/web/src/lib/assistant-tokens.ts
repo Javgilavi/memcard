@@ -4,9 +4,10 @@ import { isAppConnected } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { type AuthInfo, OAuthError, OAuthErrorCode } from "@modelcontextprotocol/server";
 import { authIssuer, mcpAccountUrl } from "./assistants";
-import { auth } from "./auth";
+import { getAuth } from "./auth";
 
-const resource = oauthProviderResourceClient(auth).getActions();
+const createResource = () => oauthProviderResourceClient(getAuth()).getActions();
+let resource: ReturnType<typeof createResource> | undefined;
 
 /**
  * Checks an assistant's access token for /mcp/me: signed by memcard (the JWT plugin's keys),
@@ -14,6 +15,7 @@ const resource = oauthProviderResourceClient(auth).getActions();
  * assistant in Settings (a disconnect takes effect at once, not when the token expires).
  */
 export async function verifyAssistantToken(token: string): Promise<AuthInfo> {
+  resource ??= createResource();
   let payload: Awaited<ReturnType<typeof resource.verifyBearerToken>>;
   try {
     payload = await resource.verifyBearerToken(token, {

@@ -21,7 +21,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { type FormState, formString, toFormState } from "@/lib/actions";
-import { auth } from "@/lib/auth";
+import { getAuth } from "@/lib/auth";
 import { digestAvailable } from "@/lib/digest";
 import { emailAvailable } from "@/lib/email";
 import { t } from "@/lib/i18n";
@@ -119,7 +119,7 @@ export async function deleteAccountAction(_state: FormState, data: FormData): Pr
   }
 
   try {
-    await auth.api.deleteUser({
+    await getAuth().api.deleteUser({
       body: needsPassword ? { password: password as string } : {},
       headers: await headers(),
     });
@@ -148,10 +148,10 @@ export async function deleteAccountAction(_state: FormState, data: FormData): Pr
  */
 export async function sendResetLinkAction(_state: FormState, _data: FormData): Promise<FormState> {
   await requireViewer("/settings");
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await getAuth().api.getSession({ headers: await headers() });
   if (!session) return { ok: false, message: t("auth.genericError") };
   try {
-    await auth.api.requestPasswordReset({
+    await getAuth().api.requestPasswordReset({
       body: { email: session.user.email, redirectTo: "/reset-password" },
       headers: await headers(),
     });
@@ -199,7 +199,7 @@ export async function changePasswordAction(_state: FormState, data: FormData): P
   const attempt = await reserveDeleteAttempt(db, viewer.id);
   if (!attempt) return { ok: false, message: t("account.tooManyAttempts") };
   try {
-    await auth.api.changePassword({
+    await getAuth().api.changePassword({
       body: { currentPassword: current, newPassword: next, revokeOtherSessions: true },
       headers: await headers(),
     });

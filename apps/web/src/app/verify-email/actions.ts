@@ -1,7 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
+import { getAuth } from "@/lib/auth";
 import { t } from "@/lib/i18n";
 import { getPendingVerification, requireViewer } from "@/lib/session";
 
@@ -11,7 +11,7 @@ export async function resendVerificationAction(): Promise<{ ok: boolean; message
   const pending = await getPendingVerification();
   if (!pending) return { ok: true, message: t("verify.doneBody") };
   try {
-    await auth.api.sendVerificationEmail({
+    await getAuth().api.sendVerificationEmail({
       body: { email: pending.email },
       headers: await headers(),
     });

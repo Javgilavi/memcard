@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { FormState } from "@/lib/actions";
 import { formString } from "@/lib/actions";
-import { auth } from "@/lib/auth";
+import { getAuth } from "@/lib/auth";
 import { t } from "@/lib/i18n";
 
 /**
@@ -15,7 +15,7 @@ import { t } from "@/lib/i18n";
 export async function requestResetAction(_prev: FormState, data: FormData): Promise<FormState> {
   const email = formString(data, "email") ?? "";
   try {
-    await auth.api.requestPasswordReset({
+    await getAuth().api.requestPasswordReset({
       body: { email, redirectTo: "/reset-password" },
       headers: await headers(),
     });
@@ -40,7 +40,7 @@ export async function resetPasswordAction(
 ): Promise<FormState> {
   const newPassword = typeof data.get("password") === "string" ? String(data.get("password")) : "";
   try {
-    await auth.api.resetPassword({ body: { newPassword, token }, headers: await headers() });
+    await getAuth().api.resetPassword({ body: { newPassword, token }, headers: await headers() });
   } catch (error) {
     if (!(error instanceof APIError)) throw error;
     const code = (error.body as { code?: string } | undefined)?.code;

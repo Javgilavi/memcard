@@ -18,8 +18,9 @@
   },
   "dependencies": {
     "@opentelemetry/api": "1.9.1",
+    "@vercel/functions": "4.0.7",
     "drizzle-orm": "0.45.3",
-    "postgres": "3.4.9"
+    "postgres": "4.3.0"
   },
   "devDependencies": {
     "@memcard/config": "workspace:*",
