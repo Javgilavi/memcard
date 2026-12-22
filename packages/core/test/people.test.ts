@@ -3,7 +3,9 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   blockUser,
   follow,
+  friendsOnGame,
   friendsPlaying,
+  logSave,
   searchPeople,
   setStatus,
   suggestPeople,
@@ -32,6 +34,38 @@ describe("people", () => {
     expect(rows.map((row) => row.game.title)).toEqual(["Hades"]);
     expect(rows[0]?.friends.map((f) => f.name)).toEqual(["Luis", "Ana"]);
     expect(await friendsPlaying(db, stranger.id)).toEqual([]);
+  });
+
+  it("shows how followed people rated a game, best first, and who still plays it", async () => {
+    const me = await insertUser(db);
+    const ana = await insertUser(db, { name: "Ana" });
+    const luis = await insertUser(db, { name: "Luis" });
+    const eva = await insertUser(db, { name: "Eva" });
+    const blocker = await insertUser(db);
+    const other = await insertUser(db, { name: "No game" });
+    const stranger = await insertUser(db);
+    const hades = await insertGame(db);
+    const celeste = await insertGame(db);
+    for (const person of [ana, luis, eva, other]) await follow(db, me.id, person.id);
+    const reviewed = await logSave(db, ana.id, {
+      gameId: hades.id,
+      rating: 4,
+      review: { body: "Not for me", hasSpoilers: false },
+    });
+    await logSave(db, ana.id, { gameId: hades.id, rating: 7, isReplay: true });
+    await logSave(db, luis.id, { gameId: hades.id, rating: 9 });
+    await setStatus(db, eva.id, hades.id, "playing");
+    await setStatus(db, other.id, celeste.id, "playing");
+    await logSave(db, stranger.id, { gameId: hades.id, rating: 10 });
+    await logSave(db, blocker.id, { gameId: hades.id, rating: 10 });
+    await blockUser(db, blocker.id, me.id);
+
+    const friends = await friendsOnGame(db, me.id, hades.id);
+    expect(friends.map((f) => [f.name, f.rating, f.status, f.reviewSaveId])).toEqual([
+      ["Luis", 9, "finished", null],
+      ["Ana", 7, "finished", reviewed.id],
+      ["Eva", null, "playing", null],
+    ]);
   });
 
   it("finds people by handle or name, never the searcher or someone blocked", async () => {

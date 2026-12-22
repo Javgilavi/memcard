@@ -1,6 +1,6 @@
 import type { DbOrTx } from "@memcard/db";
 import { follows, games, reviews, saves, users } from "@memcard/db/schema";
-import { and, desc, eq, isNull, lt } from "drizzle-orm";
+import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import { isGoty, primaryGenreSlug } from "./games.ts";
 import { notBlocked, reviewShown, type SafetyOptions } from "./safety.ts";
 
@@ -11,11 +11,13 @@ import { notBlocked, reviewShown, type SafetyOptions } from "./safety.ts";
  * activities table can come later if we add other kinds of activity.
  * Reviews moderators hid are left off their saves; blocking removes follows,
  * and anyone blocked either way is left out too, in case a follow slipped in.
+ * `after`, a save id, continues right after that entry; its row is read in SQL,
+ * so its exact time is used.
  */
 export async function listFeed(
   db: DbOrTx,
   userId: string,
-  options: { before?: Date; limit?: number } & SafetyOptions = {},
+  options: { before?: Date; after?: string; limit?: number } & SafetyOptions = {},
 ) {
   const rows = await db
     .select({
@@ -47,9 +49,13 @@ export async function listFeed(
         // Imported games were played elsewhere, some time ago: they'd bury the feed.
         isNull(saves.importedAt),
         options.before ? lt(saves.createdAt, options.before) : undefined,
+        options.after
+          ? sql`(${saves.createdAt}, ${saves.id}) < (
+              select c.created_at, c.id from ${saves} c where c.id = ${options.after})`
+          : undefined,
       ),
     )
-    .orderBy(desc(saves.createdAt))
+    .orderBy(desc(saves.createdAt), desc(saves.id))
     .limit(options.limit ?? 30);
   return rows.map((r) => ({ ...r, review: r.review?.body ? r.review : null }));
 }

@@ -213,6 +213,9 @@ describe("follows and feed", () => {
     ]);
     expect(feed[1]?.review?.body).toBe("Great");
     expect(await listFeed(db, me.id, { before: feed[0]!.createdAt })).toHaveLength(1);
+    const older = await listFeed(db, me.id, { after: feed[0]!.saveId });
+    expect(older.map((f) => f.saveId)).toEqual([feed[1]!.saveId]);
+    expect(await listFeed(db, me.id, { after: feed[1]!.saveId })).toEqual([]);
   });
 });
 

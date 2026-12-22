@@ -1,8 +1,9 @@
 import type { DbOrTx } from "@memcard/db";
-import { follows, games, libraryEntries, users } from "@memcard/db/schema";
+import { follows, games, libraryEntries, reviews, saves, users } from "@memcard/db/schema";
 import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { type GameSummary, summaryColumns } from "./games.ts";
-import { notBlocked, type SafetyOptions } from "./safety.ts";
+import { notBlocked, type SafetyOptions, shownReview } from "./safety.ts";
+import type { LibraryStatus } from "./validation.ts";
 
 /**
  * Finding friends and seeing what they play: the home page's "Friends are
@@ -56,6 +57,60 @@ export async function friendsPlaying(
     else if (byGame.size < limit) byGame.set(game.id, { game, friends: [friend] });
   }
   return [...byGame.values()];
+}
+
+export interface FriendOnGame extends PersonBrief {
+  status: LibraryStatus | null;
+  /** Their latest rating of the game (1–10). */
+  rating: number | null;
+  /** Their latest save with a review anyone can read, to link to. */
+  reviewSaveId: string | null;
+}
+
+/**
+ * People you follow who have this game on any status or have saved it: how
+ * they rated it and where they are with it. Those who rated it come first,
+ * highest rating first.
+ */
+export async function friendsOnGame(
+  db: DbOrTx,
+  viewerId: string,
+  gameId: string,
+  { limit = 12, safety }: { limit?: number } & SafetyOptions = {},
+): Promise<FriendOnGame[]> {
+  const theirs = sql`s.user_id = ${personId} and s.game_id = ${gameId}`;
+  const rating = sql<number | null>`(
+    select s.rating from ${saves} s where ${theirs} and s.rating is not null
+     order by s.created_at desc limit 1)`;
+  return db
+    .select({
+      id: users.id,
+      handle: users.handle,
+      name: users.name,
+      image: users.image,
+      status: libraryEntries.status,
+      rating,
+      reviewSaveId: sql<string | null>`(
+        select s.id from ${saves} s join ${reviews} r on r.save_id = s.id
+         where ${theirs} and r.body <> '' and ${shownReview("r")}
+         order by s.created_at desc limit 1)`,
+    })
+    .from(follows)
+    .innerJoin(users, eq(users.id, follows.followedId))
+    .leftJoin(
+      libraryEntries,
+      and(eq(libraryEntries.userId, users.id), eq(libraryEntries.gameId, gameId)),
+    )
+    .where(
+      and(
+        eq(follows.followerId, viewerId),
+        sql`(${libraryEntries.status} is not null
+          or exists (select 1 from ${saves} s where ${theirs}))`,
+        notBlocked(viewerId, users.id, { safety }),
+      ),
+    )
+    .orderBy(sql`${rating} desc nulls last`, users.handle)
+    .limit(limit);
 }
 
 /** The listed user's id, qualified: drizzle prints a bare "id" in select lists, which subqueries misread. */
