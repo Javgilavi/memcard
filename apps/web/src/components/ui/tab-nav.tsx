@@ -8,6 +8,8 @@ export interface TabItem {
   href: string;
   label: string;
   active: boolean;
+  /** Shown small after the label. */
+  count?: number;
 }
 
 /**
@@ -66,6 +68,12 @@ export function TabNav({
             }`}
           >
             {item.label}
+            {item.count ? (
+              <>
+                {" "}
+                <span className="ml-1 font-mono text-[10px] font-normal">{item.count}</span>
+              </>
+            ) : null}
           </Link>
         ))}
       </div>

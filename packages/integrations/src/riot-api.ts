@@ -1,5 +1,7 @@
 /** Riot Games API: account by Riot ID and League of Legends match history (needs RIOT_API_KEY). */
 
+import { IntegrationError } from "./errors.ts";
+
 export const RIOT_REGIONS = ["americas", "europe", "asia", "sea"] as const;
 export type RiotRegion = (typeof RIOT_REGIONS)[number];
 
@@ -28,18 +30,23 @@ export class RiotApi {
         `https://${region}.api.riotgames.com${path}`,
         {
           headers: { "X-Riot-Token": this.key },
+          signal: AbortSignal.timeout(15_000),
         },
       );
       if (response.ok) return (await response.json()) as T;
       if (response.status === 404)
-        throw new Error("Riot account not found — check the name and #tag");
+        throw new IntegrationError("Riot account not found — check the name and #tag");
       if (response.status === 401 || response.status === 403)
-        throw new Error("Riot rejected the API key");
+        // Usually memcard's key expired (Riot's development keys last a day): nothing the player
+        // can fix, so say so plainly.
+        throw new IntegrationError(
+          "League of Legends can't be reached right now. Please try again later.",
+        );
       if (response.status === 429 && attempt < 3) {
         await this.sleep(Number(response.headers.get("retry-after") ?? 2) * 1000);
         continue;
       }
-      throw new Error(`Riot API error ${response.status}`);
+      throw new IntegrationError(`Riot API error ${response.status}`);
     }
   }
 

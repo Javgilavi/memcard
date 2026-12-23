@@ -11,7 +11,7 @@ test("sign up, find a game, log it with a rating and review, see it in the diary
   const dialog = page.getByRole("dialog");
   // The rating is read from where the click lands, so let the sheet finish sliding in.
   await settle(page);
-  await dialog.getByRole("button", { name: "4 blocks" }).click({ position: { x: 30, y: 18 } });
+  await dialog.locator('[data-block="4"]').click({ position: { x: 30, y: 18 } });
   await expect(dialog.getByRole("slider", { name: "Rating" })).toHaveAttribute(
     "aria-valuenow",
     "8",

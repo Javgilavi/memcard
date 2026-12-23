@@ -29,7 +29,10 @@ export async function GET(request: Request) {
   jar.delete({ name: "steam_connect_state", path: "/api/connect/steam" });
   if (!expected || url.searchParams.get("state") !== expected) return back("expired");
 
-  const steamId = await verifySteamLogin(url.searchParams, `${base}/api/connect/steam/callback`);
+  const steamId = await verifySteamLogin(
+    url.searchParams,
+    `${base}/api/connect/steam/callback?state=${expected}`,
+  );
   if (!steamId) return back("failed");
 
   const config = syncConfig();

@@ -21,6 +21,7 @@ export async function getOAuthClient(db: DbOrTx, clientId: string) {
       clientId: oauthClients.clientId,
       name: oauthClients.name,
       uri: oauthClients.uri,
+      redirectUris: oauthClients.redirectUris,
       disabled: oauthClients.disabled,
     })
     .from(oauthClients)
@@ -52,6 +53,18 @@ export async function isAppConnected(db: DbOrTx, userId: string, clientId: strin
     .where(and(eq(oauthConsents.userId, userId), eq(oauthConsents.clientId, clientId)))
     .limit(1);
   return Boolean(row);
+}
+
+/**
+ * Disconnects every assistant. A new password has to lock out whoever got in with the old
+ * one, and assistants they connected would otherwise keep working without a session.
+ */
+export async function disconnectAllApps(db: DbOrTx, userId: string) {
+  await db.transaction(async (tx) => {
+    await tx.delete(oauthAccessTokens).where(eq(oauthAccessTokens.userId, userId));
+    await tx.delete(oauthRefreshTokens).where(eq(oauthRefreshTokens.userId, userId));
+    await tx.delete(oauthConsents).where(eq(oauthConsents.userId, userId));
+  });
 }
 
 /** Disconnects an assistant: its consent and every token it holds for this player. */

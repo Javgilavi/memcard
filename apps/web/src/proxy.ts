@@ -14,6 +14,13 @@ const SITE_PASSWORD_ENABLED = false;
  * is open. This only hides the site: every action still checks its user.
  */
 export function proxy(request: NextRequest) {
+  if (isBrokenAddress(request.url)) {
+    return new NextResponse("Bad request\n", {
+      status: 400,
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
+    });
+  }
+
   const canonical = canonicalRedirect(request);
   if (canonical) return canonical;
 
@@ -45,6 +52,20 @@ export function proxy(request: NextRequest) {
     status: 401,
     headers: { "WWW-Authenticate": 'Basic realm="memcard", charset="UTF-8"' },
   });
+}
+
+/**
+ * Addresses no link on the site makes, only scanners do: a zero byte (Postgres refuses it in
+ * text) or a broken escape such as `%E0%A4%A`. Both used to end as a server error.
+ */
+export function isBrokenAddress(address: string) {
+  if (/%00/.test(address)) return true;
+  try {
+    decodeURIComponent(new URL(address).pathname);
+    return false;
+  } catch {
+    return true;
+  }
 }
 
 /**

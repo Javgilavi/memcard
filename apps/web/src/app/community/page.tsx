@@ -15,6 +15,7 @@ import { ThreadCard } from "@/components/community/thread-card";
 import { PageTransition } from "@/components/ui/transitions";
 import { communityAvailable } from "@/lib/community-availability";
 import { t } from "@/lib/i18n";
+import { firstValues } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
 
 export const metadata: Metadata = { title: t("community.title") };
@@ -41,7 +42,7 @@ function communityHref(current: Search, changes: Partial<Search>) {
 
 export default async function CommunityPage({ searchParams }: { searchParams: Promise<Search> }) {
   if (!communityAvailable()) notFound();
-  const raw = await searchParams;
+  const raw = firstValues(await searchParams);
   const viewer = await getViewer();
   const db = getDb();
   const [game] = raw.game
@@ -93,7 +94,7 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
       <div className="community-page">
         <header className="community-hero">
           <div className="community-hero-copy">
-            <p className="community-overline">MEMCARD / OPEN CHANNEL</p>
+            <p className="community-overline">{t("community.heroOverline")}</p>
             <h1>{game ? game.title : t("community.title")}</h1>
             <p>{game ? t("community.gameThreads") : t("community.intro")}</p>
             <div className="community-hero-actions">
@@ -131,7 +132,7 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
         <div className="community-layout">
           <section className="community-stream" aria-label={t("community.title")}>
             <div className="community-filter-bar">
-              <nav aria-label="Discussion views" className="community-view-tabs">
+              <nav aria-label={t("community.viewsLabel")} className="community-view-tabs">
                 {(
                   [
                     ["all", t("community.all")],
@@ -244,6 +245,7 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
                 ))}
               </div>
             </div>
+            <h2 className="sr-only">{t("community.discussionReports")}</h2>
             {list.threads.length ? (
               <div className="community-thread-list">
                 {list.threads.map((thread) => (
@@ -274,11 +276,11 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
             <span className="community-side-icon" aria-hidden="true">
               ✦
             </span>
-            <p className="community-overline">A PLACE TO COMPARE NOTES</p>
-            <h2>Every game has a story beyond the credits.</h2>
-            <p>Bring a question, a route through a tough fight, or the detail everyone missed.</p>
+            <p className="community-overline">{t("community.sideOverline")}</p>
+            <h2>{t("community.sideTitle")}</h2>
+            <p>{t("community.sideBody")}</p>
             <div className="community-side-rule" />
-            <p className="community-side-small">Share the discovery. Cover the spoiler.</p>
+            <p className="community-side-small">{t("community.sideSmall")}</p>
           </aside>
         </div>
       </div>

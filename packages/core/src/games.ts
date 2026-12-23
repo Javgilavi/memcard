@@ -105,8 +105,8 @@ export function normalizeSearchText(text: string) {
 }
 
 // The same expression as games_search_trgm_idx, so the index applies.
-const searchText = sql`memcard_search_text(${games.title})`;
-const escapeLike = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
+export const searchText = sql`memcard_search_text(${games.title})`;
+export const escapeLike = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 /**
  * Title search over the whole catalogue, games without cover art included

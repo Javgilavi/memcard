@@ -2,15 +2,18 @@
 
 import {
   type AccountProvider,
+  assertWithinLimit,
   connectAccount,
   disconnectAccount,
   isCoreError,
+  isRateLimited,
   setAccountApiKey,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import {
   encryptSecret,
   parseRiotId,
+  playerMessage,
   RIOT_REGIONS,
   RiotApi,
   type RiotRegion,
@@ -35,6 +38,17 @@ function describe(outcome: SyncOutcome): FormState {
   return { ok: false, message: outcome.error };
 }
 
+/** Syncs share the site's Steam and Riot quotas, so each account gets a number of them an hour. */
+async function syncLimitReached(userId: string): Promise<FormState> {
+  try {
+    await assertWithinLimit(getDb(), userId, "sync");
+    return null;
+  } catch (error) {
+    if (isRateLimited(error)) return { ok: false, message: t("errors.rateLimited") };
+    throw error;
+  }
+}
+
 async function sync(userId: string, provider: AccountProvider) {
   const config = syncConfig();
   const outcome =
@@ -47,7 +61,7 @@ async function sync(userId: string, provider: AccountProvider) {
 
 export async function syncAccountAction(provider: AccountProvider): Promise<FormState> {
   const viewer = await requireViewer("/settings");
-  return sync(viewer.id, provider);
+  return (await syncLimitReached(viewer.id)) ?? sync(viewer.id, provider);
 }
 
 export async function disconnectAccountAction(provider: AccountProvider): Promise<FormState> {
@@ -62,6 +76,8 @@ export async function saveSteamKeyAction(_state: FormState, data: FormData): Pro
   const viewer = await requireViewer("/settings");
   const key = formString(data, "apiKey")?.toUpperCase() ?? "";
   if (!/^[0-9A-F]{32}$/.test(key)) return { ok: false, message: t("connections.badKey") };
+  const limited = await syncLimitReached(viewer.id);
+  if (limited) return limited;
   await setAccountApiKey(getDb(), viewer.id, "steam", encryptSecret(key, syncConfig().secret));
   return sync(viewer.id, "steam");
 }
@@ -82,6 +98,8 @@ export async function connectRiotAction(_state: FormState, data: FormData): Prom
   if (!riotId) return { ok: false, message: t("connections.badRiotId") };
   if (!region || !RIOT_REGIONS.includes(region))
     return { ok: false, message: t("connections.badRegion") };
+  const limited = await syncLimitReached(viewer.id);
+  if (limited) return limited;
   try {
     const account = await new RiotApi(config.riotApiKey).accountByRiotId(
       region,
@@ -96,7 +114,7 @@ export async function connectRiotAction(_state: FormState, data: FormData): Prom
     });
   } catch (error) {
     if (isCoreError(error)) return { ok: false, message: error.message };
-    return { ok: false, message: error instanceof Error ? error.message : t("errors.generic") };
+    return { ok: false, message: playerMessage(error) };
   }
   return sync(viewer.id, "riot");
 }

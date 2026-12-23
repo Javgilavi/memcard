@@ -1,14 +1,17 @@
-import { dailyLeaderboards, getDailyState } from "@memcard/core";
+import { dailyFriendsToday, dailyLeaderboards, getDailyState } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DailyFriends } from "@/components/daily/daily-friends";
 import { DailyGame } from "@/components/daily/daily-game";
 import { PageTransition } from "@/components/ui/transitions";
 import { dailyAvailable } from "@/lib/daily-availability";
 import { formatMonth } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { firstValues } from "@/lib/search-params";
 import { requireViewer } from "@/lib/session";
+import { socialAvailable } from "@/lib/social-availability";
 import { resetDailyProgressAction } from "./actions";
 import { selectedDailyDay } from "./day";
 import "./daily.css";
@@ -29,13 +32,15 @@ export default async function DailyPage({
 }) {
   if (!dailyAvailable()) notFound();
   const viewer = await requireViewer("/daily");
-  const { date } = await searchParams;
+  const { date } = firstValues(await searchParams);
   const day = selectedDailyDay(date);
   const db = getDb();
   const [puzzle, boards] = await Promise.all([
     getDailyState(db, viewer.id, day),
     dailyLeaderboards(db, viewer.id, day),
   ]);
+  // After the puzzle: the first visit of the day is what creates it.
+  const friends = await dailyFriendsToday(db, viewer.id, day, { safety: socialAvailable() });
 
   return (
     <PageTransition>
@@ -68,6 +73,8 @@ export default async function DailyPage({
         </header>
 
         <DailyGame key={day} puzzle={puzzle} />
+
+        <DailyFriends friends={friends} finished={puzzle.finished} />
 
         <section className="grid gap-6 sm:grid-cols-2">
           {(

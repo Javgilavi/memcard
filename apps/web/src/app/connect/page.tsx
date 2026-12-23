@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ConsentButtons } from "@/components/assistants/consent-buttons";
 import { t } from "@/lib/i18n";
+import { firstValues } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
 
 export const metadata: Metadata = { title: t("connect.title"), robots: { index: false } };
@@ -25,7 +26,10 @@ export default async function ConnectPage({
 }: {
   searchParams: Promise<{ client_id?: string; scope?: string }>;
 }) {
-  const [viewer, { client_id: clientId, scope }] = await Promise.all([getViewer(), searchParams]);
+  const [viewer, { client_id: clientId, scope }] = await Promise.all([
+    getViewer(),
+    searchParams.then(firstValues),
+  ]);
   const client = clientId ? await getOAuthClient(getDb(), clientId) : null;
 
   if (!viewer || !client || client.disabled) {
@@ -41,7 +45,9 @@ export default async function ConnectPage({
   }
 
   const name = client.name?.trim() || t("connect.unnamed");
-  const site = client.uri ? safeHost(client.uri) : null;
+  // Assistants register themselves, so the name is only what this one calls itself. Where the
+  // access is sent is the part it can't make up: Better Auth only sends it to these addresses.
+  const destinations = [...new Set(client.redirectUris.map(safeHost).filter((h) => h !== null))];
   const abilities = (scope ?? "")
     .split(" ")
     .map((s) => SCOPE_TEXT[s])
@@ -51,7 +57,10 @@ export default async function ConnectPage({
     <section className="mx-auto max-w-md space-y-6">
       <div className="space-y-2">
         <h1 className="text-3xl font-bold text-balance">{t("connect.heading", { name })}</h1>
-        {site ? <p className="text-sm text-ink-muted">{t("connect.from", { site })}</p> : null}
+        {destinations.length > 0 ? (
+          <p className="font-semibold">{t("connect.sendsTo", { site: destinations.join(", ") })}</p>
+        ) : null}
+        <p className="text-sm text-ink-muted">{t("connect.unverified")}</p>
         <p className="text-sm text-ink-muted">
           {t("connect.signedInAs", { handle: viewer.handle })}
         </p>

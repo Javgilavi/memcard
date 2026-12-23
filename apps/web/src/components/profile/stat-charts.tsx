@@ -31,7 +31,7 @@ export function StatTile({
     <div className="border border-line bg-surface/80 px-4 py-3">
       <dt className="text-sm text-ink-muted">{label}</dt>
       <dd className="mt-1 font-display text-3xl font-semibold tracking-tight">{value}</dd>
-      {hint ? <p className="mt-0.5 font-mono text-[11px] text-ink-muted">{hint}</p> : null}
+      {hint ? <dd className="mt-0.5 font-mono text-[11px] text-ink-muted">{hint}</dd> : null}
     </div>
   );
 }

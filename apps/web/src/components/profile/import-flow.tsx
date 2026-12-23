@@ -18,7 +18,7 @@ import type {
   ImportPreviewRow,
   ImportPreviewState,
 } from "@/app/settings/import/types";
-import { t } from "@/lib/i18n";
+import { t, tn } from "@/lib/i18n";
 import { SearchBox, type SearchHit } from "../layout/search-box";
 import { buttonClass, Label } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
@@ -277,9 +277,7 @@ function Preview({
           {t("import.done", { saved: result.saved, listed: result.listed })}
         </p>
         {result.reviewsHeld > 0 ? (
-          <p className="text-sm text-ink-muted">
-            {t("import.reviewsHeld", { count: result.reviewsHeld })}
-          </p>
+          <p className="text-sm text-ink-muted">{tn("import.reviewsHeld", result.reviewsHeld)}</p>
         ) : null}
         {result.byHand > 0 ? (
           <p className="text-sm text-ink-muted">
@@ -288,7 +286,7 @@ function Preview({
         ) : null}
         {result.alreadyThere + leftAtImport.owned > 0 ? (
           <p className="text-sm text-ink-muted">
-            {t("import.doneKept", { count: result.alreadyThere + leftAtImport.owned })}
+            {tn("import.doneKept", result.alreadyThere + leftAtImport.owned)}
           </p>
         ) : null}
         {leftAtImport.leftOut > 0 ? (
@@ -297,9 +295,7 @@ function Preview({
           </p>
         ) : null}
         {result.unknown > 0 ? (
-          <p className="text-sm text-ink-muted">
-            {t("import.doneUnknown", { count: result.unknown })}
-          </p>
+          <p className="text-sm text-ink-muted">{tn("import.doneUnknown", result.unknown)}</p>
         ) : null}
         <div className="flex flex-wrap gap-3">
           <Link href={`/u/${handle}/diary`} className={buttonClass("primary")}>
@@ -363,9 +359,7 @@ function Preview({
           </h2>
           <p className="text-sm text-ink-muted">{t("import.notFoundHint")}</p>
           {notSearched > 0 ? (
-            <p className="text-sm text-signal-text">
-              {t("import.notSearched", { count: notSearched })}
-            </p>
+            <p className="text-sm text-signal-text">{tn("import.notSearched", notSearched)}</p>
           ) : null}
           {list(missing)}
         </section>
@@ -395,7 +389,7 @@ function Preview({
           disabled={pending || rows.length === 0}
           className={buttonClass("primary")}
         >
-          {pending ? t("import.importing") : t("import.submit", { count: rows.length })}
+          {pending ? t("import.importing") : tn("import.submit", rows.length)}
         </button>
       </div>
     </div>

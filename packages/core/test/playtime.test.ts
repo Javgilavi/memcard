@@ -11,6 +11,7 @@ import {
   groupMatchesByDay,
   listConnectedAccounts,
   listDiary,
+  setAccountApiKey,
   setStatus,
 } from "../src/index.ts";
 
@@ -39,6 +40,27 @@ describe("connected accounts", () => {
     expect(await listConnectedAccounts(db, ana.id)).toHaveLength(1);
     await disconnectAccount(db, ana.id, "steam");
     expect(await listConnectedAccounts(db, ana.id)).toHaveLength(0);
+  });
+});
+
+describe("switching to another account", () => {
+  it("forgets the old one's key and hours, but keeps them when it's the same one again", async () => {
+    const ana = await insertUser(db);
+    const game = await insertGame(db);
+    const steam = { provider: "steam", displayName: "ana" } as const;
+    await connectAccount(db, ana.id, { ...steam, externalId: "1" });
+    await setAccountApiKey(db, ana.id, "steam", "sealed");
+    const entry = { gameId: game.id, externalGameId: "9", lastPlayedAt: null };
+    await applyPlaytime(db, ana.id, "steam", [{ ...entry, minutesTotal: 100 }]);
+
+    await connectAccount(db, ana.id, { ...steam, externalId: "1" });
+    expect((await listConnectedAccounts(db, ana.id))[0]?.hasApiKey).toBe(true);
+    expect(await getImportedPlaytime(db, ana.id, game.id)).toBe(100);
+
+    await connectAccount(db, ana.id, { ...steam, externalId: "2" });
+    expect((await listConnectedAccounts(db, ana.id))[0]?.hasApiKey).toBe(false);
+    await applyPlaytime(db, ana.id, "steam", [{ ...entry, minutesTotal: 5000 }]);
+    expect(await sessionsOf(ana.id)).toHaveLength(0);
   });
 });
 

@@ -35,6 +35,7 @@ import {
 } from "@memcard/db/schema";
 import { and, asc, count, eq, gt, isNotNull, like, lt, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { disconnectAllApps, listConnectedApps } from "./connected-apps.ts";
 import { clearEmailVerification } from "./email-verification.ts";
 import { notFound } from "./errors.ts";
 import { clearLimits } from "./limits.ts";
@@ -188,6 +189,9 @@ export async function exportAccountData(
         provider: connectedAccounts.provider,
         externalId: connectedAccounts.externalId,
         displayName: connectedAccounts.displayName,
+        avatarUrl: connectedAccounts.avatarUrl,
+        region: connectedAccounts.region,
+        hasOwnApiKey: sql<boolean>`${connectedAccounts.encryptedApiKey} is not null`,
         connectedAt: connectedAccounts.createdAt,
         lastSyncedAt: connectedAccounts.lastSyncedAt,
       })
@@ -300,6 +304,7 @@ export async function exportAccountData(
         : Promise.resolve([]),
     ]);
 
+  const assistants = await listConnectedApps(db, userId);
   const [signedIn, threadFollows, helpful, reports, communityInbox] = await Promise.all([
     // Where the account is signed in. Never the session token itself.
     db
@@ -453,6 +458,7 @@ export async function exportAccountData(
     sessions: signedIn,
     daily,
     connectedAccounts: connections,
+    connectedAssistants: assistants,
     playtime,
   };
 }
@@ -465,7 +471,8 @@ export type AccountExport = Awaited<ReturnType<typeof exportAccountData>>;
  * email address. That provider has proven the address, but a password on the
  * account may have been set by someone else: anyone can sign up with another
  * person's address, and once its owner verifies it (or signs in with Google),
- * the account becomes theirs. So the password goes, with every session, and
+ * the account becomes theirs. So the password goes, with every session and
+ * assistant, and
  * the owner can set a new one with "Forgot your password?". Returns whether a
  * password was removed.
  */
@@ -477,6 +484,7 @@ export async function secureLinkedAccount(db: DbOrTx, userId: string) {
       .returning({ id: authAccounts.id });
     if (removed.length === 0) return false;
     await tx.delete(authSessions).where(eq(authSessions.userId, userId));
+    await disconnectAllApps(tx, userId);
     // The provider vouched for the address, so it no longer waits to be verified.
     await clearEmailVerification(tx, userId);
     return true;

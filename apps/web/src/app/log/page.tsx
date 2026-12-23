@@ -6,6 +6,7 @@ import { QuickLog } from "@/components/save/quick-log";
 import { PageTransition } from "@/components/ui/transitions";
 import { formatMinutes } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { firstValues } from "@/lib/search-params";
 import { requireViewer } from "@/lib/session";
 
 export const metadata: Metadata = { title: t("log.metaTitle"), robots: { index: false } };
@@ -18,7 +19,7 @@ export default async function LogPage({
 }) {
   const viewer = await requireViewer("/log");
   // ?game=<id> (the "+ Session" buttons) opens with that game picked.
-  const { game } = await searchParams;
+  const { game } = firstValues(await searchParams);
   const wanted = z.uuid().safeParse(game).success ? (game as string) : null;
   const [games, [initial], rhythm] = await Promise.all([
     listGamesToLog(getDb(), viewer.id),

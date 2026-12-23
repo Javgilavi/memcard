@@ -3,12 +3,14 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   addSession,
   CoreError,
+  countByStatus,
   deleteSave,
   deleteSession,
   getGameBySlug,
   getGameStats,
   getSave,
   getStatus,
+  listAwaitedReleases,
   listByStatus,
   listDiary,
   logSave,
@@ -168,6 +170,61 @@ describe("library and diary", () => {
 
     await setStatus(db, user.id, a.id, null);
     expect(await listByStatus(db, user.id, "queued")).toHaveLength(1);
+  });
+
+  it("counts, pages and searches a library of any size", async () => {
+    const user = await insertUser(db);
+    const other = await insertUser(db);
+    const titles = ["Pokémon Red", "Hollow Knight", "Portal", "Portal 2", "100% Orange"];
+    for (const title of titles) {
+      const game = await insertGame(db, { title });
+      await setStatus(db, user.id, game.id, "finished");
+      await setStatus(db, other.id, game.id, "queued");
+    }
+    const waiting = await insertGame(db, { title: "Silksong" });
+    await setStatus(db, user.id, waiting.id, "wishlist");
+
+    expect(await countByStatus(db, user.id)).toEqual({
+      queued: 0,
+      wishlist: 1,
+      playing: 0,
+      paused: 0,
+      finished: 5,
+      dropped: 0,
+    });
+    const page = (offset: number) =>
+      listByStatus(db, user.id, "finished", { sort: "title", offset, limit: 2 });
+    const pages = [...(await page(0)), ...(await page(2)), ...(await page(4))];
+    expect(new Set(pages.map((g) => g.title))).toEqual(new Set(titles));
+    const search = async (text: string) =>
+      (await listByStatus(db, user.id, "finished", { search: text, sort: "title" })).map(
+        (g) => g.title,
+      );
+    expect(await search("PORTAL")).toEqual(["Portal", "Portal 2"]);
+    expect(await search("pokemon")).toEqual(["Pokémon Red"]);
+    expect(await search("knight hollow")).toEqual(["Hollow Knight"]);
+    expect(await search("silksong")).toEqual([]);
+  });
+
+  it("lists awaited games around their release, soonest first", async () => {
+    const user = await insertUser(db);
+    const add = async (
+      title: string,
+      firstReleasedOn: string | null,
+      status: "wishlist" | "queued" | "finished",
+    ) => {
+      const game = await insertGame(db, { title, firstReleasedOn });
+      await setStatus(db, user.id, game.id, status);
+    };
+    await add("Next month", "2027-01-20", "wishlist");
+    await add("Just out", "2026-12-15", "queued");
+    await add("Out long ago", "2026-11-01", "wishlist");
+    await add("Next year", "2027-12-01", "wishlist");
+    await add("Already played", "2026-12-20", "finished");
+    await add("No date", null, "wishlist");
+
+    const games = await listAwaitedReleases(db, user.id, "2026-12-22");
+    expect(games.map((g) => g.title)).toEqual(["Just out", "Next month"]);
   });
 
   it("orders the diary by when the play happened", async () => {

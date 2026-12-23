@@ -34,6 +34,35 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-22-friends",
+    date: "2026-12-22",
+    title: "Play along with your friends",
+    lines: [
+      "Find friends by name or handle, get suggestions, and see what everyone is playing right now.",
+      "Game pages show how the people you follow rated the game and where they are with it, and there's a page with all their activity.",
+      "The daily word puzzle has a keyboard that remembers your letters, a result you can share, and your friends' tries.",
+    ],
+    links: [
+      { label: "Find friends", href: "/people" },
+      { label: "Friends' activity", href: "/feed" },
+      { label: "Today's puzzle", href: "/daily" },
+    ],
+  },
+  {
+    id: "2026-12-22-library",
+    date: "2026-12-22",
+    title: "Your whole library, however big",
+    lines: [
+      "Lists longer than 200 games used to stop there. Now they have pages, a count on every status and a search box.",
+      "Games on your wishlist or queue show on Home when they're about to come out, with the date.",
+      "Settings are grouped, with a menu, and you can sign out from there on a phone.",
+    ],
+    links: [
+      { label: "Your games", href: "me:/queue" },
+      { label: "Settings", href: "/settings" },
+    ],
+  },
+  {
     id: "2026-12-09-assistant-account",
     date: "2026-12-09",
     title: "Let your assistant log games for you",
@@ -257,10 +286,6 @@ export const changelog: ChangelogEntry[] = [
 export const roadmap: Record<RoadmapStage, RoadmapItem[]> = {
   next: [
     {
-      title: "An email digest",
-      body: "A short email now and then with your likes, new followers and replies — easy to turn off.",
-    },
-    {
       title: "Comments on shelves",
       body: "Talk about a shelf the way you can talk about a review.",
     },
@@ -269,12 +294,8 @@ export const roadmap: Record<RoadmapStage, RoadmapItem[]> = {
       body: "Suspending accounts that keep breaking the rules, and a way to appeal a decision.",
     },
     {
-      title: "Terms, privacy and community guidelines",
-      body: "Plain-English pages saying what we do with your data and what's okay here.",
-    },
-    {
-      title: "Email verification",
-      body: "Confirming your email address when you sign up, so your account is easier to recover.",
+      title: "Art and descriptions for more games",
+      body: "Many games that aren't on Steam still have no cover or summary. We're looking for a source to fill them in.",
     },
   ],
   later: [
@@ -284,7 +305,7 @@ export const roadmap: Record<RoadmapStage, RoadmapItem[]> = {
     },
     {
       title: "An open API",
-      body: "Read your diary from other apps and tools, with tokens you control.",
+      body: "Your AI assistant can already read and log your diary. Next, the same for any other app or tool, with tokens you control.",
     },
     {
       title: "Smarter suggestions",

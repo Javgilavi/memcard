@@ -126,6 +126,7 @@ test("a player connects an assistant, which reads and writes their diary until d
   await expect(
     page.getByRole("heading", { name: "Connect Test Assistant to your memcard?" }),
   ).toBeVisible();
+  await expect(page.getByText(/^Access goes to /)).toBeVisible();
   await expect(
     page.getByText("Log plays, rate and review games, and change their status for you"),
   ).toBeVisible();

@@ -9,6 +9,7 @@ import { TabNav } from "@/components/ui/tab-nav";
 import { PageTransition, TAB_TRANSITION } from "@/components/ui/transitions";
 import { cachedBrowseFilters, cachedBrowsePage } from "@/lib/catalogue-cache";
 import { type MessageKey, t } from "@/lib/i18n";
+import { firstValues } from "@/lib/search-params";
 
 // Sorted and filtered views are the same catalogue; search engines index the plain list.
 export const metadata: Metadata = { title: t("browse.title"), alternates: { canonical: "/games" } };
@@ -47,7 +48,7 @@ function browseHref(current: Search, next: Search) {
 }
 
 export default async function BrowsePage({ searchParams }: { searchParams: Promise<Search> }) {
-  const search = await searchParams;
+  const search = firstValues(await searchParams);
   const sort = (BROWSE_SORTS as readonly string[]).includes(search.sort ?? "")
     ? (search.sort as BrowseSort)
     : "popular";

@@ -41,7 +41,8 @@ describe("secrets", () => {
 });
 
 describe("Steam sign-in", () => {
-  const returnTo = "http://localhost:3000/api/connect/steam/callback";
+  const callback = "http://localhost:3000/api/connect/steam/callback";
+  const returnTo = `${callback}?state=abc`;
   const valid = () =>
     new URLSearchParams({
       "openid.ns": "http://specs.openid.net/auth/2.0",
@@ -49,13 +50,15 @@ describe("Steam sign-in", () => {
       "openid.op_endpoint": "https://steamcommunity.com/openid/login",
       "openid.claimed_id": "https://steamcommunity.com/openid/id/76561198000000001",
       "openid.identity": "https://steamcommunity.com/openid/id/76561198000000001",
-      "openid.return_to": `${returnTo}?state=abc`,
+      "openid.return_to": returnTo,
+      "openid.signed":
+        "signed,op_endpoint,claimed_id,identity,return_to,response_nonce,assoc_handle",
       "openid.response_nonce": "2026-10-01T10:00:00Zabc",
       "openid.sig": "sig",
     });
 
   it("builds the Steam login URL", () => {
-    const url = new URL(steamLoginUrl(`${returnTo}?state=abc`, "http://localhost:3000"));
+    const url = new URL(steamLoginUrl(returnTo, "http://localhost:3000"));
     expect(url.origin + url.pathname).toBe("https://steamcommunity.com/openid/login");
     expect(url.searchParams.get("openid.mode")).toBe("checkid_setup");
   });
@@ -83,6 +86,41 @@ describe("Steam sign-in", () => {
     const swapped = valid();
     swapped.set("openid.identity", "https://steamcommunity.com/openid/id/76561198000000002");
     expect(await verifySteamLogin(swapped, returnTo, yes)).toBeNull();
+  });
+
+  it("refuses replies that show us one account and Steam another", async () => {
+    // Steam confirms the last of a repeated field; we used to read the first.
+    const asked: string[] = [];
+    const fetchFn = (async (_url: string, init?: RequestInit) => {
+      asked.push(String(init?.body));
+      return new Response("is_valid:true\n");
+    }) as typeof fetch;
+    const victim = "https://steamcommunity.com/openid/id/76561198000000009";
+    const forged = new URLSearchParams([
+      ["openid.claimed_id", victim],
+      ["openid.identity", victim],
+      ...valid(),
+    ]);
+    expect(await verifySteamLogin(forged, returnTo, fetchFn)).toBeNull();
+    // A field Steam's signature doesn't cover proves nothing.
+    const unsigned = valid();
+    unsigned.set("openid.signed", "op_endpoint,return_to,response_nonce");
+    expect(await verifySteamLogin(unsigned, returnTo, fetchFn)).toBeNull();
+    // A reply meant for another sign-in (another one-time state).
+    const other = valid();
+    other.set("openid.return_to", `${callback}?state=xyz`);
+    expect(await verifySteamLogin(other, returnTo, fetchFn)).toBeNull();
+    expect(asked).toEqual([]);
+  });
+
+  it("gives up on a Steam that doesn't answer, so the page never hangs", async () => {
+    let signal: AbortSignal | null | undefined;
+    const stuck = (async (_url: string, init?: RequestInit) => {
+      signal = init?.signal;
+      throw new DOMException("The operation timed out.", "TimeoutError");
+    }) as typeof fetch;
+    expect(await verifySteamLogin(valid(), returnTo, stuck)).toBeNull();
+    expect(signal).toBeInstanceOf(AbortSignal);
   });
 });
 

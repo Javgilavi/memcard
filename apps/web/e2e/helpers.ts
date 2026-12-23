@@ -52,9 +52,7 @@ export async function openGame(page: Page, query: string, title: string) {
 export async function logFinished(page: Page, blocks: number, review?: string) {
   await page.getByRole("button", { name: "Save a play" }).click();
   const dialog = page.getByRole("dialog");
-  await dialog
-    .getByRole("button", { name: `${blocks} blocks` })
-    .click({ position: { x: 30, y: 18 } });
+  await dialog.locator(`[data-block="${blocks}"]`).click({ position: { x: 30, y: 18 } });
   if (review) await dialog.getByLabel("Review").fill(review);
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(/\/saves\//);

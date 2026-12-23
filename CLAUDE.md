@@ -45,6 +45,9 @@ deploys within about 5 minutes. Settings the server needs go in `deploy/server-s
   place stay mounted with stable keys; remounting makes every cover fly. No `loading.tsx` on routes
   that morph.
 - **Turbo caches tests** unless `cache: false` — it is off for `test`; keep it that way.
+- **Database on Vercel:** functions freeze between requests and their connections die. `getDb()` closes idle ones
+  first (`attachDatabasePool`); never query while a module loads (that's why auth is `getAuth()`, not a constant).
+- **`searchParams` can be arrays** (`?q=a&q=b`): read them through `firstValues()`.
 - Biome reformats files: re-read before scripted string replacements, and verify they applied.
 - `next start` keeps serving an old build: rebuild before `pnpm e2e`, and stop stray servers by PID
   (`ss -ltnp`), never with `pkill -f` patterns.

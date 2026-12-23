@@ -73,15 +73,35 @@ export async function connectAccount(
     status: "ok" as const,
     lastError: null,
   };
-  const [row] = await db
-    .insert(connectedAccounts)
-    .values(values)
-    .onConflictDoUpdate({
-      target: [connectedAccounts.userId, connectedAccounts.provider],
-      set: values,
-    })
-    .returning();
-  return row;
+  return db.transaction(async (tx) => {
+    const mine = and(
+      eq(connectedAccounts.userId, userId),
+      eq(connectedAccounts.provider, input.provider),
+    );
+    const [current] = await tx
+      .select({ externalId: connectedAccounts.externalId })
+      .from(connectedAccounts)
+      .where(mine)
+      .for("update");
+    // Another account in its place: the old one's key can't read it, and comparing its hours
+    // with the old one's would invent sessions.
+    const replaced = current !== undefined && current.externalId !== input.externalId;
+    if (replaced)
+      await tx
+        .delete(playtimeSnapshots)
+        .where(
+          and(eq(playtimeSnapshots.userId, userId), eq(playtimeSnapshots.provider, input.provider)),
+        );
+    const [row] = await tx
+      .insert(connectedAccounts)
+      .values(values)
+      .onConflictDoUpdate({
+        target: [connectedAccounts.userId, connectedAccounts.provider],
+        set: replaced ? { ...values, encryptedApiKey: null, lastSyncedAt: null } : values,
+      })
+      .returning();
+    return row;
+  });
 }
 
 /** Removes the connection and its snapshots. Saves and sessions already imported stay. */

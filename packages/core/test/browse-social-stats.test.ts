@@ -213,6 +213,11 @@ describe("follows and feed", () => {
     ]);
     expect(feed[1]?.review?.body).toBe("Great");
     expect(await listFeed(db, me.id, { before: feed[0]!.createdAt })).toHaveLength(1);
+    const older = await listFeed(db, me.id, { after: feed[0]!.saveId });
+    expect(older.map((f) => f.saveId)).toEqual([feed[1]!.saveId]);
+    expect(await listFeed(db, me.id, { after: feed[1]!.saveId })).toEqual([]);
+    // The save a page ended on is gone: start again instead of ending early.
+    expect(await listFeed(db, me.id, { after: crypto.randomUUID() })).toHaveLength(2);
   });
 });
 
@@ -250,16 +255,13 @@ describe("avatars", () => {
 });
 
 describe("newAccountProfile", () => {
-  it("trims the name to the profile limit, falling back to the email", () => {
-    expect(newAccountProfile({ name: ` ${"N".repeat(5000)} `, email: "a@x.test" }).name).toBe(
-      "N".repeat(50),
-    );
-    expect(newAccountProfile({ name: "  ", email: "player.one@x.test" }).name).toBe("player.one");
+  it("trims the name to the profile limit, never falling back to the email", () => {
+    expect(newAccountProfile({ name: ` ${"N".repeat(5000)} ` }).name).toBe("N".repeat(50));
+    expect(newAccountProfile({ name: "  " }).name).toBe("Player");
   });
 
   it("keeps presets and Google or Discord pictures, and drops any other address", () => {
-    const image = (value: string) =>
-      newAccountProfile({ name: "A", email: "a@x.test", image: value }).image;
+    const image = (value: string) => newAccountProfile({ name: "A", image: value }).image;
     expect(image(presetImage("slime"))).toBe(presetImage("slime"));
     expect(image("https://lh3.googleusercontent.com/a/photo")).toBe(
       "https://lh3.googleusercontent.com/a/photo",

@@ -4,7 +4,7 @@ import { getDb } from "@memcard/db";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { auth } from "./auth";
+import { getAuth } from "./auth";
 import { emailAvailable } from "./email";
 
 export interface Viewer {
@@ -14,7 +14,7 @@ export interface Viewer {
   image: string | null;
 }
 
-const getSession = cache(async () => auth.api.getSession({ headers: await headers() }));
+const getSession = cache(async () => getAuth().api.getSession({ headers: await headers() }));
 
 /** The signed-in user for this request, or null. Cached per request. */
 export const getViewer = cache(async (): Promise<Viewer | null> => {
@@ -43,7 +43,7 @@ export const getPendingVerification = cache(async (): Promise<{ email: string } 
  * so a new name, handle or picture shows at once instead of after the cache expires.
  */
 export async function refreshViewer() {
-  await auth.api.getSession({ headers: await headers(), query: { disableCookieCache: true } });
+  await getAuth().api.getSession({ headers: await headers(), query: { disableCookieCache: true } });
 }
 
 /** For pages and actions that need a signed-in user. */

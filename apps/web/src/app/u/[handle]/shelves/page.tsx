@@ -7,6 +7,7 @@ import { ListForm } from "@/components/list/list-form";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
+import { firstValues } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 import { loadProfile } from "../load";
@@ -31,7 +32,7 @@ export default async function ListsPage({ params, searchParams }: Props) {
   const viewer = await getViewer();
   const lists = await listUserLists(db, profile.id, viewer?.id);
   const isMe = viewer?.id === profile.id;
-  const { add } = await searchParams;
+  const { add } = firstValues(await searchParams);
   const [starting] = isMe && add ? await getGamesByIds(db, [add]).catch(() => []) : [];
   const base = `/u/${encodeURIComponent(profile.handle)}/shelves`;
 

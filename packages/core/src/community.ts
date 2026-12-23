@@ -29,6 +29,7 @@ import { z } from "zod";
 import { assertNotBlocked, notBlockedWith } from "./blocks.ts";
 import { assertCanPostPublicly } from "./email-verification.ts";
 import { CoreError, forbidden, notFound } from "./errors.ts";
+import { isGoty, primaryGenreSlug } from "./games.ts";
 import { assertWithinLimit } from "./limits.ts";
 import { tellWriter } from "./notices.ts";
 import { parse } from "./validation.ts";
@@ -141,6 +142,9 @@ export async function listCommunityThreads(
       gameSlug: games.slug,
       gameTitle: games.title,
       gameCover: games.coverUrl,
+      gameGenre: primaryGenreSlug,
+      gameGoty: isGoty,
+      gameReleased: games.firstReleasedOn,
       authorId: users.id,
       authorHandle: users.handle,
       authorName: users.name,
@@ -182,6 +186,9 @@ export async function getCommunityThread(db: DbOrTx, id: string, viewerId?: stri
       gameSlug: games.slug,
       gameTitle: games.title,
       gameCover: games.coverUrl,
+      gameGenre: primaryGenreSlug,
+      gameGoty: isGoty,
+      gameReleased: games.firstReleasedOn,
       authorId: users.id,
       authorHandle: users.handle,
       authorName: users.name,

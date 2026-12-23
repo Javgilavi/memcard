@@ -21,13 +21,16 @@ export function ActivityCard({ item }: { item: FeedItem }) {
         <p className="flex flex-wrap items-center gap-x-2 text-sm">
           <Link
             href={`/u/${item.author.handle}`}
-            className="flex items-center gap-2 font-semibold hover:text-signal-text"
+            className="flex min-h-6 items-center gap-2 font-semibold hover:text-signal-text"
           >
             <Avatar user={item.author} size={22} />
             {item.author.name}
           </Link>
           <span className="text-ink-muted">{verb}</span>
-          <Link href={`/games/${item.game.slug}`} className="font-game hover:text-signal-text">
+          <Link
+            href={`/games/${item.game.slug}`}
+            className="inline-flex min-h-6 items-center font-game hover:text-signal-text"
+          >
             {item.game.title}
           </Link>
         </p>
@@ -43,7 +46,7 @@ export function ActivityCard({ item }: { item: FeedItem }) {
         ) : null}
         <Link
           href={`/saves/${item.saveId}`}
-          className="block font-mono text-xs text-ink-muted hover:text-ink"
+          className="inline-flex min-h-6 items-center font-mono text-xs text-ink-muted hover:text-ink"
         >
           {formatRelative(item.createdAt)}
         </Link>

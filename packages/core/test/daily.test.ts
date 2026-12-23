@@ -2,6 +2,7 @@ import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testi
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { draftForDay } from "../src/daily-content.ts";
 import {
+  dailyFriendsToday,
   dailyLeaderboards,
   ensureDailyChallenge,
   follow,
@@ -83,5 +84,32 @@ describe("daily puzzles", () => {
     expect((await getDailyState(db, user.id, clueDay)).clues).toHaveLength(1);
     await submitDailyGuess(db, user.id, clueDay, "Wrong answer");
     expect((await getDailyState(db, user.id, clueDay)).clues).toHaveLength(2);
+  });
+
+  it("shows friends' results, and their grids without letters only once you've finished", async () => {
+    const day = "2026-10-06";
+    const draft = draftForDay(day);
+    if (draft.kind !== "wordle") return;
+    const me = await insertUser(db);
+    const friend = await insertUser(db);
+    const stranger = await insertUser(db);
+    await follow(db, me.id, friend.id);
+    await submitDailyGuess(db, friend.id, day, "AAAAA");
+    await submitDailyGuess(db, friend.id, day, draft.answer);
+    await submitDailyGuess(db, stranger.id, day, draft.answer);
+
+    const before = await dailyFriendsToday(db, me.id, day);
+    expect(before.map((row) => row.id)).toEqual([friend.id]);
+    expect(before[0]).toMatchObject({ tries: 2, solved: true, finished: true, points: 50 });
+    expect(before[0]?.pattern).toBeNull();
+    expect(JSON.stringify(before)).not.toContain(draft.answer);
+
+    await submitDailyGuess(db, me.id, day, draft.answer);
+    const after = await dailyFriendsToday(db, me.id, day);
+    expect(after[0]?.pattern).toEqual([
+      wordleMarks(draft.answer, "AAAAA"),
+      ["correct", "correct", "correct", "correct", "correct"],
+    ]);
+    expect(JSON.stringify(after)).not.toContain(draft.answer);
   });
 });

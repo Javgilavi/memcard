@@ -143,13 +143,9 @@ export async function setAvatar(db: DbOrTx, userId: string, image: string | null
  * profile limit and the picture kept only if it's a preset or comes from
  * Google or Discord sign-in. Nothing here fails: social sign-in must not.
  */
-export function newAccountProfile(input: {
-  name?: string | null;
-  email: string;
-  image?: string | null;
-}) {
-  const name =
-    (input.name ?? "").trim().slice(0, 50) || (input.email.split("@")[0] ?? "").slice(0, 50);
+export function newAccountProfile(input: { name?: string | null; image?: string | null }) {
+  // Never part of the email: the name is public.
+  const name = (input.name ?? "").trim().slice(0, 50) || "Player";
   const image =
     input.image && (findPreset(input.image) || isSocialAvatar(input.image)) ? input.image : null;
   return { name, image };

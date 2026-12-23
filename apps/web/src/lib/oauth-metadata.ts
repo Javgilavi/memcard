@@ -4,7 +4,7 @@ import {
   oauthProviderOpenIdConfigMetadata,
 } from "@better-auth/oauth-provider";
 import { ASSISTANT_SCOPES, authIssuer, mcpAccountUrl } from "./assistants";
-import { auth } from "./auth";
+import { getAuth } from "./auth";
 import { absoluteUrl } from "./site";
 
 /**
@@ -12,8 +12,10 @@ import { absoluteUrl } from "./site";
  * /.well-known). Better Auth lives under /api/auth, so its issuer has a path and the
  * standard locations at the site root are provided here.
  */
-export const authorizationServerMetadata = oauthProviderAuthServerMetadata(auth);
-export const openIdConfiguration = oauthProviderOpenIdConfigMetadata(auth);
+export const authorizationServerMetadata = (request: Request) =>
+  oauthProviderAuthServerMetadata(getAuth())(request);
+export const openIdConfiguration = (request: Request) =>
+  oauthProviderOpenIdConfigMetadata(getAuth())(request);
 
 /** RFC 9728: which authorization server issues tokens for /mcp/me, and which scopes it takes. */
 export function protectedResourceMetadata() {

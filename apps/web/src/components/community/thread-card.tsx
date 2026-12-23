@@ -1,9 +1,9 @@
 import type { listCommunityThreads } from "@memcard/core";
-import Image from "next/image";
 import Link from "next/link";
+import { type CardGame, GameCard } from "@/components/game/game-card";
 import { Avatar } from "@/components/profile/avatar";
 import { formatRelative } from "@/lib/format";
-import { t } from "@/lib/i18n";
+import { t, tn } from "@/lib/i18n";
 import { SpoilerTitle } from "./spoiler-title";
 
 export type ThreadPreview = Awaited<ReturnType<typeof listCommunityThreads>>["threads"][number];
@@ -14,6 +14,25 @@ const kindLabels = {
   guide: "community.kindGuide",
   discovery: "community.kindDiscovery",
 } as const;
+
+/** The thread's game as a card: the same genre frame it has everywhere else. */
+export function threadGame(thread: {
+  gameSlug: string;
+  gameTitle: string;
+  gameCover: string | null;
+  gameGenre: string | null;
+  gameGoty: boolean;
+  gameReleased: string | null;
+}): CardGame {
+  return {
+    slug: thread.gameSlug,
+    title: thread.gameTitle,
+    coverUrl: thread.gameCover,
+    primaryGenre: thread.gameGenre,
+    goty: thread.gameGoty,
+    firstReleasedOn: thread.gameReleased,
+  };
+}
 
 export function ThreadKind({ kind }: { kind: ThreadPreview["kind"] }) {
   return <span className={`community-kind community-kind-${kind}`}>{t(kindLabels[kind])}</span>;
@@ -29,17 +48,9 @@ export function ThreadCard({
   return (
     <article className="community-thread-card">
       {showGame ? (
-        <Link
-          href={`/games/${thread.gameSlug}`}
-          className="community-thread-cover"
-          aria-label={thread.gameTitle}
-        >
-          {thread.gameCover ? (
-            <Image src={thread.gameCover} alt="" fill sizes="72px" className="object-cover" />
-          ) : (
-            <span aria-hidden="true">▣</span>
-          )}
-        </Link>
+        <div className="community-thread-cover">
+          <GameCard game={threadGame(thread)} size="sm" />
+        </div>
       ) : null}
       <div className="community-thread-main">
         <div className="community-thread-eyebrow">
@@ -70,16 +81,18 @@ export function ThreadCard({
             {formatRelative(thread.lastActivityAt)}
           </time>
           <span aria-hidden="true">·</span>
-          <span>{t("community.replies", { count: thread.replyCount })}</span>
+          <span>{tn("community.replies", thread.replyCount)}</span>
           {thread.kind === "guide" && thread.helpfulCount > 0 ? (
-            <span>· {t("community.helpfulCount", { count: thread.helpfulCount })}</span>
+            <span>· {tn("community.helpfulCount", thread.helpfulCount)}</span>
           ) : null}
         </div>
       </div>
       <Link
         href={`/community/${thread.id}`}
         className="community-thread-arrow"
-        aria-label={`Open ${thread.hasSpoilers ? t("community.spoilerTitle") : thread.title}`}
+        aria-label={t("community.open", {
+          title: thread.hasSpoilers ? t("community.spoilerTitle") : thread.title,
+        })}
       >
         ↗
       </Link>

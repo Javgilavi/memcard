@@ -1,23 +1,41 @@
-import { searchGames } from "@memcard/core";
+import { searchGames, searchPeople } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GameGrid } from "@/components/game/game-card";
+import { PersonCard } from "@/components/people/person-card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { buttonClass } from "@/components/ui/primitives";
+import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
+import { firstValues } from "@/lib/search-params";
+import { getViewer } from "@/lib/session";
+import { socialAvailable } from "@/lib/social-availability";
 
 export const metadata: Metadata = { title: t("search.title") };
+
+const PLAYERS_SHOWN = 6;
 
 export default async function SearchPage({
   searchParams,
 }: {
   searchParams: Promise<{ q?: string }>;
 }) {
-  const { q = "" } = await searchParams;
+  const { q = "" } = firstValues(await searchParams);
   const query = q.trim();
-  const games = query ? await searchGames(getDb(), query, 48) : [];
+  const db = getDb();
+  const viewer = await getViewer();
+  const [games, people] = query
+    ? await Promise.all([
+        searchGames(db, query, 48),
+        // One more than fits, to know whether to offer the rest.
+        searchPeople(db, query, {
+          viewerId: viewer?.id,
+          limit: PLAYERS_SHOWN + 1,
+          safety: socialAvailable(),
+        }),
+      ])
+    : [[], []];
 
   return (
     <PageTransition>
@@ -25,7 +43,7 @@ export default async function SearchPage({
         <h1 className="text-3xl font-bold">
           {query ? t("search.results", { query }) : t("search.title")}
         </h1>
-        {query && games.length === 0 ? (
+        {query && games.length === 0 && people.length === 0 ? (
           <EmptyState
             title={t("search.noResults", { query })}
             body={t("search.noResultsHint")}
@@ -38,6 +56,31 @@ export default async function SearchPage({
         ) : (
           <GameGrid games={games} />
         )}
+        {people.length > 0 ? (
+          <section>
+            <SectionTitle
+              action={
+                people.length > PLAYERS_SHOWN ? (
+                  <Link
+                    href={`/people?q=${encodeURIComponent(query)}`}
+                    className="text-sm font-semibold text-signal-text hover:underline"
+                  >
+                    {t("search.morePlayers")} →
+                  </Link>
+                ) : null
+              }
+            >
+              {t("search.players")}
+            </SectionTitle>
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {people.slice(0, PLAYERS_SHOWN).map((person) => (
+                <li key={person.id}>
+                  <PersonCard person={person} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
       </div>
     </PageTransition>
   );

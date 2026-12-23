@@ -5,6 +5,7 @@ import { ResetPasswordForm } from "@/components/auth/reset-password-form";
 import { buttonClass } from "@/components/ui/primitives";
 import { emailAvailable } from "@/lib/email";
 import { t } from "@/lib/i18n";
+import { firstValues } from "@/lib/search-params";
 import { resetPasswordAction } from "../forgot-password/actions";
 
 export const metadata: Metadata = {
@@ -24,7 +25,7 @@ export default async function ResetPasswordPage({
   searchParams: Promise<{ token?: string; error?: string }>;
 }) {
   if (!emailAvailable()) notFound();
-  const { token, error } = await searchParams;
+  const { token, error } = firstValues(await searchParams);
   const valid = Boolean(token) && !error;
   return (
     <div className="mx-auto max-w-sm">
