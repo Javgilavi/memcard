@@ -231,6 +231,12 @@ export async function getGameBySlug(db: DbOrTx, slug: string) {
   };
 }
 
+/** The end of a game's address, from its id. */
+export async function getGameSlug(db: DbOrTx, gameId: string) {
+  const [row] = await db.select({ slug: games.slug }).from(games).where(eq(games.id, gameId));
+  return row?.slug ?? null;
+}
+
 /** The game's Wikidata id (Q…), or null: where to look for its Wikipedia article. */
 export async function getWikidataId(db: DbOrTx, gameId: string) {
   const [row] = await db

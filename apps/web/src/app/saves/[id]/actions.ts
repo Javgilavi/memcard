@@ -28,6 +28,7 @@ import {
   saveFieldsFromForm,
   toFormState,
 } from "@/lib/actions";
+import { purgeGamePage } from "@/lib/game-page-cache";
 import { t } from "@/lib/i18n";
 import { getViewer, requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
@@ -38,16 +39,18 @@ export async function updateSaveAction(
   data: FormData,
 ): Promise<FormState> {
   const viewer = await requireViewer();
-  const state = await toFormState(() =>
-    updateSave(getDb(), viewer.id, saveId, saveFieldsFromForm(data)),
-  );
+  const state = await toFormState(async () => {
+    const { gameId } = await updateSave(getDb(), viewer.id, saveId, saveFieldsFromForm(data));
+    await purgeGamePage(gameId);
+  });
   if (!state?.ok) return state;
   redirect(`/saves/${saveId}`);
 }
 
 export async function deleteSaveAction(saveId: string) {
   const viewer = await requireViewer();
-  await deleteSave(getDb(), viewer.id, saveId);
+  const { gameId } = await deleteSave(getDb(), viewer.id, saveId);
+  await purgeGamePage(gameId);
   redirect(`/u/${viewer.handle}/diary`);
 }
 

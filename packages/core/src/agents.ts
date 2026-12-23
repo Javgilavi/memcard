@@ -53,12 +53,16 @@ function shorten(text: string, max: number) {
 export async function describeGameForAgents(
   db: DbOrTx,
   slug: string,
-  options: { reviews?: number } & SafetyOptions = {},
+  options: { reviews?: number; viewerId?: string } & SafetyOptions = {},
 ): Promise<AgentGame | null> {
   const game = await getGameBySlug(db, slug);
   if (!game) return null;
   const [reviews, similar] = await Promise.all([
-    listGameReviews(db, game.id, { limit: options.reviews ?? 5, safety: options.safety }),
+    listGameReviews(db, game.id, {
+      limit: options.reviews ?? 5,
+      viewerId: options.viewerId,
+      safety: options.safety,
+    }),
     listSimilarGames(db, game.id, 6),
   ]);
   return {

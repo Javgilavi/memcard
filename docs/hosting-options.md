@@ -53,7 +53,8 @@ and CDN in front of any host above. A real domain also helps:
 ## Decision (November 2026)
 
 Vercel's Hobby plan paused the site on November 7, 2026: crawlers reading the catalogue used up
-its 4 h of CPU a month. memcard moved to a **Hetzner server** (option 2 below), set up with Docker
+its 4 h of CPU a month. Blocking those crawlers and caching game pages brought it back within the plan,
+and it still runs there. The move to a **Hetzner server** (option 2 below) is prepared, with Docker
 Compose and Caddy instead of Coolify, so the whole setup is one paste when the server is created.
 See [deploy-server.md](deploy-server.md).
 

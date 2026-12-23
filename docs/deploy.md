@@ -1,9 +1,8 @@
 # Put memcard online (free)
 
-> **memcard is moving to its own server**, after Vercel's free plan paused the site in November
-> 2026 (crawlers used up its CPU allowance). The server guide is
-> [deploy-server.md](deploy-server.md). This page describes the Vercel setup, which stays
-> available as a fallback.
+> **This is how https://thememcard.com runs today.** Vercel's free plan paused the site once, in
+> November 2026 (crawlers used up its CPU allowance). If that comes back, the site can move to its
+> own server: [deploy-server.md](deploy-server.md).
 
 A test deployment you can open from any phone or computer, at no cost:
 

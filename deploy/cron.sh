@@ -1,6 +1,7 @@
 #!/bin/sh
-# The scheduled jobs Vercel Cron ran (apps/web/vercel.json), in UTC: the weekly digest check
-# daily at 08:00 and the Steam/League account sync at 05:20. Runs on the Caddy image (alpine,
+# The scheduled jobs, in UTC: the weekly digest check
+# daily at 08:00, and the Steam/League account sync every hour (GitHub calls it on Vercel,
+# .github/workflows/accounts-sync.yml). Runs on the Caddy image (alpine,
 # with busybox crond and wget). crond doesn't pass the container's environment to its jobs,
 # so the secret is written into the crontab here.
 set -eu
@@ -10,6 +11,6 @@ call() {
 }
 {
   call "0 8 * * *" /api/cron/digest
-  call "20 5 * * *" /api/cron/accounts
+  call "17 * * * *" /api/cron/accounts
 } > /etc/crontabs/root
 exec crond -f -l 8

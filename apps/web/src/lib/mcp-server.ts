@@ -23,6 +23,15 @@ export interface AssistantViewer {
   scopes: string[];
 }
 
+/** Text without the zero byte, which Postgres refuses. */
+const words = (max: number) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(max)
+    .refine((value) => !value.includes("\0"), "Not valid text");
+
 /**
  * memcard's MCP server: lets AI assistants such as Claude or ChatGPT look up games, ratings
  * and reviews when a person asks (/mcp, public), and, for a player who connected their
@@ -47,12 +56,12 @@ export function buildMcpServer(viewer?: AssistantViewer) {
       description:
         "Find games in memcard's catalogue by title. Returns each match's slug, title, year and page.",
       inputSchema: z.object({
-        query: z.string().trim().min(1).max(100).describe("Part of the title, e.g. 'zelda breath'"),
+        query: words(100).describe("Part of the title, e.g. 'zelda breath'"),
         limit: z.number().int().min(1).max(20).optional().describe("How many results (default 10)"),
       }),
       annotations: readOnly,
     },
-    async ({ query, limit }) => {
+    answering(async ({ query, limit }) => {
       const found = await searchGames(getDb(), query, limit ?? 10);
       const games = found.map((g) => ({
         slug: g.slug,
@@ -66,7 +75,7 @@ export function buildMcpServer(viewer?: AssistantViewer) {
             .join("\n")
         : `No games match "${query}".`;
       return { content: [{ type: "text", text }], structuredContent: { games } };
-    },
+    }),
   );
 
   server.registerTool(
@@ -76,18 +85,18 @@ export function buildMcpServer(viewer?: AssistantViewer) {
       description:
         "A game's facts (release, developer, platforms, genres), its memcard rating, recent reviews without spoilers, where to play it and similar games. Takes the slug from search_games.",
       inputSchema: z.object({
-        slug: z.string().trim().min(1).max(200).describe("The game's slug, e.g. 'hades'"),
+        slug: words(200).describe("The game's slug, e.g. 'hades'"),
       }),
       annotations: readOnly,
     },
-    async ({ slug }) => {
-      const game = await loadAgentGame(slug);
+    answering(async ({ slug }) => {
+      const game = await loadAgentGame(slug, { viewerId: viewer?.userId });
       if (!game) return notFound(slug);
       return {
         content: [{ type: "text", text: agentGameMarkdown(game, siteOrigin()) }],
         structuredContent: { ...game, url: absoluteUrl(`/games/${game.slug}`) },
       };
-    },
+    }),
   );
 
   server.registerTool(
@@ -97,13 +106,16 @@ export function buildMcpServer(viewer?: AssistantViewer) {
       description:
         "The most recent written reviews of a game on memcard, newest first, with each player's rating out of 5. Reviews with spoilers are listed without their text.",
       inputSchema: z.object({
-        slug: z.string().trim().min(1).max(200).describe("The game's slug, e.g. 'hades'"),
+        slug: words(200).describe("The game's slug, e.g. 'hades'"),
         limit: z.number().int().min(1).max(20).optional().describe("How many reviews (default 10)"),
       }),
       annotations: readOnly,
     },
-    async ({ slug, limit }) => {
-      const game = await loadAgentGame(slug, { reviews: limit ?? 10 });
+    answering(async ({ slug, limit }) => {
+      const game = await loadAgentGame(slug, {
+        reviews: limit ?? 10,
+        viewerId: viewer?.userId,
+      });
       if (!game) return notFound(slug);
       const text = game.reviews.length
         ? game.reviews
@@ -117,7 +129,7 @@ export function buildMcpServer(viewer?: AssistantViewer) {
         content: [{ type: "text", text: `Reviews of ${game.title} on memcard:\n\n${text}` }],
         structuredContent: { slug: game.slug, title: game.title, reviews: game.reviews },
       };
-    },
+    }),
   );
 
   if (viewer) registerPersonalTools(server, viewer);
@@ -152,7 +164,7 @@ function registerPersonalTools(server: McpServer, viewer: AssistantViewer) {
       }),
       annotations: readOnly,
     },
-    async ({ limit }) => {
+    answering(async ({ limit }) => {
       const entries = await listDiary(getDb(), userId, {
         limit: limit ?? 20,
         safety: socialAvailable(),
@@ -174,7 +186,7 @@ function registerPersonalTools(server: McpServer, viewer: AssistantViewer) {
             .join("\n")
         : "The diary is empty so far.";
       return { content: [{ type: "text", text }], structuredContent: { diary } };
-    },
+    }),
   );
 
   server.registerTool(
@@ -189,7 +201,7 @@ function registerPersonalTools(server: McpServer, viewer: AssistantViewer) {
       }),
       annotations: readOnly,
     },
-    async ({ status, limit }) => {
+    answering(async ({ status, limit }) => {
       const found = await listByStatus(getDb(), userId, status, { limit: limit ?? 50 });
       const games = found.map((g) => ({
         slug: g.slug,
@@ -200,7 +212,7 @@ function registerPersonalTools(server: McpServer, viewer: AssistantViewer) {
         ? games.map((g) => `- ${g.title} (slug \`${g.slug}\`)`).join("\n")
         : `No games marked ${status}.`;
       return { content: [{ type: "text", text }], structuredContent: { status, games } };
-    },
+    }),
   );
 
   server.registerTool(
@@ -210,7 +222,7 @@ function registerPersonalTools(server: McpServer, viewer: AssistantViewer) {
       description:
         "Adds a game to the signed-in player's diary, as they would on memcard: how it went, an optional rating out of 5 (in halves) and an optional review. Only log what the player asked for.",
       inputSchema: z.object({
-        slug: z.string().trim().min(1).max(200).describe("The game's slug, from search_games"),
+        slug: words(200).describe("The game's slug, from search_games"),
         status: z.enum(PLAY_STATUSES).optional().describe("How it went (default finished)"),
         rating: z
           .number()
@@ -219,13 +231,7 @@ function registerPersonalTools(server: McpServer, viewer: AssistantViewer) {
           .multipleOf(0.5)
           .optional()
           .describe("Rating from 0.5 to 5, in halves"),
-        review: z
-          .string()
-          .trim()
-          .min(1)
-          .max(20_000)
-          .optional()
-          .describe("The player's review, in their words"),
+        review: words(20_000).optional().describe("The player's review, in their words"),
         has_spoilers: z.boolean().optional().describe("Whether the review gives away the story"),
         finished_on: z
           .string()
@@ -235,31 +241,29 @@ function registerPersonalTools(server: McpServer, viewer: AssistantViewer) {
       }),
       annotations: writes,
     },
-    async ({ slug, status, rating, review, has_spoilers, finished_on }) => {
+    answering(async ({ slug, status, rating, review, has_spoilers, finished_on }) => {
       if (!canWrite) return readOnlyConnection();
       const game = await getGameBySlug(getDb(), slug);
       if (!game) return notFound(slug);
-      return asToolError(async () => {
-        const save = await logSave(getDb(), userId, {
-          gameId: game.id,
-          status: status ?? "finished",
-          rating: rating === undefined ? null : blocksToRating(rating),
-          finishedOn: finished_on ?? null,
-          review: review ? { body: review, hasSpoilers: has_spoilers ?? false } : null,
-        });
-        const url = absoluteUrl(`/saves/${save.id}`);
-        const rated = rating === undefined ? "" : `, rated ${rating} / 5`;
-        return {
-          content: [
-            {
-              type: "text",
-              text: `Logged ${game.title} as ${status ?? "finished"}${rated}. ${url}`,
-            },
-          ],
-          structuredContent: { saveId: save.id, url },
-        };
+      const save = await logSave(getDb(), userId, {
+        gameId: game.id,
+        status: status ?? "finished",
+        rating: rating === undefined ? null : blocksToRating(rating),
+        finishedOn: finished_on ?? null,
+        review: review ? { body: review, hasSpoilers: has_spoilers ?? false } : null,
       });
-    },
+      const url = absoluteUrl(`/saves/${save.id}`);
+      const rated = rating === undefined ? "" : `, rated ${rating} / 5`;
+      return {
+        content: [
+          {
+            type: "text",
+            text: `Logged ${game.title} as ${status ?? "finished"}${rated}. ${url}`,
+          },
+        ],
+        structuredContent: { saveId: save.id, url },
+      };
+    }),
   );
 
   server.registerTool(
@@ -269,40 +273,44 @@ function registerPersonalTools(server: McpServer, viewer: AssistantViewer) {
       description:
         "Puts a game on one of the signed-in player's library shelves (playing, queued, wishlist, paused, dropped, finished), or takes it off with 'none'.",
       inputSchema: z.object({
-        slug: z.string().trim().min(1).max(200).describe("The game's slug, from search_games"),
+        slug: words(200).describe("The game's slug, from search_games"),
         status: z.enum([...LIBRARY_STATUSES, "none"]).describe("The shelf, or 'none' to remove it"),
       }),
       annotations: { ...writes, idempotentHint: true },
     },
-    async ({ slug, status }) => {
+    answering(async ({ slug, status }) => {
       if (!canWrite) return readOnlyConnection();
       const game = await getGameBySlug(getDb(), slug);
       if (!game) return notFound(slug);
-      return asToolError(async () => {
-        await setStatus(getDb(), userId, game.id, status === "none" ? null : status);
-        const text =
-          status === "none"
-            ? `Removed ${game.title} from the library.`
-            : `${game.title} is now marked ${status}.`;
-        return {
-          content: [{ type: "text", text }],
-          structuredContent: { slug: game.slug, status },
-        };
-      });
-    },
+      await setStatus(getDb(), userId, game.id, status === "none" ? null : status);
+      const text =
+        status === "none"
+          ? `Removed ${game.title} from the library.`
+          : `${game.title} is now marked ${status}.`;
+      return {
+        content: [{ type: "text", text }],
+        structuredContent: { slug: game.slug, status },
+      };
+    }),
   );
 }
 
-/** Turns memcard's own errors (limits, validation) into a tool error the assistant can relay. */
-async function asToolError<T>(run: () => Promise<T>) {
-  try {
-    return await run();
-  } catch (error) {
-    if (isCoreError(error)) {
-      return { content: [{ type: "text" as const, text: error.message }], isError: true };
+/**
+ * A tool whose errors the assistant can relay: memcard's own (limits, validation) as they are,
+ * anything else logged here and kept to a plain sentence there.
+ */
+function answering<Args extends unknown[], Result>(run: (...args: Args) => Promise<Result>) {
+  return async (...args: Args) => {
+    try {
+      return await run(...args);
+    } catch (error) {
+      if (!isCoreError(error)) console.error("[mcp]", error);
+      const message = isCoreError(error)
+        ? error.message
+        : "Something went wrong on memcard's side. Try again in a minute.";
+      return { content: [{ type: "text" as const, text: message }], isError: true };
     }
-    throw error;
-  }
+  };
 }
 
 function readOnlyConnection() {

@@ -62,6 +62,10 @@ test("unknown games and bad input are clear errors", async ({ baseURL }) => {
     expect(text(missing)).toContain("search_games");
     const bad = await client.callTool({ name: "search_games", arguments: { query: "" } });
     expect(bad.isError).toBe(true);
+    // Refused before it reaches the database, whose own errors never get out.
+    const odd = await client.callTool({ name: "get_game", arguments: { slug: "ha\0des" } });
+    expect(odd.isError).toBe(true);
+    expect(text(odd)).toContain("Not valid text");
   } finally {
     await client.close();
   }

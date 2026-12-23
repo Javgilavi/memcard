@@ -6,13 +6,12 @@ import { socialAvailable } from "./social-availability";
 /**
  * The light versions of game pages for AI assistants and other programs
  * (`/games/<slug>.md` and `.json`, next.config.ts). They hold nothing personal, so the CDN
- * keeps one copy for everyone: fresh for a day, then served once more while it's rebuilt.
+ * keeps one copy for everyone: fresh for an hour, then served once more while it's rebuilt.
  * Building one is a few database reads and no page render.
  */
-export const AGENT_VIEW_CACHE =
-  "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800";
+export const AGENT_VIEW_CACHE = "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400";
 
-export function loadAgentGame(slug: string, options: { reviews?: number } = {}) {
+export function loadAgentGame(slug: string, options: { reviews?: number; viewerId?: string } = {}) {
   return describeGameForAgents(getDb(), slug, { ...options, safety: socialAvailable() });
 }
 

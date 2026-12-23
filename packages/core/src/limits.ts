@@ -42,6 +42,8 @@ export const HOURLY_LIMITS = {
   sync: 30,
   /** Verification emails, the one sent at sign-up included. */
   "verify-email": 3,
+  /** Assistants registering to connect: per network address, there's no account yet. */
+  "register-app": 100,
 } as const;
 
 export type LimitedAction = keyof typeof HOURLY_LIMITS;
