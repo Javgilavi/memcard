@@ -44,6 +44,8 @@ test("play on Steam becomes a session, with its hours only for the player", asyn
   await page.getByRole("button", { name: "Save note" }).click();
   await expect(page.getByText("Finally past the mirror")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Edit the note/ })).toBeVisible();
+  // From the top: the fixed header covers half the title otherwise.
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await audit(page);
 
   // A visitor gets the game, the day and the length. The hours aren't even in the page's data.
