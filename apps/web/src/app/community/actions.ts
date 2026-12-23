@@ -24,6 +24,7 @@ import { notFound, redirect } from "next/navigation";
 import { type FormState, formString, toFormState } from "@/lib/actions";
 import { FRONT_PAGE_TAG } from "@/lib/catalogue-cache";
 import { communityAvailable } from "@/lib/community-availability";
+import { purgeAllGamePages } from "@/lib/game-page-cache";
 import { deleteStoredAvatar } from "@/lib/media";
 import { requireViewer } from "@/lib/session";
 
@@ -208,6 +209,9 @@ export async function moderateContentReportAction(reportId: string, data: FormDa
   );
   // A reset profile's uploaded picture would stay reachable at its address otherwise.
   if (ownerId) await deleteStoredAvatar(ownerId, removedImage);
-  if (action === "hide") updateTag(FRONT_PAGE_TAG);
+  if (action === "hide") {
+    updateTag(FRONT_PAGE_TAG);
+    purgeAllGamePages();
+  }
   revalidatePath("/", "layout");
 }

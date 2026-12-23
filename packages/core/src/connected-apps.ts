@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { DbOrTx } from "@memcard/db";
 import {
   oauthAccessTokens,
@@ -5,7 +6,9 @@ import {
   oauthConsents,
   oauthRefreshTokens,
 } from "@memcard/db/schema";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull, lt, notExists } from "drizzle-orm";
+import { CoreError } from "./errors.ts";
+import { assertWithinLimit } from "./limits.ts";
 
 /**
  * AI assistants a player connected to their account (Claude, ChatGPT…) through memcard's
@@ -43,6 +46,39 @@ export async function listConnectedApps(db: DbOrTx, userId: string) {
     .innerJoin(oauthClients, eq(oauthClients.clientId, oauthConsents.clientId))
     .where(eq(oauthConsents.userId, userId))
     .orderBy(desc(oauthConsents.createdAt));
+}
+
+const REGISTRATION_BYTES = 8_000;
+const UNUSED_DAYS = 30;
+
+/**
+ * Assistants register themselves before anyone signs in, so what arrives is kept small and
+ * counted per network address (stored as a hash, for an hour). Registrations nobody connected
+ * within a month go; an assistant that comes back registers again.
+ */
+export async function admitAppRegistration(
+  db: DbOrTx,
+  input: { address: string; body: unknown },
+  now = new Date(),
+) {
+  if (JSON.stringify(input.body ?? null).length > REGISTRATION_BYTES)
+    throw new CoreError("invalid", "That registration is too long");
+  const address = createHash("sha256").update(input.address).digest("hex").slice(0, 32);
+  await assertWithinLimit(db, address, "register-app", now);
+  await db
+    .delete(oauthClients)
+    .where(
+      and(
+        isNull(oauthClients.userId),
+        lt(oauthClients.createdAt, new Date(now.getTime() - UNUSED_DAYS * 86_400_000)),
+        notExists(
+          db
+            .select({ id: oauthConsents.id })
+            .from(oauthConsents)
+            .where(eq(oauthConsents.clientId, oauthClients.clientId)),
+        ),
+      ),
+    );
 }
 
 /** Whether a player's connection to this assistant still stands (checked on every MCP call). */

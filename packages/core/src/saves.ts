@@ -106,6 +106,7 @@ export async function updateSave(db: DbOrTx, userId: string, saveId: string, inp
     }
     if (data.status) await writeStatus(tx, userId, save.gameId, data.status);
     await recomputeGameStats(tx, save.gameId);
+    return { gameId: save.gameId };
   });
 }
 

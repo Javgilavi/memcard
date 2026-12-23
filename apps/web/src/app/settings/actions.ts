@@ -20,14 +20,16 @@ import {
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { APIError } from "better-auth/api";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { type DraftState, type FormState, formString, toFormState } from "@/lib/actions";
 import { getAuth } from "@/lib/auth";
+import { FRONT_PAGE_TAG } from "@/lib/catalogue-cache";
 import { digestAvailable } from "@/lib/digest";
 import { emailAvailable, sendEmailChangeEmail } from "@/lib/email";
+import { purgeAllGamePages } from "@/lib/game-page-cache";
 import { t } from "@/lib/i18n";
 import { deleteStoredAvatar, storeAvatar, UploadError } from "@/lib/media";
 import { refreshViewer, requireViewer } from "@/lib/session";
@@ -143,6 +145,8 @@ export async function deleteAccountAction(_state: FormState, data: FormData): Pr
     forgetDeletedAccount(db, viewer.id),
     recomputeGameStatsFor(db, gameIds),
   ]).catch((error) => console.error("Cleaning up after a deleted account failed:", error));
+  updateTag(FRONT_PAGE_TAG);
+  purgeAllGamePages();
   redirect("/goodbye");
 }
 

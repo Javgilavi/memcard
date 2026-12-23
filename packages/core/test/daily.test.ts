@@ -2,6 +2,7 @@ import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testi
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { draftForDay } from "../src/daily-content.ts";
 import {
+  blockUser,
   dailyFriendsToday,
   dailyLeaderboards,
   ensureDailyChallenge,
@@ -57,6 +58,9 @@ describe("daily puzzles", () => {
     const boards = await dailyLeaderboards(db, me.id, day);
     expect(boards.global.map((row) => row.id)).toEqual([friend.id, me.id]);
     expect(boards.following.map((row) => row.id)).toEqual([friend.id, me.id]);
+    await blockUser(db, friend.id, me.id);
+    const blocked = await dailyLeaderboards(db, me.id, day);
+    expect(blocked.global.map((row) => row.id)).toEqual([me.id]);
   });
 
   it("uses a catalogue cover and progressively reveals written clues", async () => {

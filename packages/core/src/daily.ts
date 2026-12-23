@@ -186,7 +186,12 @@ function nextMonth(day: string) {
 }
 
 /** Monthly totals; the personal board includes the viewer and people they follow. */
-export async function dailyLeaderboards(db: DbOrTx, viewerId: string, day: string) {
+export async function dailyLeaderboards(
+  db: DbOrTx,
+  viewerId: string,
+  day: string,
+  options: SafetyOptions = {},
+) {
   const month = `${day.slice(0, 7)}-01`;
   const end = nextMonth(day);
   const score = sql<number>`coalesce(sum(${dailyProgress.points}), 0)::integer`;
@@ -204,7 +209,12 @@ export async function dailyLeaderboards(db: DbOrTx, viewerId: string, day: strin
       .from(dailyProgress)
       .innerJoin(users, eq(users.id, dailyProgress.userId))
       .where(
-        and(gte(dailyProgress.day, month), lt(dailyProgress.day, end), gt(dailyProgress.points, 0)),
+        and(
+          gte(dailyProgress.day, month),
+          lt(dailyProgress.day, end),
+          gt(dailyProgress.points, 0),
+          notBlocked(viewerId, users.id, options),
+        ),
       )
       .groupBy(users.id)
       .orderBy(desc(score), desc(wins), asc(users.handle));
@@ -232,6 +242,7 @@ export async function dailyLeaderboards(db: DbOrTx, viewerId: string, day: strin
           lt(dailyProgress.day, end),
           gt(dailyProgress.points, 0),
           inArray(users.id, ids),
+          notBlocked(viewerId, users.id, options),
         ),
       )
       .groupBy(users.id)

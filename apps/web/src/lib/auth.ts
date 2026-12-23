@@ -1,6 +1,7 @@
 import "server-only";
 import { oauthProvider } from "@better-auth/oauth-provider";
 import {
+  admitAppRegistration,
   assertWithinLimit,
   clearEmailVerification,
   discardResetLink,
@@ -214,6 +215,20 @@ const createAuth = () =>
         }
         if (ctx.request && ctx.path === "/change-password") {
           throw new APIError("FORBIDDEN", { message: "Change your password in Settings." });
+        }
+        // Assistants register before anyone signs in: small, and so many an hour.
+        if (ctx.request && ctx.path === "/oauth2/register") {
+          const headers = ctx.request.headers;
+          const address =
+            headers.get("x-real-ip") ?? headers.get("x-forwarded-for")?.split(",")[0] ?? "";
+          try {
+            await admitAppRegistration(getDb(), { address, body: ctx.body });
+          } catch (error) {
+            if (!isCoreError(error)) throw error;
+            throw new APIError(isRateLimited(error) ? "TOO_MANY_REQUESTS" : "BAD_REQUEST", {
+              message: error.message,
+            });
+          }
         }
         // Verification emails are resent from the banner, signed in. The open route would take
         // any address, which tells strangers whether it has an unverified account.

@@ -242,3 +242,11 @@ test("tokens for other places, or none at all, are refused", async ({ request })
     expect(res.status()).toBe(401);
   }
 });
+
+test("registering takes a normal assistant, not a huge one", async ({ request }) => {
+  const res = await request.post("/api/auth/oauth2/register", {
+    data: { client_name: "x".repeat(9_000), redirect_uris: [CALLBACK] },
+  });
+  expect(res.status()).toBe(400);
+  expect(await res.text()).toContain("too long");
+});

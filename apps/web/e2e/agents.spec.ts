@@ -6,7 +6,7 @@ test("a game's Markdown version has its facts, rating and links", async ({ reque
   const res = await request.get("/games/hades.md");
   expect(res.status()).toBe(200);
   expect(res.headers()["content-type"]).toContain("text/markdown");
-  expect(res.headers()["cache-control"]).toContain("s-maxage=86400");
+  expect(res.headers()["cache-control"]).toContain("s-maxage=3600");
   expect(res.headers()["x-robots-tag"]).toBe("noindex");
   expect(res.headers().link).toMatch(/\/games\/hades>; rel="canonical"/);
   const md = await res.text();

@@ -118,7 +118,17 @@ import_from_neon() {
   local users games
   users=$("${COMPOSE[@]}" exec -T db psql -U memcard -d memcard -tAc "select count(*) from users")
   games=$("${COMPOSE[@]}" exec -T db psql -U memcard -d memcard -tAc "select count(*) from games")
-  [ "${games:-0}" -gt 0 ] || fail "The copy has no games, so the site was not started. See the errors above."
+  if [ "${games:-0}" -eq 0 ]; then
+    # Half a copy would make the next run think it's done.
+    "${COMPOSE[@]}" exec -T db psql -q -U memcard -d memcard \
+      -c "drop schema public cascade" -c "create schema public"
+    fail "The copy has no games, so the site was not started. See the errors above, then run this again."
+  fi
+  # The keys that sign assistants' tokens are sealed with the old site's secret: without it, new
+  # ones are made on first use.
+  if [ -z "${KEEP_AUTH_SECRET:-}" ]; then
+    "${COMPOSE[@]}" exec -T db psql -q -U memcard -d memcard -c "delete from auth_jwks" || true
+  fi
   echo "Copied: $users players, $games games."
   rm -f /root/neon.dump
 }
@@ -165,6 +175,7 @@ start_site() {
 
 main() {
   [ "$(id -u)" = 0 ] || fail "Run this as root."
+  umask 077 # The settings and the database copy are for root alone.
   if [ -f "$SETTINGS" ]; then
     set -a
     # shellcheck disable=SC1090

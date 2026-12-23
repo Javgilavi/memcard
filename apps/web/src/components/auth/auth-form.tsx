@@ -129,7 +129,7 @@ export function AuthForm({
           // Most likely the player already signed up: offer the way back in.
           <p className="-mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
             <Link
-              href={`/sign-in${next ? `?next=${encodeURIComponent(destination)}` : ""}`}
+              href={`/sign-in${assistantQuery ?? (next ? `?next=${encodeURIComponent(destination)}` : "")}`}
               className="font-semibold text-signal-text underline"
             >
               {t("auth.signInInstead")}

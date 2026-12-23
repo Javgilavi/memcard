@@ -37,7 +37,7 @@ export default async function DailyPage({
   const db = getDb();
   const [puzzle, boards] = await Promise.all([
     getDailyState(db, viewer.id, day),
-    dailyLeaderboards(db, viewer.id, day),
+    dailyLeaderboards(db, viewer.id, day, { safety: socialAvailable() }),
   ]);
   // After the puzzle: the first visit of the day is what creates it.
   const friends = await dailyFriendsToday(db, viewer.id, day, { safety: socialAvailable() });

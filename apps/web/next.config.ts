@@ -95,6 +95,9 @@ const nextConfig: NextConfig = {
             key: "Vercel-CDN-Cache-Control",
             value: "max-age=3600, stale-while-revalidate=86400",
           },
+          // To clear a copy at once (lib/game-page-cache.ts). ":slug" ends in .md or .json for
+          // the light versions.
+          { key: "Vercel-Cache-Tag", value: "game-pages,game-:slug" },
         ],
       },
       {
