@@ -19,6 +19,7 @@ import {
   RiotApi,
   type RiotRegion,
   type SyncOutcome,
+  serverSecrets,
   syncRiotAccount,
   syncSteamAccount,
 } from "@memcard/integrations";
@@ -93,7 +94,7 @@ export async function saveSteamKeyAction(_state: FormState, data: FormData): Pro
   if (!/^[0-9A-F]{32}$/.test(key)) return { ok: false, message: t("connections.badKey") };
   const limited = await syncLimitReached(viewer.id);
   if (limited) return limited;
-  await setAccountApiKey(getDb(), viewer.id, "steam", encryptSecret(key, syncConfig().secret));
+  await setAccountApiKey(getDb(), viewer.id, "steam", encryptSecret(key, serverSecrets()[0] ?? ""));
   return sync(viewer.id, "steam");
 }
 

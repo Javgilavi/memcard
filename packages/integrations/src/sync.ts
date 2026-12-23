@@ -21,8 +21,8 @@ export interface SyncConfig {
   steamApiKey?: string;
   /** A Riot developer or production key. */
   riotApiKey?: string;
-  /** Server secret used to decrypt users' personal API keys. */
-  secret: string;
+  /** Server secrets that open users' personal API keys (`serverSecrets()`). */
+  secret: string | readonly string[];
   fetch?: typeof fetch;
   storeClient?: SteamStoreClient;
 }

@@ -15,6 +15,7 @@ import {
   decryptSecret,
   encryptSecret,
   parseRiotId,
+  serverSecrets,
   steamLoginUrl,
   syncDueAccounts,
   syncRiotAccount,
@@ -37,6 +38,15 @@ describe("secrets", () => {
     const [iv, tag, data] = sealed.split(".");
     const tampered = [iv, tag, Buffer.from("x").toString("base64") + data].join(".");
     expect(() => decryptSecret(tampered, SECRET)).toThrow();
+    // After a rotation: the new secret comes first, and what the old one sealed still opens.
+    const rotated = serverSecrets({
+      BETTER_AUTH_SECRETS: "1:a-new-and-much-longer-secret",
+      BETTER_AUTH_SECRET: SECRET,
+    });
+    expect(rotated).toEqual(["a-new-and-much-longer-secret", SECRET]);
+    expect(decryptSecret(sealed, rotated)).toBe("ABCDEF123456");
+    expect(serverSecrets({ BETTER_AUTH_SECRET: SECRET })).toEqual([SECRET]);
+    expect(serverSecrets({})).toEqual([]);
     expect(() => decryptSecret(sealed, "another-secret-of-16-chars")).toThrow();
   });
 });

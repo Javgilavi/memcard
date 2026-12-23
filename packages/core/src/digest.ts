@@ -60,13 +60,20 @@ export function digestUnsubscribeToken(secret: string, userId: string) {
 }
 
 /** The user a token was made for, or null when it's malformed or forged. */
-export function readDigestUnsubscribeToken(secret: string, token: string): string | null {
+export function readDigestUnsubscribeToken(
+  /** The one in use, and older ones: links in emails already sent must keep working. */
+  secrets: string | readonly string[],
+  token: string,
+): string | null {
   const [id, signature, extra] = token.split(".");
   if (!id || !signature || extra !== undefined) return null;
   const userId = Buffer.from(id, "base64url").toString();
   const given = Buffer.from(signature, "base64url");
-  const expected = mac(secret, userId);
-  return given.length === expected.length && timingSafeEqual(given, expected) ? userId : null;
+  const valid = (typeof secrets === "string" ? [secrets] : secrets).some((secret) => {
+    const expected = mac(secret, userId);
+    return given.length === expected.length && timingSafeEqual(given, expected);
+  });
+  return valid ? userId : null;
 }
 
 /**
@@ -75,11 +82,11 @@ export function readDigestUnsubscribeToken(secret: string, token: string): strin
  */
 export async function setDigestPreferenceByToken(
   db: DbOrTx,
-  secret: string,
+  secrets: string | readonly string[],
   token: string,
   weekly: boolean,
 ) {
-  const userId = readDigestUnsubscribeToken(secret, token);
+  const userId = readDigestUnsubscribeToken(secrets, token);
   if (!userId) return false;
   const [user] = await db.select({ id: users.id }).from(users).where(eq(users.id, userId));
   if (!user) return false;

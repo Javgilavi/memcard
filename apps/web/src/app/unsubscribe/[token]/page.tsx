@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { buttonClass } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
-import { digestAvailable, digestSecret } from "@/lib/digest";
+import { digestAvailable, digestSecrets } from "@/lib/digest";
 import { t } from "@/lib/i18n";
 import { firstValues } from "@/lib/search-params";
 import { setWeeklyEmailByTokenAction } from "./actions";
@@ -28,7 +28,7 @@ export default async function UnsubscribePage({
 }) {
   if (!digestAvailable()) notFound();
   const [{ token }, { done }] = await Promise.all([params, searchParams.then(firstValues)]);
-  const valid = done !== "invalid" && readDigestUnsubscribeToken(digestSecret(), token) !== null;
+  const valid = done !== "invalid" && readDigestUnsubscribeToken(digestSecrets(), token) !== null;
 
   const state = !valid ? "invalid" : done === "off" ? "off" : done === "on" ? "on" : "ask";
   const copy = {

@@ -89,6 +89,8 @@ describe("unsubscribe links", () => {
     const forged = `${Buffer.from(other.id).toString("base64url")}.${signature}`;
     expect(readDigestUnsubscribeToken("secret", forged)).toBeNull();
     expect(readDigestUnsubscribeToken("other-secret", token)).toBeNull();
+    // A link signed before the secret was replaced still works.
+    expect(readDigestUnsubscribeToken(["other-secret", "secret"], token)).toBe(user.id);
     for (const bad of ["", "abc", "a.b.c", `${token}x`])
       expect(readDigestUnsubscribeToken("secret", bad)).toBeNull();
     expect(await setDigestPreferenceByToken(db, "secret", forged, false)).toBe(false);

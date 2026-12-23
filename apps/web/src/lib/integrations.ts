@@ -1,6 +1,6 @@
 import "server-only";
 import { getDb } from "@memcard/db";
-import { refreshAccounts, type SyncConfig } from "@memcard/integrations";
+import { refreshAccounts, type SyncConfig, serverSecrets } from "@memcard/integrations";
 import { after } from "next/server";
 
 /** Keys for connected-account syncing, from the environment (see .env.example). */
@@ -8,7 +8,7 @@ export function syncConfig(): SyncConfig {
   return {
     steamApiKey: process.env.STEAM_API_KEY || undefined,
     riotApiKey: process.env.RIOT_API_KEY || undefined,
-    secret: process.env.BETTER_AUTH_SECRET ?? "",
+    secret: serverSecrets(),
   };
 }
 
