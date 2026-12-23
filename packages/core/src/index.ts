@@ -13,6 +13,7 @@ export * from "./community.ts";
 export * from "./connected-apps.ts";
 export * from "./daily.ts";
 export * from "./digest.ts";
+export * from "./email-change.ts";
 export * from "./email-verification.ts";
 export * from "./errors.ts";
 export * from "./feed.ts";

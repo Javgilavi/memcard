@@ -277,7 +277,10 @@
     "status": "Status",
     "noStatus": "Not tracked",
     "similar": "You might also like",
-    "noReviewsTitle": "No reviews yet"
+    "noReviewsTitle": "No reviews yet",
+    "wikipediaFrom": "From",
+    "wikipediaArticle": "Wikipedia",
+    "wikipediaShortened": ", shortened."
   },
   "status": {
     "playing": "Playing",
@@ -334,7 +337,14 @@
     "noSessionsTitle": "No sessions yet",
     "hoursPrivate": "Worked out from your account. Only you see the hours.",
     "sourceSteam": "Steam",
-    "sourceRiot": "League"
+    "sourceRiot": "League",
+    "noteAdd": "Add a note",
+    "noteEdit": "Edit note",
+    "noteAddFor": "Add a note to the session on {day}",
+    "noteEditFor": "Edit the note of the session on {day}",
+    "noteFor": "Note for the session on {day}",
+    "noteSave": "Save note",
+    "noteCancel": "Cancel"
   },
   "activity": {
     "title": "Play activity",
@@ -753,7 +763,12 @@
     "goodbyeBody": "Everything you logged is gone from memcard. Thanks for playing.",
     "goodbyeHome": "Back to memcard",
     "forgotPassword": "Forgot your password? Email me a link to set a new one",
-    "resetSent": "Sent. Check your email for a link to set a new password, then come back here."
+    "resetSent": "Sent. Check your email for a link to set a new password, then come back here.",
+    "changeEmailOpen": "Change your email",
+    "currentEmail": "Your address now is {email}.",
+    "newEmailLabel": "New email",
+    "changeEmailSubmit": "Send me a link",
+    "emailSent": "Check the new address for a link and follow it within an hour. Until then, nothing changes. If no email comes, check for typos and the spam folder; the address may also belong to another account."
   },
   "import": {
     "title": "Import your games",
@@ -1050,7 +1065,8 @@
     "emailGreeting": "Hi,",
     "emailIntro": "Welcome to memcard. Follow this link to confirm your email address, so you can write reviews, comments and shelves.",
     "emailButton": "Verify my email",
-    "emailExpiry": "The link works for 24 hours. If you didn't create a memcard account, ignore this email."
+    "emailExpiry": "The link works for 24 hours. If you didn't create a memcard account, ignore this email.",
+    "wrongAddress": "Wrong address? Change it"
   },
   "digest": {
     "settingsTitle": "Weekly email",
@@ -1216,5 +1232,31 @@
     "signedOutTitle": "Play along with your friends",
     "signedOutBody": "Sign up to follow friends and see what they're playing.",
     "homeLink": "Find friends"
+  },
+  "week": {
+    "title": "Your week",
+    "sessions": "Your sessions",
+    "count": "{count} sessions",
+    "countOne": "{count} session",
+    "more": "{time} more than by this day last week",
+    "less": "{time} less than by this day last week",
+    "same": "About the same as by this day last week"
+  },
+  "emailChange": {
+    "title": "Use this address?",
+    "askBody": "Your memcard account will use {email} to sign in and for emails.",
+    "confirm": "Yes, use this address",
+    "doneTitle": "Email changed",
+    "doneBody": "From now on, sign in with your new address.",
+    "failedTitle": "That link didn't work",
+    "failedBody": "It has expired, was already used or isn't valid. Ask for a new one in Settings, under Your account and data.",
+    "emailSubject": "Confirm your new memcard email",
+    "emailIntro": "Someone, hopefully you, asked to use this address for their memcard account. Follow this link to confirm it.",
+    "emailButton": "Confirm this address",
+    "emailExpiry": "The link works for an hour. If you didn't ask for this, ignore this email and nothing changes.",
+    "noticeSubject": "Your memcard email was changed",
+    "noticeIntro": "Your memcard account now uses another email address, so this one no longer signs in. If you made the change, there's nothing to do. If you didn't, write to us straight away.",
+    "noticeButton": "How to reach us",
+    "noticeFootnote": "You get this email because this was your account's address until now."
   }
 }

@@ -58,6 +58,10 @@ flowchart LR
 
 - Wikidata has no cover art and no descriptions. Games not on Steam (console exclusives, very old
   games) stay as title cards until IGDB is connected.
+- A game without a summary shows the start of its English Wikipedia article, found through its
+  Wikidata id (`fetchWikipediaIntro`). The page asks for it when someone opens it, keeps the answer
+  for 30 days and works without it. It's credited on the page and never saved as the game's
+  `summary`: the text is CC BY-SA, and a better source should still fill the gap.
 - Year-only dates in Wikidata (common for announced games) are stored as 1 January of that year.
 - Wikidata's coverage of tiny indie releases is thinner than Steam's or IGDB's; Steam discovery
   still adds popular ones daily.

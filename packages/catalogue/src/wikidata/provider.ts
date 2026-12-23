@@ -16,7 +16,7 @@ import {
  */
 export const DEFAULT_WIKIDATA_ENDPOINT = "https://qlever.dev/api/wikidata";
 
-const USER_AGENT = "memcard/0.1 (game diary; https://github.com/Javgilavi/memcard)";
+export const USER_AGENT = "memcard/0.1 (game diary; https://github.com/Javgilavi/memcard)";
 
 const PREFIXES = `PREFIX wd: <http://www.wikidata.org/entity/>
 PREFIX wdt: <http://www.wikidata.org/prop/direct/>

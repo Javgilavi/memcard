@@ -1,6 +1,6 @@
 import type { DbOrTx } from "@memcard/db";
 import { games, playSessions, saves } from "@memcard/db/schema";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, between, desc, eq, sql } from "drizzle-orm";
 import { summaryColumns } from "./games.ts";
 
 /**
@@ -69,3 +69,46 @@ export async function getPlayActivity(db: DbOrTx, userId: string, from: string, 
      group by ps.played_on
      order by ps.played_on`);
 }
+
+const DAY = 86_400_000;
+
+/**
+ * The week `today` is in, from Monday, for the player themselves: minutes per day, the games that
+ * took the most time, and last week's minutes up to the same day, to compare like with like.
+ */
+export async function getPlayWeek(db: DbOrTx, userId: string, today: string) {
+  const time = Date.parse(today);
+  const monday = time - ((new Date(time).getUTCDay() + 6) % 7) * DAY;
+  const iso = (at: number) => new Date(at).toISOString().slice(0, 10);
+  const from = iso(monday);
+  const to = iso(monday + 6 * DAY);
+  const minutes = sql<number>`coalesce(sum(${playSessions.minutes}), 0)::int`;
+  const [played, topGames] = await Promise.all([
+    getPlayActivity(db, userId, iso(monday - 7 * DAY), to),
+    db
+      .select({ ...summaryColumns, minutes })
+      .from(playSessions)
+      .innerJoin(saves, eq(saves.id, playSessions.saveId))
+      .innerJoin(games, eq(games.id, saves.gameId))
+      .where(and(eq(saves.userId, userId), between(playSessions.playedOn, from, to)))
+      .groupBy(games.id)
+      .orderBy(desc(minutes), games.title)
+      .limit(3),
+  ]);
+  const byDay = new Map(played.map((d) => [d.day, d]));
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const day = iso(monday + i * DAY);
+    return { day, minutes: byDay.get(day)?.minutes ?? 0, sessions: byDay.get(day)?.sessions ?? 0 };
+  });
+  const sum = (list: { minutes: number }[]) => list.reduce((total, d) => total + d.minutes, 0);
+  const sameDay = iso(time - 7 * DAY);
+  return {
+    days,
+    minutes: sum(days),
+    sessions: days.reduce((total, d) => total + d.sessions, 0),
+    lastWeekMinutes: sum(played.filter((d) => d.day <= sameDay)),
+    games: topGames,
+  };
+}
+
+export type PlayWeek = Awaited<ReturnType<typeof getPlayWeek>>;

@@ -19,6 +19,7 @@ import { SessionHours } from "@/components/profile/session-hours";
 import { Comments } from "@/components/save/comments";
 import { ReviewLike } from "@/components/save/review-like";
 import { SessionForm } from "@/components/save/session-form";
+import { SessionNote } from "@/components/save/session-note";
 import { Spoiler } from "@/components/save/spoiler";
 import { JsonLd } from "@/components/seo/json-ld";
 import { ConfirmButton } from "@/components/ui/confirm-button";
@@ -38,6 +39,7 @@ import {
   deleteSaveAction,
   deleteSessionAction,
   reportReviewAction,
+  setSessionNoteAction,
 } from "./actions";
 
 type Props = { params: Promise<{ id: string }> };
@@ -254,7 +256,15 @@ export default async function SavePage({ params }: Props) {
                       </form>
                     ) : null}
                   </div>
-                  {s.note ? <p className="mt-1">{s.note}</p> : null}
+                  {isOwner && s.source !== "riot" ? (
+                    <SessionNote
+                      note={s.note}
+                      day={formatDate(s.playedOn, "short")}
+                      save={setSessionNoteAction.bind(null, s.id, save.id)}
+                    />
+                  ) : s.note ? (
+                    <p className="mt-1">{s.note}</p>
+                  ) : null}
                 </li>
               ))}
             </ol>

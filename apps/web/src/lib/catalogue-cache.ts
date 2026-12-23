@@ -1,8 +1,10 @@
 import "server-only";
+import { fetchWikipediaIntro } from "@memcard/catalogue";
 import {
   type BrowseInput,
   browseGames,
   getGameBySlug,
+  getWikidataId,
   listBrowseFilters,
   listFrontPageReviews,
   listNewReleases,
@@ -29,6 +31,19 @@ export const cachedBrowseFilters = unstable_cache(
   () => listBrowseFilters(getDb()),
   ["browse-filters"],
   { revalidate: 3600 },
+);
+
+/**
+ * What Wikipedia says about a game without a summary, or null when it has no article. Asked at
+ * most every 30 days per game, by the first visitor; a failure isn't kept.
+ */
+export const cachedWikipediaIntro = unstable_cache(
+  async (gameId: string) => {
+    const wikidataId = await getWikidataId(getDb(), gameId);
+    return wikidataId ? fetchWikipediaIntro(wikidataId) : null;
+  },
+  ["wikipedia-intro"],
+  { revalidate: 30 * 86_400 },
 );
 
 /**

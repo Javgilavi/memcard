@@ -34,6 +34,21 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-23-your-week",
+    date: "2026-12-23",
+    title: "Your week, notes on Steam sessions, and a new email address",
+    lines: [
+      "Home adds up your week: time per day, the games it went to, and how it compares with last week.",
+      "Sessions that Steam logged can have your own note, and you can edit the notes of any session you logged.",
+      "Change your account's email from Settings, also if you mistyped it when you joined.",
+      "Many games without a description now show the start of their Wikipedia article.",
+    ],
+    links: [
+      { label: "Your sessions", href: "me:/diary?view=sessions" },
+      { label: "Settings", href: "/settings#data" },
+    ],
+  },
+  {
     id: "2026-12-23-steam-sessions",
     date: "2026-12-23",
     title: "Steam sessions that log themselves, new avatars and a new profile",
@@ -310,8 +325,8 @@ export const roadmap: Record<RoadmapStage, RoadmapItem[]> = {
       body: "Suspending accounts that keep breaking the rules, and a way to appeal a decision.",
     },
     {
-      title: "Art and descriptions for more games",
-      body: "Many games that aren't on Steam still have no cover or summary. We're looking for a source to fill them in.",
+      title: "Covers for more games",
+      body: "Many games that aren't on Steam still have no cover. We're connecting a source to fill them in.",
     },
   ],
   later: [

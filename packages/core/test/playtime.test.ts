@@ -1,4 +1,6 @@
+import { playSessions } from "@memcard/db/schema";
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   applyMatchDays,
@@ -9,6 +11,7 @@ import {
   follow,
   getImportedPlaytime,
   getPlayActivity,
+  getPlayWeek,
   getSave,
   getStatus,
   getUserStats,
@@ -17,9 +20,11 @@ import {
   listDiary,
   listFeed,
   listPlaySessions,
+  logPlaySession,
   logSave,
   setAccountApiKey,
   setAccountTimeZone,
+  setSessionNote,
   setStatus,
 } from "../src/index.ts";
 
@@ -367,5 +372,48 @@ describe("sessions from Steam, read every so often", () => {
     expect(await claimStaleAccounts(db, { userId: user.id })).toEqual([]); // connecting syncs it
     expect(await claimStaleAccounts(db, { now: later })).toHaveLength(1);
     expect(await claimStaleAccounts(db, { now: later })).toEqual([]);
+  });
+
+  it("keeps a player's note when the session grows, and only lets them write it", async () => {
+    const user = await linked();
+    const game = await insertGame(db);
+    await read(user.id, game.id, 100, at("18:00"));
+    await read(user.id, game.id, 125, at("19:00"));
+    const [session] = await sessionsOf(user.id);
+    const id = session?.id as string;
+    await setSessionNote(db, user.id, id, "  Beat the first boss ");
+    await read(user.id, game.id, 185, at("20:00"));
+    expect(await sessionsOf(user.id)).toMatchObject([{ note: "Beat the first boss", minutes: 85 }]);
+
+    const stranger = await insertUser(db);
+    await expect(setSessionNote(db, stranger.id, id, "Hi")).rejects.toThrow();
+    await setSessionNote(db, user.id, id, "");
+    expect(await sessionsOf(user.id)).toMatchObject([{ note: "" }]);
+    // Riot replaces its days whole, notes included.
+    await db.update(playSessions).set({ source: "riot" }).where(eq(playSessions.id, id));
+    await expect(setSessionNote(db, user.id, id, "Hi")).rejects.toThrow();
+  });
+});
+
+describe("the player's week", () => {
+  it("adds up this week by day and game, against the same days of last week", async () => {
+    const user = await insertUser(db);
+    const long = await insertGame(db);
+    const short = await insertGame(db);
+    const log = async (gameId: string, playedOn: string, minutes: number) =>
+      logPlaySession(db, user.id, { gameId, playedOn, minutes });
+    // 1 October 2026 is a Thursday.
+    await log(long.id, "2026-09-28", 90);
+    await log(short.id, "2026-09-28", 20);
+    await log(long.id, "2026-10-01", 60);
+    await log(short.id, "2026-09-24", 45);
+    await log(short.id, "2026-09-26", 300); // later in last week than today is in this one
+    const week = await getPlayWeek(db, user.id, "2026-10-01");
+    expect(week.days.map((d) => d.minutes)).toEqual([110, 0, 0, 60, 0, 0, 0]);
+    expect([week.minutes, week.sessions, week.lastWeekMinutes]).toEqual([170, 3, 45]);
+    expect(week.games.map((g) => [g.id, g.minutes])).toEqual([
+      [long.id, 150],
+      [short.id, 20],
+    ]);
   });
 });

@@ -440,6 +440,18 @@
   transition: left var(--dur-quick) var(--ease-out);
 }
 
+/* The week on Home: each day's bar grows from the ground, Monday first. */
+@keyframes week-bar {
+  from {
+    transform: scaleY(0);
+  }
+}
+.week-bar {
+  transform-origin: bottom;
+  animation: week-bar 500ms var(--ease-out) both;
+  animation-delay: calc(var(--bar) * 40ms);
+}
+
 /* Badges: progress grows from nothing; an earned one tips its glyph when pointed at. */
 @keyframes badge-progress {
   from {

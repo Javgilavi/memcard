@@ -289,6 +289,25 @@ export async function addSession(db: DbOrTx, userId: string, saveId: string, inp
   return session;
 }
 
+/**
+ * Writes, changes or removes a session's note, also on one Steam logged: a later sync that makes
+ * the session longer leaves its note alone. League days keep the match summary Riot gives them.
+ */
+export async function setSessionNote(db: DbOrTx, userId: string, sessionId: string, note: string) {
+  const data = parse(sessionInputSchema.pick({ note: true }), { note });
+  await assertWithinLimit(db, userId, "save");
+  if (data.note) await assertCanPostPublicly(db, userId);
+  const [session] = await db
+    .select({ saveId: playSessions.saveId, source: playSessions.source })
+    .from(playSessions)
+    .where(eq(playSessions.id, sessionId));
+  if (!session) throw notFound("Session");
+  await getOwnedSave(db, userId, session.saveId);
+  if (session.source === "riot") throw forbidden();
+  await db.update(playSessions).set({ note: data.note }).where(eq(playSessions.id, sessionId));
+  return session;
+}
+
 export async function deleteSession(db: DbOrTx, userId: string, sessionId: string) {
   const [session] = await db
     .select({ saveId: playSessions.saveId })

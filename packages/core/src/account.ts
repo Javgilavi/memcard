@@ -36,6 +36,7 @@ import {
 import { and, asc, count, eq, gt, isNotNull, like, lt, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { disconnectAllApps, listConnectedApps } from "./connected-apps.ts";
+import { clearEmailChange } from "./email-change.ts";
 import { clearEmailVerification } from "./email-verification.ts";
 import { notFound } from "./errors.ts";
 import { clearLimits } from "./limits.ts";
@@ -573,6 +574,7 @@ export async function listSavedGameIds(db: DbOrTx, userId: string) {
 export async function forgetDeletedAccount(db: DbOrTx, userId: string) {
   await clearLimits(db, userId);
   await clearEmailVerification(db, userId);
+  await clearEmailChange(db, userId);
   await db
     .delete(authVerifications)
     .where(

@@ -30,6 +30,22 @@ test("play on Steam becomes a session, with its hours only for the player", asyn
   await expect(page.getByText("from Steam")).toBeVisible();
   await audit(page);
 
+  // Home adds up the week.
+  await page.goto("/");
+  const week = page.locator("section", { has: page.getByRole("heading", { name: "Your week" }) });
+  await expect(week.getByText("50m").first()).toBeVisible();
+  await expect(week.getByRole("link", { name: "Celeste" })).toBeVisible();
+
+  // A session that logged itself can still have the player's own note.
+  await page.goto(`/u/${handle}/diary?view=sessions`);
+  await page.getByRole("main").getByRole("link", { name: "Celeste" }).first().click();
+  await page.getByRole("button", { name: /^Add a note to the session/ }).click();
+  await page.getByLabel(/^Note for the session/).fill("Finally past the mirror");
+  await page.getByRole("button", { name: "Save note" }).click();
+  await expect(page.getByText("Finally past the mirror")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Edit the note/ })).toBeVisible();
+  await audit(page);
+
   // A visitor gets the game, the day and the length. The hours aren't even in the page's data.
   const visitorContext = await browser.newContext();
   const visitor = await visitorContext.newPage();

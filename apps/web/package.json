@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@better-auth/oauth-provider": "1.7.30",
+    "@memcard/catalogue": "workspace:*",
     "@memcard/core": "workspace:*",
     "@memcard/db": "workspace:*",
     "@memcard/integrations": "workspace:*",

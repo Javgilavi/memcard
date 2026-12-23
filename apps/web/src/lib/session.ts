@@ -24,6 +24,9 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   return { id, name, image: image ?? null, handle: String(session.user.handle) };
 });
 
+/** The signed-in player's own address, for Settings. Never part of `Viewer`, which pages pass around. */
+export const getViewerEmail = async () => (await getSession())?.user.email ?? null;
+
 /**
  * The signed-in player's address while it still waits to be verified, or null.
  * Older accounts have `emailVerified` false too but no pending mark, so the

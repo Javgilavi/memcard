@@ -10,3 +10,4 @@ export * from "./tags.ts";
 export * from "./types.ts";
 export * from "./wikidata/mapping.ts";
 export * from "./wikidata/provider.ts";
+export * from "./wikidata/wikipedia.ts";

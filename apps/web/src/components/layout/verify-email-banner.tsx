@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { resendVerificationAction } from "@/app/verify-email/actions";
 import { t } from "@/lib/i18n";
 import { getPendingVerification } from "@/lib/session";
@@ -18,7 +19,13 @@ export async function VerifyEmailBanner() {
             {t("verify.bannerTitle")}
           </h2>
           <p className="text-sm text-ink-muted">
-            {t("verify.bannerBody", { email: pending.email })}
+            {t("verify.bannerBody", { email: pending.email })}{" "}
+            <Link
+              href="/settings#change-email"
+              className="font-semibold text-signal-text underline hover:no-underline"
+            >
+              {t("verify.wrongAddress")}
+            </Link>
           </p>
         </div>
         <ResendVerificationButton resend={resendVerificationAction} />
