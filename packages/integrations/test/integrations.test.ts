@@ -207,6 +207,35 @@ describe("Steam sync", () => {
     expect((await listConnectedAccounts(db, user.id))[0]).toMatchObject({ status: "ok" });
   });
 
+  it("records what was played when the store doesn't answer, and asks about each app once a day", async () => {
+    const user = await insertUser(db);
+    await connectAccount(db, user.id, { provider: "steam", externalId: "7", displayName: "ana" });
+    const owned = (async () =>
+      json({
+        response: { game_count: 1, games: [{ appid: 999, name: "Tool", playtime_forever: 50 }] },
+      })) as typeof fetch;
+    let asked = 0;
+    const down = (async () => {
+      asked += 1;
+      return new Response("", { status: 400 });
+    }) as typeof fetch;
+    const config = {
+      steamApiKey: "k",
+      secret: SECRET,
+      fetch: owned,
+      storeClient: new SteamStoreClient({ fetch: down, sleep: async () => {} }),
+    };
+    expect(await syncSteamAccount(db, user.id, config)).toMatchObject({ status: "ok" });
+    const first = asked;
+    expect(first).toBeGreaterThan(0);
+    expect(await syncSteamAccount(db, user.id, config)).toMatchObject({ status: "ok" });
+    expect(asked).toBe(first);
+    const yesterday = new Date(Date.now() - 86_400_000);
+    await db.update(connectedAccounts).set({ playtimeSyncedAt: yesterday });
+    await syncSteamAccount(db, user.id, config);
+    expect(asked).toBeGreaterThan(first);
+  });
+
   it("reports a private library, and uses the user's own key when given", async () => {
     await syncCatalogue(db, new SeedProvider());
     const user = await insertUser(db);

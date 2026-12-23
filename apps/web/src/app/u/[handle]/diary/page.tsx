@@ -1,4 +1,4 @@
-import { listDiary, listPlaySessions } from "@memcard/core";
+import { getPlayerToday, listDiary, listPlaySessions } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -10,7 +10,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass } from "@/components/ui/primitives";
 import { TabNav } from "@/components/ui/tab-nav";
 import { PageTransition } from "@/components/ui/transitions";
-import { todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { refreshAccountsAfter } from "@/lib/integrations";
 import { firstValues } from "@/lib/search-params";
@@ -90,11 +89,14 @@ async function Sessions({
 }) {
   const viewer = await getViewer();
   if (viewer?.id === profile.id) refreshAccountsAfter(profile.id);
-  const found = await listPlaySessions(getDb(), profile.id, {
-    viewerId: viewer?.id,
-    before: after && z.uuid().safeParse(after).success ? after : undefined,
-    limit: PAGE_SIZE + 1,
-  });
+  const [today, found] = await Promise.all([
+    getPlayerToday(getDb(), profile.id),
+    listPlaySessions(getDb(), profile.id, {
+      viewerId: viewer?.id,
+      before: after && z.uuid().safeParse(after).success ? after : undefined,
+      limit: PAGE_SIZE + 1,
+    }),
+  ]);
   const page = found.slice(0, PAGE_SIZE);
   return (
     <PageTransition>
@@ -104,7 +106,7 @@ async function Sessions({
         {page.length === 0 ? (
           <EmptyState title={t("sessions.empty")} body={t("sessions.emptyHint")} />
         ) : (
-          <SessionList sessions={page} today={todayIso()} />
+          <SessionList sessions={page} today={today} />
         )}
         {found.length > PAGE_SIZE ? (
           <Link

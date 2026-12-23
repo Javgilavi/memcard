@@ -208,7 +208,7 @@ export default async function HomePage() {
       : Promise.resolve(null),
     viewer ? friendsPlaying(db, viewer.id, { limit: 12, safety }) : Promise.resolve([]),
     viewer ? listAwaitedReleases(db, viewer.id, today) : Promise.resolve([]),
-    viewer ? getPlayWeek(db, viewer.id, today) : Promise.resolve(null),
+    viewer ? getPlayWeek(db, viewer.id) : Promise.resolve(null),
   ]);
   const { reviews, shelves } = visitor;
   // Today's puzzle, until it's played or closed for the day.
@@ -308,7 +308,7 @@ export default async function HomePage() {
           <Hero covers={popular.games} />
         )}
 
-        {viewer && week ? <PlayWeekCard week={week} today={today} handle={viewer.handle} /> : null}
+        {viewer && week ? <PlayWeekCard week={week} handle={viewer.handle} /> : null}
 
         {friends.length > 0 ? (
           <section>

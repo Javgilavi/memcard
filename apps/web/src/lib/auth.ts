@@ -3,9 +3,7 @@ import { oauthProvider } from "@better-auth/oauth-provider";
 import {
   assertWithinLimit,
   clearEmailVerification,
-  clearResetLinks,
   discardResetLink,
-  disconnectAllApps,
   isCoreError,
   isRateLimited,
   newAccountProfile,
@@ -13,6 +11,7 @@ import {
   reserveResetEmail,
   resolveNewHandle,
   secureLinkedAccount,
+  secureResetAccount,
 } from "@memcard/core";
 import { startingAvatar } from "@memcard/core/avatars";
 import { getDb } from "@memcard/db";
@@ -118,8 +117,7 @@ const createAuth = () =>
               });
             },
             onPasswordReset: async ({ user }: { user: { id: string } }) => {
-              await clearResetLinks(getDb(), user.id);
-              await disconnectAllApps(getDb(), user.id);
+              await secureResetAccount(getDb(), user.id);
             },
             resetPasswordTokenExpiresIn: 60 * 60,
             revokeSessionsOnPasswordReset: true,
@@ -211,6 +209,9 @@ const createAuth = () =>
         }
         // Passwords change in Settings, which limits wrong guesses per account (five an hour,
         // shared with deleting); the open route had only the per-IP limit.
+        if (ctx.request && ctx.path === "/verify-password") {
+          throw new APIError("FORBIDDEN", { message: "Passwords are checked in Settings." });
+        }
         if (ctx.request && ctx.path === "/change-password") {
           throw new APIError("FORBIDDEN", { message: "Change your password in Settings." });
         }

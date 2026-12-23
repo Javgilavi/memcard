@@ -26,5 +26,6 @@ jobs:
         run: |
           token=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
             "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$SITE" | jq -r .value)
-          curl -sS --fail-with-body --max-time 90 -H "Authorization: Bearer $token" \
+          # The answer counts players, and this log is public.
+          curl -sSf --max-time 90 -o /dev/null -H "Authorization: Bearer $token" \
             "$SITE/api/cron/accounts"

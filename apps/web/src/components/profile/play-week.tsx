@@ -5,10 +5,11 @@ import { t, tn } from "@/lib/i18n";
 import { GameCard } from "../game/game-card";
 import { SectionTitle } from "../ui/primitives";
 
-const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
+const weekday = new Intl.DateTimeFormat("en", { weekday: "narrow", timeZone: "UTC" });
 
 function comparison(minutes: number, last: number) {
-  if (last === 0) return null;
+  // A week without lengths can't be compared.
+  if (last === 0 || minutes === 0) return null;
   const change = minutes - last;
   // Within ten minutes it's the same week, not a trend.
   if (Math.abs(change) < 10) return t("week.same");
@@ -16,15 +17,7 @@ function comparison(minutes: number, last: number) {
 }
 
 /** The player's own week on Home: a bar per day and the games it went to. Nothing without play. */
-export function PlayWeekCard({
-  week,
-  today,
-  handle,
-}: {
-  week: PlayWeek;
-  today: string;
-  handle: string;
-}) {
+export function PlayWeekCard({ week, handle }: { week: PlayWeek; handle: string }) {
   if (week.sessions === 0) return null;
   const most = Math.max(60, ...week.days.map((d) => d.minutes));
   const versus = comparison(week.minutes, week.lastWeekMinutes);
@@ -54,7 +47,11 @@ export function PlayWeekCard({
         </div>
         <ol className="flex h-28 items-stretch gap-2">
           {week.days.map((d, i) => (
-            <li key={d.day} className="flex flex-1 flex-col items-center gap-1">
+            <li
+              key={d.day}
+              aria-hidden={d.day > week.today || undefined}
+              className="flex flex-1 flex-col items-center gap-1"
+            >
               <span className="sr-only">
                 {`${formatDate(d.day, "short")}: ${d.sessions ? formatMinutes(d.minutes) || tn("week.count", d.sessions) : t("activity.none")}`}
               </span>
@@ -75,9 +72,9 @@ export function PlayWeekCard({
               </span>
               <span
                 aria-hidden="true"
-                className={`font-mono text-[11px] ${d.day === today ? "font-bold text-ink" : "text-ink-muted"}`}
+                className={`font-mono text-[11px] ${d.day === week.today ? "font-bold text-ink" : "text-ink-muted"}`}
               >
-                {WEEKDAYS[i]}
+                {weekday.format(new Date(d.day))}
               </span>
             </li>
           ))}

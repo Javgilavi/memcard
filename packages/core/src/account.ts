@@ -40,6 +40,7 @@ import { clearEmailChange } from "./email-change.ts";
 import { clearEmailVerification } from "./email-verification.ts";
 import { notFound } from "./errors.ts";
 import { clearLimits } from "./limits.ts";
+import { clearResetLinks } from "./password-reset.ts";
 
 /**
  * A player's own data, to take with them (GDPR's right to access and to
@@ -469,7 +470,6 @@ export async function exportAccountData(
 
 export type AccountExport = Awaited<ReturnType<typeof exportAccountData>>;
 
-/** Whether the account signs in with a password (so deleting it asks for that password). */
 /**
  * A Google or Discord sign-in was just linked to an existing account by its
  * email address. That provider has proven the address, but a password on the
@@ -489,12 +489,30 @@ export async function secureLinkedAccount(db: DbOrTx, userId: string) {
     if (removed.length === 0) return false;
     await tx.delete(authSessions).where(eq(authSessions.userId, userId));
     await disconnectAllApps(tx, userId);
+    await clearEmailChange(tx, userId);
     // The provider vouched for the address, so it no longer waits to be verified.
     await clearEmailVerification(tx, userId);
     return true;
   });
 }
 
+/**
+ * A new password was set through a link sent to the account's address. What
+ * the old password had left open goes: other links, a change of address that
+ * was waiting, connected assistants. Following the link also proves the
+ * address, so it no longer waits to be verified.
+ */
+export async function secureResetAccount(db: DbOrTx, userId: string) {
+  await db.transaction(async (tx) => {
+    await clearResetLinks(tx, userId);
+    await clearEmailChange(tx, userId);
+    await disconnectAllApps(tx, userId);
+    await tx.update(users).set({ emailVerified: true }).where(eq(users.id, userId));
+    await clearEmailVerification(tx, userId);
+  });
+}
+
+/** Whether the account signs in with a password (so deleting it asks for that password). */
 export async function hasPassword(db: DbOrTx, userId: string) {
   const [row] = await db
     .select({ id: authAccounts.id })

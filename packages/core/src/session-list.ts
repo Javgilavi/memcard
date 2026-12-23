@@ -1,7 +1,8 @@
 import type { DbOrTx } from "@memcard/db";
-import { games, playSessions, saves } from "@memcard/db/schema";
-import { and, between, desc, eq, sql } from "drizzle-orm";
+import { connectedAccounts, games, playSessions, saves } from "@memcard/db/schema";
+import { and, between, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { summaryColumns } from "./games.ts";
+import { isoDay } from "./playtime.ts";
 
 /**
  * Reading play sessions across a player's saves: the list in the diary and
@@ -33,10 +34,15 @@ export async function listPlaySessions(
   userId: string,
   options: { viewerId?: string; before?: string; limit?: number } = {},
 ) {
-  const order = sql`(${playSessions.playedOn}, coalesce(${playSessions.startedAt}, ${playSessions.createdAt}), ${playSessions.id})`;
+  const own = options.viewerId === userId;
+  // Others get the order they were added in: the order of the hours would hint at them.
+  const at = own
+    ? sql`coalesce(${playSessions.startedAt}, ${playSessions.createdAt})`
+    : playSessions.createdAt;
+  const order = sql`(${playSessions.playedOn}, ${at}, ${playSessions.id})`;
   return db
     .select({
-      ...sessionColumns(options.viewerId === userId),
+      ...sessionColumns(own),
       saveId: playSessions.saveId,
       game: summaryColumns,
     })
@@ -48,8 +54,9 @@ export async function listPlaySessions(
         eq(saves.userId, userId),
         options.before
           ? sql`${order} < (
-              select c.played_on, coalesce(c.started_at, c.created_at), c.id
-                from ${playSessions} c where c.id = ${options.before})`
+              select c.played_on, ${own ? sql`coalesce(c.started_at, c.created_at)` : sql`c.created_at`}, c.id
+                from ${playSessions} c join ${saves} cs on cs.id = c.save_id
+               where c.id = ${options.before} and cs.user_id = ${userId})`
           : undefined,
       ),
     )
@@ -73,10 +80,25 @@ export async function getPlayActivity(db: DbOrTx, userId: string, from: string, 
 const DAY = 86_400_000;
 
 /**
- * The week `today` is in, from Monday, for the player themselves: minutes per day, the games that
- * took the most time, and last week's minutes up to the same day, to compare like with like.
+ * What day it is for a player, whose sessions are kept by their own days: from the time zone a
+ * connected account told us, UTC otherwise.
  */
-export async function getPlayWeek(db: DbOrTx, userId: string, today: string) {
+export async function getPlayerToday(db: DbOrTx, userId: string, now = new Date()) {
+  const [account] = await db
+    .select({ timeZone: connectedAccounts.timeZone })
+    .from(connectedAccounts)
+    .where(and(eq(connectedAccounts.userId, userId), isNotNull(connectedAccounts.timeZone)))
+    .limit(1);
+  return isoDay(now, account?.timeZone);
+}
+
+/**
+ * The player's own week (getPlayerToday says which), from Monday: minutes per day, the games that
+ * took the most time, and last week's minutes up to the same day, to compare like
+ * with like.
+ */
+export async function getPlayWeek(db: DbOrTx, userId: string, now = new Date()) {
+  const today = await getPlayerToday(db, userId, now);
   const time = Date.parse(today);
   const monday = time - ((new Date(time).getUTCDay() + 6) % 7) * DAY;
   const iso = (at: number) => new Date(at).toISOString().slice(0, 10);
@@ -103,6 +125,7 @@ export async function getPlayWeek(db: DbOrTx, userId: string, today: string) {
   const sum = (list: { minutes: number }[]) => list.reduce((total, d) => total + d.minutes, 0);
   const sameDay = iso(time - 7 * DAY);
   return {
+    today,
     days,
     minutes: sum(days),
     sessions: days.reduce((total, d) => total + d.sessions, 0),

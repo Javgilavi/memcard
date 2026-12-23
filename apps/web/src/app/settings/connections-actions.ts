@@ -127,6 +127,7 @@ export async function connectRiotAction(_state: FormState, data: FormData): Prom
       externalId: account.puuid,
       displayName: `${account.gameName}#${account.tagLine}`,
       region,
+      timeZone: formString(data, "timeZone"),
     });
   } catch (error) {
     if (isCoreError(error)) return { ok: false, message: error.message };

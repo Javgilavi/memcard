@@ -11,6 +11,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@vercel/functions": "4.0.7",
     "@better-auth/oauth-provider": "1.7.30",
     "@memcard/catalogue": "workspace:*",
     "@memcard/core": "workspace:*",

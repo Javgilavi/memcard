@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { buttonClass } from "@/components/ui/primitives";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { PageTransition } from "@/components/ui/transitions";
 import { emailAvailable } from "@/lib/email";
 import { t } from "@/lib/i18n";
@@ -43,10 +44,8 @@ export default async function ConfirmEmailPage({
         <p className="break-words text-ink-muted">{body}</p>
         <div className="flex flex-wrap justify-center gap-3">
           {change ? (
-            <form action={confirmEmailAction.bind(null, token)}>
-              <button type="submit" className={buttonClass("primary")}>
-                {t("emailChange.confirm")}
-              </button>
+            <form action={confirmEmailAction.bind(null, token, change.email)}>
+              <SubmitButton>{t("emailChange.confirm")}</SubmitButton>
             </form>
           ) : null}
           <Link href="/" className={buttonClass("secondary")}>

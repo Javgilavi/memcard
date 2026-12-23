@@ -94,7 +94,7 @@ export function PlayActivity({
                     {formatMonth(month)}
                   </th>
                   <td className="py-1 pr-6 font-mono">{tn("activity.days", sum.days)}</td>
-                  <td className="py-1 text-right font-mono">{formatMinutes(sum.minutes)}</td>
+                  <td className="py-1 text-right font-mono">{formatMinutes(sum.minutes) || "–"}</td>
                 </tr>
               ))}
             </tbody>

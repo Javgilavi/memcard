@@ -27,13 +27,14 @@ test("download your data, then delete the account for good", async ({ page }) =>
 
   await page.getByText("Delete my account", { exact: true }).click();
   const remove = page.getByRole("button", { name: "Delete my account for good" });
+  const form = page.locator("form", { has: remove });
   // A slip of the handle, then a wrong password: both stop it.
   await page.getByLabel(/Type your handle/).fill("someone_else");
-  await page.getByLabel("Your password").fill("correct-horse-battery");
+  await form.getByLabel("Your password").fill("correct-horse-battery");
   await remove.click();
   await expect(page.getByText(`That isn't your handle. Type ${handle} to confirm.`)).toBeVisible();
   await page.getByLabel(/Type your handle/).fill(`@${handle}`);
-  await page.getByLabel("Your password").fill("not-my-password");
+  await form.getByLabel("Your password").fill("not-my-password");
   await remove.click();
   await expect(page.getByText("That password isn't right.")).toBeVisible();
 
@@ -44,7 +45,7 @@ test("download your data, then delete the account for good", async ({ page }) =>
     .poll(() => countEmailsTo(`${handle}@example.test`, "Reset your memcard password"))
     .toBe(1);
 
-  await page.getByLabel("Your password").fill("correct-horse-battery");
+  await form.getByLabel("Your password").fill("correct-horse-battery");
   await remove.click();
   await expect(page.getByRole("heading", { name: "Your account is deleted" })).toBeVisible();
   // Signed out: Settings now asks to sign in.

@@ -1,6 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Db, DbOrTx } from "@memcard/db";
-import { authVerifications, users } from "@memcard/db/schema";
+import { authAccounts, authVerifications, users } from "@memcard/db/schema";
 import { and, eq, gt } from "drizzle-orm";
 import { z } from "zod";
 import { clearEmailVerification, needsEmailVerification } from "./email-verification.ts";
@@ -13,7 +13,9 @@ import { clearResetLinks } from "./password-reset.ts";
  * who reads the new one follows the link sent there, so a typo can't lock a
  * player out. One change waits per account (`email-change:<user>` next to
  * Better Auth's tokens), holding the new address and a hash of the link's
- * token; asking again replaces it.
+ * token; asking again replaces it. The link belongs to the password that asked
+ * for it: once that is reset, changed or removed, whoever knew the old one
+ * can't move the account to their own address any more.
  */
 const pendingId = (userId: string) => `email-change:${userId}`;
 const HOUR = 60 * 60 * 1000;
@@ -49,7 +51,11 @@ export async function requestEmailChange(
   const secret = randomBytes(24).toString("base64url");
   const id = pendingId(userId);
   const row = {
-    value: JSON.stringify({ email, hash: digest(secret) }),
+    value: JSON.stringify({
+      email,
+      hash: digest(secret),
+      password: await passwordMark(db, userId),
+    }),
     expiresAt: new Date(now.getTime() + HOUR),
     updatedAt: now,
   };
@@ -72,8 +78,10 @@ export async function readEmailChange(db: DbOrTx, token: string, now = new Date(
     .from(authVerifications)
     .where(and(eq(authVerifications.id, pendingId(userId)), gt(authVerifications.expiresAt, now)));
   if (!row) return null;
-  const { email, hash } = JSON.parse(row.value) as { email: string; hash: string };
-  return timingSafeEqual(Buffer.from(digest(secret)), Buffer.from(hash)) ? { userId, email } : null;
+  const pending = JSON.parse(row.value) as { email: string; hash: string; password: string };
+  if (!timingSafeEqual(Buffer.from(digest(secret)), Buffer.from(pending.hash))) return null;
+  if (pending.password !== (await passwordMark(db, userId))) return null;
+  return { userId, email: pending.email };
 }
 
 /**
@@ -87,7 +95,7 @@ export async function confirmEmailChange(
   token: string,
   now = new Date(),
 ): Promise<{ userId: string; tell: string | null } | null> {
-  return db.transaction(async (tx) => {
+  const confirmed = db.transaction(async (tx) => {
     const change = await readEmailChange(tx, token, now);
     if (!change) return null;
     // Two clicks at once: the row goes to one of them.
@@ -110,11 +118,25 @@ export async function confirmEmailChange(
     await clearResetLinks(tx, change.userId);
     return { userId: change.userId, tell: unproven ? null : old.email };
   });
+  return confirmed.catch((error) => {
+    // Someone signed up with the address between the check and the update.
+    if (error?.cause?.code === "23505" || error?.code === "23505") return null;
+    throw error;
+  });
 }
 
-/** Forgets a change that's waiting (or the account is deleted). */
+/** Forgets a change that's waiting. */
 export async function clearEmailChange(db: DbOrTx, userId: string) {
   await db.delete(authVerifications).where(eq(authVerifications.id, pendingId(userId)));
+}
+
+/** Changes whenever the account's password does, and says nothing about it. */
+async function passwordMark(db: DbOrTx, userId: string) {
+  const [row] = await db
+    .select({ password: authAccounts.password })
+    .from(authAccounts)
+    .where(and(eq(authAccounts.userId, userId), eq(authAccounts.providerId, "credential")));
+  return digest(row?.password ?? "");
 }
 
 async function emailTaken(db: DbOrTx, email: string) {

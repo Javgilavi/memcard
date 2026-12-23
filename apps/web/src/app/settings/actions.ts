@@ -3,6 +3,7 @@
 import {
   assertCanPostPublicly,
   assertWithinLimit,
+  clearEmailChange,
   disconnectAllApps,
   forgetDeletedAccount,
   hasPassword,
@@ -23,7 +24,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { type FormState, formString, toFormState } from "@/lib/actions";
+import { type DraftState, type FormState, formString, toFormState } from "@/lib/actions";
 import { getAuth } from "@/lib/auth";
 import { digestAvailable } from "@/lib/digest";
 import { emailAvailable, sendEmailChangeEmail } from "@/lib/email";
@@ -219,6 +220,7 @@ export async function changePasswordAction(_state: FormState, data: FormData): P
   }
   await releaseDeleteAttempt(db, attempt);
   await disconnectAllApps(db, viewer.id);
+  await clearEmailChange(db, viewer.id);
   return { ok: true };
 }
 
@@ -226,7 +228,12 @@ export async function changePasswordAction(_state: FormState, data: FormData): P
  * Asks to change the email address: the password first (the same five tries an
  * hour as above), then a link to the new address, which makes the change.
  */
-export async function changeEmailAction(_state: FormState, data: FormData): Promise<FormState> {
+export async function changeEmailAction(_state: DraftState, data: FormData): Promise<DraftState> {
+  const state = await askEmailChange(data);
+  return state?.ok ? state : { ok: false, ...state, draft: formString(data, "email") };
+}
+
+async function askEmailChange(data: FormData): Promise<FormState> {
   const viewer = await requireViewer("/settings");
   const db = getDb();
   if (!emailAvailable() || !(await hasPassword(db, viewer.id)))

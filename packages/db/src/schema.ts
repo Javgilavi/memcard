@@ -548,6 +548,11 @@ export const saves = pgTable(
      * was imported in, since that's not when it was played.
      */
     importedAt: timestamp("imported_at", { withTimezone: true }),
+    /**
+     * The connected account whose sync made this save. Only those go when the player disconnects
+     * it and asks to remove what it brought in: never one they or a file added.
+     */
+    syncedFrom: text("synced_from").$type<"steam" | "riot">(),
     ...timestamps,
   },
   (t) => [

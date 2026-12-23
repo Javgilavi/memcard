@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import type { FormState } from "@/lib/actions";
+import type { DraftState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
 import { PasswordInput } from "../ui/password-input";
 import { FieldError, Input, Label } from "../ui/primitives";
@@ -16,7 +16,7 @@ export function ChangeEmailForm({
   current: string;
   /** Open from the start while the address isn't verified: it may be mistyped. */
   open: boolean;
-  action: (state: FormState, data: FormData) => Promise<FormState>;
+  action: (state: DraftState, data: FormData) => Promise<DraftState>;
 }) {
   const [state, formAction] = useActionState(action, null);
   const errors = state?.fields ?? {};
@@ -38,6 +38,7 @@ export function ChangeEmailForm({
             id="new-email"
             name="email"
             autoComplete="email"
+            defaultValue={state?.draft}
             maxLength={254}
             required
           />

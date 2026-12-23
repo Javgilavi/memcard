@@ -3,11 +3,7 @@ import { t } from "@/lib/i18n";
 
 /** Wikipedia's introduction to a game nobody else describes, with the credit its licence asks for. */
 export async function WikipediaIntro({ gameId }: { gameId: string }) {
-  const intro = await cachedWikipediaIntro(gameId).catch((error) => {
-    // The page is fine without it, and the next visit asks again.
-    console.warn("Reading a Wikipedia introduction failed:", error);
-    return null;
-  });
+  const intro = await cachedWikipediaIntro(gameId).catch(() => null); // The page is fine without it.
   if (!intro) return null;
   const link = "underline hover:text-signal-text";
   return (

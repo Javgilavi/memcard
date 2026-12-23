@@ -67,7 +67,10 @@ export class SteamStoreClient {
       const wait = this.lastRequestAt + (this.options.intervalMs ?? 400) - Date.now();
       if (wait > 0) await this.sleep(wait);
       this.lastRequestAt = Date.now();
-      const response = await this.fetch(url, { headers: { Accept: "application/json" } });
+      const response = await this.fetch(url, {
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(15_000),
+      });
       if (response.ok) return (await response.json()) as T;
       if (attempt + 1 >= attempts || (response.status !== 429 && response.status < 500)) {
         throw new Error(`Steam request failed (${response.status}): ${url.split("?")[0]}`);

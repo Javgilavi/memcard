@@ -1,12 +1,24 @@
 "use client";
 
-import { type PointerEvent, type ReactNode, useState } from "react";
+import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { formatDate, formatMinutes } from "@/lib/format";
 import { t } from "@/lib/i18n";
 
 /** One tooltip for a whole calendar: it follows the day under the pointer (or the finger). */
 export function ActivityTip({ children }: { children: ReactNode }) {
   const [tip, setTip] = useState<{ text: string; left: number; top: number } | null>(null);
+
+  const calendar = useRef<HTMLDivElement>(null);
+
+  // A finger lifts as soon as it taps, so its tip stays until the next tap elsewhere.
+  useEffect(() => {
+    if (!tip) return;
+    const hide = (event: globalThis.PointerEvent) => {
+      if (!calendar.current?.contains(event.target as Node)) setTip(null);
+    };
+    document.addEventListener("pointerdown", hide);
+    return () => document.removeEventListener("pointerdown", hide);
+  }, [tip]);
 
   function show(event: PointerEvent<HTMLDivElement>) {
     const cell = event.target as HTMLElement;
@@ -20,20 +32,25 @@ export function ActivityTip({ children }: { children: ReactNode }) {
         : Number(minutes) > 0
           ? formatMinutes(Number(minutes))
           : t("activity.played");
+    const text = `${formatDate(day, "short")} · ${played}`;
+    const half = Math.min(text.length * 3.4 + 8, box.width / 2); // 11px mono, and its padding
     setTip({
-      text: `${formatDate(day, "short")} · ${played}`,
+      text,
       // Kept inside the calendar, so it's never cut off at the edge of a phone.
-      left: Math.min(Math.max(at.left - box.left + at.width / 2, 76), box.width - 76),
+      left: Math.min(Math.max(at.left - box.left + at.width / 2, half), box.width - half),
       top: at.top - box.top,
     });
   }
 
   return (
     <div
+      ref={calendar}
       className="relative"
       onPointerOver={show}
       onPointerDown={show}
-      onPointerLeave={() => setTip(null)}
+      onPointerLeave={(event) => {
+        if (event.pointerType !== "touch") setTip(null);
+      }}
     >
       {children}
       {tip ? (

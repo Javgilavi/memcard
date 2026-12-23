@@ -1,4 +1,4 @@
-import { playSessions } from "@memcard/db/schema";
+import { playSessions, saves } from "@memcard/db/schema";
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -11,6 +11,7 @@ import {
   follow,
   getImportedPlaytime,
   getPlayActivity,
+  getPlayerToday,
   getPlayWeek,
   getSave,
   getStatus,
@@ -395,6 +396,34 @@ describe("sessions from Steam, read every so often", () => {
   });
 });
 
+describe("paging through someone's sessions", () => {
+  it("doesn't take another player's session as a place to start, or order by hours for strangers", async () => {
+    const user = await insertUser(db);
+    const stranger = await insertUser(db);
+    const game = await insertGame(db);
+    const log = (userId: string) =>
+      logPlaySession(db, userId, { gameId: game.id, playedOn: "2026-10-01", minutes: 30 });
+    await log(user.id);
+    await log(user.id);
+    await log(stranger.id);
+    const [last, first] = await listPlaySessions(db, user.id, { viewerId: user.id });
+    // Played earlier than its order of arrival says.
+    await db
+      .update(playSessions)
+      .set({ startedAt: new Date("2026-10-01T06:00:00Z") })
+      .where(eq(playSessions.id, last?.id as string));
+    const ids = async (viewerId: string, before?: string) =>
+      (await listPlaySessions(db, user.id, { viewerId, before })).map((s) => s.id);
+    expect(await ids(user.id)).toEqual([first?.id, last?.id]);
+    expect(await ids(stranger.id)).toEqual([last?.id, first?.id]);
+    expect(await ids(user.id, first?.id)).toEqual([last?.id]);
+    expect(await ids(stranger.id, last?.id)).toEqual([first?.id]);
+
+    const [theirs] = await listPlaySessions(db, stranger.id, {});
+    expect(await ids(stranger.id, theirs?.id)).toEqual([]);
+  });
+});
+
 describe("the player's week", () => {
   it("adds up this week by day and game, against the same days of last week", async () => {
     const user = await insertUser(db);
@@ -408,12 +437,146 @@ describe("the player's week", () => {
     await log(long.id, "2026-10-01", 60);
     await log(short.id, "2026-09-24", 45);
     await log(short.id, "2026-09-26", 300); // later in last week than today is in this one
-    const week = await getPlayWeek(db, user.id, "2026-10-01");
+    const week = await getPlayWeek(db, user.id, new Date("2026-10-01T12:00Z"));
     expect(week.days.map((d) => d.minutes)).toEqual([110, 0, 0, 60, 0, 0, 0]);
     expect([week.minutes, week.sessions, week.lastWeekMinutes]).toEqual([170, 3, 45]);
     expect(week.games.map((g) => [g.id, g.minutes])).toEqual([
       [long.id, 150],
       [short.id, 20],
     ]);
+  });
+});
+
+describe("syncs, disconnecting and what the player did", () => {
+  const at = (time: string, day = "2026-10-05") => new Date(`${day}T${time}:00Z`);
+  const connect = (userId: string, provider: "steam" | "riot", externalId: string) =>
+    connectAccount(db, userId, { provider, externalId, displayName: externalId });
+  const total = (gameId: string | null, minutesTotal: number, externalGameId = "1") => [
+    { gameId, externalGameId, minutesTotal, lastPlayedAt: null },
+  ];
+  const sessions = (userId: string) => listPlaySessions(db, userId, { viewerId: userId });
+  const match = (startedAt: Date, minutes = 30) => ({
+    startedAt,
+    durationSeconds: minutes * 60,
+    win: true,
+    champion: "Jinx",
+  });
+
+  it("keeps saves the player or a file made, and sessions with a note, when removing", async () => {
+    const user = await insertUser(db);
+    await connect(user.id, "steam", "s1");
+    const [mine, file, noted, synced] = [
+      await insertGame(db),
+      await insertGame(db),
+      await insertGame(db),
+      await insertGame(db),
+    ];
+    // Logged here with only a start date, and brought in bare from another tracker.
+    const own = await logSave(db, user.id, { gameId: mine.id, startedOn: "2026-10-05" });
+    await db.insert(saves).values({ userId: user.id, gameId: file.id, importedAt: new Date() });
+    await setStatus(db, user.id, mine.id, "playing");
+    await setStatus(db, user.id, file.id, "paused");
+    const library = (more: number) =>
+      [mine, file, noted, synced].map((game, i) => ({
+        gameId: game.id,
+        externalGameId: String(i),
+        minutesTotal: 100 + more,
+        lastPlayedAt: null,
+      }));
+    await applyPlaytime(db, user.id, "steam", library(0), at("18:00"));
+    await applyPlaytime(db, user.id, "steam", library(30), at("19:00"));
+    const before = await sessions(user.id);
+    const note = before.find((s) => s.game.id === noted.id)?.id as string;
+    await setSessionNote(db, user.id, note, "Found the secret room");
+
+    await disconnectAccount(db, user.id, "steam", { removeImported: true });
+    expect((await sessions(user.id)).map((s) => s.note)).toEqual(["Found the secret room"]);
+    // Not the diary: a bare save from a file isn't in it.
+    const kept = await db.select().from(saves).where(eq(saves.userId, user.id));
+    expect(kept.map((s) => s.gameId).sort()).toEqual([mine.id, file.id, noted.id].sort());
+    expect(kept.some((s) => s.id === own.id)).toBe(true);
+    expect(await getStatus(db, user.id, mine.id)).toBe("playing");
+    expect(await getStatus(db, user.id, file.id)).toBe("playing"); // Played again since.
+    expect(await getStatus(db, user.id, synced.id)).toBeNull();
+  });
+
+  it("writes nothing for an account that was disconnected or replaced meanwhile", async () => {
+    const user = await insertUser(db);
+    const game = await insertGame(db);
+    await applyPlaytime(db, user.id, "steam", total(game.id, 100), at("18:00"), "old");
+    await connect(user.id, "steam", "new");
+    await applyPlaytime(db, user.id, "steam", total(game.id, 100), at("18:00"), "old");
+    const days = groupMatchesByDay([match(at("18:00"))]);
+    expect(await applyMatchDays(db, user.id, game.id, days, { readFrom: "old" })).toBe(0);
+    expect(await listDiary(db, user.id)).toEqual([]);
+    expect(await getStatus(db, user.id, game.id)).toBeNull();
+  });
+
+  it("counts each match once when its day changes with the time zone", async () => {
+    const user = await insertUser(db);
+    const game = await insertGame(db);
+    await connect(user.id, "riot", "puuid");
+    // 23:30 UTC, already the next day in Madrid; and one at noon.
+    const matches = [match(at("23:30", "2026-10-04")), match(at("12:00", "2026-10-06"))];
+    const sync = (timeZone: string | null) =>
+      applyMatchDays(db, user.id, game.id, groupMatchesByDay(matches, timeZone), {
+        partialDay: "2026-10-01",
+      });
+    await sync(null);
+    await sync("Europe/Madrid");
+    expect((await sessions(user.id)).map((s) => [s.playedOn, s.minutes])).toEqual([
+      ["2026-10-06", 30],
+      ["2026-10-05", 30],
+    ]);
+  });
+
+  it("never shortens a day it read in part, and leaves a paused game paused without new matches", async () => {
+    const user = await insertUser(db);
+    const game = await insertGame(db);
+    await connect(user.id, "riot", "puuid");
+    const all = [match(at("10:00")), match(at("12:00"))];
+    await applyMatchDays(db, user.id, game.id, groupMatchesByDay(all));
+    await setStatus(db, user.id, game.id, "paused");
+    await applyMatchDays(db, user.id, game.id, groupMatchesByDay(all.slice(1)), {
+      partialDay: "2026-10-05",
+    });
+    expect((await sessions(user.id)).map((s) => s.minutes)).toEqual([60]);
+    expect(await getStatus(db, user.id, game.id)).toBe("paused");
+    await applyMatchDays(db, user.id, game.id, groupMatchesByDay([...all, match(at("20:00"))]));
+    expect((await sessions(user.id)).map((s) => s.minutes)).toEqual([90]);
+    expect(await getStatus(db, user.id, game.id)).toBe("playing");
+  });
+
+  it("gives no hours to more play than fits since the last reading", async () => {
+    const user = await insertUser(db);
+    const game = await insertGame(db);
+    await connect(user.id, "steam", "s1");
+    await applyPlaytime(db, user.id, "steam", total(game.id, 100), at("18:00"));
+    await applyPlaytime(db, user.id, "steam", total(game.id, 500), at("19:00"));
+    expect(await sessions(user.id)).toMatchObject([{ minutes: 400, startedAt: null }]);
+  });
+
+  it("leaves apps that aren't games out of the hours played", async () => {
+    const user = await insertUser(db);
+    const game = await insertGame(db);
+    await connect(user.id, "steam", "s1");
+    await applyPlaytime(db, user.id, "steam", [
+      ...total(game.id, 60, "1"),
+      ...total(null, 90_000, "2"),
+    ]);
+    expect((await getUserStats(db, user.id)).totals.minutes).toBe(60);
+  });
+
+  it("knows the player's own day, and gives a second account the first one's time zone", async () => {
+    const user = await insertUser(db);
+    await connect(user.id, "steam", "s1");
+    const sundayNight = new Date("2026-10-12T01:00Z"); // Monday in UTC, Sunday evening in New York
+    expect(await getPlayerToday(db, user.id, sundayNight)).toBe("2026-10-12");
+    await setAccountTimeZone(db, user.id, "America/New_York");
+    expect(await getPlayerToday(db, user.id, sundayNight)).toBe("2026-10-11");
+    expect((await getPlayWeek(db, user.id, sundayNight)).days[0]?.day).toBe("2026-10-05");
+    await connect(user.id, "riot", "puuid");
+    const zones = (await listConnectedAccounts(db, user.id)).map((a) => a.timeZone);
+    expect(zones).toEqual(["America/New_York", "America/New_York"]);
   });
 });

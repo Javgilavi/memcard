@@ -344,6 +344,7 @@
     "noteEditFor": "Edit the note of the session on {day}",
     "noteFor": "Note for the session on {day}",
     "noteSave": "Save note",
+    "noteSaved": "Note saved",
     "noteCancel": "Cancel"
   },
   "activity": {
@@ -673,7 +674,7 @@
     "syncNow": "Sync now",
     "syncing": "Syncing…",
     "disconnect": "Disconnect",
-    "disconnectAsk": "What about the games and sessions it brought in? Anything you rated, reviewed, dated or logged yourself stays either way.",
+    "disconnectAsk": "What about the games and sessions it brought in? Anything you rated, reviewed, dated, wrote a note on or logged yourself stays either way.",
     "disconnectKeep": "Disconnect, keep them",
     "disconnectRemove": "Disconnect and remove them",
     "disconnected": "Disconnected. Games and sessions already imported stay in your diary.",
@@ -1244,7 +1245,7 @@
   },
   "emailChange": {
     "title": "Use this address?",
-    "askBody": "Your memcard account will use {email} to sign in and for emails.",
+    "askBody": "Your memcard account will use {email} to sign in and for emails. If you also sign in with Google or Discord, that keeps working.",
     "confirm": "Yes, use this address",
     "doneTitle": "Email changed",
     "doneBody": "From now on, sign in with your new address.",
@@ -1255,7 +1256,7 @@
     "emailButton": "Confirm this address",
     "emailExpiry": "The link works for an hour. If you didn't ask for this, ignore this email and nothing changes.",
     "noticeSubject": "Your memcard email was changed",
-    "noticeIntro": "Your memcard account now uses another email address, so this one no longer signs in. If you made the change, there's nothing to do. If you didn't, write to us straight away.",
+    "noticeIntro": "Your memcard account now uses another email address, so you can't sign in with this one and your password any more. If you made the change, there's nothing to do. If you didn't, write to us straight away.",
     "noticeButton": "How to reach us",
     "noticeFootnote": "You get this email because this was your account's address until now."
   }

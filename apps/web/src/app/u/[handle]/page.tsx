@@ -1,6 +1,7 @@
 import {
   getBadges,
   getPlayActivity,
+  getPlayerToday,
   listByStatus,
   listCommunityThreads,
   listConnectedAccounts,
@@ -22,7 +23,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { communityAvailable } from "@/lib/community-availability";
-import { formatDate, todayIso } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { refreshAccountsAfter } from "@/lib/integrations";
 import { getViewer } from "@/lib/session";
@@ -59,8 +60,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProfilePage({ params }: Props) {
   const profile = await loadProfile((await params).handle);
   if (!profile) notFound();
-  const today = todayIso();
-  // Until tomorrow: where they live the day may have started already.
+  const today = await getPlayerToday(getDb(), profile.id);
+  // Until tomorrow: sessions typed by hand go by the day where they were typed.
   const tomorrow = new Date(Date.parse(today) + 86_400_000).toISOString().slice(0, 10);
   const [activity, sessions, accounts, recent, viewer, discussions, badges, playing] =
     await Promise.all([
@@ -92,7 +93,7 @@ export default async function ProfilePage({ params }: Props) {
     <PageTransition>
       <div className="space-y-10">
         {isMe && accounts[0] ? (
-          <TimeZoneSync known={accounts[0].timeZone} remember={rememberTimeZoneAction} />
+          <TimeZoneSync known={accounts.map((a) => a.timeZone)} remember={rememberTimeZoneAction} />
         ) : null}
         <div className={playing.length > 0 ? "grid gap-10 lg:grid-cols-[3fr_2fr]" : ""}>
           <section>

@@ -58,7 +58,35 @@ export default async function ProfileLayout({
               <span className="avatar-hop notch-sm -mt-12 rounded-[5px] bg-surface p-1 sm:-mt-14">
                 <Avatar user={profile} size={112} className="block max-sm:size-[88px]!" />
               </span>
-              <div className="ml-auto flex flex-wrap items-center gap-2 pt-3 sm:order-last sm:pt-4">
+              {/* On phones the name goes under the avatar and the buttons; on wider screens, between them
+                  (or above the buttons, before a long name has to break). */}
+              <div className="order-last w-full min-w-0 sm:order-none sm:w-auto sm:flex-[1_1_14rem] sm:pt-3">
+                <h1 className="text-3xl font-bold break-words sm:text-4xl">{profile.name}</h1>
+                <Mono>{`@${profile.handle} · ${t("profile.joined", { date: formatDate(profile.createdAt, "short") })}`}</Mono>
+                {followsYou && !blocked ? (
+                  <span className="ml-2 inline-block border border-line bg-surface px-1.5 py-0.5 align-middle font-mono text-[11px] text-ink-muted">
+                    {t("people.followsYou")}
+                  </span>
+                ) : null}
+                <p className="mt-1 flex flex-wrap gap-x-4 text-sm">
+                  <Link href={`${base}/followers`} className="hover:text-signal-text">
+                    <strong className="font-display">{network.followers}</strong>{" "}
+                    <span className="text-ink-muted">
+                      {tn("profile.followers", network.followers)}
+                    </span>
+                  </Link>
+                  <Link href={`${base}/following`} className="hover:text-signal-text">
+                    <strong className="font-display">{network.following}</strong>{" "}
+                    <span className="text-ink-muted">{t("profile.followingCount")}</span>
+                  </Link>
+                  {isMe ? (
+                    <Link href="/people" className="font-semibold text-signal-text hover:underline">
+                      {t("people.homeLink")}
+                    </Link>
+                  ) : null}
+                </p>
+              </div>
+              <div className="ml-auto flex flex-wrap items-center gap-2 pt-3 sm:pt-4">
                 <ShareButton
                   path={`/u/${encodeURIComponent(profile.handle)}`}
                   text={t("share.profileText", { name: profile.name })}
@@ -85,33 +113,6 @@ export default async function ProfileLayout({
                     ) : null}
                   </>
                 ) : null}
-              </div>
-              {/* On phones the name goes under the avatar and the buttons; on wider screens, between them. */}
-              <div className="w-full min-w-0 sm:w-auto sm:flex-1 sm:pt-3">
-                <h1 className="text-3xl font-bold break-words sm:text-4xl">{profile.name}</h1>
-                <Mono>{`@${profile.handle} · ${t("profile.joined", { date: formatDate(profile.createdAt, "short") })}`}</Mono>
-                {followsYou && !blocked ? (
-                  <span className="ml-2 inline-block border border-line bg-surface px-1.5 py-0.5 align-middle font-mono text-[11px] text-ink-muted">
-                    {t("people.followsYou")}
-                  </span>
-                ) : null}
-                <p className="mt-1 flex flex-wrap gap-x-4 text-sm">
-                  <Link href={`${base}/followers`} className="hover:text-signal-text">
-                    <strong className="font-display">{network.followers}</strong>{" "}
-                    <span className="text-ink-muted">
-                      {tn("profile.followers", network.followers)}
-                    </span>
-                  </Link>
-                  <Link href={`${base}/following`} className="hover:text-signal-text">
-                    <strong className="font-display">{network.following}</strong>{" "}
-                    <span className="text-ink-muted">{t("profile.followingCount")}</span>
-                  </Link>
-                  {isMe ? (
-                    <Link href="/people" className="font-semibold text-signal-text hover:underline">
-                      {t("people.homeLink")}
-                    </Link>
-                  ) : null}
-                </p>
               </div>
             </div>
             {blocked ? (

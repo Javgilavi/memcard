@@ -138,12 +138,14 @@ export async function getUserStats(db: DbOrTx, userId: string) {
       .from(saves)
       .where(eq(saves.userId, userId)),
     // Hours: sessions logged by hand or from Riot, plus Steam's lifetime totals
-    // (Steam sessions are already inside those totals, so they're left out).
+    // (Steam sessions are already inside those totals, so they're left out;
+    // so are the apps we don't list, like a wallpaper that ran for 2,000 h).
     db
       .select({
         minutes: sql<number>`(
           coalesce(sum(${playSessions.minutes}) filter (where ${playSessions.source} <> 'steam'), 0)
-          + (select coalesce(sum(minutes_total), 0) from playtime_snapshots where user_id = ${userId})
+          + (select coalesce(sum(minutes_total), 0) from playtime_snapshots
+              where user_id = ${userId} and game_id is not null)
         )::int`,
         sessions: count(),
       })

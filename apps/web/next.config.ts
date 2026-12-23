@@ -80,6 +80,10 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
       },
       {
+        source: "/confirm-email/:token",
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      },
+      {
         // Signed-out game pages are kept at Vercel's CDN for an hour, then served once more
         // while they're rebuilt in the background, for up to a day. Only requests without a
         // session cookie: proxy.ts rewrites exactly those to their own cache address. The

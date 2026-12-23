@@ -27,7 +27,7 @@ see [hosting-options.md](hosting-options.md).
    | Name | Value |
    |---|---|
    | `BETTER_AUTH_SECRET` | A long random string, 32+ characters. Any password generator works. Keep it secret. Don't change it: to replace it, add `BETTER_AUTH_SECRETS` below. |
-   | `BETTER_AUTH_SECRETS` | Only to replace the one above: `1:` followed by a new long random string without commas, leaving `BETTER_AUTH_SECRET` as it is. Everyone signs in again once; saved Steam keys, connected assistants and links in old emails keep working. |
+   | `BETTER_AUTH_SECRETS` | Only to replace the one above: `1:` followed by a new long random string without commas, leaving `BETTER_AUTH_SECRET` as it is. Everyone signs in again once; saved Steam keys, connected assistants and links in old emails keep working, except verification links: those players ask for a new one from the banner. |
    | `SITE_PASSWORD` | Optional. A password the whole site asks for, so only you (and whoever you tell) can get in while it's a test. **Currently switched off in code** (`SITE_PASSWORD_ENABLED` in `apps/web/src/proxy.ts`), so the site is open even when this is set. |
 
 5. Press **Deploy**. **This first build fails with "No database connected"**: that's expected,

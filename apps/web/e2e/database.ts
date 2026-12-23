@@ -33,7 +33,10 @@ export async function playOnSteam(handle: string, slug: string, minutes: number)
       displayName: `Steam ${handle}`,
     });
     await recordSyncResult(db, user.id, "steam", { status: "ok" });
-    const now = new Date();
+    // In the first hour of a UTC day it would have started the day before, maybe in another week.
+    const now = new Date(
+      Math.max(Date.now(), Math.floor(Date.now() / 86_400_000) * 86_400_000 + 3_600_000),
+    );
     for (const [total, at] of [
       [600, new Date(now.getTime() - 3_600_000)],
       [600 + minutes, now],

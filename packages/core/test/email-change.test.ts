@@ -1,8 +1,9 @@
-import { authVerifications, users } from "@memcard/db/schema";
+import { authAccounts, authVerifications, users } from "@memcard/db/schema";
 import { createTestDb, insertUser, resetDb } from "@memcard/db/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
+  clearEmailChange,
   confirmEmailChange,
   countActiveResetLinks,
   forgetDeletedAccount,
@@ -11,6 +12,8 @@ import {
   readEmailChange,
   requestEmailChange,
   requireEmailVerification,
+  secureLinkedAccount,
+  secureResetAccount,
 } from "../src/index.ts";
 
 const db = createTestDb();
@@ -90,6 +93,50 @@ describe("changing the email address", () => {
     });
     await confirmEmailChange(db, (await ask(user.id, "new@example.test")).token);
     expect(await countActiveResetLinks(db, user.id)).toBe(0);
+  });
+
+  it("dies with the password that asked for it", async () => {
+    // Someone with the old password asks to move the account to their own address; then its owner
+    // takes it back in each way there is.
+    const now = new Date();
+    const stolen = async (n: number) => {
+      const user = await insertUser(db);
+      await db.insert(authAccounts).values({
+        id: `pw${n}`,
+        accountId: user.id,
+        providerId: "credential",
+        userId: user.id,
+        password: "old-hash",
+        createdAt: now,
+        updatedAt: now,
+      });
+      return { user, token: (await ask(user.id, `thief${n}@example.test`)).token };
+    };
+    const newHash = (id: string) =>
+      db.update(authAccounts).set({ password: "new-hash" }).where(eq(authAccounts.userId, id));
+
+    const reset = await stolen(1);
+    await requireEmailVerification(db, reset.user.id);
+    await secureResetAccount(db, reset.user.id);
+    expect(await confirmEmailChange(db, reset.token)).toBeNull();
+    // The emailed link proved the address.
+    expect(await needsEmailVerification(db, reset.user.id)).toBe(false);
+
+    const linked = await stolen(2);
+    await secureLinkedAccount(db, linked.user.id);
+    expect(await confirmEmailChange(db, linked.token)).toBeNull();
+
+    // Even if nothing cleared it: it only works with the password it was asked with.
+    const changed = await stolen(3);
+    await newHash(changed.user.id);
+    expect(await readEmailChange(db, changed.token)).toBeNull();
+    expect(await confirmEmailChange(db, changed.token)).toBeNull();
+
+    const cleared = await stolen(4);
+    await clearEmailChange(db, cleared.user.id);
+    expect(await confirmEmailChange(db, cleared.token)).toBeNull();
+    for (const { user } of [reset, linked, changed, cleared])
+      expect(await emailOf(user.id)).toBe(user.email);
   });
 
   it("checks the address, limits the emails and goes with the account", async () => {

@@ -207,7 +207,11 @@ function SteamKeyForm({ account, actions }: { account: ConnectedAccountView; act
 }
 
 function RiotConnectForm({ actions }: { actions: Actions }) {
-  const [state, formAction] = useActionState(actions.connectRiot, null);
+  const [state, formAction] = useActionState((previous: FormState, data: FormData) => {
+    // The first sync sorts matches into the player's own days.
+    data.set("timeZone", Intl.DateTimeFormat().resolvedOptions().timeZone ?? "");
+    return actions.connectRiot(previous, data);
+  }, null);
   const id = useId();
   useResultToast(state);
   return (
@@ -272,7 +276,7 @@ export function ConnectedAccounts({
     <div className="space-y-4">
       <p className="text-sm text-ink-muted">{t("connections.intro")}</p>
       {accounts[0] ? (
-        <TimeZoneSync known={accounts[0].timeZone} remember={actions.rememberTimeZone} />
+        <TimeZoneSync known={accounts.map((a) => a.timeZone)} remember={actions.rememberTimeZone} />
       ) : null}
 
       <Card title="Steam" badge={steam ? <StatusBadge account={steam} /> : null}>

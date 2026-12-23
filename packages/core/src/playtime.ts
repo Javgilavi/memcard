@@ -6,7 +6,7 @@ import {
   playtimeSnapshots,
   saves,
 } from "@memcard/db/schema";
-import { and, count, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { CoreError } from "./errors.ts";
 import { recomputeGameStats, recomputeGameStatsFor } from "./stats.ts";
 
@@ -50,6 +50,8 @@ export async function connectAccount(
     displayName: string;
     avatarUrl?: string | null;
     region?: string | null;
+    /** The browser's, when it's known. */
+    timeZone?: string | null;
   },
 ) {
   const [owner] = await db
@@ -93,14 +95,22 @@ export async function connectAccount(
         .where(
           and(eq(playtimeSnapshots.userId, userId), eq(playtimeSnapshots.provider, input.provider)),
         );
+    // The other account's time zone is this one's too: the first sync already needs it.
+    const [other] = await tx
+      .select({ timeZone: connectedAccounts.timeZone })
+      .from(connectedAccounts)
+      .where(and(eq(connectedAccounts.userId, userId), isNotNull(connectedAccounts.timeZone)))
+      .limit(1);
+    const given = input.timeZone && isTimeZone(input.timeZone) ? input.timeZone : undefined;
+    const timeZone = given ?? other?.timeZone ?? undefined;
     const [row] = await tx
       .insert(connectedAccounts)
-      .values(values)
+      .values({ ...values, timeZone })
       .onConflictDoUpdate({
         target: [connectedAccounts.userId, connectedAccounts.provider],
         set: replaced
           ? { ...values, encryptedApiKey: null, lastSyncedAt: null, playtimeSyncedAt: null }
-          : values,
+          : { ...values, ...(given ? { timeZone: given } : {}) },
       })
       .returning();
     return row;
@@ -118,6 +128,12 @@ export async function disconnectAccount(
   { removeImported = false }: { removeImported?: boolean } = {},
 ) {
   await db.transaction(async (tx) => {
+    // First, like a sync does: one that's writing finishes, and one that comes later finds nothing.
+    await tx
+      .select({ id: connectedAccounts.id })
+      .from(connectedAccounts)
+      .where(and(eq(connectedAccounts.userId, userId), eq(connectedAccounts.provider, provider)))
+      .for("update");
     if (removeImported) await deleteImported(tx, userId, provider);
     await tx
       .delete(connectedAccounts)
@@ -129,76 +145,72 @@ export async function disconnectAccount(
 }
 
 /**
- * Deletes what an account brought in: its sessions, and saves that hold nothing but them (no
- * rating, review or finish date, no session typed by hand), with the status the sync gave those
- * games. Anything the player added to stays.
+ * Deletes what an account brought in: its sessions (but those with the player's own note), and
+ * the saves its syncs made that hold nothing else: no rating, review, dates or platform the player
+ * gave, no session typed by hand. The status a sync gave those games goes too, not one that was
+ * there before.
  */
 async function deleteImported(tx: DbOrTx, userId: string, provider: AccountProvider) {
-  const known = await tx
-    .select({ gameId: playtimeSnapshots.gameId })
-    .from(playtimeSnapshots)
-    .where(and(eq(playtimeSnapshots.userId, userId), eq(playtimeSnapshots.provider, provider)));
-  const synced = await tx
-    .selectDistinct({ saveId: playSessions.saveId, gameId: saves.gameId })
-    .from(playSessions)
-    .innerJoin(saves, eq(saves.id, playSessions.saveId))
-    .where(and(eq(saves.userId, userId), eq(playSessions.source, provider)));
-  if (synced.length > 0)
-    await tx.delete(playSessions).where(
-      and(
-        eq(playSessions.source, provider),
-        inArray(
-          playSessions.saveId,
-          synced.map((s) => s.saveId),
-        ),
-      ),
-    );
-  const gameIds = [
-    ...new Set([...known, ...synced].flatMap((row) => (row.gameId ? [row.gameId] : []))),
-  ];
-  if (gameIds.length === 0) return;
-  const removed = await tx
-    .delete(saves)
+  // Riot's notes are the day's results, written by the sync.
+  const imported = sql`ps.source = ${provider} and (ps.source = 'riot' or ps.note = '')`;
+  const bare = await tx
+    .select({ id: saves.id, gameId: saves.gameId })
+    .from(saves)
     .where(
       and(
         eq(saves.userId, userId),
-        inArray(saves.gameId, gameIds),
+        eq(saves.syncedFrom, provider),
         isNull(saves.rating),
         isNull(saves.finishedOn),
         isNull(saves.platformId),
-        // Imported bare, or started by a sync that then logged into it.
+        // A sync starts a save on the day of its first session.
         or(
-          and(sql`${saves.importedAt} is not null`, isNull(saves.startedOn)),
-          synced.length > 0
-            ? inArray(
-                saves.id,
-                synced.map((s) => s.saveId),
-              )
-            : undefined,
+          isNull(saves.startedOn),
+          sql`exists (select 1 from play_sessions ps where ps.save_id = ${saves}.id
+                and ps.source = ${provider} and ps.played_on = ${saves.startedOn})`,
         ),
         sql`not exists (select 1 from reviews r where r.save_id = ${saves}.id)`,
-        sql`not exists (select 1 from play_sessions ps where ps.save_id = ${saves}.id)`,
-      ),
-    )
-    .returning({ gameId: saves.gameId });
-  if (removed.length === 0) return;
-  const gone = removed.map((r) => r.gameId);
-  await tx
-    .delete(libraryEntries)
-    .where(
-      and(
-        eq(libraryEntries.userId, userId),
-        inArray(libraryEntries.gameId, gone),
-        inArray(libraryEntries.status, ["playing", "paused"]),
+        sql`not exists (select 1 from play_sessions ps
+              where ps.save_id = ${saves}.id and not (${imported}))`,
       ),
     );
-  await recomputeGameStatsFor(tx, gone);
+  const touched = await tx.execute<{ game_id: string }>(sql`
+    delete from play_sessions ps using saves s
+     where s.id = ps.save_id and s.user_id = ${userId} and ${imported}
+    returning s.game_id`);
+  for (let i = 0; i < bare.length; i += 500) {
+    const some = inArray(
+      saves.id,
+      bare.slice(i, i + 500).map((s) => s.id),
+    );
+    // The status first, while its save says when the sync gave it.
+    await tx.execute(sql`
+      delete from ${libraryEntries} using ${saves}
+       where ${some} and ${libraryEntries.userId} = ${saves.userId}
+         and ${libraryEntries.gameId} = ${saves.gameId}
+         and ${libraryEntries.status} in ('playing', 'paused')
+         and ${libraryEntries.createdAt} >= ${saves.createdAt}
+         and not exists (select 1 from saves other where other.user_id = ${saves.userId}
+                            and other.game_id = ${saves.gameId} and other.id <> ${saves.id})`);
+    await tx.delete(saves).where(some);
+  }
+  await recomputeGameStatsFor(tx, [
+    ...new Set([...bare.map((s) => s.gameId), ...touched.map((t) => t.game_id)]),
+  ]);
 }
 
 /** Remembers the player's time zone for their connected accounts. Unknown names are ignored. */
 export async function setAccountTimeZone(db: DbOrTx, userId: string, timeZone: string) {
   if (!isTimeZone(timeZone)) return false;
-  await db.update(connectedAccounts).set({ timeZone }).where(eq(connectedAccounts.userId, userId));
+  await db
+    .update(connectedAccounts)
+    .set({
+      timeZone,
+      // League days read before we knew it were UTC days: read them again.
+      playtimeSyncedAt: sql`case when ${connectedAccounts.provider} = 'riot'
+        and ${connectedAccounts.timeZone} is null then null else ${connectedAccounts.playtimeSyncedAt} end`,
+    })
+    .where(eq(connectedAccounts.userId, userId));
   return true;
 }
 
@@ -286,6 +298,8 @@ const RESUMABLE = new Set(["queued", "wishlist", "paused"] as const);
 
 /** Read again within this time, we know when the play happened well enough to give it hours. */
 const PRECISE_WINDOW_MINUTES = 180;
+/** More new play than fits since the last reading (by more than this) was partly offline, before it. */
+const SPARE_MINUTES = 30;
 /** Play that starts within this long of the last session's end carries that session on. */
 const SAME_SESSION_MINUTES = 45;
 
@@ -299,7 +313,7 @@ function isTimeZone(name: string) {
 }
 
 /** The calendar day it was then for the player (UTC when we don't know their time zone). */
-function isoDay(date: Date, timeZone?: string | null) {
+export function isoDay(date: Date, timeZone?: string | null) {
   if (!timeZone || !isTimeZone(timeZone)) return date.toISOString().slice(0, 10);
   // Swedish dates are written 2026-12-22.
   return new Intl.DateTimeFormat("sv-SE", { timeZone, dateStyle: "short" }).format(date);
@@ -313,7 +327,13 @@ function dayBefore(day: string) {
  * The save play goes into: the newest playthrough in progress, else the user's latest save of the
  * game. Without one, a new save starts on that day.
  */
-async function ensureSave(tx: DbOrTx, userId: string, gameId: string, startedOn: string) {
+async function ensureSave(
+  tx: DbOrTx,
+  userId: string,
+  gameId: string,
+  startedOn: string,
+  syncedFrom: ImportSource,
+) {
   const [existing] = await tx
     .select({ id: saves.id })
     .from(saves)
@@ -323,7 +343,7 @@ async function ensureSave(tx: DbOrTx, userId: string, gameId: string, startedOn:
   if (existing) return existing.id;
   const [created] = await tx
     .insert(saves)
-    .values({ userId, gameId, startedOn })
+    .values({ userId, gameId, startedOn, syncedFrom })
     .returning({ id: saves.id });
   if (!created) throw new Error("Save insert returned no row");
   return created.id;
@@ -352,7 +372,8 @@ async function nudgeStatus(
 
 /**
  * Writes one imported day into a save's sessions. `add` accumulates (Steam
- * reports deltas); `set` replaces (Riot reports the whole day each time).
+ * reports deltas); `set` replaces (Riot reports the whole day each time);
+ * `raise` replaces only a shorter one (a day that was read in part).
  */
 async function upsertDailySession(
   tx: DbOrTx,
@@ -362,7 +383,7 @@ async function upsertDailySession(
     day: string;
     minutes: number;
     note: string;
-    mode: "add" | "set";
+    mode: "add" | "set" | "raise";
     startedAt?: Date;
     endedAt?: Date;
   },
@@ -389,6 +410,9 @@ async function upsertDailySession(
               minutes: sql`least(${MAX_SESSION_MINUTES}, coalesce(${playSessions.minutes}, 0) + ${minutes})`,
             }
           : { minutes, note: input.note, startedAt: input.startedAt, endedAt: input.endedAt },
+      ...(input.mode === "raise"
+        ? { setWhere: sql`coalesce(${playSessions.minutes}, 0) < ${minutes}` }
+        : {}),
     });
 }
 
@@ -426,7 +450,7 @@ function placePlay(
     lastPlayedAt !== null &&
     since !== null &&
     since.getTime() - lastPlayedAt.getTime() > 6 * 60 * MINUTE;
-  if (gap <= PRECISE_WINDOW_MINUTES && !late) {
+  if (gap <= PRECISE_WINDOW_MINUTES && minutes <= gap + SPARE_MINUTES && !late) {
     const ended =
       lastPlayedAt && since && lastPlayedAt > since && lastPlayedAt <= now ? lastPlayedAt : now;
     const started = new Date(ended.getTime() - minutes * MINUTE);
@@ -508,7 +532,11 @@ async function addBaseline(tx: DbOrTx, userId: string, entries: PlaytimeEntry[],
   for (let i = 0; i < missing.length; i += 500)
     await tx
       .insert(saves)
-      .values(missing.slice(i, i + 500).map((gameId) => ({ userId, gameId, importedAt: now })));
+      .values(
+        missing
+          .slice(i, i + 500)
+          .map((gameId) => ({ userId, gameId, importedAt: now, syncedFrom: "steam" as const })),
+      );
   for (let i = 0; i < gameIds.length; i += 500)
     await tx
       .insert(libraryEntries)
@@ -549,6 +577,8 @@ export async function applyPlaytime(
   provider: "steam",
   entries: PlaytimeEntry[],
   now = new Date(),
+  /** The Steam account the totals were read from. */
+  readFrom?: string,
 ) {
   return db.transaction(async (tx) => {
     const mine = and(
@@ -557,10 +587,17 @@ export async function applyPlaytime(
     );
     // Locked: two syncs at once would both count the same new minutes.
     const [linked] = await tx
-      .select({ since: connectedAccounts.playtimeSyncedAt, timeZone: connectedAccounts.timeZone })
+      .select({
+        externalId: connectedAccounts.externalId,
+        since: connectedAccounts.playtimeSyncedAt,
+        timeZone: connectedAccounts.timeZone,
+      })
       .from(connectedAccounts)
       .where(mine)
       .for("update");
+    // Disconnected, or another account in its place, while Steam was answering.
+    if (readFrom !== undefined && linked?.externalId !== readFrom)
+      return { tracked: 0, sessionMinutes: 0 };
     const snapshots = await tx
       .select()
       .from(playtimeSnapshots)
@@ -594,7 +631,7 @@ export async function applyPlaytime(
         const gameId = entry.gameId;
         const { day, started, ended } = placePlay(delta, entry.lastPlayedAt, window);
         await nudgeStatus(tx, userId, gameId, "playing");
-        const saveId = await ensureSave(tx, userId, gameId, day);
+        const saveId = await ensureSave(tx, userId, gameId, day, provider);
         if (started && ended && delta <= MAX_SESSION_MINUTES) {
           await addTimedSession(tx, saveId, provider, { day, started, ended, minutes: delta });
         } else {
@@ -700,12 +737,52 @@ export function groupMatchesByDay(
   return [...days.values()].sort((a, b) => a.day.localeCompare(b.day));
 }
 
-/** Writes match days as sessions on the game's save (one session per day, replaced on re-sync). */
-export async function applyMatchDays(db: DbOrTx, userId: string, gameId: string, days: MatchDay[]) {
-  if (days.length === 0) return 0;
-  await db.transaction(async (tx) => {
-    await nudgeStatus(tx, userId, gameId, "playing");
-    const saveId = await ensureSave(tx, userId, gameId, days[0]?.day ?? isoDay(new Date()));
+/**
+ * Writes match days as sessions on the game's save: one a day, replaced on every sync.
+ * `partialDay` is the first day read, which may have more matches than were read: it never
+ * replaces a longer one. Every day after it is known whole.
+ */
+export async function applyMatchDays(
+  db: DbOrTx,
+  userId: string,
+  gameId: string,
+  days: MatchDay[],
+  options: { readFrom?: string; readAt?: Date; partialDay?: string } = {},
+) {
+  return db.transaction(async (tx) => {
+    const mine = and(eq(connectedAccounts.userId, userId), eq(connectedAccounts.provider, "riot"));
+    const [linked] = await tx
+      .select({ externalId: connectedAccounts.externalId })
+      .from(connectedAccounts)
+      .where(mine)
+      .for("update");
+    // Disconnected, or another account in its place, while Riot was answering.
+    if (options.readFrom !== undefined && linked?.externalId !== options.readFrom) return 0;
+    if (options.readAt)
+      await tx.update(connectedAccounts).set({ playtimeSyncedAt: options.readAt }).where(mine);
+    const [first] = days;
+    if (!first) return 0;
+    const ofGame = and(eq(saves.userId, userId), eq(saves.gameId, gameId));
+    const [before] = await tx
+      .select({ lastMatch: sql<string | null>`max(${playSessions.endedAt})` })
+      .from(playSessions)
+      .innerJoin(saves, eq(saves.id, playSessions.saveId))
+      .where(and(ofGame, eq(playSessions.source, "riot")));
+    // Only for matches we hadn't seen: a player who paused the game after the others meant it.
+    const seen = before?.lastMatch ? new Date(before.lastMatch) : null;
+    if (!seen || days.some((d) => d.endedAt > seen))
+      await nudgeStatus(tx, userId, gameId, "playing");
+    const saveId = await ensureSave(tx, userId, gameId, first.day, "riot");
+    // The same matches fall on other days once we know the player's time zone, or it changes, and
+    // go to another save once they start one. Under their old day they'd count twice.
+    await tx.execute(sql`
+      delete from play_sessions ps using ${saves}
+       where ${ofGame} and ps.save_id = ${saves.id} and ps.source = 'riot'
+         and ${options.partialDay ? sql`ps.played_on > ${options.partialDay}` : sql`ps.played_on >= ${first.day}`}
+         and (ps.save_id <> ${saveId} or ps.played_on::text not in (${sql.join(
+           days.map((d) => sql`${d.day}`),
+           sql`, `,
+         )}))`);
     for (const d of days) {
       const note = `${d.matches} ${d.matches === 1 ? "match" : "matches"} · ${d.wins} ${
         d.wins === 1 ? "win" : "wins"
@@ -715,14 +792,14 @@ export async function applyMatchDays(db: DbOrTx, userId: string, gameId: string,
         day: d.day,
         minutes: d.minutes,
         note,
-        mode: "set",
+        mode: d.day === options.partialDay ? "raise" : "set",
         startedAt: d.startedAt,
         endedAt: d.endedAt,
       });
     }
     await recomputeGameStats(tx, gameId);
+    return days.length;
   });
-  return days.length;
 }
 
 /** Imported total playtime per game, for showing "312 h on Steam". */
