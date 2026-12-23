@@ -62,6 +62,11 @@ describe("Wikipedia introductions", () => {
 
   it("cuts long introductions at the end of a sentence", () => {
     expect(trimIntro("Ōkami (; ) is a game .\n\nIt is good.")).toBe("Ōkami is a game. It is good.");
+    expect(trimIntro("Ico (; lit. mist) is a game.")).toBe("Ico (lit. mist) is a game.");
+    // Odd text is tidied in no time, however long.
+    const start = performance.now();
+    trimIntro(`(${"\t".repeat(200_000)}x`);
+    expect(performance.now() - start).toBeLessThan(500);
     const sentence = "It was directed by Dr. Smith and sold well across the world that year. ";
     const cut = trimIntro(sentence.repeat(20));
     expect(cut.length).toBeLessThanOrEqual(700);

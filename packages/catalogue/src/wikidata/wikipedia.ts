@@ -78,11 +78,11 @@ const ABBREVIATION = /^([A-Z]|Bros|Co|Corp|Dr|Inc|Jr|Ltd|Mr|Mrs|Ms|No|Sr|St|Vol|
 /** Whole sentences up to a readable length, without what's left of removed pronunciations. */
 export function trimIntro(extract: string) {
   const text = extract
+    .replace(/\([;,:\s]*\)/g, "")
+    .replace(/\([;,:\s]+/g, "(")
     .replace(/\s+/g, " ")
-    .replace(/\(\s*[;,:\s]*\)/g, "")
-    .replace(/\(\s*[;,]\s*/g, "(")
-    .replace(/\s+([,.;:])/g, "$1")
-    .replace(/ {2,}/g, " ")
+    // One space at most by now, so no pattern here scans the same run twice.
+    .replace(/ ([,.;:])/g, "$1")
     .trim();
   if (text.length <= MAX_LENGTH) return text;
   const cut = text.slice(0, MAX_LENGTH);
