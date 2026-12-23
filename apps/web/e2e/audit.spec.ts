@@ -98,7 +98,7 @@ test("friends show on a game's page, in the activity page and in search", async 
   await expect(friends.getByRole("img", { name: "4 out of 5 blocks" })).toBeVisible();
   await expect(friends.getByText("Finished")).toBeVisible();
   await audit(me);
-  await friends.getByRole("link", { name: `Read Player ${palHandle}'s review` }).click();
+  await friends.getByRole("link", { name: `Read review by Player ${palHandle}` }).click();
   await expect(me).toHaveURL(/\/saves\//);
 
   await me.goto("/");

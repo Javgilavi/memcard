@@ -45,7 +45,7 @@ test("play on Steam becomes a session, with its hours only for the player", asyn
   await expect(page.getByText("Finally past the mirror")).toBeVisible();
   await expect(page.getByText("Note saved")).toBeVisible();
   // Keyboards go on from where they were.
-  await expect(page.getByRole("button", { name: /^Edit the note/ })).toBeFocused();
+  await expect(page.getByRole("button", { name: /^Edit note/ })).toBeFocused();
   // From the top: the fixed header covers half the title otherwise.
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await audit(page);
