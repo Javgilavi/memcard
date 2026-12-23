@@ -15,9 +15,11 @@ import { z } from "zod";
 import { GameCard } from "@/components/game/game-card";
 import { RatingBlocks } from "@/components/game/rating-blocks";
 import { Avatar } from "@/components/profile/avatar";
+import { SessionHours } from "@/components/profile/session-hours";
 import { Comments } from "@/components/save/comments";
 import { ReviewLike } from "@/components/save/review-like";
 import { SessionForm } from "@/components/save/session-form";
+import { SessionNote } from "@/components/save/session-note";
 import { Spoiler } from "@/components/save/spoiler";
 import { JsonLd } from "@/components/seo/json-ld";
 import { ConfirmButton } from "@/components/ui/confirm-button";
@@ -37,13 +39,16 @@ import {
   deleteSaveAction,
   deleteSessionAction,
   reportReviewAction,
+  setSessionNoteAction,
 } from "./actions";
 
 type Props = { params: Promise<{ id: string }> };
 
-const loadSave = cache(async (id: string) =>
-  z.uuid().safeParse(id).success ? getSave(getDb(), id, { safety: socialAvailable() }) : null,
-);
+const loadSave = cache(async (id: string) => {
+  if (!z.uuid().safeParse(id).success) return null;
+  const viewer = await getViewer();
+  return getSave(getDb(), id, { safety: socialAvailable(), viewerId: viewer?.id });
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const save = await loadSave((await params).id);
@@ -231,6 +236,7 @@ export default async function SavePage({ params }: Props) {
                   <div className="flex items-baseline gap-3">
                     <Mono>{formatDate(s.playedOn, "short")}</Mono>
                     {s.minutes ? <Mono>{formatMinutes(s.minutes)}</Mono> : null}
+                    <SessionHours from={s.startedAt} to={s.endedAt} />
                     {s.source !== "manual" ? (
                       <span className="rounded-full border border-line px-2 font-mono text-[11px] text-ink-muted">
                         {s.source === "steam" ? t("save.sourceSteam") : t("save.sourceRiot")}
@@ -250,7 +256,15 @@ export default async function SavePage({ params }: Props) {
                       </form>
                     ) : null}
                   </div>
-                  {s.note ? <p className="mt-1">{s.note}</p> : null}
+                  {isOwner && s.source !== "riot" ? (
+                    <SessionNote
+                      note={s.note}
+                      day={formatDate(s.playedOn, "short")}
+                      save={setSessionNoteAction.bind(null, s.id, save.id)}
+                    />
+                  ) : s.note ? (
+                    <p className="mt-1">{s.note}</p>
+                  ) : null}
                 </li>
               ))}
             </ol>

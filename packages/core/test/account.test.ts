@@ -113,7 +113,16 @@ describe("exportAccountData", () => {
         finishedOn: "2025-03-10",
         rating: 4.5,
         review: expect.objectContaining({ body: "Every run felt different.", hasSpoilers: false }),
-        sessions: [{ playedOn: "2025-03-01", minutes: 90, note: "Elysium", source: "manual" }],
+        sessions: [
+          {
+            playedOn: "2025-03-01",
+            minutes: 90,
+            note: "Elysium",
+            source: "manual",
+            startedAt: null,
+            endedAt: null,
+          },
+        ],
       }),
     ]);
 

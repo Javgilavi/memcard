@@ -2,6 +2,7 @@ import type { DbOrTx } from "@memcard/db";
 import {
   companies,
   gameCompanies,
+  gameExternalIds,
   gameGenres,
   gameLinks,
   gamePlatforms,
@@ -228,6 +229,17 @@ export async function getGameBySlug(db: DbOrTx, slug: string) {
     primaryGenre: genreRows.find((g) => g.id === row.primaryGenreId)?.slug ?? null,
     goty: tagRows.some((tag) => isGotySlug(tag.slug)),
   };
+}
+
+/** The game's Wikidata id (Q…), or null: where to look for its Wikipedia article. */
+export async function getWikidataId(db: DbOrTx, gameId: string) {
+  const [row] = await db
+    .select({ id: gameExternalIds.externalId })
+    .from(gameExternalIds)
+    .where(and(eq(gameExternalIds.gameId, gameId), eq(gameExternalIds.provider, "wikidata")))
+    .orderBy(asc(gameExternalIds.externalId))
+    .limit(1);
+  return row?.id ?? null;
 }
 
 export type GameDetail = NonNullable<Awaited<ReturnType<typeof getGameBySlug>>>;

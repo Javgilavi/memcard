@@ -277,7 +277,10 @@
     "status": "Status",
     "noStatus": "Not tracked",
     "similar": "You might also like",
-    "noReviewsTitle": "No reviews yet"
+    "noReviewsTitle": "No reviews yet",
+    "wikipediaFrom": "From",
+    "wikipediaArticle": "Wikipedia",
+    "wikipediaShortened": ", shortened."
   },
   "status": {
     "playing": "Playing",
@@ -332,8 +335,43 @@
     "spoilerHidden": "This review contains spoilers.",
     "showSpoilers": "Show review",
     "noSessionsTitle": "No sessions yet",
+    "hoursPrivate": "Worked out from your account. Only you see the hours.",
     "sourceSteam": "Steam",
-    "sourceRiot": "League"
+    "sourceRiot": "League",
+    "noteAdd": "Add a note",
+    "noteEdit": "Edit note",
+    "noteAddFor": "Add a note to the session on {day}",
+    "noteEditFor": "Edit the note of the session on {day}",
+    "noteFor": "Note for the session on {day}",
+    "noteSave": "Save note",
+    "noteSaved": "Note saved",
+    "noteCancel": "Cancel"
+  },
+  "activity": {
+    "title": "Play activity",
+    "days": "{count} days",
+    "daysOne": "{count} day",
+    "over": "over {days} in the last six months",
+    "lately": "played in the last six months",
+    "none": "no play logged",
+    "played": "played",
+    "less": "Less",
+    "more": "More",
+    "byMonth": "By month",
+    "connectTitle": "Your sessions can log themselves",
+    "connectBody": "Connect Steam, and each time you play it's here: which game, which day and how long.",
+    "connectAction": "Connect Steam"
+  },
+  "sessions": {
+    "title": "Latest sessions",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "from": "from {source}",
+    "empty": "No sessions yet.",
+    "emptyHint": "Log how long you played, or connect Steam in Settings and they log themselves.",
+    "viewSaves": "Saves",
+    "viewSessions": "Sessions",
+    "views": "Diary view"
   },
   "diary": {
     "title": "{name}'s diary",
@@ -408,12 +446,11 @@
     "removeGame": "Remove",
     "saveSlots": "Save slots",
     "avatar": "Picture",
-    "avatarHint": "Everyone starts as the invader. Pick another pixel avatar, or upload a picture from this device.",
+    "avatarHint": "Pick a pixel avatar, or upload a picture from this device.",
     "avatarPresets": "Pixel avatars",
     "avatarUpload": "Upload a picture",
     "avatarUse": "Use this picture",
     "avatarUploading": "Uploading…",
-    "avatarRemove": "Back to the default invader",
     "avatarSaved": "Picture updated",
     "avatarPick": "Choose a picture first.",
     "assistantsTitle": "Connected assistants",
@@ -606,7 +643,7 @@
   "connections": {
     "title": "Connected accounts",
     "intro": "Link your accounts and memcard fills your diary by itself: games you play, how long, and when.",
-    "steamHelp": "Link your Steam account: you sign in on Steam's own site (we never see your password). We import every game you've played with its total playtime, and from then on each sync adds new play to your diary. Your diary is public, so other people can see those games and when you played.",
+    "steamHelp": "Link your Steam account: you sign in on Steam's own site (we never see your password). We bring in the games you've played with their total hours, and from then on every time you play becomes a session by itself: which game, which day and how long. That's public like the rest of your diary.",
     "steamConnect": "Link account",
     "steamOpening": "Opening Steam…",
     "firstSync": "importing your library…",
@@ -637,7 +674,12 @@
     "syncNow": "Sync now",
     "syncing": "Syncing…",
     "disconnect": "Disconnect",
+    "disconnectAsk": "What about the games and sessions it brought in? Anything you rated, reviewed, dated, wrote a note on or logged yourself stays either way.",
+    "disconnectKeep": "Disconnect, keep them",
+    "disconnectRemove": "Disconnect and remove them",
     "disconnected": "Disconnected. Games and sessions already imported stay in your diary.",
+    "disconnectedRemoved": "Disconnected, and what it brought in is gone.",
+    "steamSessions": "Play something on Steam and it shows up as a session by itself, about every hour. Other people see the game, the day and how long; only you see the hours.",
     "lastSynced": "synced {when}",
     "synced": "Synced: {games} games, {minutes} new minutes.",
     "private": "Your Steam game details are private. Make them public, or use your own Web API key below.",
@@ -722,7 +764,12 @@
     "goodbyeBody": "Everything you logged is gone from memcard. Thanks for playing.",
     "goodbyeHome": "Back to memcard",
     "forgotPassword": "Forgot your password? Email me a link to set a new one",
-    "resetSent": "Sent. Check your email for a link to set a new password, then come back here."
+    "resetSent": "Sent. Check your email for a link to set a new password, then come back here.",
+    "changeEmailOpen": "Change your email",
+    "currentEmail": "Your address now is {email}.",
+    "newEmailLabel": "New email",
+    "changeEmailSubmit": "Send me a link",
+    "emailSent": "Check the new address for a link and follow it within an hour. Until then, nothing changes. If no email comes, check for typos and the spam folder; the address may also belong to another account."
   },
   "import": {
     "title": "Import your games",
@@ -1019,7 +1066,8 @@
     "emailGreeting": "Hi,",
     "emailIntro": "Welcome to memcard. Follow this link to confirm your email address, so you can write reviews, comments and shelves.",
     "emailButton": "Verify my email",
-    "emailExpiry": "The link works for 24 hours. If you didn't create a memcard account, ignore this email."
+    "emailExpiry": "The link works for 24 hours. If you didn't create a memcard account, ignore this email.",
+    "wrongAddress": "Wrong address? Change it"
   },
   "digest": {
     "settingsTitle": "Weekly email",
@@ -1185,5 +1233,31 @@
     "signedOutTitle": "Play along with your friends",
     "signedOutBody": "Sign up to follow friends and see what they're playing.",
     "homeLink": "Find friends"
+  },
+  "week": {
+    "title": "Your week",
+    "sessions": "Your sessions",
+    "count": "{count} sessions",
+    "countOne": "{count} session",
+    "more": "{time} more than by this day last week",
+    "less": "{time} less than by this day last week",
+    "same": "About the same as by this day last week"
+  },
+  "emailChange": {
+    "title": "Use this address?",
+    "askBody": "Your memcard account will use {email} to sign in and for emails. If you also sign in with Google or Discord, that keeps working.",
+    "confirm": "Yes, use this address",
+    "doneTitle": "Email changed",
+    "doneBody": "From now on, sign in with your new address.",
+    "failedTitle": "That link didn't work",
+    "failedBody": "It has expired, was already used or isn't valid. Ask for a new one in Settings, under Your account and data.",
+    "emailSubject": "Confirm your new memcard email",
+    "emailIntro": "Someone, hopefully you, asked to use this address for their memcard account. Follow this link to confirm it.",
+    "emailButton": "Confirm this address",
+    "emailExpiry": "The link works for an hour. If you didn't ask for this, ignore this email and nothing changes.",
+    "noticeSubject": "Your memcard email was changed",
+    "noticeIntro": "Your memcard account now uses another email address, so you can't sign in with this one and your password any more. If you made the change, there's nothing to do. If you didn't, write to us straight away.",
+    "noticeButton": "How to reach us",
+    "noticeFootnote": "You get this email because this was your account's address until now."
   }
 }

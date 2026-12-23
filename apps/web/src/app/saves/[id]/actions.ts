@@ -11,6 +11,7 @@ import {
   likeReview,
   reportComment,
   reportReview,
+  setSessionNote,
   unlikeReview,
   updateSave,
 } from "@memcard/core";
@@ -20,12 +21,14 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import {
   coreErrorMessage,
+  type DraftState,
   type FormState,
   formNumber,
   formString,
   saveFieldsFromForm,
   toFormState,
 } from "@/lib/actions";
+import { t } from "@/lib/i18n";
 import { getViewer, requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 
@@ -62,6 +65,21 @@ export async function addSessionAction(
       note: formString(data, "note") ?? "",
     }),
   );
+  revalidatePath(`/saves/${saveId}`);
+  return state;
+}
+
+export async function setSessionNoteAction(
+  sessionId: string,
+  saveId: string,
+  _state: DraftState,
+  data: FormData,
+): Promise<DraftState> {
+  const viewer = await requireViewer();
+  if (!z.uuid().safeParse(sessionId).success) return { ok: false, message: t("errors.generic") };
+  const note = formString(data, "note") ?? "";
+  const state = await toFormState(() => setSessionNote(getDb(), viewer.id, sessionId, note));
+  if (!state?.ok) return { ok: false, ...state, draft: note };
   revalidatePath(`/saves/${saveId}`);
   return state;
 }

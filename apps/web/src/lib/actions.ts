@@ -9,6 +9,9 @@ export type FormState = {
   fields?: Record<string, string>;
 } | null;
 
+/** With what was typed, for the form to keep after a failure (React empties it). */
+export type DraftState = (NonNullable<FormState> & { draft?: string }) | null;
+
 /** What to tell the player about an expected failure: limits and verification get our own wording. */
 export function coreErrorMessage(error: CoreError) {
   if (error.code === "rate_limited") return t("errors.rateLimited");

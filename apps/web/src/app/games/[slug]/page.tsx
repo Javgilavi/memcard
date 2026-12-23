@@ -18,7 +18,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cache } from "react";
+import { cache, Suspense } from "react";
 import { ThreadCard } from "@/components/community/thread-card";
 import { GameCard, GameCover } from "@/components/game/game-card";
 import { GameLabels } from "@/components/game/game-labels";
@@ -26,6 +26,7 @@ import { GameRow } from "@/components/game/game-row";
 import { RatingBlocks, RatingHistogram } from "@/components/game/rating-blocks";
 import { StatusPicker } from "@/components/game/status-picker";
 import { StoreLinks } from "@/components/game/store-links";
+import { WikipediaIntro } from "@/components/game/wikipedia-intro";
 import { AddToList } from "@/components/list/add-to-list";
 import { gameCount } from "@/components/list/list-card";
 import { FriendsOnGame } from "@/components/people/friends-on-game";
@@ -247,7 +248,13 @@ export default async function GamePage({ params }: Props) {
 
         <div className="grid gap-10 md:grid-cols-[1fr_16rem]">
           <div className="min-w-0 space-y-10">
-            {game.summary ? <p className="prose-review">{game.summary}</p> : null}
+            {game.summary ? (
+              <p className="prose-review">{game.summary}</p>
+            ) : (
+              <Suspense>
+                <WikipediaIntro gameId={game.id} />
+              </Suspense>
+            )}
 
             {game.tags.length > 0 ? (
               <section>

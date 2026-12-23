@@ -2,6 +2,7 @@ import {
   finishedDaily,
   friendsPlaying,
   type GameSummary,
+  getPlayWeek,
   getReviewLikes,
   listAwaitedReleases,
   listCommunityThreads,
@@ -21,6 +22,7 @@ import { GameCard } from "@/components/game/game-card";
 import { GameRow } from "@/components/game/game-row";
 import { ListCard } from "@/components/list/list-card";
 import { FriendsPlaying } from "@/components/people/friends-playing";
+import { PlayWeekCard } from "@/components/profile/play-week";
 import { ActivityCard } from "@/components/save/activity-card";
 import { ReviewCard } from "@/components/save/review-card";
 import { ReviewLike } from "@/components/save/review-like";
@@ -32,6 +34,7 @@ import { communityAvailable } from "@/lib/community-availability";
 import { dailyAvailable } from "@/lib/daily-availability";
 import { DAILY_DISMISSED_COOKIE } from "@/lib/daily-banner";
 import { t } from "@/lib/i18n";
+import { refreshAccountsAfter } from "@/lib/integrations";
 import { getViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 
@@ -176,27 +179,37 @@ function Reviews({
 export default async function HomePage() {
   const db = getDb();
   const viewer = await getViewer();
+  if (viewer) refreshAccountsAfter(viewer.id);
   const safety = socialAvailable();
   const today = utcDay();
-  const [{ popular, fresh, topRated }, visitor, playing, feed, discussions, friends, awaited] =
-    await Promise.all([
-      cachedHomeRows(),
-      // Visitors all see the same sections, so they come from a short cache; a
-      // signed-in player sees their own new review at once.
-      viewer
-        ? listFrontPageReviews(db, 6, { viewerId: viewer.id, safety }).then((reviews) => ({
-            reviews,
-            shelves: [],
-          }))
-        : cachedVisitorSections(),
-      viewer ? listGamesToLog(db, viewer.id, 8) : Promise.resolve([]),
-      viewer ? listFeed(db, viewer.id, { limit: 6, safety }) : Promise.resolve([]),
-      communityAvailable()
-        ? listCommunityThreads(db, { limit: 3, viewerId: viewer?.id })
-        : Promise.resolve(null),
-      viewer ? friendsPlaying(db, viewer.id, { limit: 12, safety }) : Promise.resolve([]),
-      viewer ? listAwaitedReleases(db, viewer.id, today) : Promise.resolve([]),
-    ]);
+  const [
+    { popular, fresh, topRated },
+    visitor,
+    playing,
+    feed,
+    discussions,
+    friends,
+    awaited,
+    week,
+  ] = await Promise.all([
+    cachedHomeRows(),
+    // Visitors all see the same sections, so they come from a short cache; a
+    // signed-in player sees their own new review at once.
+    viewer
+      ? listFrontPageReviews(db, 6, { viewerId: viewer.id, safety }).then((reviews) => ({
+          reviews,
+          shelves: [],
+        }))
+      : cachedVisitorSections(),
+    viewer ? listGamesToLog(db, viewer.id, 8) : Promise.resolve([]),
+    viewer ? listFeed(db, viewer.id, { limit: 6, safety }) : Promise.resolve([]),
+    communityAvailable()
+      ? listCommunityThreads(db, { limit: 3, viewerId: viewer?.id })
+      : Promise.resolve(null),
+    viewer ? friendsPlaying(db, viewer.id, { limit: 12, safety }) : Promise.resolve([]),
+    viewer ? listAwaitedReleases(db, viewer.id, today) : Promise.resolve([]),
+    viewer ? getPlayWeek(db, viewer.id) : Promise.resolve(null),
+  ]);
   const { reviews, shelves } = visitor;
   // Today's puzzle, until it's played or closed for the day.
   const showDaily =
@@ -294,6 +307,8 @@ export default async function HomePage() {
         ) : (
           <Hero covers={popular.games} />
         )}
+
+        {viewer && week ? <PlayWeekCard week={week} handle={viewer.handle} /> : null}
 
         {friends.length > 0 ? (
           <section>

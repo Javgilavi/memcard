@@ -141,6 +141,20 @@
       "when": 1796860275006,
       "tag": "0019_oauth_for_assistants",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797983618476,
+      "tag": "0020_play_session_times",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798048618581,
+      "tag": "0021_saves_synced_from",
+      "breakpoints": true
     }
   ]
 }

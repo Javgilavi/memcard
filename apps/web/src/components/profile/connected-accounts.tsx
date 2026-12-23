@@ -9,12 +9,14 @@ import { PasswordInput } from "../ui/password-input";
 import { buttonClass, Input, Select } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
 import { useToast } from "../ui/toast";
+import { TimeZoneSync } from "./time-zone-sync";
 
 type Provider = "steam" | "riot";
 
 interface Actions {
   sync: (provider: Provider) => Promise<FormState>;
-  disconnect: (provider: Provider) => Promise<FormState>;
+  disconnect: (provider: Provider, removeImported: boolean) => Promise<FormState>;
+  rememberTimeZone: (timeZone: string) => Promise<void>;
   saveSteamKey: (state: FormState, data: FormData) => Promise<FormState>;
   removeSteamKey: () => Promise<FormState>;
   connectRiot: (state: FormState, data: FormData) => Promise<FormState>;
@@ -43,7 +45,7 @@ function Card({
 function StatusBadge({ account }: { account: ConnectedAccountView }) {
   const tone =
     account.status === "ok"
-      ? "bg-teal text-paper"
+      ? "bg-teal text-on-signal"
       : account.status === "private"
         ? "bg-amber text-[#1b1a17]"
         : "bg-signal text-on-signal";
@@ -73,6 +75,7 @@ function Linked({
 }) {
   const toast = useToast();
   const [pending, start] = useTransition();
+  const [leaving, setLeaving] = useState(false);
   const run = (fn: () => Promise<FormState>) =>
     start(async () => {
       const result = await fn();
@@ -116,12 +119,36 @@ function Linked({
         <button
           type="button"
           disabled={pending}
-          onClick={() => run(() => actions.disconnect(provider))}
+          aria-expanded={leaving}
+          onClick={() => setLeaving(!leaving)}
           className={buttonClass("danger", "px-3 py-1.5")}
         >
           {t("connections.disconnect")}
         </button>
       </div>
+      {leaving ? (
+        <div className="reveal space-y-2 border-l-2 border-signal pl-3 text-sm">
+          <p>{t("connections.disconnectAsk")}</p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => run(() => actions.disconnect(provider, false))}
+              className={buttonClass("secondary", "px-3 py-1.5")}
+            >
+              {t("connections.disconnectKeep")}
+            </button>
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => run(() => actions.disconnect(provider, true))}
+              className={buttonClass("danger", "px-3 py-1.5")}
+            >
+              {t("connections.disconnectRemove")}
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -180,7 +207,11 @@ function SteamKeyForm({ account, actions }: { account: ConnectedAccountView; act
 }
 
 function RiotConnectForm({ actions }: { actions: Actions }) {
-  const [state, formAction] = useActionState(actions.connectRiot, null);
+  const [state, formAction] = useActionState((previous: FormState, data: FormData) => {
+    // The first sync sorts matches into the player's own days.
+    data.set("timeZone", Intl.DateTimeFormat().resolvedOptions().timeZone ?? "");
+    return actions.connectRiot(previous, data);
+  }, null);
   const id = useId();
   useResultToast(state);
   return (
@@ -244,11 +275,17 @@ export function ConnectedAccounts({
   return (
     <div className="space-y-4">
       <p className="text-sm text-ink-muted">{t("connections.intro")}</p>
+      {accounts[0] ? (
+        <TimeZoneSync known={accounts.map((a) => a.timeZone)} remember={actions.rememberTimeZone} />
+      ) : null}
 
       <Card title="Steam" badge={steam ? <StatusBadge account={steam} /> : null}>
         {steam ? (
           <>
             <Linked account={steam} provider="steam" actions={actions} />
+            {steam.status === "ok" ? (
+              <p className="text-sm text-ink-muted">{t("connections.steamSessions")}</p>
+            ) : null}
             <SteamKeyForm account={steam} actions={actions} />
           </>
         ) : (

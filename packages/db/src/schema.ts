@@ -548,6 +548,11 @@ export const saves = pgTable(
      * was imported in, since that's not when it was played.
      */
     importedAt: timestamp("imported_at", { withTimezone: true }),
+    /**
+     * The connected account whose sync made this save. Only those go when the player disconnects
+     * it and asks to remove what it brought in: never one they or a file added.
+     */
+    syncedFrom: text("synced_from").$type<"steam" | "riot">(),
     ...timestamps,
   },
   (t) => [
@@ -569,6 +574,12 @@ export const playSessions = pgTable(
       .references(() => saves.id, { onDelete: "cascade" }),
     playedOn: date("played_on").notNull(),
     minutes: integer("minutes"),
+    /**
+     * When it was played, for sessions a connected account recorded: worked out from how often we
+     * look, so roughly right. Only its player ever sees these (the day and minutes are public).
+     */
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
     note: text("note").notNull().default(""),
     /** Where the session came from: typed by the user, or imported from a connected account. */
     source: text("source", { enum: ["manual", "steam", "riot"] })
@@ -1110,6 +1121,10 @@ export const connectedAccounts = pgTable(
       .default("ok"),
     lastError: text("last_error"),
     lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+    /** When we last read playtimes: anything played since then is new. */
+    playtimeSyncedAt: timestamp("playtime_synced_at", { withTimezone: true }),
+    /** The player's time zone (from their browser), so a late night counts on the right day. */
+    timeZone: text("time_zone"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

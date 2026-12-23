@@ -20,7 +20,8 @@ test("find a friend, follow them back, and see what they're playing", async ({ b
     "aria-pressed",
     "true",
   );
-  await pal.waitForLoadState("networkidle");
+  // The toast comes once the server saved it.
+  await expect(pal.getByText("Marked as playing")).toBeVisible();
   await pal.reload();
   await expect(pal.getByRole("button", { name: "Playing", exact: true })).toHaveAttribute(
     "aria-pressed",
@@ -93,7 +94,8 @@ test("a profile shows what they're playing and whether they follow you", async (
     "aria-pressed",
     "true",
   );
-  await pal.waitForLoadState("networkidle");
+  // The toast comes once the server saved it.
+  await expect(pal.getByText("Marked as playing")).toBeVisible();
   await pal.reload();
   await expect(pal.getByRole("button", { name: "Playing", exact: true })).toHaveAttribute(
     "aria-pressed",

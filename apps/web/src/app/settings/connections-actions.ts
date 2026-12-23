@@ -8,6 +8,7 @@ import {
   isCoreError,
   isRateLimited,
   setAccountApiKey,
+  setAccountTimeZone,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import {
@@ -18,6 +19,7 @@ import {
   RiotApi,
   type RiotRegion,
   type SyncOutcome,
+  serverSecrets,
   syncRiotAccount,
   syncSteamAccount,
 } from "@memcard/integrations";
@@ -64,11 +66,25 @@ export async function syncAccountAction(provider: AccountProvider): Promise<Form
   return (await syncLimitReached(viewer.id)) ?? sync(viewer.id, provider);
 }
 
-export async function disconnectAccountAction(provider: AccountProvider): Promise<FormState> {
+export async function disconnectAccountAction(
+  provider: AccountProvider,
+  removeImported: boolean,
+): Promise<FormState> {
   const viewer = await requireViewer("/settings");
-  await disconnectAccount(getDb(), viewer.id, provider);
-  revalidatePath("/settings");
-  return { ok: true, message: t("connections.disconnected") };
+  await disconnectAccount(getDb(), viewer.id, provider, {
+    removeImported: removeImported === true,
+  });
+  revalidatePath("/", "layout");
+  return {
+    ok: true,
+    message: t(removeImported ? "connections.disconnectedRemoved" : "connections.disconnected"),
+  };
+}
+
+/** The browser's time zone, so a late night's play lands on the right day. */
+export async function rememberTimeZoneAction(timeZone: string) {
+  const viewer = await requireViewer("/settings");
+  if (typeof timeZone === "string") await setAccountTimeZone(getDb(), viewer.id, timeZone);
 }
 
 /** A personal Steam Web API key: 32 hexadecimal characters. Lets us read a private library. */
@@ -78,7 +94,7 @@ export async function saveSteamKeyAction(_state: FormState, data: FormData): Pro
   if (!/^[0-9A-F]{32}$/.test(key)) return { ok: false, message: t("connections.badKey") };
   const limited = await syncLimitReached(viewer.id);
   if (limited) return limited;
-  await setAccountApiKey(getDb(), viewer.id, "steam", encryptSecret(key, syncConfig().secret));
+  await setAccountApiKey(getDb(), viewer.id, "steam", encryptSecret(key, serverSecrets()[0] ?? ""));
   return sync(viewer.id, "steam");
 }
 
@@ -111,6 +127,7 @@ export async function connectRiotAction(_state: FormState, data: FormData): Prom
       externalId: account.puuid,
       displayName: `${account.gameName}#${account.tagLine}`,
       region,
+      timeZone: formString(data, "timeZone"),
     });
   } catch (error) {
     if (isCoreError(error)) return { ok: false, message: error.message };

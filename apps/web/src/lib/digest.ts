@@ -2,7 +2,7 @@ import "server-only";
 import type { DigestRecipient, WeeklyDigest } from "@memcard/core";
 import { digestUnsubscribeToken } from "@memcard/core";
 import { formatBlocks } from "@memcard/core/ratings";
-import type { EmailMessage } from "@memcard/integrations";
+import { type EmailMessage, serverSecrets } from "@memcard/integrations";
 import type { MessageKey } from "./i18n";
 import { t } from "./i18n";
 import { absoluteUrl, emailBrandHtml } from "./site";
@@ -13,7 +13,7 @@ import { absoluteUrl, emailBrandHtml } from "./site";
  */
 export function digestAvailable() {
   // Unsubscribe links are signed with the auth secret: without it they could be forged.
-  return process.env.VERCEL_ENV !== "preview" && Boolean(process.env.BETTER_AUTH_SECRET);
+  return process.env.VERCEL_ENV !== "preview" && serverSecrets().length > 0;
 }
 
 /** The free Brevo plan sends 300 a day; password resets may use up to 250 of them. */
@@ -22,7 +22,7 @@ export function digestDailyLimit() {
   return Number.isInteger(value) && value >= 0 ? value : 50;
 }
 
-const secret = () => process.env.BETTER_AUTH_SECRET ?? "";
+const secret = () => serverSecrets()[0] ?? "";
 
 export const unsubscribePath = (token: string) => `/unsubscribe/${encodeURIComponent(token)}`;
 
@@ -127,4 +127,5 @@ ${
   };
 }
 
-export const digestSecret = secret;
+/** Every secret a link may have been signed with. */
+export const digestSecrets = serverSecrets;

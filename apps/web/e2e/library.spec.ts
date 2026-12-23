@@ -28,17 +28,19 @@ test("queue a game with one tap and pin it to a profile slot", async ({ page }) 
 test("pick a pixel avatar and see it in the header", async ({ page }) => {
   const handle = await signUp(page);
   await page.goto("/settings");
-  // Everyone starts as the invader.
-  await expect(page.getByRole("button", { name: "Invader" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  // Everyone starts with one of them.
+  const presets = page.getByRole("group", { name: "Pixel avatars" });
+  await expect(presets.getByRole("button", { pressed: true })).toHaveCount(1);
   await page.getByRole("button", { name: "Frog" }).click();
   await expect(page.getByText("Picture updated")).toBeVisible();
   await page.reload();
   await expect(page.getByRole("button", { name: "Frog" })).toHaveAttribute("aria-pressed", "true");
   await page.goto(`/u/${handle}`);
-  await expect(page.getByRole("img", { name: `Player ${handle}` }).first()).toBeVisible();
+  const avatar = page.getByRole("main").getByRole("img", { name: `Player ${handle}` });
+  await expect(avatar).toHaveAttribute("src", /\/avatars\/frog\.svg/);
+  await expect
+    .poll(() => avatar.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
 });
 
 test("stats reflect what was logged", async ({ page }) => {

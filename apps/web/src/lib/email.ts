@@ -1,7 +1,7 @@
 import "server-only";
 import { emailConfigFromEnv, sendEmail } from "@memcard/integrations";
 import { t } from "./i18n";
-import { emailBrandHtml } from "./site";
+import { absoluteUrl, emailBrandHtml } from "./site";
 
 /** How the site sends email (see .env.example), or null when it can't: resets are then hidden. */
 export const emailConfig = emailConfigFromEnv();
@@ -48,6 +48,32 @@ export async function sendPasswordResetEmail(user: { email: string }, url: strin
     intro: t("auth.resetEmailIntro"),
     button: t("auth.resetEmailButton"),
     footnote: t("auth.resetEmailExpiry"),
+  });
+}
+
+/** Asks whoever reads a new address to confirm it's theirs. */
+export async function sendEmailChangeEmail(change: { email: string; token: string }) {
+  await sendLinkEmail(
+    change.email,
+    absoluteUrl(`/confirm-email/${encodeURIComponent(change.token)}`),
+    {
+      subject: t("emailChange.emailSubject"),
+      greeting: t("verify.emailGreeting"),
+      intro: t("emailChange.emailIntro"),
+      button: t("emailChange.emailButton"),
+      footnote: t("emailChange.emailExpiry"),
+    },
+  );
+}
+
+/** Tells the old address that the account has moved on, in case its owner didn't ask. */
+export async function sendEmailChangedNotice(user: { email: string }) {
+  await sendLinkEmail(user.email, absoluteUrl("/privacy#contact"), {
+    subject: t("emailChange.noticeSubject"),
+    greeting: t("verify.emailGreeting"),
+    intro: t("emailChange.noticeIntro"),
+    button: t("emailChange.noticeButton"),
+    footnote: t("emailChange.noticeFootnote"),
   });
 }
 

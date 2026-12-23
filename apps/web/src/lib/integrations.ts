@@ -1,12 +1,14 @@
 import "server-only";
-import type { SyncConfig } from "@memcard/integrations";
+import { getDb } from "@memcard/db";
+import { refreshAccounts, type SyncConfig, serverSecrets } from "@memcard/integrations";
+import { after } from "next/server";
 
 /** Keys for connected-account syncing, from the environment (see .env.example). */
 export function syncConfig(): SyncConfig {
   return {
     steamApiKey: process.env.STEAM_API_KEY || undefined,
     riotApiKey: process.env.RIOT_API_KEY || undefined,
-    secret: process.env.BETTER_AUTH_SECRET ?? "",
+    secret: serverSecrets(),
   };
 }
 
@@ -36,3 +38,17 @@ export const integrationsAvailable = () => ({
   steamSiteKey: Boolean(process.env.STEAM_API_KEY),
   riot: Boolean(process.env.RIOT_API_KEY),
 });
+
+/**
+ * Reads the visitor's own Steam and League accounts again once the page is sent, if it's been a
+ * while: what they just played is there next time they look.
+ */
+export function refreshAccountsAfter(userId: string) {
+  after(async () => {
+    try {
+      await refreshAccounts(getDb(), userId, syncConfig());
+    } catch (error) {
+      console.error("[accounts-refresh]", error);
+    }
+  });
+}

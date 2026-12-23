@@ -3,6 +3,7 @@
 export * from "./crypto.ts";
 export * from "./email.ts";
 export * from "./errors.ts";
+export * from "./github-oidc.ts";
 export * from "./riot-api.ts";
 export * from "./steam-openid.ts";
 export * from "./steam-web-api.ts";

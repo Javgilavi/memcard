@@ -2,10 +2,12 @@ import { gameGenres, gameLinks, gamePlatforms, genres, platforms } from "@memcar
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
+  AVATAR_PRESETS,
   addSession,
   avatarKeyPrefix,
   browseGames,
   CoreError,
+  findPreset,
   follow,
   getFollowCounts,
   getGameBySlug,
@@ -22,9 +24,11 @@ import {
   logSave,
   newAccountProfile,
   presetImage,
+  presetSvg,
   searchGames,
   setAvatar,
   setStatus,
+  startingAvatar,
   storeLinksFor,
   unfollow,
 } from "../src/index.ts";
@@ -258,6 +262,22 @@ describe("newAccountProfile", () => {
   it("trims the name to the profile limit, never falling back to the email", () => {
     expect(newAccountProfile({ name: ` ${"N".repeat(5000)} ` }).name).toBe("N".repeat(50));
     expect(newAccountProfile({ name: "  " }).name).toBe("Player");
+  });
+
+  it("starts every account with an avatar of its own", () => {
+    const handles = Array.from({ length: 60 }, (_, i) => `player${i}`);
+    const images = handles.map(startingAvatar);
+    expect(images.every((image) => findPreset(image))).toBe(true);
+    expect(new Set(images).size).toBeGreaterThan(12);
+    expect(startingAvatar("ana")).toBe(startingAvatar("ana"));
+  });
+
+  it("draws every avatar whole: 16 rows, and a colour for each pixel", () => {
+    for (const preset of AVATAR_PRESETS) {
+      expect(preset.rows).toHaveLength(16);
+      expect(preset.rows.every((row) => row.length === 8 || row.length === 16)).toBe(true);
+      expect(presetSvg(preset)).not.toContain("undefined");
+    }
   });
 
   it("keeps presets and Google or Discord pictures, and drops any other address", () => {

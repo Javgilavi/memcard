@@ -13,6 +13,7 @@ import { notFound } from "next/navigation";
 import { SignOutButton } from "@/components/layout/sign-out-button";
 import { Avatar } from "@/components/profile/avatar";
 import { AvatarPicker } from "@/components/profile/avatar-picker";
+import { ChangeEmailForm } from "@/components/profile/change-email-form";
 import { ChangePasswordForm } from "@/components/profile/change-password-form";
 import { ConnectedAccounts } from "@/components/profile/connected-accounts";
 import { DeleteAccountForm } from "@/components/profile/delete-account-form";
@@ -29,9 +30,10 @@ import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { integrationsAvailable } from "@/lib/integrations";
 import { firstValues } from "@/lib/search-params";
-import { requireViewer } from "@/lib/session";
+import { getPendingVerification, getViewerEmail, requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 import {
+  changeEmailAction,
   changePasswordAction,
   chooseAvatarAction,
   deleteAccountAction,
@@ -46,6 +48,7 @@ import { disconnectAssistantAction } from "./assistant-actions";
 import {
   connectRiotAction,
   disconnectAccountAction,
+  rememberTimeZoneAction,
   removeSteamKeyAction,
   saveSteamKeyAction,
   syncAccountAction,
@@ -63,6 +66,7 @@ export default async function SettingsPage({
   const viewer = await requireViewer("/settings");
   const social = socialAvailable();
   const digest = digestAvailable();
+  const [email, pending] = await Promise.all([getViewerEmail(), getPendingVerification()]);
   const [profile, accounts, needsPassword, blocked, weeklyEmail, assistants, { steam }] =
     await Promise.all([
       getProfileByHandle(getDb(), viewer.handle),
@@ -156,6 +160,7 @@ export default async function SettingsPage({
                 actions={{
                   sync: syncAccountAction,
                   disconnect: disconnectAccountAction,
+                  rememberTimeZone: rememberTimeZoneAction,
                   saveSteamKey: saveSteamKeyAction,
                   removeSteamKey: removeSteamKeyAction,
                   connectRiot: connectRiotAction,
@@ -299,6 +304,13 @@ export default async function SettingsPage({
               <a href="/settings/export" download className={buttonClass("secondary")}>
                 {t("account.export")}
               </a>
+              {needsPassword && email && emailAvailable() ? (
+                <ChangeEmailForm
+                  current={email}
+                  open={Boolean(pending)}
+                  action={changeEmailAction}
+                />
+              ) : null}
               {needsPassword ? <ChangePasswordForm action={changePasswordAction} /> : null}
               {/* Wide screens have it in the header; phones and tablets only here. */}
               <div className="space-y-2 lg:hidden">

@@ -8,7 +8,7 @@ import {
 } from "@memcard/catalogue";
 import { recomputeAllGameStats } from "@memcard/core";
 import type { Db } from "@memcard/db";
-import { syncAllAccounts } from "@memcard/integrations";
+import { serverSecrets, syncDueAccounts } from "@memcard/integrations";
 
 /** Pulls IGDB changes since the last sync. Does nothing without credentials. */
 export async function catalogueSync(db: Db) {
@@ -59,10 +59,10 @@ export async function catalogueCovers(db: Db) {
 
 /** Re-reads every connected Steam and Riot account so diaries fill themselves. */
 export async function accountsSync(db: Db) {
-  const { results } = await syncAllAccounts(db, {
+  const { results } = await syncDueAccounts(db, {
     steamApiKey: process.env.STEAM_API_KEY || undefined,
     riotApiKey: process.env.RIOT_API_KEY || undefined,
-    secret: process.env.BETTER_AUTH_SECRET ?? "",
+    secret: serverSecrets(),
   });
   const failed = results.filter((r) => r.outcome.status !== "ok").length;
   console.log(`[accounts-sync] ${results.length} accounts, ${failed} need attention`);

@@ -3,12 +3,14 @@
 import {
   assertCanPostPublicly,
   assertWithinLimit,
+  clearEmailChange,
   disconnectAllApps,
   forgetDeletedAccount,
   hasPassword,
   listSavedGameIds,
   recomputeGameStatsFor,
   releaseDeleteAttempt,
+  requestEmailChange,
   reserveDeleteAttempt,
   setAvatar,
   setDigestPreference,
@@ -21,10 +23,11 @@ import { APIError } from "better-auth/api";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { type FormState, formString, toFormState } from "@/lib/actions";
+import { after } from "next/server";
+import { type DraftState, type FormState, formString, toFormState } from "@/lib/actions";
 import { getAuth } from "@/lib/auth";
 import { digestAvailable } from "@/lib/digest";
-import { emailAvailable } from "@/lib/email";
+import { emailAvailable, sendEmailChangeEmail } from "@/lib/email";
 import { t } from "@/lib/i18n";
 import { deleteStoredAvatar, storeAvatar, UploadError } from "@/lib/media";
 import { refreshViewer, requireViewer } from "@/lib/session";
@@ -217,5 +220,52 @@ export async function changePasswordAction(_state: FormState, data: FormData): P
   }
   await releaseDeleteAttempt(db, attempt);
   await disconnectAllApps(db, viewer.id);
+  await clearEmailChange(db, viewer.id);
   return { ok: true };
+}
+
+/**
+ * Asks to change the email address: the password first (the same five tries an
+ * hour as above), then a link to the new address, which makes the change.
+ */
+export async function changeEmailAction(_state: DraftState, data: FormData): Promise<DraftState> {
+  const state = await askEmailChange(data);
+  return state?.ok ? state : { ok: false, ...state, draft: formString(data, "email") };
+}
+
+async function askEmailChange(data: FormData): Promise<FormState> {
+  const viewer = await requireViewer("/settings");
+  const db = getDb();
+  if (!emailAvailable() || !(await hasPassword(db, viewer.id)))
+    return { ok: false, message: t("errors.generic") };
+  const password = data.get("password");
+  if (typeof password !== "string" || password === "")
+    return { ok: false, fields: { password: t("account.currentPasswordRequired") } };
+  const attempt = await reserveDeleteAttempt(db, viewer.id);
+  if (!attempt) return { ok: false, message: t("account.tooManyAttempts") };
+  try {
+    await getAuth().api.verifyPassword({ body: { password }, headers: await headers() });
+  } catch (error) {
+    const code =
+      error instanceof APIError ? (error.body as { code?: string } | undefined)?.code : undefined;
+    // Only a wrong password uses up a check.
+    if (code === "INVALID_PASSWORD")
+      return { ok: false, fields: { password: t("account.wrongPassword") } };
+    await releaseDeleteAttempt(db, attempt);
+    if (!(error instanceof APIError)) throw error;
+    return { ok: false, message: t("errors.generic") };
+  }
+  await releaseDeleteAttempt(db, attempt);
+  const state = await toFormState(async () => {
+    const change = await requestEmailChange(db, viewer.id, formString(data, "email") ?? "");
+    // After the response, whether or not the address is free: neither tells the other.
+    if (change)
+      after(() =>
+        sendEmailChangeEmail(change).catch((error) =>
+          console.error("Email change message failed:", error),
+        ),
+      );
+  });
+  if (state?.fields?.email) return { ok: false, fields: state.fields };
+  return state?.ok ? { ok: true, message: t("account.emailSent") } : state;
 }

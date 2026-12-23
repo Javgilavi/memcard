@@ -2,13 +2,15 @@ import { SteamProvider, type SteamStoreClient, storeGames } from "@memcard/catal
 import {
   applyMatchDays,
   applyPlaytime,
+  claimStaleAccounts,
+  countStaleAccounts,
   groupMatchesByDay,
   type PlaytimeEntry,
   recordSyncResult,
 } from "@memcard/core";
 import type { Db } from "@memcard/db";
-import { connectedAccounts, gameLinks, games } from "@memcard/db/schema";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { connectedAccounts, gameLinks, games, playtimeSnapshots } from "@memcard/db/schema";
+import { and, eq, inArray } from "drizzle-orm";
 import { decryptSecret } from "./crypto.ts";
 import { IntegrationError, playerMessage } from "./errors.ts";
 import { RiotApi, type RiotRegion } from "./riot-api.ts";
@@ -19,8 +21,8 @@ export interface SyncConfig {
   steamApiKey?: string;
   /** A Riot developer or production key. */
   riotApiKey?: string;
-  /** Server secret used to decrypt users' personal API keys. */
-  secret: string;
+  /** Server secrets that open users' personal API keys (`serverSecrets()`). */
+  secret: string | readonly string[];
   fetch?: typeof fetch;
   storeClient?: SteamStoreClient;
 }
@@ -51,6 +53,28 @@ async function gamesBySteamApp(db: Db, appids: number[]) {
 }
 
 /**
+ * Which of the apps we don't have to ask Steam's store about: new ones at once, those asked about
+ * before (tools, games no longer sold) once a day.
+ */
+async function appsToLookUp(
+  db: Db,
+  linked: { userId: string; playtimeSyncedAt: Date | null },
+  appids: number[],
+  now: Date,
+) {
+  const day = (date: Date | null) => date?.toISOString().slice(0, 10);
+  if (appids.length === 0 || day(linked.playtimeSyncedAt) !== day(now)) return appids;
+  const known = await db
+    .select({ id: playtimeSnapshots.externalGameId })
+    .from(playtimeSnapshots)
+    .where(
+      and(eq(playtimeSnapshots.userId, linked.userId), eq(playtimeSnapshots.provider, "steam")),
+    );
+  const asked = new Set(known.map((k) => k.id));
+  return appids.filter((id) => !asked.has(String(id)));
+}
+
+/**
  * Reads the user's Steam library (total minutes and last played per game),
  * adds any games we don't have yet to the catalogue, and records new
  * playtime as diary sessions. Uses the user's own key when they gave one
@@ -74,33 +98,40 @@ export async function syncSteamAccount(
       await recordSyncResult(db, userId, "steam", { status: "private" });
       return { status: "private" };
     }
+    const readAt = new Date();
     const played = owned.filter((g) => g.playtime_forever > 0);
     let byApp = await gamesBySteamApp(
       db,
       played.map((g) => g.appid),
     );
-    const unknown = played.map((g) => g.appid).filter((id) => !byApp.has(id));
+    const unknown = await appsToLookUp(
+      db,
+      linked,
+      played.map((g) => g.appid).filter((id) => !byApp.has(id)),
+      readAt,
+    );
     if (unknown.length > 0) {
       const provider = new SteamProvider({ appIds: unknown, client: config.storeClient });
-      for await (const page of provider.fetchGames()) await storeGames(db, provider.name, page);
+      try {
+        for await (const page of provider.fetchGames()) await storeGames(db, provider.name, page);
+      } catch (error) {
+        // What was played counts all the same; tomorrow's first sync asks about them again.
+        console.warn("[steam-sync] looking up new games failed:", error);
+      }
       byApp = await gamesBySteamApp(
         db,
         played.map((g) => g.appid),
       );
     }
-    const entries: PlaytimeEntry[] = played.flatMap((g) => {
-      const gameId = byApp.get(g.appid);
-      if (!gameId) return [];
-      return [
-        {
-          gameId,
-          externalGameId: String(g.appid),
-          minutesTotal: g.playtime_forever,
-          lastPlayedAt: g.rtime_last_played ? new Date(g.rtime_last_played * 1000) : null,
-        },
-      ];
-    });
-    const result = await applyPlaytime(db, userId, "steam", entries);
+    // Games we don't have go in too: their totals tell what's new once we do.
+    const entries: PlaytimeEntry[] = played.map((g) => ({
+      gameId: byApp.get(g.appid) ?? null,
+      externalGameId: String(g.appid),
+      minutesTotal: g.playtime_forever,
+      recentMinutes: g.playtime_2weeks,
+      lastPlayedAt: g.rtime_last_played ? new Date(g.rtime_last_played * 1000) : null,
+    }));
+    const result = await applyPlaytime(db, userId, "steam", entries, readAt, linked.externalId);
     await recordSyncResult(db, userId, "steam", { status: "ok" });
     return { status: "ok", games: result.tracked, minutes: result.sessionMinutes };
   } catch (error) {
@@ -119,6 +150,9 @@ async function leagueOfLegends(db: Db) {
   return row?.id ?? null;
 }
 
+/** Matches read in one sync, each a request to Riot. */
+const MAX_MATCHES = 60;
+
 /** Reads recent League of Legends matches and records them as one session per day. */
 export async function syncRiotAccount(
   db: Db,
@@ -134,17 +168,30 @@ export async function syncRiotAccount(
       );
     const gameId = await leagueOfLegends(db);
     if (!gameId) throw new IntegrationError("League of Legends isn't in our catalogue yet.");
-    // Re-read a day before the last sync so a day's session is complete.
-    const since = linked.lastSyncedAt
-      ? new Date(linked.lastSyncedAt.getTime() - 86_400_000)
-      : new Date(Date.now() - 14 * 86_400_000);
+    // A day's session is replaced each time, so only whole days are written: read from two days
+    // before the last reading and leave out the first day, which starts halfway.
+    const last = linked.playtimeSyncedAt ?? null;
+    const readAt = new Date();
+    const since = new Date(
+      last ? last.getTime() - 2 * 86_400_000 : readAt.getTime() - 14 * 86_400_000,
+    );
     const matches = await new RiotApi(config.riotApiKey, { fetch: config.fetch }).recentMatches(
       (linked.region ?? "europe") as RiotRegion,
       linked.externalId,
-      { since, count: 60 },
+      { since, count: MAX_MATCHES },
     );
-    const days = groupMatchesByDay(matches);
-    await applyMatchDays(db, userId, gameId, days);
+    const [partial] = groupMatchesByDay(
+      [{ startedAt: since, durationSeconds: 0, win: false, champion: "" }],
+      linked.timeZone,
+    );
+    const all = groupMatchesByDay(matches, linked.timeZone);
+    const days = all.filter((d) => !last || d.day !== partial?.day);
+    await applyMatchDays(db, userId, gameId, days, {
+      readFrom: linked.externalId,
+      readAt,
+      // With more matches than we ask for, the oldest day read is cut short as well.
+      partialDay: matches.length >= MAX_MATCHES ? all[0]?.day : partial?.day,
+    });
     await recordSyncResult(db, userId, "riot", { status: "ok" });
     return {
       status: "ok",
@@ -158,32 +205,39 @@ export async function syncRiotAccount(
   }
 }
 
+/** Syncs one account of either kind. */
+export function syncAccount(
+  db: Db,
+  account: { userId: string; provider: "steam" | "riot" },
+  config: SyncConfig,
+): Promise<SyncOutcome> {
+  return account.provider === "steam"
+    ? syncSteamAccount(db, account.userId, config)
+    : syncRiotAccount(db, account.userId, config);
+}
+
 /**
- * Syncs every connected account (the worker, and Vercel Cron through
- * /api/cron/accounts). The least recently synced go first, so with a
- * `deadline` (a timestamp after which no new account starts) a run that
- * can't finish leaves the freshest ones for next time.
+ * Syncs every account that's due (the worker, and the scheduled call to /api/cron/accounts). The
+ * least recently synced go first, so with a `deadline` (a timestamp after which no new account
+ * starts) a run that can't finish leaves the freshest ones for next time.
  */
-export async function syncAllAccounts(
+export async function syncDueAccounts(
   db: Db,
   config: SyncConfig,
   options: { deadline?: number; now?: () => number } = {},
 ) {
   const now = options.now ?? Date.now;
-  const all = await db
-    .select({ userId: connectedAccounts.userId, provider: connectedAccounts.provider })
-    .from(connectedAccounts)
-    .orderBy(sql`${connectedAccounts.lastSyncedAt} asc nulls first`);
   const results = [];
-  for (const a of all) {
-    if (options.deadline !== undefined && now() >= options.deadline) break;
-    results.push({
-      ...a,
-      outcome:
-        a.provider === "steam"
-          ? await syncSteamAccount(db, a.userId, config)
-          : await syncRiotAccount(db, a.userId, config),
-    });
+  while (options.deadline === undefined || now() < options.deadline) {
+    const [next] = await claimStaleAccounts(db, { limit: 1 });
+    if (!next) break;
+    results.push({ ...next, outcome: await syncAccount(db, next, config) });
   }
-  return { results, skipped: all.length - results.length };
+  return { results, skipped: await countStaleAccounts(db) };
+}
+
+/** Brings a player's accounts up to date when they visit, if it's been a while. */
+export async function refreshAccounts(db: Db, userId: string, config: SyncConfig) {
+  const due = await claimStaleAccounts(db, { userId });
+  return Promise.all(due.map((account) => syncAccount(db, account, config)));
 }

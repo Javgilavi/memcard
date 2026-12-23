@@ -1,13 +1,13 @@
 "use client";
 
-import { AVATAR_PRESETS, DEFAULT_AVATAR_ID, presetImage } from "@memcard/core/avatars";
+import { AVATAR_PRESETS, avatarPresetFor, presetImage, presetUrl } from "@memcard/core/avatars";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import type { FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
 import { FieldError } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
 import { useToast } from "../ui/toast";
-import { Avatar, PixelSprite } from "./avatar";
+import { Avatar } from "./avatar";
 
 /**
  * Choose a built-in pixel avatar (one tap, saved immediately) or upload a
@@ -19,7 +19,7 @@ export function AvatarPicker({
   upload,
 }: {
   user: { name: string; image: string | null };
-  choosePreset: (image: string | null) => Promise<FormState>;
+  choosePreset: (image: string) => Promise<FormState>;
   upload: (state: FormState, data: FormData) => Promise<FormState>;
 }) {
   const toast = useToast();
@@ -40,7 +40,7 @@ export function AvatarPicker({
   // The server has the final say after an upload; keep the preview in sync.
   useEffect(() => setCurrent(user.image), [user.image]);
 
-  function pick(image: string | null) {
+  function pick(image: string) {
     const previous = current;
     setCurrent(image);
     startTransition(async () => {
@@ -56,17 +56,22 @@ export function AvatarPicker({
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-4">
-        <Avatar user={{ name: user.name, image: current }} size={72} />
+        {/* A new key each time, so the picture you chose lands with a little bounce. */}
+        <Avatar
+          key={current}
+          user={{ name: user.name, image: current }}
+          size={88}
+          className={current === user.image ? "" : "avatar-land"}
+        />
         <p className="text-sm text-ink-muted">{t("settings.avatarHint")}</p>
       </div>
 
       <fieldset disabled={pending}>
         <legend className="mb-2 text-sm font-semibold">{t("settings.avatarPresets")}</legend>
-        <div className="grid grid-cols-6 gap-2 sm:grid-cols-12">
+        <div className="grid grid-cols-6 gap-2 sm:grid-cols-9">
           {AVATAR_PRESETS.map((preset) => {
             const image = presetImage(preset.id);
-            // No picture means the default invader, so show that as chosen.
-            const selected = (current ?? presetImage(DEFAULT_AVATAR_ID)) === image;
+            const selected = avatarPresetFor(current)?.id === preset.id;
             return (
               <button
                 key={preset.id}
@@ -75,13 +80,18 @@ export function AvatarPicker({
                 aria-pressed={selected}
                 aria-label={preset.label}
                 title={preset.label}
-                className={`notch-sm overflow-hidden rounded-[3px] transition hover:-translate-y-0.5 ${
-                  selected
-                    ? "ring-2 ring-signal ring-offset-2 ring-offset-paper"
-                    : "opacity-85 hover:opacity-100"
+                className={`avatar-choice rounded-[5px] border-2 p-0.5 ${
+                  selected ? "border-signal" : "border-transparent hover:border-line"
                 }`}
               >
-                <PixelSprite preset={preset} className="block aspect-square w-full" />
+                {/* biome-ignore lint/performance/noImgElement: a 1 KB SVG */}
+                <img
+                  src={presetUrl(preset)}
+                  alt=""
+                  width={64}
+                  height={64}
+                  className="notch-sm block aspect-square h-auto w-full rounded-[3px]"
+                />
               </button>
             );
           })}
@@ -106,15 +116,6 @@ export function AvatarPicker({
               {t("settings.avatarUse")}
             </SubmitButton>
           </>
-        ) : null}
-        {current && current !== presetImage(DEFAULT_AVATAR_ID) ? (
-          <button
-            type="button"
-            onClick={() => pick(null)}
-            className="text-sm text-ink-muted underline hover:text-signal-text"
-          >
-            {t("settings.avatarRemove")}
-          </button>
         ) : null}
       </form>
       <FieldError message={uploadState && !uploadState.ok ? uploadState.message : undefined} />
