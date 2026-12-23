@@ -30,7 +30,7 @@ export const privacy: LegalSection[] = [
       [
         "Your account: email address, display name, handle, password (stored only as a one-way hash), bio and picture.",
         "What you log and write: saves, ratings, reviews, play sessions and notes, statuses, shelves, comments, likes, follows, discussions, daily-game results, reports you send and players you block.",
-        "Accounts you connect: your Steam ID, name and picture there, your games, the hours played and when you last played each; or your Riot ID and League matches. If you add your own Steam Web API key, it is stored encrypted.",
+        "Accounts you connect: your Steam ID, name and picture there, your games, the hours played and when you last played each, from which we work out your play sessions; or your Riot ID and League matches. Also your time zone, so a session lands on the right day. If you add your own Steam Web API key, it is stored encrypted.",
         "AI assistants you connect: which ones, and what you let them do.",
         "To keep you signed in and safe: a session cookie, and for each session the IP address and browser it came from. Short-lived counters limit how often an account or address can do some things, such as sign-in attempts and password checks.",
         "Emails we send you: whether you turned the weekly email on, and when we last sent it.",
@@ -41,7 +41,7 @@ export const privacy: LegalSection[] = [
     id: "public",
     title: "What other people see",
     body: [
-      "Your profile, saves, ratings, reviews, shelves, comments, discussions, follows and badges are public, including to people who aren't signed in and to search engines. So are the games, hours and play days a connected Steam or Riot account brings in, even if they're private there. Your email, password, sessions, notifications, blocks, reports and connected-account IDs and keys are never shown to anyone.",
+      "Your profile, saves, ratings, reviews, shelves, comments, discussions, follows and badges are public, including to people who aren't signed in and to search engines. So are the games, hours and play days a connected Steam or Riot account brings in, even if they're private there. The hours of the day you played at are shown only to you. Your email, password, sessions, notifications, blocks, reports and connected-account IDs and keys are never shown to anyone.",
     ],
   },
   {
@@ -82,7 +82,7 @@ export const privacy: LegalSection[] = [
     id: "keep",
     title: "How long we keep it",
     body: [
-      "Until you delete it or your account. Deleting your account removes your profile and everything you logged or wrote, including pictures, from the site at once. Our database host keeps backups for up to 30 days, only to recover from a failure; deleted data goes from them as they expire. Sessions end after a week without use, password-reset links after an hour and verification links after a day. Our host keeps request logs, which include IP addresses, for a short time to keep the site running.",
+      "Until you delete it or your account. When you disconnect Steam or Riot you can also remove what it brought in. Deleting your account removes your profile and everything you logged or wrote, including pictures, from the site at once. Our database host keeps backups for up to 30 days, only to recover from a failure; deleted data goes from them as they expire. Sessions end after a week without use, password-reset links after an hour and verification links after a day. Our host keeps request logs, which include IP addresses, for a short time to keep the site running.",
     ],
   },
   {

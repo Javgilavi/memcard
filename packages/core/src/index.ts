@@ -38,6 +38,7 @@ export * from "./profiles.ts";
 export * from "./ratings.ts";
 export * from "./reports.ts";
 export * from "./saves.ts";
+export * from "./session-list.ts";
 export * from "./sitemap.ts";
 export * from "./stats.ts";
 export * from "./stores.ts";

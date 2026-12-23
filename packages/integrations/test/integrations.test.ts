@@ -4,6 +4,7 @@ import {
   getStatus,
   listConnectedAccounts,
   listDiary,
+  listPlaySessions,
   setAccountApiKey,
 } from "@memcard/core";
 import { connectedAccounts, games } from "@memcard/db/schema";
@@ -15,7 +16,7 @@ import {
   encryptSecret,
   parseRiotId,
   steamLoginUrl,
-  syncAllAccounts,
+  syncDueAccounts,
   syncRiotAccount,
   syncSteamAccount,
   verifySteamLogin,
@@ -191,10 +192,8 @@ describe("Steam sync", () => {
     expect(added).toBeDefined();
     expect(await getStatus(db, user.id, hades!.id)).toBe("playing");
     expect(await getStatus(db, user.id, added!.id)).toBe("paused");
-    expect((await listDiary(db, user.id)).map((d) => d.game.title).sort()).toEqual([
-      "Brand New Game",
-      "Hades",
-    ]);
+    // In the library, not the diary: nothing says when those hours were played.
+    expect(await listDiary(db, user.id)).toEqual([]);
     expect((await listConnectedAccounts(db, user.id))[0]).toMatchObject({ status: "ok" });
   });
 
@@ -268,6 +267,41 @@ describe("Riot sync", () => {
     expect(diary.map((d) => d.game.title)).toEqual(["League of Legends"]);
   });
 
+  it("never replaces a day it only read half of", async () => {
+    await syncCatalogue(db, new SeedProvider());
+    const user = await insertUser(db);
+    await connectAccount(db, user.id, {
+      provider: "riot",
+      externalId: "puuid-1",
+      displayName: "Ana#EUW",
+      region: "europe",
+    });
+    // Riot, as it was: a morning match two days ago, and one yesterday.
+    const midnight = Math.floor(Date.now() / 86_400_000) * 86_400_000;
+    const starts = [midnight - 2 * 86_400_000 + 60_000, midnight - 86_400_000 + 60_000];
+    const fetchFn = (async (input: string | URL) => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith("/ids")) {
+        const since = Number(url.searchParams.get("startTime")) * 1000;
+        return json(starts.flatMap((s, i) => (s >= since ? [`EUW_${i}`] : [])));
+      }
+      const start = starts[Number(url.pathname.slice(-1))] as number;
+      return json({
+        info: {
+          gameStartTimestamp: start,
+          gameCreation: start,
+          gameDuration: 1800,
+          participants: [{ puuid: "puuid-1", win: true, championName: "Jinx" }],
+        },
+      });
+    }) as typeof fetch;
+    const config = { riotApiKey: "RGAPI-x", secret: SECRET, fetch: fetchFn };
+    await syncRiotAccount(db, user.id, config);
+    await syncRiotAccount(db, user.id, config);
+    const sessions = await listPlaySessions(db, user.id);
+    expect(sessions.map((s) => s.minutes)).toEqual([30, 30]);
+  });
+
   it("reports a missing key as an error on the account", async () => {
     const user = await insertUser(db);
     await connectAccount(db, user.id, {
@@ -283,7 +317,7 @@ describe("Riot sync", () => {
   });
 });
 
-describe("syncing every account", () => {
+describe("syncing the accounts that are due", () => {
   it("starts with the least recently synced, and stops starting new ones at the deadline", async () => {
     const [fresh, never] = [await insertUser(db), await insertUser(db)];
     for (const [user, id] of [
@@ -297,22 +331,27 @@ describe("syncing every account", () => {
         region: "europe",
       });
     }
+    const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000);
+    const both = { createdAt: hoursAgo(48) };
+    await db.update(connectedAccounts).set(both);
     await db
       .update(connectedAccounts)
-      .set({ lastSyncedAt: new Date() })
+      .set({ lastSyncedAt: hoursAgo(12) })
       .where(eq(connectedAccounts.userId, fresh.id));
+
+    // No time left: nothing starts.
+    const none = await syncDueAccounts(db, { secret: SECRET }, { deadline: 0, now: () => 0 });
+    expect(none).toEqual({ results: [], skipped: 2 });
 
     // Time for one account: the one never synced goes first.
     let clock = 0;
-    const one = await syncAllAccounts(db, { secret: SECRET }, { deadline: 1, now: () => clock++ });
+    const one = await syncDueAccounts(db, { secret: SECRET }, { deadline: 1, now: () => clock++ });
     expect(one.results.map((r) => r.userId)).toEqual([never.id]);
     expect(one.skipped).toBe(1);
 
-    // No time left: nothing starts.
-    const none = await syncAllAccounts(db, { secret: SECRET }, { deadline: 0, now: () => 0 });
-    expect(none).toEqual({ results: [], skipped: 2 });
-
-    // No deadline: everyone.
-    expect((await syncAllAccounts(db, { secret: SECRET })).results).toHaveLength(2);
+    // No deadline: whoever is left, and nobody twice.
+    const rest = await syncDueAccounts(db, { secret: SECRET });
+    expect(rest.results.map((r) => r.userId)).toEqual([fresh.id]);
+    expect((await syncDueAccounts(db, { secret: SECRET })).results).toEqual([]);
   });
 });

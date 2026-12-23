@@ -46,6 +46,7 @@ import { disconnectAssistantAction } from "./assistant-actions";
 import {
   connectRiotAction,
   disconnectAccountAction,
+  rememberTimeZoneAction,
   removeSteamKeyAction,
   saveSteamKeyAction,
   syncAccountAction,
@@ -156,6 +157,7 @@ export default async function SettingsPage({
                 actions={{
                   sync: syncAccountAction,
                   disconnect: disconnectAccountAction,
+                  rememberTimeZone: rememberTimeZoneAction,
                   saveSteamKey: saveSteamKeyAction,
                   removeSteamKey: removeSteamKeyAction,
                   connectRiot: connectRiotAction,

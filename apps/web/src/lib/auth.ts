@@ -14,6 +14,7 @@ import {
   resolveNewHandle,
   secureLinkedAccount,
 } from "@memcard/core";
+import { startingAvatar } from "@memcard/core/avatars";
 import { getDb } from "@memcard/db";
 import {
   authAccounts,
@@ -241,7 +242,7 @@ const createAuth = () =>
             try {
               const handle = await resolveNewHandle(getDb(), requested, user.name || "player");
               const { name, image } = newAccountProfile(user);
-              return { data: { ...user, handle, name, image } };
+              return { data: { ...user, handle, name, image: image ?? startingAvatar(handle) } };
             } catch (error) {
               if (isCoreError(error)) throw new APIError("BAD_REQUEST", { message: error.message });
               throw error;

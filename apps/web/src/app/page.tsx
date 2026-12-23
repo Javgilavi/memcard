@@ -32,6 +32,7 @@ import { communityAvailable } from "@/lib/community-availability";
 import { dailyAvailable } from "@/lib/daily-availability";
 import { DAILY_DISMISSED_COOKIE } from "@/lib/daily-banner";
 import { t } from "@/lib/i18n";
+import { refreshAccountsAfter } from "@/lib/integrations";
 import { getViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 
@@ -176,6 +177,7 @@ function Reviews({
 export default async function HomePage() {
   const db = getDb();
   const viewer = await getViewer();
+  if (viewer) refreshAccountsAfter(viewer.id);
   const safety = socialAvailable();
   const today = utcDay();
   const [{ popular, fresh, topRated }, visitor, playing, feed, discussions, friends, awaited] =

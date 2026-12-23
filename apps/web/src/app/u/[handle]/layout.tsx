@@ -1,4 +1,5 @@
 import { getFollowCounts, hasBlocked, isFollowing } from "@memcard/core";
+import { avatarPresetFor } from "@memcard/core/avatars";
 import { getDb } from "@memcard/db";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -39,99 +40,111 @@ export default async function ProfileLayout({
     other && social ? hasBlocked(db, other.id, profile.id) : Promise.resolve(false),
   ]);
   const base = `/u/${profile.handle}`;
+  // The band behind the avatar takes its colours; an uploaded picture gets the brand's.
+  const [wall, floor] = avatarPresetFor(profile.image)?.background ?? ["#1f7a74", "#145550"];
   const isMe = viewer?.id === profile.id;
 
   return (
     <div className="space-y-8">
-      <header className="space-y-5 border-b border-line pb-3">
-        <div className="flex flex-wrap items-center gap-5">
-          <Avatar user={profile} size={88} />
-          {/* A real basis, so on phones the buttons wrap below instead of squeezing the name. */}
-          <div className="min-w-0 flex-[1_1_12rem]">
-            <h1 className="text-4xl font-bold break-words">{profile.name}</h1>
-            <Mono>{`@${profile.handle} · ${t("profile.joined", { date: formatDate(profile.createdAt, "short") })}`}</Mono>
-            {followsYou && !blocked ? (
-              <span className="ml-2 inline-block border border-line bg-surface px-1.5 py-0.5 align-middle font-mono text-[11px] text-ink-muted">
-                {t("people.followsYou")}
+      <header className="space-y-4">
+        <div className="notch border border-line bg-surface">
+          <div
+            aria-hidden="true"
+            className="profile-band h-20 sm:h-28"
+            style={{ "--wall": wall, "--floor": floor } as React.CSSProperties}
+          />
+          <div className="space-y-4 px-4 pb-4 sm:px-6 sm:pb-6">
+            <div className="flex flex-wrap items-start gap-x-3 gap-y-3 sm:gap-x-5">
+              <span className="avatar-hop notch-sm -mt-12 rounded-[5px] bg-surface p-1 sm:-mt-14">
+                <Avatar user={profile} size={112} className="block max-sm:size-[88px]!" />
               </span>
-            ) : null}
-            <p className="mt-1 flex gap-4 text-sm">
-              <Link href={`${base}/followers`} className="hover:text-signal-text">
-                <strong className="font-display">{network.followers}</strong>{" "}
-                <span className="text-ink-muted">{tn("profile.followers", network.followers)}</span>
-              </Link>
-              <Link href={`${base}/following`} className="hover:text-signal-text">
-                <strong className="font-display">{network.following}</strong>{" "}
-                <span className="text-ink-muted">{t("profile.followingCount")}</span>
-              </Link>
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <ShareButton
-              path={`/u/${encodeURIComponent(profile.handle)}`}
-              text={t("share.profileText", { name: profile.name })}
-            />
-            {isMe ? (
-              <>
-                <Link href="/people" className={buttonClass("secondary", "px-3 py-1.5")}>
-                  {t("people.homeLink")}
-                </Link>
-                <Link href="/settings" className={buttonClass("secondary", "px-3 py-1.5")}>
-                  {t("profile.editProfile")}
-                </Link>
-              </>
-            ) : other ? (
-              <>
-                {blocked ? null : (
-                  <FollowButton
-                    following={following}
-                    name={profile.name}
-                    toggle={setFollowingAction.bind(null, profile.id, profile.handle)}
-                  />
-                )}
-                {social ? (
-                  <BlockButton
-                    blocked={blocked}
-                    name={profile.name}
-                    toggle={setBlockedAction.bind(null, profile.id, profile.handle)}
-                  />
+              <div className="ml-auto flex flex-wrap items-center gap-2 pt-3 sm:order-last sm:pt-4">
+                <ShareButton
+                  path={`/u/${encodeURIComponent(profile.handle)}`}
+                  text={t("share.profileText", { name: profile.name })}
+                />
+                {isMe ? (
+                  <Link href="/settings" className={buttonClass("secondary", "px-3 py-1.5")}>
+                    {t("profile.editProfile")}
+                  </Link>
+                ) : other ? (
+                  <>
+                    {blocked ? null : (
+                      <FollowButton
+                        following={following}
+                        name={profile.name}
+                        toggle={setFollowingAction.bind(null, profile.id, profile.handle)}
+                      />
+                    )}
+                    {social ? (
+                      <BlockButton
+                        blocked={blocked}
+                        name={profile.name}
+                        toggle={setBlockedAction.bind(null, profile.id, profile.handle)}
+                      />
+                    ) : null}
+                  </>
                 ) : null}
-              </>
+              </div>
+              {/* On phones the name goes under the avatar and the buttons; on wider screens, between them. */}
+              <div className="w-full min-w-0 sm:w-auto sm:flex-1 sm:pt-3">
+                <h1 className="text-3xl font-bold break-words sm:text-4xl">{profile.name}</h1>
+                <Mono>{`@${profile.handle} · ${t("profile.joined", { date: formatDate(profile.createdAt, "short") })}`}</Mono>
+                {followsYou && !blocked ? (
+                  <span className="ml-2 inline-block border border-line bg-surface px-1.5 py-0.5 align-middle font-mono text-[11px] text-ink-muted">
+                    {t("people.followsYou")}
+                  </span>
+                ) : null}
+                <p className="mt-1 flex flex-wrap gap-x-4 text-sm">
+                  <Link href={`${base}/followers`} className="hover:text-signal-text">
+                    <strong className="font-display">{network.followers}</strong>{" "}
+                    <span className="text-ink-muted">
+                      {tn("profile.followers", network.followers)}
+                    </span>
+                  </Link>
+                  <Link href={`${base}/following`} className="hover:text-signal-text">
+                    <strong className="font-display">{network.following}</strong>{" "}
+                    <span className="text-ink-muted">{t("profile.followingCount")}</span>
+                  </Link>
+                  {isMe ? (
+                    <Link href="/people" className="font-semibold text-signal-text hover:underline">
+                      {t("people.homeLink")}
+                    </Link>
+                  ) : null}
+                </p>
+              </div>
+            </div>
+            {blocked ? (
+              <p role="note" className="text-sm text-ink-muted">
+                {t("safety.youBlocked")}
+              </p>
             ) : null}
+            {profile.bio ? <p className="max-w-prose">{profile.bio}</p> : null}
+            {other && social ? (
+              <details className="text-sm">
+                <summary className="inline-flex min-h-6 cursor-pointer items-center text-ink-muted hover:text-ink">
+                  {t("safety.reportProfile")}
+                </summary>
+                <div className="mt-2">
+                  <ReportForm
+                    action={reportProfileAction.bind(null, profile.id, profile.handle)}
+                    id="report-profile"
+                  />
+                </div>
+              </details>
+            ) : null}
+            <dl className="grid grid-cols-4 gap-px overflow-hidden rounded-sm border border-line bg-line sm:max-w-xl">
+              {(["saves", "finishedThisYear", "queued", "reviews"] as const).map((key) => (
+                <div key={key} className="flex flex-col bg-surface px-1 py-2 text-center sm:px-3">
+                  <dd className="font-display text-2xl font-bold">{counts[key]}</dd>
+                  <dt className="order-last text-[11px] leading-tight text-ink-muted sm:text-xs">
+                    {tn(`profile.counts.${key}`, counts[key])}
+                  </dt>
+                </div>
+              ))}
+            </dl>
           </div>
         </div>
-        {blocked ? (
-          <p role="note" className="text-sm text-ink-muted">
-            {t("safety.youBlocked")}
-          </p>
-        ) : null}
-        {profile.bio ? <p className="max-w-prose">{profile.bio}</p> : null}
-        {other && social ? (
-          <details className="text-sm">
-            <summary className="inline-flex min-h-6 cursor-pointer items-center text-ink-muted hover:text-ink">
-              {t("safety.reportProfile")}
-            </summary>
-            <div className="mt-2">
-              <ReportForm
-                action={reportProfileAction.bind(null, profile.id, profile.handle)}
-                id="report-profile"
-              />
-            </div>
-          </details>
-        ) : null}
-        <dl className="grid grid-cols-4 gap-2 sm:max-w-lg">
-          {(["saves", "finishedThisYear", "queued", "reviews"] as const).map((key) => (
-            <div
-              key={key}
-              className="rounded-sm border border-line bg-surface/70 px-2 py-2 text-center"
-            >
-              <dd className="font-display text-2xl font-bold">{counts[key]}</dd>
-              <dt className="font-mono text-[10px] leading-tight text-ink-muted">
-                {tn(`profile.counts.${key}`, counts[key])}
-              </dt>
-            </div>
-          ))}
-        </dl>
         <ProfileTabs handle={profile.handle} lists={social} />
       </header>
       {children}

@@ -15,7 +15,8 @@
     "@memcard/core": "workspace:*",
     "@memcard/db": "workspace:*",
     "@opentelemetry/api": "1.9.1",
-    "drizzle-orm": "0.45.3"
+    "drizzle-orm": "0.45.3",
+    "jose": "^6.2.12"
   },
   "devDependencies": {
     "@memcard/config": "workspace:*",

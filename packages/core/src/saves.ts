@@ -6,6 +6,7 @@ import { forbidden, notFound } from "./errors.ts";
 import { isGoty, primaryGenreSlug } from "./games.ts";
 import { assertWithinLimit } from "./limits.ts";
 import { notBlocked, reviewShown, type SafetyOptions } from "./safety.ts";
+import { sessionColumns } from "./session-list.ts";
 import { recomputeGameStats } from "./stats.ts";
 import { writeStatus } from "./status.ts";
 import {
@@ -142,7 +143,11 @@ const saveListColumns = {
  * moderators hid comes back as null, with `reviewHidden` set and the text in
  * `hiddenReview`, only for its author's edit form (so saving keeps it).
  */
-export async function getSave(db: DbOrTx, saveId: string, options: SafetyOptions = {}) {
+export async function getSave(
+  db: DbOrTx,
+  saveId: string,
+  options: SafetyOptions & { viewerId?: string } = {},
+) {
   const [row] = await db
     .select({
       ...saveListColumns,
@@ -157,8 +162,10 @@ export async function getSave(db: DbOrTx, saveId: string, options: SafetyOptions
     .leftJoin(reviews, eq(reviews.saveId, saves.id))
     .where(eq(saves.id, saveId));
   if (!row) return null;
+  // The hours someone plays at are theirs alone; everyone else gets the day and the minutes.
+  const own = options.viewerId === row.author.id;
   const sessions = await db
-    .select()
+    .select(sessionColumns(own))
     .from(playSessions)
     .where(eq(playSessions.saveId, saveId))
     .orderBy(desc(playSessions.playedOn), desc(playSessions.createdAt));
@@ -201,7 +208,17 @@ export async function listDiary(
     .leftJoin(platforms, eq(platforms.id, saves.platformId))
     .leftJoin(reviews, and(eq(reviews.saveId, saves.id), reviewShown(options)))
     .where(
-      and(eq(saves.userId, userId), options.before ? lt(day, options.before) : undefined, after),
+      and(
+        eq(saves.userId, userId),
+        options.before ? lt(day, options.before) : undefined,
+        after,
+        // A connected library arrives as hundreds of bare saves: they're in the library's lists,
+        // and join the diary once they're played, dated, rated or reviewed.
+        sql`not (${saves.importedAt} is not null and ${saves.finishedOn} is null
+          and ${saves.startedOn} is null and ${saves.rating} is null
+          and not exists (select 1 from ${reviews} r where r.save_id = ${saves}.id)
+          and not exists (select 1 from ${playSessions} ps where ps.save_id = ${saves}.id))`,
+      ),
     )
     .orderBy(desc(day), desc(saves.createdAt), desc(saves.id))
     .limit(options.limit ?? 100);

@@ -3,15 +3,23 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   applyMatchDays,
   applyPlaytime,
+  claimStaleAccounts,
   connectAccount,
   disconnectAccount,
+  follow,
   getImportedPlaytime,
+  getPlayActivity,
+  getSave,
   getStatus,
   getUserStats,
   groupMatchesByDay,
   listConnectedAccounts,
   listDiary,
+  listFeed,
+  listPlaySessions,
+  logSave,
   setAccountApiKey,
+  setAccountTimeZone,
   setStatus,
 } from "../src/index.ts";
 
@@ -22,11 +30,7 @@ beforeEach(() => resetDb(db));
 const day = (iso: string) => new Date(`${iso}T20:00:00Z`);
 
 async function sessionsOf(userId: string) {
-  const diary = await listDiary(db, userId);
-  const { getSave } = await import("../src/index.ts");
-  const all = [];
-  for (const entry of diary) all.push(...((await getSave(db, entry.id))?.sessions ?? []));
-  return all.sort((a, b) => a.playedOn.localeCompare(b.playedOn));
+  return (await listPlaySessions(db, userId, { viewerId: userId })).reverse();
 }
 
 describe("connected accounts", () => {
@@ -192,5 +196,176 @@ describe("Riot match days", () => {
       ["2026-10-01", 35, "1 match · 1 win · Jinx"],
     ]);
     expect(await getStatus(db, user.id, lol.id)).toBe("playing");
+  });
+});
+
+describe("sessions from Steam, read every so often", () => {
+  const at = (time: string) => new Date(`2026-10-01T${time}:00Z`);
+  async function linked(timeZone?: string) {
+    const user = await insertUser(db);
+    await connectAccount(db, user.id, { provider: "steam", externalId: user.id, displayName: "x" });
+    if (timeZone) await setAccountTimeZone(db, user.id, timeZone);
+    return user;
+  }
+  const read = (
+    userId: string,
+    gameId: string | null,
+    minutesTotal: number,
+    now: Date,
+    more: { recentMinutes?: number; lastPlayedAt?: Date } = {},
+  ) =>
+    applyPlaytime(
+      db,
+      userId,
+      "steam",
+      [{ gameId, externalGameId: "7", minutesTotal, lastPlayedAt: null, ...more }],
+      now,
+    );
+
+  it("follows one evening as one session with its hours, and a later one as another", async () => {
+    const user = await linked();
+    const game = await insertGame(db);
+    await read(user.id, game.id, 100, at("18:00"));
+    await read(user.id, game.id, 125, at("19:00")); // 18:35–19:00
+    await read(user.id, game.id, 185, at("20:00")); // still going
+    await read(user.id, game.id, 185, at("21:00")); // stopped
+    await read(user.id, game.id, 205, at("22:00")); // 21:40–22:00, after a long break
+    expect(
+      (await sessionsOf(user.id)).map((s) => [
+        s.minutes,
+        s.startedAt?.toISOString().slice(11, 16),
+        s.endedAt?.toISOString().slice(11, 16),
+      ]),
+    ).toEqual([
+      [85, "18:35", "20:00"],
+      [20, "21:40", "22:00"],
+    ]);
+    const days = await getPlayActivity(db, user.id, "2026-09-01", "2026-10-02");
+    expect([...days]).toEqual([{ day: "2026-10-01", minutes: 105, sessions: 2 }]);
+  });
+
+  it("counts a late night on the player's own day", async () => {
+    const madrid = await linked("Europe/Madrid");
+    const game = await insertGame(db);
+    await read(madrid.id, game.id, 100, at("22:00"));
+    await read(madrid.id, game.id, 130, at("23:00")); // 00:30 to 01:00 on the 2nd in Madrid
+    expect((await sessionsOf(madrid.id)).map((s) => s.playedOn)).toEqual(["2026-10-02"]);
+    expect(await setAccountTimeZone(db, madrid.id, "Not/AZone")).toBe(false);
+  });
+
+  it("gives just a day when the readings are far apart", async () => {
+    const user = await linked();
+    const game = await insertGame(db);
+    await read(user.id, game.id, 100, new Date("2026-09-30T05:20:00Z"));
+    await read(user.id, game.id, 160, at("05:20"));
+    const [session] = await sessionsOf(user.id);
+    expect([session?.playedOn, session?.minutes, session?.startedAt]).toEqual([
+      "2026-09-30",
+      60,
+      null,
+    ]);
+  });
+
+  it("records a new game's first play, but not the hours it already had", async () => {
+    const user = await linked();
+    const game = await insertGame(db);
+    const old = await insertGame(db);
+    await applyPlaytime(db, user.id, "steam", [], at("18:00"));
+    await read(user.id, game.id, 40, at("19:00"), { recentMinutes: 40 });
+    await applyPlaytime(
+      db,
+      user.id,
+      "steam",
+      [{ gameId: old.id, externalGameId: "8", minutesTotal: 9000, lastPlayedAt: null }],
+      at("19:30"),
+    );
+    expect((await sessionsOf(user.id)).map((s) => [s.game.id, s.minutes])).toEqual([[game.id, 40]]);
+    const [save] = (await listDiary(db, user.id)).filter((d) => d.game.id === game.id);
+    expect(save?.startedOn).toBe("2026-10-01");
+  });
+
+  it("counts minutes once when two syncs run together, and ignores an older answer", async () => {
+    const user = await linked();
+    const game = await insertGame(db);
+    await read(user.id, game.id, 100, at("18:00"));
+    await Promise.all([
+      read(user.id, game.id, 130, at("19:00")),
+      read(user.id, game.id, 130, at("19:00")),
+    ]);
+    await read(user.id, game.id, 110, at("19:01"));
+    await read(user.id, game.id, 130, at("19:02"));
+    expect((await sessionsOf(user.id)).map((s) => s.minutes)).toEqual([30]);
+  });
+
+  it("keeps a game it can't name yet, and brings it in once it's in the catalogue", async () => {
+    const user = await linked();
+    await read(user.id, null, 100, at("18:00"));
+    const game = await insertGame(db);
+    await read(user.id, game.id, 100, at("19:00"));
+    expect(await getStatus(db, user.id, game.id)).toBe("paused");
+    await read(user.id, game.id, 130, at("20:00"));
+    expect((await sessionsOf(user.id)).map((s) => s.minutes)).toEqual([30]);
+  });
+
+  it("keeps a whole library out of the diary and friends' feeds until it's played", async () => {
+    const user = await linked();
+    const friend = await insertUser(db);
+    await follow(db, friend.id, user.id);
+    const game = await insertGame(db);
+    await read(user.id, game.id, 100, at("18:00"));
+    expect(await getStatus(db, user.id, game.id)).toBe("paused");
+    expect(await listDiary(db, user.id)).toEqual([]);
+    expect(await listFeed(db, friend.id)).toEqual([]);
+    await read(user.id, game.id, 130, at("19:00"));
+    expect(await listDiary(db, user.id)).toHaveLength(1);
+  });
+
+  it("shows the hours only to their player", async () => {
+    const user = await linked();
+    const game = await insertGame(db);
+    await read(user.id, game.id, 100, at("18:00"));
+    await read(user.id, game.id, 130, at("19:00"));
+    const [mine] = await listPlaySessions(db, user.id, { viewerId: user.id });
+    expect(mine?.startedAt).toBeInstanceOf(Date);
+    for (const viewerId of [undefined, (await insertUser(db)).id]) {
+      const [seen] = await listPlaySessions(db, user.id, { viewerId });
+      expect(seen).toMatchObject({ minutes: 30, startedAt: null, endedAt: null });
+      const save = await getSave(db, seen?.saveId as string, { viewerId });
+      expect(save?.sessions[0]).toMatchObject({ minutes: 30, startedAt: null, endedAt: null });
+      expect(JSON.stringify(save?.sessions)).not.toContain("18:30");
+    }
+  });
+
+  it("removes what it brought in when asked, and nothing the player added to", async () => {
+    const user = await linked();
+    const [bare, played, rated] = [
+      await insertGame(db),
+      await insertGame(db),
+      await insertGame(db),
+    ];
+    const manual = await logSave(db, user.id, { gameId: rated.id, rating: 8 });
+    const library = (hours: number) =>
+      [bare, played, rated].map((g, i) => ({
+        gameId: g.id,
+        externalGameId: String(i),
+        minutesTotal: 100 + (i > 0 ? hours : 0),
+        lastPlayedAt: null,
+      }));
+    await applyPlaytime(db, user.id, "steam", library(0), at("18:00"));
+    await applyPlaytime(db, user.id, "steam", library(30), at("19:00"));
+    expect(await sessionsOf(user.id)).toHaveLength(2);
+    await disconnectAccount(db, user.id, "steam", { removeImported: true });
+    expect(await sessionsOf(user.id)).toEqual([]);
+    expect((await listDiary(db, user.id)).map((d) => d.id)).toEqual([manual.id]);
+    expect(await getStatus(db, user.id, bare.id)).toBeNull();
+    expect(await getStatus(db, user.id, played.id)).toBeNull();
+  });
+
+  it("hands out each account that's due once", async () => {
+    const user = await linked();
+    const later = new Date(Date.now() + 3_600_000);
+    expect(await claimStaleAccounts(db, { userId: user.id })).toEqual([]); // connecting syncs it
+    expect(await claimStaleAccounts(db, { now: later })).toHaveLength(1);
+    expect(await claimStaleAccounts(db, { now: later })).toEqual([]);
   });
 });

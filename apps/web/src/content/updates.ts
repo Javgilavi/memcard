@@ -34,6 +34,22 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-23-steam-sessions",
+    date: "2026-12-23",
+    title: "Steam sessions that log themselves, new avatars and a new profile",
+    lines: [
+      "Connect Steam and each time you play becomes a session: the game, the day and how long.",
+      "Only you see at what hours you played.",
+      "Your profile shows a calendar of the days you played and your latest sessions, and the diary has a Sessions view.",
+      "18 redrawn pixel avatars, and new accounts no longer all start with the same one.",
+      "When you disconnect Steam or League you can also remove what they brought in.",
+    ],
+    links: [
+      { label: "Connect Steam", href: "/settings#connections" },
+      { label: "Your sessions", href: "me:/diary?view=sessions" },
+    ],
+  },
+  {
     id: "2026-12-22-friends",
     date: "2026-12-22",
     title: "Play along with your friends",

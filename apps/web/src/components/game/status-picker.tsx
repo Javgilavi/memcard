@@ -17,7 +17,7 @@ const STATUSES: LibraryStatus[] = [
 const ACTIVE_STYLE: Record<LibraryStatus, string> = {
   queued: "bg-ink text-paper",
   wishlist: "bg-amber text-[#1b1a17]",
-  playing: "bg-teal text-paper",
+  playing: "bg-teal text-on-signal",
   paused: "bg-amber text-[#1b1a17]",
   finished: "bg-signal text-on-signal",
   dropped: "bg-ink-muted text-paper line-through",

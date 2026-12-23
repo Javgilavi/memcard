@@ -353,6 +353,123 @@
   animation: pop-in var(--dur-slow) var(--ease-spring);
 }
 
+/*
+ * Profiles. The band behind the avatar is a scene in its colours: a wall, a floor and a few
+ * pixel lights. The avatar hops when you point at it, like a character picked in a menu.
+ */
+.profile-band {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='112' fill='%23fff' shape-rendering='crispEdges'%3E%3Cpath opacity='.3' d='M24 16h8v8h-8zM136 40h8v8h-8z'/%3E%3Cpath opacity='.18' d='M72 32h6v6h-6zM104 10h4v4h-4zM168 14h6v6h-6zM8 54h4v4H8zM56 60h4v4h-4zM112 58h4v4h-4z'/%3E%3C/svg%3E")
+    0 0 / 192px 112px,
+    linear-gradient(var(--wall) 72%, var(--floor) 0);
+}
+@keyframes avatar-hop {
+  30% {
+    transform: translateY(-10px);
+  }
+  55% {
+    transform: translateY(0);
+  }
+  75% {
+    transform: translateY(-4px);
+  }
+}
+@media (hover: hover) {
+  .avatar-hop:hover {
+    animation: avatar-hop 480ms var(--ease-out);
+  }
+  .avatar-choice:hover {
+    transform: translateY(-3px);
+  }
+}
+.avatar-choice {
+  transition:
+    transform var(--dur) var(--ease-spring),
+    border-color var(--dur) ease;
+}
+.avatar-choice:active {
+  transform: scale(0.94);
+}
+/* A newly chosen picture drops into its frame. */
+@keyframes avatar-land {
+  0% {
+    transform: translateY(-14px) scale(0.96, 1.04);
+  }
+  60% {
+    transform: translateY(0) scale(1.06, 0.94);
+  }
+}
+.avatar-land {
+  animation: avatar-land 320ms var(--ease-out);
+}
+
+/* The play calendar: one hue, darker for longer. It fills in from the past to today. */
+.activity-day {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--ink) 8%, transparent);
+}
+.activity-day[data-level="1"] {
+  background: color-mix(in oklab, var(--signal) 34%, var(--surface));
+}
+.activity-day[data-level="2"] {
+  background: color-mix(in oklab, var(--signal) 56%, var(--surface));
+}
+.activity-day[data-level="3"] {
+  background: color-mix(in oklab, var(--signal) 78%, var(--surface));
+}
+.activity-day[data-level="4"] {
+  background: var(--signal);
+}
+.activity-day[data-day]:hover {
+  outline: 2px solid var(--ink);
+}
+@keyframes activity-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.activity-week {
+  animation: activity-in var(--dur-slow) var(--ease-out) both;
+  animation-delay: calc(var(--week) * 12ms);
+}
+.activity-tip {
+  transform: translate(-50%, calc(-100% - 6px));
+  transition: left var(--dur-quick) var(--ease-out);
+}
+
+/* Badges: progress grows from nothing; an earned one tips its glyph when pointed at. */
+@keyframes badge-progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+.badge-progress {
+  transform-origin: left;
+  animation: badge-progress 600ms var(--ease-out);
+}
+.badge-tile > span {
+  transition: transform var(--dur) var(--ease-spring);
+}
+@media (hover: hover) {
+  .badge-tile:hover > span {
+    transform: rotate(-6deg) scale(1.08);
+  }
+}
+
+/* Something that opens in place slides down a little as it appears. */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.reveal {
+  animation: reveal var(--dur) var(--ease-out);
+}
+
 /* Empty states: the little memory card idles, like a save icon on a menu. */
 @keyframes idle-float {
   to {

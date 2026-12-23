@@ -106,6 +106,8 @@ export async function exportAccountData(
         saveId: playSessions.saveId,
         playedOn: playSessions.playedOn,
         minutes: playSessions.minutes,
+        startedAt: playSessions.startedAt,
+        endedAt: playSessions.endedAt,
         note: playSessions.note,
         source: playSessions.source,
       })
@@ -191,6 +193,7 @@ export async function exportAccountData(
         displayName: connectedAccounts.displayName,
         avatarUrl: connectedAccounts.avatarUrl,
         region: connectedAccounts.region,
+        timeZone: connectedAccounts.timeZone,
         hasOwnApiKey: sql<boolean>`${connectedAccounts.encryptedApiKey} is not null`,
         connectedAt: connectedAccounts.createdAt,
         lastSyncedAt: connectedAccounts.lastSyncedAt,

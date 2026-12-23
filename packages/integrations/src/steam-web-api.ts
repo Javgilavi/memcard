@@ -6,6 +6,9 @@ export interface OwnedGame {
   appid: number;
   name?: string;
   playtime_forever: number;
+  /** Minutes in the last two weeks; missing when there were none. */
+  playtime_2weeks?: number;
+  /** Unix time; Steam only sends it to the account's own key. */
   rtime_last_played?: number;
 }
 

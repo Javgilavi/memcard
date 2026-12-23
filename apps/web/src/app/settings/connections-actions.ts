@@ -8,6 +8,7 @@ import {
   isCoreError,
   isRateLimited,
   setAccountApiKey,
+  setAccountTimeZone,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import {
@@ -64,11 +65,25 @@ export async function syncAccountAction(provider: AccountProvider): Promise<Form
   return (await syncLimitReached(viewer.id)) ?? sync(viewer.id, provider);
 }
 
-export async function disconnectAccountAction(provider: AccountProvider): Promise<FormState> {
+export async function disconnectAccountAction(
+  provider: AccountProvider,
+  removeImported: boolean,
+): Promise<FormState> {
   const viewer = await requireViewer("/settings");
-  await disconnectAccount(getDb(), viewer.id, provider);
-  revalidatePath("/settings");
-  return { ok: true, message: t("connections.disconnected") };
+  await disconnectAccount(getDb(), viewer.id, provider, {
+    removeImported: removeImported === true,
+  });
+  revalidatePath("/", "layout");
+  return {
+    ok: true,
+    message: t(removeImported ? "connections.disconnectedRemoved" : "connections.disconnected"),
+  };
+}
+
+/** The browser's time zone, so a late night's play lands on the right day. */
+export async function rememberTimeZoneAction(timeZone: string) {
+  const viewer = await requireViewer("/settings");
+  if (typeof timeZone === "string") await setAccountTimeZone(getDb(), viewer.id, timeZone);
 }
 
 /** A personal Steam Web API key: 32 hexadecimal characters. Lets us read a private library. */

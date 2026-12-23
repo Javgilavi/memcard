@@ -28,7 +28,7 @@ export function BadgeTile({ badge, compact = false }: { badge: Badge; compact?: 
   const description = t(`badges.${badge.id}.description`);
   return (
     <div
-      className={`notch flex items-center gap-3 border p-3 ${badge.earned ? "border-line bg-surface" : "border-dashed border-line"}`}
+      className={`badge-tile notch flex items-center gap-3 border p-3 ${badge.earned ? "border-line bg-surface" : "border-dashed border-line"}`}
     >
       <span
         aria-hidden="true"
@@ -44,9 +44,17 @@ export function BadgeTile({ badge, compact = false }: { badge: Badge; compact?: 
           <p className="text-sm text-ink-muted">{description}</p>
         )}
         {badge.earned ? null : (
-          <p className="mt-1 font-mono text-xs text-ink-muted">
-            {t("badges.progress", { value: badge.value, target: badge.target })}
-          </p>
+          <div className="mt-1 flex items-center gap-2">
+            <span aria-hidden="true" className="h-1.5 w-24 overflow-hidden rounded-full bg-ink/10">
+              <span
+                className="badge-progress block h-full rounded-full bg-signal"
+                style={{ width: `${Math.min(100, (badge.value / badge.target) * 100)}%` }}
+              />
+            </span>
+            <span className="font-mono text-xs text-ink-muted">
+              {t("badges.progress", { value: badge.value, target: badge.target })}
+            </span>
+          </div>
         )}
       </div>
     </div>

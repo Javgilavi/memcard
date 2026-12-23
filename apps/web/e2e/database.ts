@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
+import { applyPlaytime, connectAccount, recordSyncResult } from "@memcard/core";
 import { createDb } from "@memcard/db";
-import { users } from "@memcard/db/schema";
+import { games, users } from "@memcard/db/schema";
 import { eq } from "drizzle-orm";
 
 // The same .env the app reads (CI sets DATABASE_URL itself).
@@ -12,15 +13,51 @@ if (!process.env.DATABASE_URL && existsSync(rootEnv)) process.loadEnvFile(rootEn
  * purpose (it's done in the database), so the test does the same.
  */
 export async function makeModerator(handle: string) {
+  await withLocalDb((db) =>
+    db.update(users).set({ role: "admin" }).where(eq(users.handle, handle)),
+  );
+}
+
+/**
+ * Connects a made-up Steam account to a player and reads it twice, an hour apart: they played
+ * `minutes` of the game just now. No call to Steam.
+ */
+export async function playOnSteam(handle: string, slug: string, minutes: number) {
+  await withLocalDb(async (db) => {
+    const [user] = await db.select().from(users).where(eq(users.handle, handle));
+    const [game] = await db.select().from(games).where(eq(games.slug, slug));
+    if (!user || !game) throw new Error(`No player ${handle} or game ${slug}`);
+    await connectAccount(db, user.id, {
+      provider: "steam",
+      externalId: `e2e-${handle}`,
+      displayName: `Steam ${handle}`,
+    });
+    await recordSyncResult(db, user.id, "steam", { status: "ok" });
+    const now = new Date();
+    for (const [total, at] of [
+      [600, new Date(now.getTime() - 3_600_000)],
+      [600 + minutes, now],
+    ] as const)
+      await applyPlaytime(
+        db,
+        user.id,
+        "steam",
+        [{ gameId: game.id, externalGameId: "1", minutesTotal: total, lastPlayedAt: null }],
+        at,
+      );
+  });
+}
+
+async function withLocalDb(run: (db: ReturnType<typeof createDb>) => Promise<unknown>) {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");
-  // Never hand out admin on a remote database (the .env may point at one for bulk imports).
+  // Never touch a remote database (the .env may point at one for bulk imports).
   const host = new URL(url).hostname;
   if (host !== "localhost" && host !== "127.0.0.1")
-    throw new Error(`Refusing to make a moderator on ${host}: e2e needs a local database`);
+    throw new Error(`Refusing to change ${host}: e2e needs a local database`);
   const db = createDb(url, { max: 1 });
   try {
-    await db.update(users).set({ role: "admin" }).where(eq(users.handle, handle));
+    await run(db);
   } finally {
     await db.close();
   }
