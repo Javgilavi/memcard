@@ -130,13 +130,13 @@ export async function clearEmailChange(db: DbOrTx, userId: string) {
   await db.delete(authVerifications).where(eq(authVerifications.id, pendingId(userId)));
 }
 
-/** Changes whenever the account's password does, and says nothing about it. */
+/** When the account's password was last set: another one has another time, and none has none. */
 async function passwordMark(db: DbOrTx, userId: string) {
   const [row] = await db
-    .select({ password: authAccounts.password })
+    .select({ setAt: authAccounts.updatedAt })
     .from(authAccounts)
     .where(and(eq(authAccounts.userId, userId), eq(authAccounts.providerId, "credential")));
-  return digest(row?.password ?? "");
+  return row?.setAt.toISOString() ?? "";
 }
 
 async function emailTaken(db: DbOrTx, email: string) {
