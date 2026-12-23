@@ -26,5 +26,6 @@ runcmd:
     - -c
     - >-
       set -a; . /root/memcard-setup.env; set +a;
-      git clone --quiet "https://x-access-token:${GITHUB_TOKEN}@github.com/Javgilavi/memcard.git" /opt/memcard
-      && bash /opt/memcard/deploy/server-setup.sh > /var/log/memcard-setup.log 2>&1
+      { git clone --quiet "https://x-access-token:${GITHUB_TOKEN}@github.com/Javgilavi/memcard.git" /opt/memcard
+      || { echo "!! Can't download memcard from GitHub: check GITHUB_TOKEN."; exit 1; };
+      bash /opt/memcard/deploy/server-setup.sh; } > /var/log/memcard-setup.log 2>&1
