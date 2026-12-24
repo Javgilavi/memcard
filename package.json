@@ -26,6 +26,7 @@
     "preview": "turbo run build --filter=@memcard/web && pnpm --filter @memcard/web start",
     "catalogue:discover": "pnpm --filter @memcard/worker catalogue:discover",
     "catalogue:wikidata": "pnpm --filter @memcard/worker catalogue:wikidata",
+    "covers:sizes": "pnpm --filter @memcard/web covers:sizes",
     "catalogue:covers": "pnpm --filter @memcard/worker catalogue:covers"
   },
   "devDependencies": {

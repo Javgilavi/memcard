@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "next typegen && tsc",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "covers:sizes": "node scripts/cover-sizes.mjs"
   },
   "dependencies": {
     "@vercel/functions": "4.0.7",

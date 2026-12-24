@@ -1,12 +1,12 @@
 import { MAX_LIST_ITEMS, searchGames } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MiniCard } from "@/components/game/game-card";
 import { ListForm } from "@/components/list/list-form";
 import { NoteForm } from "@/components/list/note-form";
 import { ConfirmButton } from "@/components/ui/confirm-button";
+import Link from "@/components/ui/link";
 import { buttonClass, Input, Mono, SectionTitle } from "@/components/ui/primitives";
 import { t } from "@/lib/i18n";
 import { firstValues } from "@/lib/search-params";

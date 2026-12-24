@@ -1,5 +1,5 @@
 import { type FriendOnGame, formatAverage } from "@memcard/core";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { t } from "@/lib/i18n";
 import { RatingBlocks } from "../game/rating-blocks";
 import { Avatar } from "../profile/avatar";

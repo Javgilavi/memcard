@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { gameLinks, games } from "@memcard/db/schema";
 import { createTestDb, resetDb } from "@memcard/db/testing";
@@ -25,6 +25,13 @@ describe("seed catalogue", () => {
       (g) => g.coverUrl && !existsSync(`${coversDir}${g.slug}.webp`),
     );
     expect(missing.map((g) => g.slug)).toEqual([]);
+  });
+
+  it("has the small copies cards use for every cover (pnpm covers:sizes)", () => {
+    const covers = readdirSync(coversDir).filter((name) => name.endsWith(".webp"));
+    for (const width of ["w160", "w320"]) {
+      expect(readdirSync(`${coversDir}${width}`).sort(), width).toEqual(covers.sort());
+    }
   });
 
   it("only links to Steam pages by exact app id", () => {

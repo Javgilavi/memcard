@@ -1,6 +1,6 @@
 import type { dailyFriendsToday } from "@memcard/core";
-import Link from "next/link";
 import { Avatar } from "@/components/profile/avatar";
+import Link from "@/components/ui/link";
 import { t } from "@/lib/i18n";
 
 type Friend = Awaited<ReturnType<typeof dailyFriendsToday>>[number];

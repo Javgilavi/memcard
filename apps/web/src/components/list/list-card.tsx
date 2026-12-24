@@ -1,5 +1,5 @@
 import type { ListPreview } from "@memcard/core";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { MiniCard } from "../game/game-card";

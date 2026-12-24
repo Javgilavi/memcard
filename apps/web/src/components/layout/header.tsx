@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { Suspense } from "react";
+import Link from "@/components/ui/link";
 import { communityAvailable } from "@/lib/community-availability";
 import { dailyAvailable } from "@/lib/daily-availability";
 import { t } from "@/lib/i18n";

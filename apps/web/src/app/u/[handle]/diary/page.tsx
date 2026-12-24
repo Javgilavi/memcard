@@ -1,12 +1,12 @@
 import { getPlayerToday, listDiary, listPlaySessions } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { DiaryList } from "@/components/profile/diary-list";
 import { SessionList } from "@/components/profile/session-list";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/link";
 import { buttonClass } from "@/components/ui/primitives";
 import { TabNav } from "@/components/ui/tab-nav";
 import { PageTransition } from "@/components/ui/transitions";

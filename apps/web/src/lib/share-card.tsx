@@ -50,7 +50,7 @@ function loadFonts() {
   return fonts;
 }
 
-// Same hosts the image optimiser accepts (next.config.ts): catalogue art only.
+// The catalogue's own picture hosts, nothing else.
 const COVER_HOSTS = new Set([
   "shared.akamai.steamstatic.com",
   "cdn.akamai.steamstatic.com",

@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useTransition } from "react";
+import Link from "@/components/ui/link";
 import { t } from "@/lib/i18n";
 import { useToast } from "../ui/toast";
 

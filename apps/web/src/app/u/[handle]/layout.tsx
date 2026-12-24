@@ -1,11 +1,11 @@
 import { getFollowCounts, hasBlocked, isFollowing } from "@memcard/core";
 import { avatarPresetFor } from "@memcard/core/avatars";
 import { getDb } from "@memcard/db";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/profile/avatar";
 import { BlockButton } from "@/components/profile/block-button";
 import { FollowButton } from "@/components/profile/follow-button";
+import Link from "@/components/ui/link";
 import { buttonClass, Mono } from "@/components/ui/primitives";
 import { ReportForm } from "@/components/ui/report-form";
 import { ShareButton } from "@/components/ui/share-button";

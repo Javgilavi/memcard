@@ -1,8 +1,8 @@
 import { listCommunityNotifications } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import Link from "@/components/ui/link";
 import { PageTransition } from "@/components/ui/transitions";
 import { communityAvailable } from "@/lib/community-availability";
 import { formatRelative } from "@/lib/format";

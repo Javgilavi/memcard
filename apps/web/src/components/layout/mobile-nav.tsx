@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import Link from "@/components/ui/link";
 import { t } from "@/lib/i18n";
 import { useActiveTab } from "./use-active-tab";
 

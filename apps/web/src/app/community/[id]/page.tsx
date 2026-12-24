@@ -1,7 +1,6 @@
 import { getCommunityThread, isCommunityModerator } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ReplyEditor } from "@/components/community/reply-editor";
 import { SpoilerTitle } from "@/components/community/spoiler-title";
@@ -9,6 +8,7 @@ import { ThreadKind, threadGame } from "@/components/community/thread-card";
 import { GameCard } from "@/components/game/game-card";
 import { Avatar } from "@/components/profile/avatar";
 import { Spoiler } from "@/components/save/spoiler";
+import Link from "@/components/ui/link";
 import { PageTransition } from "@/components/ui/transitions";
 import { communityAvailable } from "@/lib/community-availability";
 import { formatDate } from "@/lib/format";

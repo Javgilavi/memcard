@@ -48,6 +48,7 @@ development, CI, demos). `src/seed.ts` loads it and validates it with a schema, 
      added automatically by the app.
 
 2. Add the cover as `apps/web/public/covers/<slug>.webp`: portrait official art, at most 600 × 900,
-   WebP quality ~82. Record its source in `apps/web/public/covers/README.md`.
+   WebP quality ~82. Record its source in `apps/web/public/covers/README.md`, then run
+   `pnpm covers:sizes` and commit the small copies it makes.
 
 3. Run `pnpm db:seed` to load it locally, and `pnpm test` (a test checks every game has a cover).

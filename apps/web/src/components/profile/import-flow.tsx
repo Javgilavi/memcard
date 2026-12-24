@@ -10,7 +10,6 @@ import {
   rowsToImport,
 } from "@memcard/core/import-choices";
 import { formatBlocks } from "@memcard/core/ratings";
-import Link from "next/link";
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type {
   ImportPreview,
@@ -18,6 +17,7 @@ import type {
   ImportPreviewRow,
   ImportPreviewState,
 } from "@/app/settings/import/types";
+import Link from "@/components/ui/link";
 import { t, tn } from "@/lib/i18n";
 import { SearchBox, type SearchHit } from "../layout/search-box";
 import { buttonClass, Label } from "../ui/primitives";

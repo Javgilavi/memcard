@@ -1,11 +1,11 @@
 import { friendsPlaying, type PersonSuggestion, searchPeople, suggestPeople } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { FriendsPlaying } from "@/components/people/friends-playing";
 import { PersonCard } from "@/components/people/person-card";
 import { FollowButton } from "@/components/profile/follow-button";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/link";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { ShareButton } from "@/components/ui/share-button";
 import { PageTransition } from "@/components/ui/transitions";

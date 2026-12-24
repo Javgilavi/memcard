@@ -8,7 +8,6 @@ import {
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { z } from "zod";
@@ -24,6 +23,7 @@ import { Spoiler } from "@/components/save/spoiler";
 import { JsonLd } from "@/components/seo/json-ld";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/link";
 import { buttonClass, Mono, SectionTitle } from "@/components/ui/primitives";
 import { ReportForm } from "@/components/ui/report-form";
 import { ShareButton } from "@/components/ui/share-button";

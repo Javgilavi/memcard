@@ -5,7 +5,7 @@
  * moderate changes, change it here in the same pull request and move
  * LEGAL_UPDATED.
  */
-export const LEGAL_UPDATED = "2026-12-22";
+export const LEGAL_UPDATED = "2026-12-24";
 
 export interface LegalSection {
   id: string;
@@ -67,6 +67,7 @@ export const privacy: LegalSection[] = [
         "Brevo (or Resend): sends account emails and the weekly email.",
         "Google and Discord: only if you choose to sign in with them; they tell us your name, email and picture.",
         "Steam (Valve) and Riot Games: only if you connect an account; we ask them for your games and matches.",
+        "Steam (Valve) and IGDB (Twitch): most game covers load straight from their servers, so they see your IP address, as with any picture on the web. They aren't told which page you're on.",
       ],
       "Some of them are in the United States; they transfer data under the EU's standard contractual clauses or the EU–US Data Privacy Framework.",
     ],

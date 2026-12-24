@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { ImportFlow } from "@/components/profile/import-flow";
+import Link from "@/components/ui/link";
 import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
 import { requireViewer } from "@/lib/session";

@@ -1,9 +1,9 @@
 import { getCommunityThread } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ThreadEditor } from "@/components/community/thread-editor";
+import Link from "@/components/ui/link";
 import { PageTransition } from "@/components/ui/transitions";
 import { communityAvailable } from "@/lib/community-availability";
 import { t } from "@/lib/i18n";

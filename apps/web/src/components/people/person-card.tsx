@@ -1,5 +1,5 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
+import Link from "@/components/ui/link";
 import { t } from "@/lib/i18n";
 import { Avatar } from "../profile/avatar";
 

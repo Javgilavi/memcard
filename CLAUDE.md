@@ -48,6 +48,9 @@ Production (https://thememcard.com) runs on Vercel with a Neon database (`docs/d
 - **Turbo caches tests** unless `cache: false` — it is off for `test`; keep it that way.
 - **Database on Vercel:** functions freeze between requests and their connections die. `getDb()` closes idle ones
   first (`attachDatabasePool`); never query while a module loads (that's why auth is `getAuth()`, not a constant).
+- **Vercel's free limits** (they paused the site in Nov 2026): links come from `@/components/ui/link` (Next's own
+  asks the server for every link on screen) and covers from `CoverImage` (next/image bills every size of every
+  cover). Lint enforces both; `e2e/hosting-costs.spec.ts` counts the requests. New curated cover: `pnpm covers:sizes`.
 - **`searchParams` can be arrays** (`?q=a&q=b`): read them through `firstValues()`.
 - Biome reformats files: re-read before scripted string replacements, and verify they applied.
 - `next start` keeps serving an old build: rebuild before `pnpm e2e`, and stop stray servers by PID

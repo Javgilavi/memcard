@@ -1,10 +1,10 @@
 import { formatAverage, formatBlocks, getUserStats, listWrappedYears } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BarList, ColumnChart, StatTile } from "@/components/profile/stat-charts";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/link";
 import { buttonClass } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { t, tn } from "@/lib/i18n";

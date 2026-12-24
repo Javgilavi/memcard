@@ -15,11 +15,10 @@ import {
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
-import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import { ThreadCard } from "@/components/community/thread-card";
+import { CoverImage } from "@/components/game/cover-image";
 import { GameCard, GameCover } from "@/components/game/game-card";
 import { GameLabels } from "@/components/game/game-labels";
 import { GameRow } from "@/components/game/game-row";
@@ -35,6 +34,7 @@ import { ReviewCard } from "@/components/save/review-card";
 import { ReviewLike } from "@/components/save/review-like";
 import { JsonLd } from "@/components/seo/json-ld";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/link";
 import { buttonClass, Mono, SectionTitle } from "@/components/ui/primitives";
 import { ShareButton } from "@/components/ui/share-button";
 import { PageTransition } from "@/components/ui/transitions";
@@ -148,12 +148,11 @@ export default async function GamePage({ params }: Props) {
               className="pointer-events-none absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 overflow-hidden [mask-image:linear-gradient(to_bottom,black_55%,transparent)]"
             >
               {/* A tiny version is enough: it is blurred heavily anyway. */}
-              <Image
+              <CoverImage
                 src={game.coverUrl}
                 alt=""
-                fill
                 sizes="64px"
-                className="scale-125 object-cover opacity-35 blur-3xl saturate-150"
+                className="absolute inset-0 h-full w-full scale-125 object-cover opacity-35 blur-3xl saturate-150"
               />
               <div className="absolute inset-0 bg-paper/55" />
             </div>

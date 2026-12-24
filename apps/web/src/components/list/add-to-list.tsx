@@ -1,6 +1,6 @@
 import { MAX_LIST_ITEMS } from "@memcard/core";
-import Link from "next/link";
 import { toggleGameInListAction } from "@/app/u/[handle]/shelves/actions";
+import Link from "@/components/ui/link";
 import { t } from "@/lib/i18n";
 
 /** On a game's page: the viewer's lists as toggles, and a new list starting with the game. */

@@ -126,9 +126,8 @@ function sameSecret(given: string, expected: string) {
 }
 
 export const config = {
-  // Build assets, resized images and the bundled cover art stay public, so
-  // image optimisation (which fetches covers without the password) keeps working.
-  // So do the app manifest, icons, service worker and offline page: browsers
+  // Build assets and the bundled cover art stay public, and cost no function run (_next/image
+  // only answers "not found"). So do the app manifest, icons, service worker and offline page: browsers
   // fetch those without the password too. Vercel Cron (its own bearer secret) and mail apps'
   // one-click unsubscribe can't send it either.
   matcher: [

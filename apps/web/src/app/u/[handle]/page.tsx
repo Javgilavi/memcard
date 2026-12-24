@@ -10,7 +10,6 @@ import {
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ThreadCard } from "@/components/community/thread-card";
 import { GameCard } from "@/components/game/game-card";
@@ -20,6 +19,7 @@ import { activityStart, PlayActivity } from "@/components/profile/play-activity"
 import { SessionList } from "@/components/profile/session-list";
 import { TimeZoneSync } from "@/components/profile/time-zone-sync";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/link";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { communityAvailable } from "@/lib/community-availability";

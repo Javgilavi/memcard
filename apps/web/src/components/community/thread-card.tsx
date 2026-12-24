@@ -1,7 +1,7 @@
 import type { listCommunityThreads } from "@memcard/core";
-import Link from "next/link";
 import { type CardGame, GameCard } from "@/components/game/game-card";
 import { Avatar } from "@/components/profile/avatar";
+import Link from "@/components/ui/link";
 import { formatRelative } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
 import { SpoilerTitle } from "./spoiler-title";

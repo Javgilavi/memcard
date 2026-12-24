@@ -1,7 +1,6 @@
 "use client";
 
 import type { getDailyState } from "@memcard/core";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { submitDailyGuessAction } from "@/app/daily/actions";
@@ -147,13 +146,11 @@ export function DailyGame({ puzzle }: { puzzle: Puzzle }) {
           <div className="daily-cover-stage">
             <div className="daily-cover-aura" aria-hidden="true" />
             <div className="daily-cover-frame">
-              <Image
+              {/* biome-ignore lint/performance/noImgElement: made for this puzzle, already the right size */}
+              <img
                 src={puzzle.coverSrc}
                 alt={t("daily.hiddenCover")}
-                fill
-                sizes="(min-width: 640px) 256px, 224px"
-                className="object-cover"
-                unoptimized
+                className="absolute inset-0 h-full w-full object-cover"
               />
               {!puzzle.finished ? (
                 <svg

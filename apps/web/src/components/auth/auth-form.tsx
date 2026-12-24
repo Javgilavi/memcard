@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
+import Link from "@/components/ui/link";
 import { authClient } from "@/lib/auth-client";
 import { t } from "@/lib/i18n";
 import { safeNext } from "@/lib/safe-next";
