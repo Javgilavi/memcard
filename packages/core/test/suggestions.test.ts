@@ -230,19 +230,18 @@ describe("games picked for a player", () => {
 
   it("counts games like the ones they disliked against", async () => {
     const user = await insertUser(db);
-    const loved = await game("Loved", "roguelike fantasy");
-    const hated = await game("Hated", "soulslike sci-fi");
-    await game("Half of each", "roguelike soulslike");
-    await game("A third as close", "roguelike life-sim cozy 2d");
+    const loved = await game("Loved", "roguelike deckbuilder");
+    const hated = await game("Hated", "soulslike life-sim");
+    await game("Half of each", "roguelike deckbuilder soulslike life-sim");
+    // Far enough behind for the day's chance never to swap them.
+    await game("Less close", "deckbuilder cozy fantasy");
     await logSave(db, user.id, { gameId: loved.id, rating: 10 });
     expect((await suggestGames(db, user.id)).map((s) => s.game.title)).toEqual([
       "Half of each",
-      "A third as close",
+      "Less close",
     ]);
     await logSave(db, user.id, { gameId: hated.id, rating: 1 });
-    expect((await suggestGames(db, user.id)).map((s) => s.game.title)).toEqual([
-      "A third as close",
-    ]);
+    expect((await suggestGames(db, user.id)).map((s) => s.game.title)).toEqual(["Less close"]);
   });
 
   it("leaves out what's not for them, until they take it back", async () => {
