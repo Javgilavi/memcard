@@ -224,7 +224,8 @@ test("the check is accessible, and its own address leads home", async ({ page, r
   await expect(page).toHaveURL(/\/$/);
   const html = await (await request.get("/games/hades", { headers: CLICK })).text();
   await page.goto("about:blank");
-  await page.setContent(html.replace(/<script>[\s\S]*<\/script>/, ""));
+  // Without its script, which comes last, it stays for someone to read.
+  await page.setContent(html.split("<script>")[0] ?? "");
   await expect(page.getByRole("button", { name: "Open the page" })).toBeVisible();
   await audit(page);
 });
