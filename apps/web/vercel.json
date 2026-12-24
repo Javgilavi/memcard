@@ -18,7 +18,7 @@
       }
     },
     {
-      "src": "/(?:.*/)?opengraph-image.*",
+      "src": "/(?:games/|(?:.*/)?opengraph-image).*",
       "has": [
         {
           "type": "header",
@@ -31,14 +31,16 @@
       }
     }
   ],
-  "crons": [
-    {
-      "path": "/api/cron/digest",
-      "schedule": "0 8 * * *"
-    },
-    {
+  "schedules": {
+    "accounts-sync": {
+      "schedule": "17 * * * *",
       "path": "/api/cron/accounts",
-      "schedule": "20 5 * * *"
+      "requestMethod": "GET"
+    },
+    "weekly-digest": {
+      "schedule": "17 8 * * *",
+      "path": "/api/cron/digest",
+      "requestMethod": "GET"
     }
-  ]
+  }
 }

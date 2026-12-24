@@ -11,11 +11,18 @@ const NO_SESSION = ["session_token", "session_data"].flatMap((name) => [
   { type: "cookie" as const, key: `__Secure-better-auth.${name}` },
 ]);
 
+const HOUR = 3600;
+const DAY = 24 * HOUR;
+
 /**
  * Pages that are the same for every visitor who isn't signed in. Vercel's CDN keeps a copy of
  * each, so crawlers, most of the traffic, cost no processor time (the free plan's is small) and
- * people get their first page at once. A copy is used for `fresh` seconds, then once more while a
- * new one is made, for up to `stale` seconds more. lib/visitor-copies.ts clears them by `tags`.
+ * let the database rest, and people get their first page at once. A copy is used for `fresh`
+ * seconds, then once more while a new one is made, for up to `stale` seconds more.
+ *
+ * They can be this old because nothing in them is out of date: lib/visitor-copies.ts clears them
+ * by `tags` when a player adds, changes or takes back something they show. Only what changes by
+ * itself waits: this week's popular games, new releases, catalogue imports.
  *
  * It takes two rules, both only for requests without a session cookie. `headers()` marks the
  * answer for the CDN (browsers still get Next's own no-store). `rewrites()` gives the copy an
@@ -23,18 +30,18 @@ const NO_SESSION = ["session_token", "session_data"].flatMap((name) => [
  * signed in, whose request isn't rewritten, can never be answered with a visitor's copy.
  */
 const VISITOR_PAGES = [
-  { source: "/", fresh: 300, stale: 3600, tags: "front-page" },
-  { source: "/games", fresh: 600, stale: 86400, tags: "browse" },
-  { source: "/games/:slug([^/.]+)", fresh: 3600, stale: 86400, tags: "game-pages,game-:slug" },
-  { source: "/shelves", fresh: 300, stale: 3600, tags: "shelves" },
-  { source: "/community", fresh: 300, stale: 3600, tags: "community" },
+  { source: "/", fresh: 6 * HOUR, stale: DAY, tags: "front-page" },
+  { source: "/games", fresh: 6 * HOUR, stale: DAY, tags: "browse" },
+  { source: "/games/:slug([^/.]+)", fresh: DAY, stale: DAY, tags: "game-pages,game-:slug" },
+  { source: "/shelves", fresh: 6 * HOUR, stale: DAY, tags: "shelves" },
+  { source: "/community", fresh: 6 * HOUR, stale: DAY, tags: "community" },
   // Discussions only: `new`, `notifications` and `moderation` are for players.
-  { source: "/community/:id([0-9a-f-]{36})", fresh: 300, stale: 3600, tags: "community" },
+  { source: "/community/:id([0-9a-f-]{36})", fresh: 6 * HOUR, stale: DAY, tags: "community" },
   // These change with the code, and a new version of the site starts without copies.
   {
     source: "/:page(sign-in|sign-up|changelog|roadmap|guidelines|privacy)",
-    fresh: 86400,
-    stale: 604800,
+    fresh: DAY,
+    stale: 7 * DAY,
     tags: "fixed-pages",
   },
 ];
@@ -110,7 +117,7 @@ const nextConfig: NextConfig = {
       // In production the site answers on its own address only (BETTER_AUTH_URL): the project's
       // *.vercel.app names lead there for good, keeping the path, so old links work and sign-in
       // cookies, share cards and emails all use one origin. Previews keep their own addresses.
-      // Vercel Cron calls a *.vercel.app name and doesn't follow redirects.
+      // Vercel starts scheduled jobs on a *.vercel.app name and doesn't follow redirects.
       ...(process.env.VERCEL_ENV === "production" && site
         ? [
             {
@@ -200,8 +207,8 @@ const nextConfig: NextConfig = {
         // A game's light versions have addresses of their own already.
         {
           source: "/games/:slug([^/]+\\.(?:md|json))",
-          fresh: 3600,
-          stale: 86400,
+          fresh: DAY,
+          stale: DAY,
           tags: "game-pages,game-:slug",
         },
       ].map(({ source, fresh, stale, tags }) => ({
@@ -222,7 +229,7 @@ const nextConfig: NextConfig = {
               ...POSING_AS_A_CLICK,
               headers: [
                 { key: "Cache-Control", value: "no-store" },
-                { key: "Vercel-CDN-Cache-Control", value: "max-age=86400" },
+                { key: "Vercel-CDN-Cache-Control", value: `max-age=${DAY}` },
               ],
             },
           ]
@@ -230,7 +237,7 @@ const nextConfig: NextConfig = {
       {
         // Every crawler starts here, again and again. It changes with the code only.
         source: "/robots.txt",
-        headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=86400" }],
+        headers: [{ key: "Vercel-CDN-Cache-Control", value: `max-age=${DAY}` }],
       },
       {
         // The curated covers rarely change: browsers keep them a week, and may show the old one

@@ -231,9 +231,18 @@ export async function getGameBySlug(db: DbOrTx, slug: string) {
   };
 }
 
-/** The end of a game's address, from its id. */
-export async function getGameSlug(db: DbOrTx, gameId: string) {
-  const [row] = await db.select({ slug: games.slug }).from(games).where(eq(games.id, gameId));
+/** Something public and the game it's about: the game itself, a review of it (by its save) or a discussion. */
+export type AboutGame = { gameId: string } | { saveId: string } | { threadId: string };
+
+/** The end of that game's address, or null when it's gone. */
+export async function getGameSlug(db: DbOrTx, about: AboutGame) {
+  const id =
+    "gameId" in about
+      ? sql`${about.gameId}`
+      : "saveId" in about
+        ? sql`(select game_id from saves where id = ${about.saveId})`
+        : sql`(select game_id from community_threads where id = ${about.threadId})`;
+  const [row] = await db.select({ slug: games.slug }).from(games).where(eq(games.id, id));
   return row?.slug ?? null;
 }
 

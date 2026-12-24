@@ -61,21 +61,26 @@ use, so what you see is always current.
   CPU go to the live site alone. To preview a branch on Vercel anyway, write `[preview]` in the
   message of the commit you push. A preview shares the production database and never runs
   migrations, so a branch that changes the schema only works there after it's merged.
-- **Database size:** Neon's free plan stops every write, sign-ups included, at 512 MB. Each
-  production build log ends its database step with the size and the largest tables. Imports
-  only write what changed, so re-running them doesn't grow it; if it has grown anyway, add the
-  environment variable `MEMCARD_COMPACT=1` to Production, redeploy once (the build compacts
-  every table, smallest first, and logs the before and after), then remove the variable.
+- **Database size:** Neon's free plan holds 1 GB; past that, nothing that adds data works,
+  sign-ups included. Each production build log ends its database step with the size, since when
+  the database has been awake, and the largest tables. Imports only write what changed, so
+  re-running them doesn't grow it; if it has grown anyway, add the environment variable
+  `MEMCARD_COMPACT=1` to Production, redeploy once (the build compacts every table, smallest
+  first, and logs the before and after), then remove the variable.
 - **Avatars** are stored in the database on Vercel (`MEDIA_STORE=database`), because Vercel's disk
   is wiped between requests.
-- **Sleeping database:** Neon pauses after a few idle minutes. The first page after a pause takes
-  a second or two longer.
+- **Sleeping database:** the database goes to sleep after five minutes without questions, and the
+  first page after that takes a second or two longer. Neon counts the time it's awake (the free
+  plan includes 100 compute hours a month; its dashboard shows how many are used), so we let it
+  rest: visitors' copies of pages last for hours (below), `/robots.txt` and `/sitemap-index.xml`
+  ask it nothing, and the hourly job wakes it for a few minutes at most.
 - **Free limits:** going over most of Vercel's monthly allowances pauses the site (it happened once), and it emails
   you at 75%. Nearly all the traffic is crawlers, and the allowances they use up are processor time, function runs, the
   time functions stay awake, and answers kept in Vercel's cache. What the code does about it:
   - **Signed-out visitors share copies** of the pages crawlers read (`VISITOR_PAGES` in `next.config.ts`), kept at
-    Vercel's CDN for minutes to a day. Players who are signed in always get their own page. Whatever a player takes back
-    or a moderator hides leaves the copies at once (`lib/visitor-copies.ts`).
+    Vercel's CDN for hours. Players who are signed in always get their own page. Whatever a player adds, changes or
+    takes back, or a moderator hides, clears the copies that show it at once (`lib/visitor-copies.ts`); only what
+    changes by itself, like the week's popular games, waits for them to grow old.
   - **A page has few addresses to follow.** No link carries something of its own for each of the 175,000 games (sign in,
     start a discussion): `SignInLink` adds where to return to when someone is about to use it.
   - **AI-training and SEO crawlers are refused by Vercel itself** (`routes` in `vercel.json`, from the list in
@@ -98,7 +103,7 @@ use, so what you see is always current.
   (`.github/workflows/live-check.yml`): pages, the database, link pictures and the rules for crawlers. A failure after a
   deployment is a red cross on its commit; about the daily one, GitHub emails you. To check at any other time, run
   `node scripts/check-live.mjs https://thememcard.com` or start **Live site check** under **Actions** on GitHub.
-- **Not for business:** the Vercel Hobby plan is for non-commercial use. Neon's free plan has 0.5 GB of
+- **Not for business:** the Vercel Hobby plan is for non-commercial use. Neon's free plan has 1 GB of
   storage, far more than a test needs.
 
 ## Make it fast: put the site next to its database
@@ -142,7 +147,7 @@ Wikidata) and keep it current, let GitHub do it on a schedule:
    and adds cover art to the 30,000 most notable games; after that it refreshes Wikidata every
    Sunday and adds more art every day.
 
-The whole catalogue uses about 170 MB of Neon's free 0.5 GB.
+The whole catalogue uses about 170 MB of Neon's free 1 GB.
 
 ## Get found on Google (optional)
 
@@ -198,9 +203,12 @@ and reviewed; a quiet week sends nothing. It needs the email provider above, plu
 
 1. In Vercel, **Settings → Environment Variables**, add `CRON_SECRET`: a long random string (any
    password generator). Vercel sends it to the job, and the job refuses calls without it.
-2. Redeploy. `apps/web/vercel.json` already asks Vercel Cron to call `/api/cron/digest` every day
-   at 08:00 UTC (the Hobby plan allows one run a day; it may start any time in that hour). See
-   **Settings → Cron Jobs** in Vercel to check it's there, or run it now with **Run**.
+2. Redeploy. `apps/web/vercel.json` already asks Vercel to call `/api/cron/digest` every day at
+   08:17 UTC (`weekly-digest` under `schedules`; on the Hobby plan it may start up to 15 minutes
+   later). Vercel's dashboard shows it under **Schedules**, where you can also run it now; so do
+   `vercel schedules list` and `vercel schedules invoke weekly-digest`. The hourly sync of Steam and
+   League accounts (`accounts-sync`) works the same way. Together they run about 775 times a month,
+   of the 5,000 the Hobby plan allows.
 
 Each run sends at most `DIGEST_DAILY_LIMIT` emails (default 50) so the free 300 a day leave room
 for password resets (up to 250). Whoever isn't reached waits for the next day's run; each player

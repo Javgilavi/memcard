@@ -17,16 +17,18 @@ function changelogUpdated() {
   return latest ? new Date(`${latest.date}T00:00:00Z`) : null;
 }
 
-/** One sitemap part, served at /sitemap-<part>.xml (a rewrite in next.config.ts); see sitemap-index.xml. */
+/**
+ * One sitemap part, served at /sitemap-<part>.xml (a rewrite in next.config.ts): 0 has the main
+ * pages, profiles, reviews and shelves, 1 the games. There used to be more, and search engines ask
+ * for those until they've been told a few times that they're gone.
+ */
 export async function GET(_request: Request, { params }: { params: Promise<{ part: string }> }) {
-  const { part: raw } = await params;
-  const part = /^\d{1,4}$/.test(raw) ? Number(raw) : -1;
-  if (part < 0) return new Response("Not found", { status: 404 });
+  const { part } = await params;
+  if (part !== "0" && part !== "1") return new Response("Not found", { status: 404 });
   const db = getDb();
 
-  if (part > 0) {
-    const games = await listSitemapGames(db, part - 1);
-    if (games.length === 0) return new Response("Not found", { status: 404 });
+  if (part === "1") {
+    const games = await listSitemapGames(db);
     return xmlResponse(
       urlset(
         games.map((g) => ({ url: absoluteUrl(`/games/${g.slug}`), lastModified: g.updatedAt })),

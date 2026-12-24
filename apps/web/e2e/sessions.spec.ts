@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { playOnSteam } from "./database";
 import { audit, signUp } from "./helpers";
@@ -74,9 +75,15 @@ test("disconnecting Steam can take back what it brought in", async ({ page }) =>
   await expect(page.getByText("No sessions yet.")).toBeVisible();
 });
 
-test("the scheduled sync only answers to its own callers", async ({ request }) => {
-  for (const authorization of ["", "Bearer nope", "Bearer a.b.c"]) {
-    const response = await request.get("/api/cron/accounts", { headers: { authorization } });
-    expect(response.status()).toBe(401);
+test("scheduled jobs only answer to the scheduler", async ({ request }) => {
+  const { schedules } = JSON.parse(
+    readFileSync(new URL("../vercel.json", import.meta.url), "utf8"),
+  ) as { schedules: Record<string, { path: string; requestMethod: string }> };
+  expect(Object.keys(schedules)).toEqual(["accounts-sync", "weekly-digest"]);
+  for (const { path, requestMethod } of Object.values(schedules)) {
+    // Vercel would send POST otherwise, and nobody would notice the job never runs.
+    expect(requestMethod).toBe("GET");
+    for (const authorization of ["", "Bearer nope"])
+      expect((await request.get(path, { headers: { authorization } })).status(), path).toBe(401);
   }
 });

@@ -19,7 +19,7 @@ import { redirect } from "next/navigation";
 import { coreErrorMessage, type FormState, formString, toFormState } from "@/lib/actions";
 import { getViewer, requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
-import { clearAllCopies } from "@/lib/visitor-copies";
+import { clearAllCopies, clearCopies } from "@/lib/visitor-copies";
 
 function listFields(data: FormData) {
   return {
@@ -30,8 +30,14 @@ function listFields(data: FormData) {
   };
 }
 
-/** Every page under the player's lists (index, list, edit) shows the change. */
-const refresh = (handle: string) => revalidatePath(`/u/${handle}/shelves`, "layout");
+/**
+ * Every page under the player's lists (index, list, edit) shows the change, and so do the pages
+ * visitors have copies of: everyone's shelves, the front page and, with `gameId`, that game's.
+ */
+function refresh(handle: string, gameId?: string | null) {
+  revalidatePath(`/u/${handle}/shelves`, "layout");
+  clearCopies(gameId ? { gameId } : undefined);
+}
 
 /** Expected refusals (a list that's gone, someone else's) change nothing; anything else is a bug. */
 async function quietly(run: () => Promise<unknown>) {
@@ -54,7 +60,7 @@ export async function createListAction(
     listId = list.id;
   });
   if (!state?.ok) return state;
-  refresh(viewer.handle);
+  refresh(viewer.handle, firstGameId);
   redirect(`/u/${viewer.handle}/shelves/${listId}/edit`);
 }
 
@@ -64,12 +70,11 @@ export async function updateListAction(
   data: FormData,
 ): Promise<FormState> {
   const viewer = await requireViewer();
-  const fields = listFields(data);
-  const state = await toFormState(() => updateList(getDb(), viewer.id, listId, fields));
+  const state = await toFormState(() => updateList(getDb(), viewer.id, listId, listFields(data)));
   if (state?.ok) {
     refresh(viewer.handle);
-    // It may have been public until now, and on pages visitors have copies of.
-    if (fields.isPrivate) clearAllCopies();
+    // Its old name is on the page of every game it holds, and it may be private from now on.
+    clearAllCopies();
   }
   return state;
 }
@@ -87,13 +92,13 @@ export async function deleteListAction(listId: string) {
 export async function addToListAction(listId: string, gameId: string) {
   const viewer = await requireViewer();
   await quietly(() => addToList(getDb(), viewer.id, listId, gameId));
-  refresh(viewer.handle);
+  refresh(viewer.handle, gameId);
 }
 
 export async function removeFromListAction(listId: string, gameId: string) {
   const viewer = await requireViewer();
   await quietly(() => removeFromList(getDb(), viewer.id, listId, gameId));
-  refresh(viewer.handle);
+  refresh(viewer.handle, gameId);
 }
 
 export async function moveListItemAction(listId: string, gameId: string, to: number) {
@@ -129,7 +134,7 @@ export async function toggleGameInListAction(
       ? addToList(getDb(), viewer.id, listId, gameId)
       : removeFromList(getDb(), viewer.id, listId, gameId),
   );
-  refresh(viewer.handle);
+  refresh(viewer.handle, gameId);
   revalidatePath(`/games/${slug}`);
 }
 
@@ -144,6 +149,7 @@ export async function setShelfLikedAction(listId: string, liked: boolean) {
     if (isCoreError(error)) return { ok: false, message: coreErrorMessage(error) };
     throw error;
   }
+  clearCopies();
   return { ok: true };
 }
 

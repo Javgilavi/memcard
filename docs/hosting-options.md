@@ -22,7 +22,7 @@ memcard needs four things from a host:
 - Postgres.
 - Somewhere to keep uploaded avatars.
 - A place to run scheduled jobs: Steam/League syncs, the weekly catalogue refresh and the email
-  digest. Today the scheduled jobs run only through GitHub Actions or on demand.
+  digest. Today Vercel starts the syncs and the digest, and GitHub Actions the catalogue refresh.
 
 ## The options
 
@@ -37,9 +37,9 @@ memcard needs four things from a host:
 | **Cloudflare Workers** (with the OpenNext adapter) | $5 (Workers Paid; free tier's 10 ms CPU and 3 MiB size limit are too small) | Unlimited | Yes | High | Cheapest at scale: 10 M requests included, no bandwidth charges. But it needs code changes: `sharp` doesn't run there, Postgres goes through Hyperdrive, the ISR cache needs R2/KV, and Next 16's `proxy.ts` support in the adapter was still an open issue. |
 | **Netlify** | Free 300 credits (sites pause when spent); Personal $9 | Pro: unlimited members | Check terms | Medium | Credit-based billing since April 2026; Next.js support through their adapter. |
 
-**Database:** Neon's free plan (0.5 GB, about 100 compute-hours a month per project, sleeps when
-idle) works with any of these. The full catalogue uses about 170 MB. On a VPS, Postgres can run on
-the same box for free instead.
+**Database:** Neon's free plan (1 GB, 100 compute hours a month per project, sleeps when idle)
+works with any of these. The full catalogue uses about 170 MB. On a VPS, Postgres can run on the
+same box for free instead.
 
 ## Domain
 

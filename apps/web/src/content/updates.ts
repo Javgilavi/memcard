@@ -34,6 +34,19 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-24-hourly-sync",
+    date: "2026-12-24",
+    title: "Steam and League read every hour",
+    lines: [
+      "Connected accounts are now read every hour, day and night, so your Steam sessions keep their hours even on days you don't open memcard.",
+      "Friends without an account see what you post, rate or put on a shelf right away, not a few minutes later.",
+    ],
+    links: [
+      { label: "Connect Steam", href: "/settings#connections" },
+      { label: "Your sessions", href: "me:/diary?view=sessions" },
+    ],
+  },
+  {
     id: "2026-12-24-find-shelves",
     date: "2026-12-24",
     title: "Find other players' shelves, and keep some to yourself",

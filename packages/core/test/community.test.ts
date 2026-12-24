@@ -6,6 +6,7 @@ import {
   createCommunityThread,
   deleteCommunityThread,
   getCommunityThread,
+  getGameSlug,
   listCommunityNotifications,
   listCommunityThreads,
   reportCommunityContent,
@@ -70,8 +71,11 @@ describe("community discussions", () => {
     expect((await getCommunityThread(db, thread.id))?.title).toBe(
       "Where is the other hidden passage?",
     );
+    expect(await getGameSlug(db, { threadId: thread.id })).toBe(game.slug);
     expect(await deleteCommunityThread(db, owner.id, thread.id)).toEqual({ gameId: game.id });
     expect((await listCommunityThreads(db, { gameId: game.id })).threads).toEqual([]);
+    expect(await getGameSlug(db, { threadId: thread.id })).toBeNull();
+    expect(await getGameSlug(db, { gameId: game.id })).toBe(game.slug);
   });
 
   it("notifies followers and lets the question author accept one reply", async () => {

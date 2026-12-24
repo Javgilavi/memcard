@@ -7,6 +7,7 @@ import {
   deleteSave,
   deleteSession,
   getGameBySlug,
+  getGameSlug,
   getGameStats,
   getSave,
   getStatus,
@@ -53,6 +54,8 @@ describe("logSave", () => {
     expect(detail?.stats?.ratingAvg).toBe(9);
     expect(detail?.stats?.histogram[8]).toBe(1);
     expect(detail?.stats?.reviewCount).toBe(1);
+    // From the review, the page of the game it's about.
+    expect(await getGameSlug(db, { saveId: id })).toBe(game.slug);
   });
 
   it("rejects a finish date before the start date", async () => {

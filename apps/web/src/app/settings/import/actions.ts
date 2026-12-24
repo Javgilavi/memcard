@@ -21,6 +21,7 @@ import { revalidatePath } from "next/cache";
 import { coreErrorMessage } from "@/lib/actions";
 import { t } from "@/lib/i18n";
 import { requireViewer } from "@/lib/session";
+import { clearAllCopies } from "@/lib/visitor-copies";
 import type { ImportPreview, ImportPreviewGame, ImportPreviewState } from "./types";
 
 const FILE_ERRORS = {
@@ -123,6 +124,8 @@ export async function importAction(rows: ConfirmedImportRow[]) {
   const viewer = await requireViewer("/settings/import");
   try {
     const result = await importRows(getDb(), viewer.id, rows);
+    // Its reviews can be on hundreds of games' pages.
+    clearAllCopies();
     revalidatePath(`/u/${viewer.handle}`, "layout");
     return { ok: true as const, result };
   } catch (error) {

@@ -5,9 +5,7 @@ import {
   browseGames,
   getWikidataId,
   listBrowseFilters,
-  listFrontPageReviews,
   listNewReleases,
-  listRecentShelves,
   listSimilarGames,
   listTopRated,
   popularThisWeek,
@@ -15,7 +13,6 @@ import {
 import { getDb } from "@memcard/db";
 import { waitUntil } from "@vercel/functions";
 import { unstable_cache } from "next/cache";
-import { socialAvailable } from "./social-availability";
 
 // Catalogue reads shared between visitors. The catalogue changes a few times a
 // day (imports) and its listings sort tens of thousands of games, so each
@@ -32,7 +29,6 @@ function shared<Args extends unknown[], Result>(
   read: (...args: Args) => Promise<Result>,
   key: string,
   seconds: number,
-  tags?: string[],
 ) {
   return unstable_cache(
     (...args: Args) => {
@@ -41,7 +37,7 @@ function shared<Args extends unknown[], Result>(
       return answer;
     },
     [key],
-    { revalidate: seconds, tags },
+    { revalidate: seconds },
   );
 }
 
@@ -124,33 +120,3 @@ export const cachedHomeRows = shared(
   "home-rows-weekly",
   300,
 );
-
-/** Tags the visitors' front page sections, so a moderator hiding a review or shelf clears them at once. */
-export const FRONT_PAGE_TAG = "front-page-sections";
-
-const visitorSections = shared(
-  async () => {
-    const db = getDb();
-    const [reviews, shelves] = await Promise.all([
-      listFrontPageReviews(db, 6, { safety: socialAvailable() }),
-      socialAvailable() ? listRecentShelves(db, 6) : Promise.resolve([]),
-    ]);
-    return { reviews, shelves };
-  },
-  "visitor-sections",
-  300,
-  [FRONT_PAGE_TAG],
-);
-
-/**
- * The front page's community sections for signed-out visitors: new reviews and
- * shelves people made. The same for everyone, so kept 5 minutes. The cache
- * stores JSON, so dates come back as strings and are turned back into dates.
- */
-export async function cachedVisitorSections() {
-  const { reviews, shelves } = await visitorSections();
-  return {
-    reviews: reviews.map((r) => ({ ...r, createdAt: new Date(r.createdAt) })),
-    shelves: shelves.map((s) => ({ ...s, updatedAt: new Date(s.updatedAt) })),
-  };
-}

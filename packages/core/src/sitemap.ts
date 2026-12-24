@@ -1,38 +1,41 @@
 import type { DbOrTx } from "@memcard/db";
-import { games, listItems, lists, reviews, saves, users } from "@memcard/db/schema";
-import { and, asc, count, desc, eq, max, ne, sql } from "drizzle-orm";
+import { gameStats, games, listItems, lists, reviews, saves, users } from "@memcard/db/schema";
+import { and, asc, desc, eq, gt, inArray, max, ne, or, sql } from "drizzle-orm";
 import { hasCover } from "./games.ts";
 import { reviewShown, type SafetyOptions, shelfShown } from "./safety.ts";
 
 /**
- * What search engines are told about. Only pages worth landing on: games with
- * cover art (the same ones Browse shows), people who have saved something,
- * written reviews and lists with games on them (none that are private or moderators hid). Game
- * pages come in fixed-size parts, since the catalogue is far bigger than one sitemap file may hold
- * (50,000 addresses).
+ * What search engines are told about. Only pages worth landing on: the best-known games and the
+ * ones players logged, people who have saved something, written reviews and lists with games on
+ * them (none that are private or moderators hid).
  *
- * Every game is listed. A signed-out game page costs about 16 ms of CPU to render (measured
- * December 2026), so a crawl of the whole catalogue is about half an hour of the hosting
- * plan's CPU. Share images cost about 110 ms each, which is why robots.txt keeps crawlers off
- * them (app/robots.ts) rather than shortening this list.
+ * The other games, more than a hundred thousand, are left out: nobody has written about them, so
+ * search engines rate a site full of such pages lower, and crawlers would read them one by one all
+ * day. A game's page joins the sitemap as soon as someone logs it.
  */
-export const SITEMAP_GAMES_PER_PART = 10_000;
+export const SITEMAP_KNOWN_GAMES = 5_000;
 
-/** How many sitemap parts the catalogue needs. */
-export async function countSitemapGameParts(db: DbOrTx) {
-  const [row] = await db.select({ n: count() }).from(games).where(hasCover);
-  return Math.ceil((row?.n ?? 0) / SITEMAP_GAMES_PER_PART);
-}
+/** A sitemap file may hold this many addresses. */
+const SITEMAP_MAX = 50_000;
 
-/** One part of the game list, in a stable order so each part keeps its games. */
-export async function listSitemapGames(db: DbOrTx, part: number) {
+/** The games in the sitemap, best known first. All have cover art, like the ones Browse shows. */
+export async function listSitemapGames(db: DbOrTx, known = SITEMAP_KNOWN_GAMES) {
+  const best = db
+    .select({ id: games.id })
+    .from(games)
+    .where(hasCover)
+    .orderBy(desc(games.popularity), asc(games.id))
+    .limit(known);
+  const logged = db
+    .select({ id: gameStats.gameId })
+    .from(gameStats)
+    .where(gt(gameStats.saveCount, 0));
   return db
     .select({ slug: games.slug, updatedAt: games.updatedAt })
     .from(games)
-    .where(hasCover)
-    .orderBy(asc(games.id))
-    .limit(SITEMAP_GAMES_PER_PART)
-    .offset(Math.max(0, Math.floor(part)) * SITEMAP_GAMES_PER_PART);
+    .where(and(hasCover, or(inArray(games.id, best), inArray(games.id, logged))))
+    .orderBy(desc(games.popularity), asc(games.id))
+    .limit(SITEMAP_MAX);
 }
 
 /** Profiles with at least one save, most recently active first. */

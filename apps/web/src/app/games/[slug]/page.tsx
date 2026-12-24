@@ -74,7 +74,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 async function SimilarGames({ game }: { game: Parameters<typeof similarGames>[0] }) {
-  const similar = await similarGames(game);
+  // The page is fine without them, and visitors' copies of it are kept for a day.
+  const similar = await similarGames(game).catch((error) => {
+    console.error("Finding similar games failed:", error);
+    return [];
+  });
   return similar.length > 0 ? (
     <GameRow title={t("game.similar")}>
       {similar.map((g) => (

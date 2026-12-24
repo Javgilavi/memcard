@@ -27,7 +27,7 @@ import {
 import { t } from "@/lib/i18n";
 import { getViewer, requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
-import { clearReviewCopies } from "@/lib/visitor-copies";
+import { clearCopies, clearReviewCopies } from "@/lib/visitor-copies";
 
 export async function updateSaveAction(
   saveId: string,
@@ -36,8 +36,7 @@ export async function updateSaveAction(
 ): Promise<FormState> {
   const viewer = await requireViewer();
   const state = await toFormState(async () => {
-    const { gameId } = await updateSave(getDb(), viewer.id, saveId, saveFieldsFromForm(data));
-    await clearReviewCopies(gameId);
+    clearReviewCopies(await updateSave(getDb(), viewer.id, saveId, saveFieldsFromForm(data)));
   });
   if (!state?.ok) return state;
   redirect(`/saves/${saveId}`);
@@ -45,8 +44,7 @@ export async function updateSaveAction(
 
 export async function deleteSaveAction(saveId: string) {
   const viewer = await requireViewer();
-  const { gameId } = await deleteSave(getDb(), viewer.id, saveId);
-  await clearReviewCopies(gameId);
+  clearReviewCopies(await deleteSave(getDb(), viewer.id, saveId));
   redirect(`/u/${viewer.handle}/diary`);
 }
 
@@ -102,6 +100,7 @@ export async function setReviewLikedAction(saveId: string, liked: boolean) {
     if (isCoreError(error)) return { ok: false, message: coreErrorMessage(error) };
     throw error;
   }
+  clearCopies({ saveId });
   return { ok: true };
 }
 

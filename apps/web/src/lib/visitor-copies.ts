@@ -1,61 +1,55 @@
 import "server-only";
-import { getGameSlug } from "@memcard/core";
+import { type AboutGame, getGameSlug } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { dangerouslyDeleteByTag } from "@vercel/functions";
-import { updateTag } from "next/cache";
 import { after } from "next/server";
-import { FRONT_PAGE_TAG } from "./catalogue-cache";
 
 /**
- * Signed-out visitors share copies of pages kept at Vercel's CDN, with the tags next.config.ts
- * gives them. What a player changes or takes back, and what a moderator hides, must leave those
- * copies too, not wait for them to grow old. Elsewhere there's no CDN and clearing does nothing.
- *
- * For server actions only (`updateTag`).
+ * Signed-out visitors share copies of pages kept at Vercel's CDN for hours, with the tags
+ * next.config.ts gives them. So whatever a player adds, changes or takes back, and what a
+ * moderator hides, clears the copies that show it: nobody waits for them to grow old. It happens
+ * after the answer is sent, so it never holds a player up. Elsewhere there's no CDN and clearing
+ * does nothing.
  */
-const clear = (tags: string[]) =>
-  after(() =>
-    dangerouslyDeleteByTag(tags).catch((error) =>
-      console.error("Clearing visitors' copies failed:", error),
-    ),
-  );
+const clear = (tags: () => string[] | Promise<string[]>) =>
+  after(async () => {
+    // What was taken back would stay for hours otherwise, so it's worth trying again.
+    for (const wait of [1_000, 5_000, null]) {
+      try {
+        return await dangerouslyDeleteByTag(await tags());
+      } catch (error) {
+        if (wait === null) console.error("Clearing visitors' copies failed:", error);
+        else await new Promise((resolve) => setTimeout(resolve, wait));
+      }
+    }
+  });
+
+/** The pages that gather what players do: the front page, everyone's shelves and the discussions. */
+const GATHERING_PAGES = ["front-page", "shelves", "community"];
 
 /** Share pictures of what players made (lib/share-card.tsx), which the CDN keeps for a day. */
 const PLAYER_CARDS = "player-cards";
 
-/** The front page keeps its reviews and shelves in the data cache as well: both go. */
-function frontPageTags() {
-  updateTag(FRONT_PAGE_TAG);
-  return ["front-page"];
-}
-
 /** A game's page and its light versions. */
-async function gameTags(gameId: string) {
-  const slug = await getGameSlug(getDb(), gameId);
+async function gamePage(about: AboutGame) {
+  const slug = await getGameSlug(getDb(), about);
   return slug ? [`game-${slug}`, `game-${slug}.md`, `game-${slug}.json`] : [];
 }
 
-/** After someone logged this game: friends without an account can see it on the game's page at once. */
-export async function clearGameCopies(gameId: string) {
-  clear(await gameTags(gameId));
-}
+/**
+ * After a player added or changed something others can see, likes included: a playthrough, a
+ * discussion, a shelf. `about` says which game's own page shows it too.
+ */
+export const clearCopies = (about?: AboutGame) =>
+  clear(async () => [...GATHERING_PAGES, ...(about ? await gamePage(about) : [])]);
 
-/** After a save or review of this game was changed or deleted. Its share picture quotes it. */
-export async function clearReviewCopies(gameId: string) {
-  clear([...(await gameTags(gameId)), ...frontPageTags(), PLAYER_CARDS]);
-}
-
-/** After a discussion about this game was changed or deleted: its page, and every list it's in. */
-export async function clearDiscussionCopies(gameId: string) {
-  clear([...(await gameTags(gameId)), ...frontPageTags(), "community"]);
-}
-
-/** After a reply was changed or deleted. */
-export const clearReplyCopies = () => clear(["community"]);
+/** After a playthrough or its review was changed or deleted: its share picture quotes it too. */
+export const clearReviewCopies = (about: AboutGame) =>
+  clear(async () => [...GATHERING_PAGES, PLAYER_CARDS, ...(await gamePage(about))]);
 
 /**
- * After an account or shelf was deleted, a shelf became private, or a moderator hid something: it
- * may be on many games' pages, so all copies of pages and pictures with players' words go.
+ * After an account or shelf was deleted, a shelf's name changed or it became private, or a
+ * moderator hid something: it may be on many games' pages, so all copies of pages and pictures
+ * with players' words go.
  */
-export const clearAllCopies = () =>
-  clear([...frontPageTags(), "game-pages", "community", "shelves", PLAYER_CARDS]);
+export const clearAllCopies = () => clear(() => [...GATHERING_PAGES, PLAYER_CARDS, "game-pages"]);
