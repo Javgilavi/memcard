@@ -33,6 +33,8 @@ export default defineConfig({
       CRON_SECRET: "e2e-cron-secret",
       // Earlier local runs' subscribers count towards the daily cap too.
       DIGEST_DAILY_LIMIT: "100000",
+      // Writes down which copies of pages Vercel would clear, for visitor-copies.spec.ts.
+      NODE_OPTIONS: "--require ./e2e/cleared-copies.cjs",
     },
   },
 });

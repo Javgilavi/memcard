@@ -1,7 +1,7 @@
 import postgres from "postgres";
 
 /**
- * Database upkeep for small plans: Neon's free plan stops every write at 512 MB.
+ * Database upkeep for small plans: past 1 GB, Neon's free plan refuses whatever adds data.
  *
  *   tsx src/maintenance.ts size      the database's size, its largest tables, and since when it's awake
  *   tsx src/maintenance.ts compact   rewrite every table without its dead rows

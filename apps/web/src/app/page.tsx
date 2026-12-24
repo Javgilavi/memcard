@@ -30,7 +30,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import Link from "@/components/ui/link";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
-import { cachedHomeRows, cachedVisitorSections } from "@/lib/catalogue-cache";
+import { cachedHomeRows } from "@/lib/catalogue-cache";
 import { communityAvailable } from "@/lib/community-availability";
 import { dailyAvailable } from "@/lib/daily-availability";
 import { DAILY_HIDDEN_COOKIE } from "@/lib/daily-banner";
@@ -185,7 +185,8 @@ export default async function HomePage() {
   const today = utcDay();
   const [
     { popular, fresh, topRated },
-    visitor,
+    reviews,
+    shelves,
     playing,
     feed,
     discussions,
@@ -194,14 +195,9 @@ export default async function HomePage() {
     week,
   ] = await Promise.all([
     cachedHomeRows(),
-    // Visitors all see the same sections, so they come from a short cache; a
-    // signed-in player sees their own new review at once, and shelves by others.
-    viewer
-      ? Promise.all([
-          listFrontPageReviews(db, 6, { viewerId: viewer.id, safety }),
-          safety ? listRecentShelves(db, 3, viewer.id) : [],
-        ]).then(([reviews, shelves]) => ({ reviews, shelves }))
-      : cachedVisitorSections(),
+    listFrontPageReviews(db, 6, { viewerId: viewer?.id, safety }),
+    // A signed-in player sees fewer, and only other players'.
+    safety ? listRecentShelves(db, viewer ? 3 : 6, viewer?.id) : Promise.resolve([]),
     viewer ? listGamesToLog(db, viewer.id, 8) : Promise.resolve([]),
     viewer ? listFeed(db, viewer.id, { limit: 6, safety }) : Promise.resolve([]),
     communityAvailable()
@@ -211,7 +207,6 @@ export default async function HomePage() {
     viewer ? listAwaitedReleases(db, viewer.id, today) : Promise.resolve([]),
     viewer ? getPlayWeek(db, viewer.id) : Promise.resolve(null),
   ]);
-  const { reviews, shelves } = visitor;
   // Today's puzzle, until it's played or closed for the day.
   const showDaily =
     viewer &&

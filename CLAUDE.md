@@ -52,8 +52,9 @@ Production (https://thememcard.com) runs on Vercel with a Neon database (`docs/d
   asks the server for every link on screen) and covers from `CoverImage` (next/image bills every size of every
   cover). Lint enforces both; `e2e/hosting-costs.spec.ts` counts the requests. New curated cover: `pnpm covers:sizes`.
 - **Most visitors are crawlers.** Signed-out pages are shared copies (`VISITOR_PAGES` in `next.config.ts`): render nothing
-  personal in them, clear them when something is taken back (`lib/visitor-copies.ts`), and send visitors to sign in with
-  `SignInLink`, never a link with its own `?next=` per game. New crawler: `lib/crawlers.ts` says where else it goes.
+  personal in them, clear them whenever something they show is added, changed or taken back (`lib/visitor-copies.ts`,
+  tested in `e2e/visitor-copies.spec.ts`: they last for hours, so that the database can sleep), and send visitors to sign
+  in with `SignInLink`, never a link with its own `?next=` per game. New crawler: `lib/crawlers.ts` says where else it goes.
   Clicks that no browser makes get `app/browser-check` instead of the page: keep `public/sw.js` preloading pages.
 - **`searchParams` can be arrays** (`?q=a&q=b`): read them through `firstValues()`.
 - Biome reformats files: re-read before scripted string replacements, and verify they applied.

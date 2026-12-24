@@ -25,7 +25,7 @@ import { type FormState, formString, toFormState } from "@/lib/actions";
 import { communityAvailable } from "@/lib/community-availability";
 import { deleteStoredAvatar } from "@/lib/media";
 import { requireViewer } from "@/lib/session";
-import { clearAllCopies, clearDiscussionCopies, clearReplyCopies } from "@/lib/visitor-copies";
+import { clearAllCopies, clearCopies } from "@/lib/visitor-copies";
 
 function available() {
   if (!communityAvailable()) notFound();
@@ -39,6 +39,12 @@ function threadFields(data: FormData) {
     body: formString(data, "body") ?? "",
     hasSpoilers: data.get("hasSpoilers") === "on",
   };
+}
+
+/** Something in a discussion others can see changed: its own page, and every list it's in. */
+function showChange(threadId: string) {
+  clearCopies({ threadId });
+  revalidatePath(`/community/${threadId}`);
 }
 
 /** Toggles over the hourly limit just don't change; the page shows what's true. */
@@ -56,6 +62,7 @@ export async function createThreadAction(_state: FormState, data: FormData): Pro
       gameId: formString(data, "gameId"),
     });
     id = thread.id;
+    clearCopies({ threadId: id });
   });
   if (!state?.ok) return state;
   redirect(`/community/${id}`);
@@ -69,8 +76,7 @@ export async function updateThreadAction(
   available();
   const viewer = await requireViewer(`/community/${id}/edit`);
   const state = await toFormState(async () => {
-    const { gameId } = await updateCommunityThread(getDb(), viewer.id, id, threadFields(data));
-    await clearDiscussionCopies(gameId);
+    clearCopies(await updateCommunityThread(getDb(), viewer.id, id, threadFields(data)));
   });
   if (!state?.ok) return state;
   revalidatePath(`/community/${id}`);
@@ -80,8 +86,7 @@ export async function updateThreadAction(
 export async function deleteThreadAction(id: string) {
   available();
   const viewer = await requireViewer(`/community/${id}`);
-  const { gameId } = await deleteCommunityThread(getDb(), viewer.id, id);
-  await clearDiscussionCopies(gameId);
+  clearCopies(await deleteCommunityThread(getDb(), viewer.id, id));
   revalidatePath("/community");
   redirect("/community");
 }
@@ -99,7 +104,7 @@ export async function createReplyAction(
       hasSpoilers: data.get("hasSpoilers") === "on",
     }),
   );
-  if (state?.ok) revalidatePath(`/community/${threadId}`);
+  if (state?.ok) showChange(threadId);
   return state;
 }
 
@@ -117,10 +122,7 @@ export async function updateReplyAction(
       hasSpoilers: data.get("hasSpoilers") === "on",
     }),
   );
-  if (state?.ok) {
-    clearReplyCopies();
-    revalidatePath(`/community/${threadId}`);
-  }
+  if (state?.ok) showChange(threadId);
   return state;
 }
 
@@ -128,8 +130,7 @@ export async function deleteReplyAction(threadId: string, replyId: string) {
   available();
   const viewer = await requireViewer(`/community/${threadId}`);
   await deleteCommunityReply(getDb(), viewer.id, replyId);
-  clearReplyCopies();
-  revalidatePath(`/community/${threadId}`);
+  showChange(threadId);
 }
 
 export async function toggleFollowAction(threadId: string) {
@@ -150,14 +151,14 @@ export async function toggleHelpfulAction(threadId: string) {
   available();
   const viewer = await requireViewer(`/community/${threadId}`);
   await toggleCommunityHelpful(getDb(), viewer.id, threadId).catch(ignoreRateLimit);
-  revalidatePath(`/community/${threadId}`);
+  showChange(threadId);
 }
 
 export async function acceptReplyAction(threadId: string, replyId: string) {
   available();
   const viewer = await requireViewer(`/community/${threadId}`);
   await acceptCommunityReply(getDb(), viewer.id, threadId, replyId);
-  revalidatePath(`/community/${threadId}`);
+  showChange(threadId);
 }
 
 export async function reportContentAction(
@@ -199,6 +200,7 @@ export async function moderateCommentReportAction(reportId: string, data: FormDa
   const action = formString(data, "decision");
   if (action !== "dismiss" && action !== "hide") notFound();
   await moderateCommentReport(getDb(), viewer.id, reportId, action);
+  if (action === "hide") clearAllCopies();
   revalidatePath("/community/moderation");
 }
 

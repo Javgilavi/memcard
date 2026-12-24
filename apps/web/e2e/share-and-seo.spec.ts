@@ -32,15 +32,15 @@ test("search engines get robots.txt, a sitemap index and its parts", async ({ re
 
   const index = await (await request.get(new URL(indexUrl!).pathname)).text();
   const parts = [...index.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]!).pathname);
-  // Main pages first, then the whole catalogue in parts of 10,000 games.
-  expect(parts.slice(0, 2)).toEqual(["/sitemap-0.xml", "/sitemap-1.xml"]);
+  // Main pages, people and what they made first, then the games worth landing on.
+  expect(parts).toEqual(["/sitemap-0.xml", "/sitemap-1.xml"]);
 
   const main = await (await request.get("/sitemap-0.xml")).text();
   expect(main).toContain("<urlset");
   expect(main).toMatch(/<loc>http[^<]+\/games<\/loc>/);
-  const games = await Promise.all(parts.slice(1).map(async (p) => (await request.get(p)).text()));
-  expect(games.join("")).toContain("/games/hades</loc>");
-  expect((await request.get("/sitemap-999.xml")).status()).toBe(404);
+  expect(await (await request.get("/sitemap-1.xml")).text()).toContain("/games/hades</loc>");
+  // The catalogue used to take more parts: search engines learn they're gone.
+  expect((await request.get("/sitemap-2.xml")).status()).toBe(404);
 });
 
 test("the home page has its own card and canonical address", async ({ page, request }) => {

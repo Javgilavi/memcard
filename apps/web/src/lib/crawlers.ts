@@ -1,5 +1,5 @@
 /**
- * Which automated visitors memcard welcomes. Four kinds of bots read the site:
+ * Which automated visitors memcard welcomes. These kinds of bots read the site:
  *
  * - **Training and SEO crawlers** copy thousands of pages to train AI models or sell SEO data,
  *   and send no players. robots.txt asks them to stay out, and any that come anyway get a 403
@@ -9,8 +9,11 @@
  *   Perplexity), and agents that fetch one page because a person asked about a game. Welcome,
  *   with the same rules as search engines.
  * - **Link previews** (WhatsApp, Discord…): see app/robots.ts. They alone need the share
- *   pictures, the most expensive thing the site draws, so vercel.json keeps Meta's search
- *   crawler, which asks for them all the same, away from those.
+ *   pictures, the most expensive thing the site draws.
+ * - **Meta's search crawler** (`meta-webindexer`) goes through the catalogue one game at a time,
+ *   day and night, and asks for the share pictures too. The CDN has no copy of nearly any of
+ *   those, so each one is made for it alone, and it sends next to no players: vercel.json keeps
+ *   it out of game pages and pictures. It may read the rest.
  * - **Programs that pose as a browser** to copy the site, from thousands of addresses and under
  *   changing names. They say each page was reached by clicking a link of ours, but ask for it in
  *   a way our pages never make a browser ask: Next fetches the next page from inside this one,

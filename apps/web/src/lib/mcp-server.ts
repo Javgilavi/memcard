@@ -16,6 +16,7 @@ import { z } from "zod";
 import { loadAgentGame } from "./agent-views";
 import { absoluteUrl, siteOrigin } from "./site";
 import { socialAvailable } from "./social-availability";
+import { clearCopies } from "./visitor-copies";
 
 /** The player an assistant acts for on /mcp/me, and what they allowed it to do. */
 export interface AssistantViewer {
@@ -252,6 +253,7 @@ function registerPersonalTools(server: McpServer, viewer: AssistantViewer) {
         finishedOn: finished_on ?? null,
         review: review ? { body: review, hasSpoilers: has_spoilers ?? false } : null,
       });
+      clearCopies({ gameId: game.id });
       const url = absoluteUrl(`/saves/${save.id}`);
       const rated = rating === undefined ? "" : `, rated ${rating} / 5`;
       return {

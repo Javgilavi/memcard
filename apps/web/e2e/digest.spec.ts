@@ -32,7 +32,7 @@ test("the weekly email: opt in, receive the week, unsubscribe in one click", asy
   await section.getByRole("button", { name: "Send me the weekly email" }).click();
   await expect(section.getByRole("status")).toHaveText("The weekly email is on.");
 
-  // Only Vercel Cron (with the secret) may run it.
+  // Only the scheduler (with the secret) may run it.
   expect((await request.get("/api/cron/digest")).status()).toBe(401);
   expect((await runCron(request, "wrong")).status()).toBe(401);
   expect((await runCron(request)).ok()).toBe(true);

@@ -2,14 +2,14 @@ import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testi
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   addToList,
-  countSitemapGameParts,
   createList,
+  deleteSave,
   listSitemapGames,
   listSitemapLists,
   listSitemapProfiles,
   listSitemapReviews,
   logSave,
-  SITEMAP_GAMES_PER_PART,
+  SITEMAP_KNOWN_GAMES,
 } from "../src/index.ts";
 
 const db = createTestDb();
@@ -17,18 +17,22 @@ afterAll(() => db.close());
 beforeEach(() => resetDb(db));
 
 describe("sitemap", () => {
-  it("lists only games with cover art, in parts", async () => {
-    const withArt = await insertGame(db, { title: "With art" });
-    await insertGame(db, { title: "No art", coverUrl: null });
+  it("lists the best-known games and the ones players logged, all with cover art", async () => {
+    const known = await insertGame(db, { title: "Known", popularity: 90 });
+    const lesser = await insertGame(db, { title: "Lesser known", popularity: 5 });
+    await insertGame(db, { title: "No art", coverUrl: null, popularity: 99 });
+    const slugs = async (limit?: number) => (await listSitemapGames(db, limit)).map((g) => g.slug);
 
-    expect(await countSitemapGameParts(db)).toBe(1);
-    expect((await listSitemapGames(db, 0)).map((g) => g.slug)).toEqual([withArt.slug]);
-    expect(await listSitemapGames(db, 1)).toEqual([]);
-    expect(SITEMAP_GAMES_PER_PART).toBeLessThanOrEqual(50_000);
-  });
-
-  it("needs no parts for an empty catalogue", async () => {
-    expect(await countSitemapGameParts(db)).toBe(0);
+    expect(await slugs()).toEqual([known.slug, lesser.slug]);
+    expect(await slugs(1)).toEqual([known.slug]);
+    // Someone logs it: now its page has something to say.
+    const player = await insertUser(db);
+    const { id } = await logSave(db, player.id, { gameId: lesser.id });
+    expect(await slugs(1)).toEqual([known.slug, lesser.slug]);
+    await deleteSave(db, player.id, id);
+    expect(await slugs(1)).toEqual([known.slug]);
+    // One sitemap file may hold 50,000 addresses.
+    expect(SITEMAP_KNOWN_GAMES).toBeLessThan(50_000);
   });
 
   it("lists people who saved something, and saves with a written review", async () => {
