@@ -552,6 +552,26 @@
     "allLabels": "All labels",
     "clearLabel": "Remove filter {label}"
   },
+  "forYou": {
+    "title": "For you",
+    "homeTitle": "Picked for you",
+    "lead": "Games like the ones you love, new ones every day. Tap × on one that isn't for you and we won't suggest it again.",
+    "friendsLove": "Loved by people you follow",
+    "because": {
+      "loved": "Because you loved {title}",
+      "liked": "Because you liked {title}",
+      "played": "Because you played {title}",
+      "wanted": "Because you want to play {title}"
+    },
+    "queue": "Queue",
+    "queued": "Queued",
+    "notForMe": "Not for me",
+    "hidden": "Hidden",
+    "undo": "Undo",
+    "hiddenToast": "We won't suggest {title} again",
+    "emptyTitle": "We don't know your taste yet",
+    "emptyBody": "Rate, finish or queue a game or two and you'll find others like them here. Following people helps too: you'll see what they love."
+  },
   "store": {
     "whereToPlay": "Where to play",
     "openOn": "Open {title} on {store}",

@@ -115,7 +115,7 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 - [ ] O2 · OpenAPI document and developer docs page — M · `DATA`
 - [x] O3 · MCP server: read-only tools first — M · `DATA` — *`/mcp`: public game data.*
 - [ ] O4 · OAuth for MCP and third-party apps; write tools — L · `DATA` — *Done for AI assistants (`/mcp/me`, Settings → Connected assistants); other apps still to do.*
-- [ ] O5 · Game embeddings with `pgvector`; "similar games" — M · `DATA`
+- [x] O5 · "Similar games" — M · `DATA` — *By weighted labels and genres rather than embeddings (`core/similar.ts`): no model to run, and it can say why. Games picked for each player come from the same (`core/suggestions.ts`, `/for-you`).*
 - [ ] O6 · "What should I play next" — L · `BOTH` — *A first, non-AI version shipped: `/next` picks from the queue by mood (catalogue tags), with a reroll.*
 - [ ] O7 · Natural-language search — M · `BOTH`
 - [ ] O8 · Per-user AI usage limits and a cost dashboard — S · `DATA`

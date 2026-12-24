@@ -631,6 +631,21 @@ export const profileSlots = pgTable(
   ],
 );
 
+/** Games a player said aren't for them: they're never suggested to them again. */
+export const hiddenSuggestions = pgTable(
+  "hidden_suggestions",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.gameId] })],
+);
+
 /** One user following another. Following is public and needs no approval (private accounts come later). */
 export const follows = pgTable(
   "follows",

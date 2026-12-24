@@ -16,6 +16,7 @@ import {
   emailDigests,
   follows,
   games,
+  hiddenSuggestions,
   libraryEntries,
   listItems,
   listLikes,
@@ -378,7 +379,7 @@ export async function exportAccountData(
       .where(eq(communityNotifications.userId, userId)),
   ]);
 
-  const [blocked, contentReportsFiled, moderation] = social
+  const [blocked, contentReportsFiled, moderation, notForThem] = social
     ? await Promise.all([
         // Who they blocked. Never who blocked them: blocks are private to the blocker.
         db
@@ -418,8 +419,14 @@ export async function exportAccountData(
           .leftJoin(userSuspensions, eq(userSuspensions.id, moderationNotices.targetId))
           .where(eq(moderationNotices.userId, userId))
           .orderBy(asc(moderationNotices.createdAt)),
+        db
+          .select({ game: gameRef, since: hiddenSuggestions.createdAt })
+          .from(hiddenSuggestions)
+          .innerJoin(games, eq(games.id, hiddenSuggestions.gameId))
+          .where(eq(hiddenSuggestions.userId, userId))
+          .orderBy(asc(hiddenSuggestions.createdAt)),
       ])
-    : [[], [], []];
+    : [[], [], [], []];
   // The weekly email's setting (migration 0017; previews may not have it, like the social tables).
   const [digest] = social
     ? await db
@@ -466,6 +473,8 @@ export async function exportAccountData(
     })),
     library,
     slots,
+    /** Games they said aren't for them, so we don't suggest them. */
+    notForMe: notForThem,
     lists: listRows.map(({ id, ...list }) => ({
       ...list,
       games: listGames.filter((g) => g.listId === id).map(({ listId: _, ...item }) => item),

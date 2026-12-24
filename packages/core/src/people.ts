@@ -17,21 +17,21 @@ export interface PersonBrief {
   image: string | null;
 }
 
-export interface FriendsPlayingGame {
+/** A game, and the people a player follows who are playing it (or love it: suggestions.ts). */
+export interface GameWithFriends {
   game: GameSummary;
-  /** People you follow who have the game on Playing, most recently set first. */
   friends: PersonBrief[];
 }
 
 /**
  * Games the people you follow have on Playing, newest first, each with who is
- * playing it. A game two friends play shows once, with both.
+ * playing it, most recently set first. A game two friends play shows once, with both.
  */
 export async function friendsPlaying(
   db: DbOrTx,
   viewerId: string,
   { limit = 12, safety }: { limit?: number } & SafetyOptions = {},
-): Promise<FriendsPlayingGame[]> {
+): Promise<GameWithFriends[]> {
   const theirs = and(eq(follows.followerId, viewerId), notBlocked(viewerId, users.id, { safety }));
   const playing = and(eq(libraryEntries.userId, users.id), eq(libraryEntries.status, "playing"));
   // The games first, so one that everybody plays doesn't crowd out the rest.
@@ -60,7 +60,7 @@ export async function friendsPlaying(
     .innerJoin(games, eq(games.id, libraryEntries.gameId))
     .where(and(theirs, inArray(libraryEntries.gameId, gameIds)))
     .orderBy(desc(libraryEntries.updatedAt), users.handle);
-  const byGame = new Map<string, FriendsPlayingGame>();
+  const byGame = new Map<string, GameWithFriends>();
   for (const { game, ...friend } of rows) {
     const entry = byGame.get(game.id);
     if (entry) entry.friends.push(friend);

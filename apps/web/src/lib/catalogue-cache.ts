@@ -3,6 +3,7 @@ import { fetchWikipediaIntro } from "@memcard/catalogue";
 import {
   type BrowseInput,
   browseGames,
+  findSimilar,
   getWikidataId,
   listBrowseFilters,
   listNewReleases,
@@ -74,19 +75,23 @@ export async function cachedWikipediaIntro(gameId: string) {
   return wikidataId ? introByWikidataId(wikidataId) : null;
 }
 
-const keptSimilarGames = shared(
-  (gameId: string) => listSimilarGames(getDb(), gameId, 12),
-  "similar-games",
+/**
+ * The games most like one, best match first. Finding them takes ~60 ms at full-catalogue size and
+ * the answer changes rarely, so it's kept for a day, but only for games someone has logged: game
+ * pages show the first ones, and players' suggestions are made of them. Crawlers read the pages of
+ * all the others one by one, and Vercel counts every answer kept.
+ */
+export const keptAlike = shared(
+  (gameId: string) => findSimilar(getDb(), gameId),
+  "alike-games",
   86_400,
 );
 
-/**
- * "More like this" for a game page. Ranking every game that shares a genre costs ~50 ms at
- * full-catalogue size and the answer changes rarely, so it's kept for a day, but only for games
- * someone has logged. Crawlers read all the others one by one, and Vercel counts every answer kept.
- */
-export const similarGames = (game: { id: string; stats: { saveCount: number } | null }) =>
-  game.stats?.saveCount ? keptSimilarGames(game.id) : listSimilarGames(getDb(), game.id, 12);
+/** "You might also like" on a game page. */
+export async function similarGames(game: { id: string; stats: { saveCount: number } | null }) {
+  const alike = game.stats?.saveCount ? await keptAlike(game.id) : undefined;
+  return listSimilarGames(getDb(), game.id, 12, alike);
+}
 
 const keptBrowsePage = shared(
   (input: BrowseInput) => browseGames(getDb(), input),

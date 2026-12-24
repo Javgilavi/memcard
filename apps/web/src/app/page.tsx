@@ -20,6 +20,7 @@ import { DailyBanner } from "@/components/daily/daily-banner";
 import { AwaitedGames } from "@/components/game/awaited-games";
 import { GameCard } from "@/components/game/game-card";
 import { GameRow } from "@/components/game/game-row";
+import { PickedForYou } from "@/components/game/picked-for-you";
 import { ListCard } from "@/components/list/list-card";
 import { FriendsPlaying } from "@/components/people/friends-playing";
 import { PlayWeekCard } from "@/components/profile/play-week";
@@ -38,6 +39,7 @@ import { t } from "@/lib/i18n";
 import { refreshAccountsAfter } from "@/lib/integrations";
 import { getViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
+import { pickedFor } from "@/lib/suggestions";
 
 export const metadata: Metadata = {
   title: { absolute: t("home.metaTitle") },
@@ -193,6 +195,7 @@ export default async function HomePage() {
     friends,
     awaited,
     week,
+    picked,
   ] = await Promise.all([
     cachedHomeRows(),
     listFrontPageReviews(db, 6, { viewerId: viewer?.id, safety }),
@@ -206,6 +209,13 @@ export default async function HomePage() {
     viewer ? friendsPlaying(db, viewer.id, { limit: 12, safety }) : Promise.resolve([]),
     viewer ? listAwaitedReleases(db, viewer.id, today) : Promise.resolve([]),
     viewer ? getPlayWeek(db, viewer.id) : Promise.resolve(null),
+    viewer
+      ? pickedFor(viewer.id).catch((error) => {
+          // The page is fine without them.
+          console.error("Picking games for a player failed:", error);
+          return [];
+        })
+      : Promise.resolve([]),
   ]);
   // Today's puzzle, until it's played or closed for the day.
   const showDaily =
@@ -325,6 +335,7 @@ export default async function HomePage() {
         ) : null}
 
         <AwaitedGames games={awaited} today={today} />
+        <PickedForYou picked={picked} />
 
         <CardRow
           title={popular.thisWeek ? t("home.popularWeek") : t("home.popular")}

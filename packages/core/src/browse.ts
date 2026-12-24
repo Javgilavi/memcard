@@ -9,19 +9,7 @@ import {
   platforms,
   tags,
 } from "@memcard/db/schema";
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  gte,
-  inArray,
-  isNotNull,
-  ne,
-  notInArray,
-  sql,
-} from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   foldGotyTags,
@@ -163,43 +151,5 @@ export async function listTopRated(db: DbOrTx, limit = 12, minRatings = 2): Prom
       and(listed, hasCover, isNotNull(gameStats.ratingAvg), gte(gameStats.ratingCount, minRatings)),
     )
     .orderBy(desc(gameStats.ratingAvg), desc(gameStats.ratingCount))
-    .limit(limit);
-}
-
-/** Games sharing the most genres with this one, then by popularity. */
-export async function listSimilarGames(
-  db: DbOrTx,
-  gameId: string,
-  limit = 12,
-): Promise<GameSummary[]> {
-  const theirGenres = db
-    .select({ genreId: gameGenres.genreId })
-    .from(gameGenres)
-    .where(eq(gameGenres.gameId, gameId));
-  const shared = count(gameGenres.genreId);
-  return db
-    .select(summaryColumns)
-    .from(games)
-    .innerJoin(gameGenres, eq(gameGenres.gameId, games.id))
-    .where(
-      and(
-        listed,
-        ne(games.id, gameId),
-        hasCover,
-        inArray(gameGenres.genreId, theirGenres),
-        // Editions of the same game are shown separately on the game page.
-        notInArray(
-          games.id,
-          db
-            .select({ id: games.id })
-            .from(games)
-            .where(
-              sql`${games.parentGameId} = ${gameId} or ${games.id} = (select parent_game_id from ${games} where id = ${gameId})`,
-            ),
-        ),
-      ),
-    )
-    .groupBy(games.id)
-    .orderBy(desc(shared), desc(games.popularity))
     .limit(limit);
 }

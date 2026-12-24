@@ -1,8 +1,8 @@
 import type { DbOrTx } from "@memcard/db";
-import { listSimilarGames } from "./browse.ts";
 import { getGameBySlug } from "./games.ts";
 import type { SafetyOptions } from "./safety.ts";
 import { listGameReviews } from "./saves.ts";
+import { listSimilarGames } from "./similar.ts";
 import { storeLinksFor } from "./stores.ts";
 
 /**

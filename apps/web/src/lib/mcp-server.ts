@@ -16,6 +16,7 @@ import { z } from "zod";
 import { loadAgentGame } from "./agent-views";
 import { absoluteUrl, siteOrigin } from "./site";
 import { socialAvailable } from "./social-availability";
+import { becauseOf, pickedFor } from "./suggestions";
 import { clearCopies } from "./visitor-copies";
 
 /** The player an assistant acts for on /mcp/me, and what they allowed it to do. */
@@ -213,6 +214,38 @@ function registerPersonalTools(server: McpServer, viewer: AssistantViewer) {
         ? games.map((g) => `- ${g.title} (slug \`${g.slug}\`)`).join("\n")
         : `No games marked ${status}.`;
       return { content: [{ type: "text", text }], structuredContent: { status, games } };
+    }),
+  );
+
+  server.registerTool(
+    "suggest_games",
+    {
+      title: "Suggest games",
+      description:
+        "Games the signed-in player might love and doesn't have yet, best match first. memcard picks them by the games they rated highest, pinned or played most, and says which of those each one is like. The list changes a little every day.",
+      inputSchema: z.object({
+        limit: z.number().int().min(1).max(30).optional().describe("How many games (default 10)"),
+      }),
+      annotations: readOnly,
+    },
+    answering(async ({ limit }) => {
+      const picked = await pickedFor(userId, limit ?? 10);
+      const games = picked.map(({ game, because }) => ({
+        slug: game.slug,
+        title: game.title,
+        year: game.firstReleasedOn ? Number(game.firstReleasedOn.slice(0, 4)) : null,
+        because: becauseOf(because),
+        url: absoluteUrl(`/games/${game.slug}`),
+      }));
+      const text = games.length
+        ? games
+            .map(
+              (g) =>
+                `- ${g.title}${g.year ? ` (${g.year})` : ""}, slug \`${g.slug}\`: ${g.because}`,
+            )
+            .join("\n")
+        : "Nothing to go by yet: they haven't rated, finished or queued a game that has others like it.";
+      return { content: [{ type: "text", text }], structuredContent: { games } };
     }),
   );
 

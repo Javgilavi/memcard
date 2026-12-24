@@ -1,0 +1,336 @@
+import {
+  companies,
+  gameCompanies,
+  gameGenres,
+  gameTags,
+  genres,
+  playtimeSnapshots,
+  tags,
+} from "@memcard/db/schema";
+import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  blockUser,
+  exportAccountData,
+  findSimilar,
+  follow,
+  gamesFriendsLove,
+  hideSuggestion,
+  listSimilarGames,
+  listTaste,
+  logSave,
+  setSlots,
+  setStatus,
+  showSuggestionAgain,
+  suggestGames,
+  suggestInRows,
+} from "../src/index.ts";
+
+const db = createTestDb();
+afterAll(() => db.close());
+beforeEach(() => resetDb(db));
+
+type Category = (typeof tags.$inferInsert)["category"];
+/** What the catalogue calls the labels used here; "genre:" ones are genres. */
+const CATEGORY: Record<string, Category> = {
+  deckbuilder: "style",
+  roguelike: "style",
+  soulslike: "style",
+  "life-sim": "style",
+  "open-world": "style",
+  fantasy: "setting",
+  "sci-fi": "setting",
+  cozy: "setting",
+  "2d": "look",
+  "3d": "look",
+  "single-player": "players",
+  violence: "content",
+  "esrb-t": "rating",
+  goty: "award",
+};
+
+/** A game carrying these labels and genres ("genre:puzzle"), well known unless it says otherwise. */
+async function game(
+  title: string,
+  traits: string,
+  overrides: Parameters<typeof insertGame>[1] = {},
+) {
+  const made = await insertGame(db, { title, popularity: 100, ...overrides });
+  for (const trait of traits.split(" ").filter(Boolean)) {
+    const slug = trait.replace("genre:", "");
+    if (trait !== slug) {
+      const [genre] = await db
+        .insert(genres)
+        .values({ slug, name: slug })
+        .onConflictDoUpdate({ target: genres.slug, set: { name: slug } })
+        .returning();
+      await db.insert(gameGenres).values({ gameId: made.id, genreId: genre!.id });
+    } else {
+      const [tag] = await db
+        .insert(tags)
+        .values({ slug, name: slug, category: CATEGORY[slug]! })
+        .onConflictDoUpdate({ target: tags.slug, set: { name: slug } })
+        .returning();
+      await db.insert(gameTags).values({ gameId: made.id, tagId: tag!.id });
+    }
+  }
+  return made;
+}
+
+async function madeBy(gameId: string, studio: string) {
+  const [company] = await db
+    .insert(companies)
+    .values({ slug: studio, name: studio })
+    .onConflictDoUpdate({ target: companies.slug, set: { name: studio } })
+    .returning();
+  await db.insert(gameCompanies).values({ gameId, companyId: company!.id, role: "developer" });
+}
+
+const titles = (games: { title: string }[]) => games.map((g) => g.title);
+
+describe("similar games", () => {
+  it("goes by the labels that say most about a game", async () => {
+    const spire = await game("Spire", "deckbuilder roguelike fantasy 2d single-player genre:indie");
+    await game("Same kind", "deckbuilder roguelike sci-fi 3d");
+    await game("Same look", "fantasy 2d single-player genre:indie");
+    await game("Nothing in common", "soulslike 3d");
+
+    const similar = await findSimilar(db, spire.id);
+    expect(titles(await listSimilarGames(db, spire.id))).toEqual(["Same kind", "Same look"]);
+    expect(similar[0]!.match).toBeGreaterThan(2 * similar[1]!.match);
+  });
+
+  it("leaves age ratings, content and awards out of it", async () => {
+    const base = await game("Base", "violence esrb-t goty single-player 3d");
+    await game("Just as violent", "violence esrb-t goty single-player 3d");
+    expect(await findSimilar(db, base.id)).toEqual([]);
+  });
+
+  it("puts the better known of two first, and one by the same people a little ahead", async () => {
+    const base = await game("Base", "soulslike fantasy");
+    await game("Obscure", "soulslike fantasy", { popularity: 5 });
+    await game("Famous", "soulslike fantasy");
+    const sibling = await game("Same studio", "soulslike fantasy");
+    await madeBy(base.id, "studio");
+    await madeBy(sibling.id, "studio");
+    expect(titles(await listSimilarGames(db, base.id))).toEqual([
+      "Same studio",
+      "Famous",
+      "Obscure",
+    ]);
+  });
+
+  it("shows one edition of each game, none of its own, and only what can be suggested", async () => {
+    const original = await game("Original", "soulslike");
+    const remaster = await game("Remaster", "soulslike", { parentGameId: original.id });
+    await game("Remake", "soulslike", { parentGameId: original.id });
+    const other = await game("Other", "soulslike", { popularity: 50 });
+    await game("Other, the remaster", "soulslike", { parentGameId: other.id });
+    await game("No art", "soulslike", { coverUrl: null });
+    await game("Some DLC", "soulslike", { kind: "dlc" });
+    for (const base of [original, remaster])
+      expect(titles(await listSimilarGames(db, base.id))).toEqual(["Other, the remaster"]);
+  });
+});
+
+describe("a player's taste", () => {
+  it("goes by ratings first, then by what they did", async () => {
+    const user = await insertUser(db);
+    const made = await Promise.all(
+      ["Loved", "Liked", "Hated", "Pinned", "Finished", "Dropped", "Queued", "Hooked"].map(
+        (title) => insertGame(db, { title }),
+      ),
+    );
+    const [loved, liked, hated, pinned, finished, dropped, queued, hooked] = made.map((g) => g.id);
+    await logSave(db, user.id, { gameId: loved!, rating: 9 });
+    await logSave(db, user.id, { gameId: liked!, rating: 7 });
+    // Their last word counts: they liked it once.
+    await logSave(db, user.id, { gameId: hated!, rating: 10 });
+    await logSave(db, user.id, { gameId: hated!, rating: 2, isReplay: true });
+    await setSlots(db, user.id, [pinned!, null, null, null]);
+    await setStatus(db, user.id, finished!, "finished");
+    await setStatus(db, user.id, dropped!, "dropped");
+    await setStatus(db, user.id, queued!, "queued");
+    await setStatus(db, user.id, hooked!, "paused");
+    await db.insert(playtimeSnapshots).values({
+      userId: user.id,
+      provider: "steam",
+      externalGameId: "1",
+      gameId: hooked!,
+      minutesTotal: 90 * 60,
+    });
+
+    const taste = await listTaste(db, user.id);
+    expect(taste.map((g) => [g.title, g.why])).toEqual([
+      ["Pinned", "loved"],
+      ["Loved", "loved"],
+      ["Hooked", "played"],
+      ["Finished", "played"],
+      ["Liked", "liked"],
+      ["Queued", "wanted"],
+      ["Dropped", "disliked"],
+      ["Hated", "disliked"],
+    ]);
+    expect(taste[0]!.weight).toBe(1);
+    expect(taste.at(-1)!.weight).toBeLessThan(-0.5);
+    expect(await listTaste(db, (await insertUser(db)).id)).toEqual([]);
+  });
+});
+
+describe("games picked for a player", () => {
+  it("suggests what's like the games they love, with the reason, and nothing they have", async () => {
+    const user = await insertUser(db);
+    const spire = await game("Spire", "deckbuilder roguelike");
+    const souls = await game("Souls", "soulslike fantasy");
+    await game("Card game", "deckbuilder roguelike 2d");
+    await game("Hard game", "soulslike fantasy 3d");
+    const queued = await game("Queued card game", "deckbuilder roguelike");
+    const played = await game("Played card game", "deckbuilder roguelike");
+    await game("Played card game, the remaster", "deckbuilder", { parentGameId: played.id });
+    await game("Farm", "life-sim cozy");
+    await logSave(db, user.id, { gameId: spire.id, rating: 10 });
+    await logSave(db, user.id, { gameId: souls.id, rating: 8 });
+    await logSave(db, user.id, { gameId: played.id, rating: 5 });
+    await setStatus(db, user.id, queued.id, "queued");
+
+    const suggested = await suggestGames(db, user.id);
+    expect(suggested.map((s) => [s.game.title, s.because.title, s.because.why])).toEqual([
+      ["Card game", "Spire", "loved"],
+      ["Hard game", "Souls", "loved"],
+    ]);
+  });
+
+  it("has nothing to say to someone with nothing logged, or only games they disliked", async () => {
+    const user = await insertUser(db);
+    const base = await game("Base", "soulslike");
+    await game("Alike", "soulslike");
+    expect(await suggestGames(db, user.id)).toEqual([]);
+    await logSave(db, user.id, { gameId: base.id, rating: 1 });
+    expect(await suggestGames(db, user.id)).toEqual([]);
+  });
+
+  it("counts games like the ones they disliked against", async () => {
+    const user = await insertUser(db);
+    const loved = await game("Loved", "roguelike fantasy");
+    const hated = await game("Hated", "soulslike sci-fi");
+    await game("Half of each", "roguelike soulslike");
+    await game("A third as close", "roguelike life-sim cozy 2d");
+    await logSave(db, user.id, { gameId: loved.id, rating: 10 });
+    expect((await suggestGames(db, user.id)).map((s) => s.game.title)).toEqual([
+      "Half of each",
+      "A third as close",
+    ]);
+    await logSave(db, user.id, { gameId: hated.id, rating: 1 });
+    expect((await suggestGames(db, user.id)).map((s) => s.game.title)).toEqual([
+      "A third as close",
+    ]);
+  });
+
+  it("leaves out what's not for them, until they take it back", async () => {
+    const user = await insertUser(db, { handle: "ana" });
+    const other = await insertUser(db);
+    const base = await game("Base", "soulslike");
+    const alike = await game("Alike", "soulslike");
+    for (const { id } of [user, other]) await logSave(db, id, { gameId: base.id, rating: 9 });
+
+    await hideSuggestion(db, user.id, alike.id);
+    await hideSuggestion(db, user.id, alike.id); // twice is fine
+    expect(await suggestGames(db, user.id)).toEqual([]);
+    expect(await suggestGames(db, other.id)).toHaveLength(1);
+    expect((await exportAccountData(db, user.id)).notForMe).toMatchObject([
+      { game: { title: "Alike", slug: alike.slug } },
+    ]);
+
+    await showSuggestionAgain(db, user.id, alike.id);
+    expect(await suggestGames(db, user.id)).toHaveLength(1);
+    await expect(
+      hideSuggestion(db, user.id, "00000000-0000-4000-8000-000000000000"),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("mixes reasons in a short list, and gives each its row in a long one", async () => {
+    const user = await insertUser(db);
+    const spire = await game("Spire", "deckbuilder");
+    const farm = await game("Farm", "life-sim");
+    for (let n = 1; n <= 8; n++) await game(`Cards ${n}`, "deckbuilder");
+    for (let n = 1; n <= 4; n++) await game(`Farm ${n}`, "life-sim 2d");
+    await game("Lonely", "soulslike");
+    const souls = await game("Souls", "soulslike");
+    await logSave(db, user.id, { gameId: spire.id, rating: 10 });
+    await logSave(db, user.id, { gameId: farm.id, rating: 8 });
+    await logSave(db, user.id, { gameId: souls.id, rating: 8 });
+
+    // Ten games: five at most for each of the three reasons.
+    const mixed = await suggestGames(db, user.id, { limit: 10 });
+    const reasons = mixed.map((s) => s.because.title);
+    expect(["Spire", "Farm", "Souls"].map((r) => reasons.filter((t) => t === r).length)).toEqual([
+      5, 4, 1,
+    ]);
+    // One game doesn't make a row.
+    const rows = await suggestInRows(db, user.id, { each: 5 });
+    expect(rows.map((r) => [r.because.title, r.games.length])).toEqual([
+      ["Spire", 5],
+      ["Farm", 4],
+    ]);
+  });
+
+  it("changes from one day to the next, not from one visit to the next", async () => {
+    const user = await insertUser(db);
+    const base = await game("Base", "deckbuilder");
+    for (let n = 1; n <= 12; n++) await game(`Cards ${n}`, "deckbuilder");
+    await logSave(db, user.id, { gameId: base.id, rating: 10 });
+    const on = async (day: string) =>
+      titles((await suggestGames(db, user.id, { day })).map((s) => s.game));
+    const monday = await on("2026-12-21");
+    expect(await on("2026-12-21")).toEqual(monday);
+    expect(await on("2026-12-22")).not.toEqual(monday);
+  });
+
+  it("takes the similar games from whoever remembers them", async () => {
+    const user = await insertUser(db);
+    const base = await insertGame(db, { title: "Base" });
+    const known = await insertGame(db, { title: "Remembered" });
+    await logSave(db, user.id, { gameId: base.id, rating: 10 });
+    const asked: string[] = [];
+    const suggested = await suggestGames(db, user.id, {
+      similar: async (gameId) => {
+        asked.push(gameId);
+        return [{ id: known.id, match: 0.5 }];
+      },
+    });
+    expect(asked).toEqual([base.id]);
+    expect(suggested[0]!.game.title).toBe("Remembered");
+  });
+});
+
+describe("games the people they follow love", () => {
+  it("lists what friends rated 4 blocks or more, once each, most loved first", async () => {
+    const [me, ana, ben, blocked, stranger] = await Promise.all(
+      ["Me", "Ana", "Ben", "Blocked", "Stranger"].map((name) => insertUser(db, { name })),
+    );
+    const [both, one, meh, mine] = await Promise.all(
+      ["Both love it", "Ana loves it", "Ben is not sure", "I have it"].map((title) =>
+        insertGame(db, { title }),
+      ),
+    );
+    for (const friend of [ana, ben, blocked]) await follow(db, me!.id, friend!.id);
+    await logSave(db, ana!.id, { gameId: both!.id, rating: 8 });
+    await logSave(db, ben!.id, { gameId: both!.id, rating: 9 });
+    await logSave(db, ben!.id, { gameId: both!.id, rating: 10, isReplay: true });
+    await logSave(db, ana!.id, { gameId: one!.id, rating: 10 });
+    await logSave(db, ben!.id, { gameId: meh!.id, rating: 7 });
+    await logSave(db, ana!.id, { gameId: mine!.id, rating: 10 });
+    await setStatus(db, me!.id, mine!.id, "wishlist");
+    await logSave(db, blocked!.id, { gameId: meh!.id, rating: 10 });
+    await blockUser(db, me!.id, blocked!.id);
+    await logSave(db, stranger!.id, { gameId: meh!.id, rating: 10 });
+
+    const loved = await gamesFriendsLove(db, me!.id);
+    expect(loved.map((g) => [g.game.title, g.friends.map((f) => f.name)])).toEqual([
+      ["Both love it", ["Ben", "Ana"]],
+      ["Ana loves it", ["Ana"]],
+    ]);
+    await hideSuggestion(db, me!.id, one!.id);
+    expect(await gamesFriendsLove(db, me!.id)).toHaveLength(1);
+  });
+});

@@ -176,6 +176,13 @@
       "when": 1798147533727,
       "tag": "0024_suspensions_and_appeals",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798150453099,
+      "tag": "0025_hidden_suggestions",
+      "breakpoints": true
     }
   ]
 }
