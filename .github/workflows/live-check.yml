@@ -1,0 +1,29 @@
+name: Live site check
+
+# After every deployment to production, and once a day in case the site stopped working by itself.
+# A failure after a deployment is a red cross on its commit; GitHub emails you about the daily one.
+
+on:
+  deployment_status:
+  schedule:
+    - cron: "43 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Does the live site work?
+    if: >-
+      github.event_name != 'deployment_status' ||
+      (github.event.deployment_status.state == 'success' &&
+      github.event.deployment_status.environment == 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/check-live.mjs https://thememcard.com

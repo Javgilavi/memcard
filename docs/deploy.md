@@ -82,19 +82,23 @@ use, so what you see is always current.
   - **AI-training and SEO crawlers are refused by Vercel itself** (`routes` in `vercel.json`, from the list in
     `lib/crawlers.ts`), and `proxy.ts` runs only for them (on other hosts) and for broken addresses. On Vercel a proxy
     run counts like a page.
-  - **Programs that pose as a browser are checked by Vercel** before any page runs: the `challenge` rule in
-    `vercel.json`, explained in `lib/crawlers.ts`. It only concerns requests that claim to be a click on one of our
-    links but look like none a browser makes. People hardly ever meet it: someone signed out who opens a link in a new
-    tab in their first second on the site, or whose browser has no service workers, sees "We're verifying your browser"
-    for a moment, at most once an hour. The price: signed out and with JavaScript turned off, links lead no further
-    than that check.
+  - **Programs that pose as a browser get a small fixed page** instead of the one they ask for, so nothing runs
+    (`app/browser-check`, chosen by `POSING_AS_A_CLICK` in `next.config.ts` and explained in `lib/crawlers.ts`). It only
+    concerns page loads that claim to be a click on one of our links but look like none a browser makes. People hardly
+    ever meet it, and a browser passes it by itself in a moment, once per visit; with cookies or JavaScript turned off
+    it lets them in all the same. Vercel has a check of its own (the `challenge` action), but it can refuse a real
+    browser for good, so we don't use it.
   - **Functions go back to sleep quickly:** few database connections, closed after half a second (`packages/db`).
   - **Vercel's cache keeps only what's asked for again:** not every game's page data (`lib/catalogue-cache.ts`).
   - **No pictures are resized by Vercel**, and links ask for their page only when someone is about to use them.
 
   `e2e/hosting-costs.spec.ts`, `anonymous-cache.spec.ts` and `crawlers.spec.ts` fail if any of this comes undone. To see
-  what's using the allowance, open **Observability** in Vercel and group function runs by route or user agent; what the
-  rules turned away is under **Firewall**.
+  what's using the allowance, open **Observability** in Vercel and group function runs by route or user agent; what
+  Vercel itself refused is under **Firewall**.
+- **Is it still up?** GitHub tries the live site after every deployment and once a day
+  (`.github/workflows/live-check.yml`): pages, the database, link pictures and the rules for crawlers. A failure after a
+  deployment is a red cross on its commit; about the daily one, GitHub emails you. To check at any other time, run
+  `node scripts/check-live.mjs https://thememcard.com` or start **Live site check** under **Actions** on GitHub.
 - **Not for business:** the Vercel Hobby plan is for non-commercial use. Neon's free plan has 0.5 GB of
   storage, far more than a test needs.
 

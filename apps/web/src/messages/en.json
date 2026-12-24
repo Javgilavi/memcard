@@ -29,7 +29,10 @@
     "shortcutSearch": "Search",
     "offlineTitle": "You're offline",
     "offlineBody": "memcard needs a connection to load this page. It will try again as soon as you're back online.",
-    "offlineRetry": "Try again"
+    "offlineRetry": "Try again",
+    "checkTitle": "Just a moment",
+    "checkBody": "This stops programs that copy the whole site. If the page doesn't open by itself, open it here.",
+    "checkButton": "Open the page"
   },
   "nav": {
     "search": "Search games",

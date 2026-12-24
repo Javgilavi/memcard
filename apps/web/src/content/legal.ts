@@ -76,7 +76,7 @@ export const privacy: LegalSection[] = [
     id: "cookies",
     title: "Cookies",
     body: [
-      "Only cookies the site needs to work: the ones that keep you signed in, a ten-minute one while you connect Steam, one that remembers you closed the daily puzzle's banner, and one from our host if it had to check that you're a browser and not a program copying the site. Your browser also remembers, in its own storage, when you last read What's new; that never leaves your device. No tracking or advertising cookies, so there's no cookie banner.",
+      "Only cookies the site needs to work: the ones that keep you signed in, a ten-minute one while you connect Steam, one that remembers you closed the daily puzzle's banner, and one that remembers, until you close your browser, that you're not a program copying the site. Your browser also remembers, in its own storage, when you last read What's new; that never leaves your device. No tracking or advertising cookies, so there's no cookie banner.",
     ],
   },
   {

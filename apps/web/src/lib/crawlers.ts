@@ -15,8 +15,8 @@
  *   changing names. They say each page was reached by clicking a link of ours, but ask for it in
  *   a way our pages never make a browser ask: Next fetches the next page from inside this one,
  *   and full loads (new tab, reload, a form) go through public/sw.js, which adds a header. So
- *   when a click has neither, and nobody is signed in, Vercel first checks for a real browser
- *   (the `challenge` rule in vercel.json). One that is passes by itself in a moment.
+ *   when a click has neither, and nobody is signed in, the answer is a small fixed page
+ *   (app/browser-check, chosen in next.config.ts) that a browser passes by itself in a moment.
  *
  * Names are the user-agent tokens each company documents. Google-Extended and
  * Applebot-Extended are robots.txt tokens only (they never appear in a user agent).

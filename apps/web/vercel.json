@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "buildCommand": "bash ../../scripts/vercel-build.sh",
-  "ignoreCommand": "[ \"$VERCEL_GIT_COMMIT_REF\" != \"main\" ] && [ \"$VERCEL_GIT_COMMIT_REF\" != \"ccr-3e2d765a-metbr3\" ]",
+  "ignoreCommand": "[ \"$VERCEL_GIT_COMMIT_REF\" != \"main\" ]",
   "routes": [
     {
       "src": "/(?!robots\\.txt$).*",
@@ -28,39 +28,6 @@
       ],
       "mitigate": {
         "action": "deny"
-      }
-    },
-    {
-      "src": "/(?!api/|media/|covers/|icons/|_next/|\\.well-known/|robots\\.txt$).*",
-      "methods": ["GET"],
-      "has": [
-        {
-          "type": "header",
-          "key": "sec-fetch-mode",
-          "value": "navigate"
-        },
-        {
-          "type": "header",
-          "key": "sec-fetch-site",
-          "value": "same-origin"
-        }
-      ],
-      "missing": [
-        {
-          "type": "header",
-          "key": "service-worker-navigation-preload"
-        },
-        {
-          "type": "cookie",
-          "key": "better-auth.session_token"
-        },
-        {
-          "type": "cookie",
-          "key": "__Secure-better-auth.session_token"
-        }
-      ],
-      "mitigate": {
-        "action": "challenge"
       }
     }
   ],

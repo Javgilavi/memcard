@@ -38,6 +38,28 @@ const VISITOR_PAGES = [
   },
 ];
 
+/**
+ * A page load that claims to be a click on one of our links but looks like none a browser makes:
+ * programs that copy the site while posing as one (lib/crawlers.ts explains how they're told
+ * apart). It gets app/browser-check in place of the page, which a browser passes by itself at once.
+ * Not for forms being sent (they have a content type), players who are signed in, or files.
+ */
+const POSING_AS_A_CLICK = {
+  source: "/:path((?!api/|media/|covers/|icons/|_next/|\\.well-known/|robots\\.txt$).*)",
+  has: [
+    { type: "header" as const, key: "sec-fetch-mode", value: "navigate" },
+    { type: "header" as const, key: "sec-fetch-site", value: "same-origin" },
+  ],
+  missing: [
+    { type: "header" as const, key: "service-worker-navigation-preload" },
+    { type: "header" as const, key: "content-type" },
+    { type: "cookie" as const, key: "memcard-browser" },
+    ...NO_SESSION,
+  ],
+};
+// `next dev` has no service worker, and nobody copying it.
+const production = process.env.NODE_ENV === "production";
+
 /** Asks for Markdown and not for a web page, as AI assistants do. */
 const WANTS_MARKDOWN = {
   has: [{ type: "header" as const, key: "accept", value: ".*text/markdown.*" }],
@@ -122,6 +144,7 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return {
       beforeFiles: [
+        ...(production ? [{ ...POSING_AS_A_CLICK, destination: "/browser-check" }] : []),
         // Programs that ask for Markdown get the game's light version: the same for everyone and
         // far cheaper than the page.
         { source: "/games/:slug([^/.]+)", ...WANTS_MARKDOWN, destination: "/games/:slug/md" },
@@ -150,7 +173,7 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: [
           // `next dev` needs eval and a websocket, so only builds get it.
-          ...(process.env.NODE_ENV === "production"
+          ...(production
             ? [{ key: "Content-Security-Policy", value: CONTENT_SECURITY_POLICY }]
             : []),
           // Browsers ignore it over plain http, so local builds are unaffected.
@@ -191,6 +214,18 @@ const nextConfig: NextConfig = {
           { key: "Vercel-Cache-Tag", value: tags },
         ],
       })),
+      // Browsers never keep the check as if it were the page. After the rules above, so it wins.
+      ...(production
+        ? [
+            {
+              ...POSING_AS_A_CLICK,
+              headers: [
+                { key: "Cache-Control", value: "no-store" },
+                { key: "Vercel-CDN-Cache-Control", value: "max-age=86400" },
+              ],
+            },
+          ]
+        : []),
       {
         // Every crawler starts here, again and again. It changes with the code only.
         source: "/robots.txt",

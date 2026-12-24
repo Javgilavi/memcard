@@ -1,8 +1,7 @@
 import { readFileSync } from "node:fs";
-import { createServer, request as httpRequest, type IncomingHttpHeaders } from "node:http";
-import type { AddressInfo } from "node:net";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { BLOCKED_CRAWLERS, isBlockedCrawler } from "../src/lib/crawlers";
+import { audit } from "./helpers";
 
 // Training and SEO crawlers are turned away; AI assistants and search engines are welcome
 // (lib/crawlers.ts, vercel.json, proxy.ts, app/robots.ts).
@@ -28,36 +27,18 @@ const ua = {
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 (compatible; meta-webindexer/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler))",
 };
 
-type Condition = { type: "header" | "cookie"; key: string; value?: string };
-type Rule = {
-  src: string;
-  methods?: string[];
-  has?: Condition[];
-  missing?: Condition[];
-  mitigate: { action: string };
-};
+type Rule = { src: string; has: { value: string }[]; mitigate: { action: string } };
 const { routes } = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8")) as {
   routes: Rule[];
 };
 
-/** What Vercel does with a request before it reaches the site: the first rule that fits. */
-function verdict(address: string, headers: IncomingHttpHeaders, method = "GET") {
-  const path = new URL(address, "http://localhost").pathname;
-  const cookies = new Map(
-    (headers.cookie ?? "").split("; ").map((c) => [c.split("=")[0], c] as const),
-  );
-  const holds = ({ type, key, value }: Condition) => {
-    const found = type === "cookie" ? cookies.get(key) : headers[key];
-    return found !== undefined && (!value || new RegExp(`^(?:${value})$`).test(String(found)));
-  };
-  return routes.find(
-    (rule) =>
-      new RegExp(`^(?:${rule.src})$`).test(path) &&
-      (!rule.methods || rule.methods.includes(method)) &&
-      (rule.has ?? []).every(holds) &&
-      !(rule.missing ?? []).some(holds),
+/** What Vercel does with a visitor before it reaches the site: the first rule for its name. */
+const verdict = (path: string, agent: string) =>
+  routes.find(
+    ({ src, has }) =>
+      new RegExp(`^(?:${src})$`).test(path) &&
+      has.every(({ value }) => new RegExp(`^(?:${value})$`).test(agent)),
   )?.mitigate.action;
-}
 
 test("training crawlers get a 403 everywhere but robots.txt", async ({ request }) => {
   for (const agent of [ua.gptbot, ua.claudebot, ua.elevenlabs]) {
@@ -107,86 +88,143 @@ test("robots.txt names the welcome and the blocked", async ({ request }) => {
 test("Vercel refuses the crawlers the site refuses, and nobody else", () => {
   const { gptbot, claudebot, elevenlabs, ...welcome } = ua;
   for (const agent of [gptbot, claudebot, elevenlabs]) {
-    expect(verdict("/games/hades", { "user-agent": agent }), agent).toBe("deny");
-    expect(verdict("/robots.txt", { "user-agent": agent }), agent).toBeUndefined();
+    expect(verdict("/games/hades", agent), agent).toBe("deny");
+    expect(verdict("/robots.txt", agent), agent).toBeUndefined();
   }
   for (const agent of Object.values(welcome))
-    for (const path of ["/", "/games/hades", "/community?game=hades", "/robots.txt"])
-      expect(verdict(path, { "user-agent": agent }), `${agent} ${path}`).toBeUndefined();
+    for (const path of ["/", "/games/hades", "/community", "/robots.txt"])
+      expect(verdict(path, agent), `${agent} ${path}`).toBeUndefined();
   // Share pictures are for the apps that show link previews; robots.txt says so.
   const picture = "/games/hades/opengraph-image";
-  expect(verdict(picture, { "user-agent": ua.metaSearch })).toBe("deny");
+  expect(verdict(picture, ua.metaSearch)).toBe("deny");
   for (const agent of [ua.facebook, ua.whatsapp, ua.discord])
-    expect(verdict(picture, { "user-agent": agent }), agent).toBeUndefined();
+    expect(verdict(picture, agent), agent).toBeUndefined();
 });
 
-// Someone who clicks a link of ours never asks for the whole page the way a copying program does:
-// the page fetches the next one itself, or its service worker adds a header (public/sw.js). So
-// Vercel checks only requests that claim to be such a click and carry neither.
-test("Vercel checks clicks that no browser makes, and never a browser's own", async ({
-  browser,
-  baseURL,
-}) => {
-  const seen: { address: string; headers: IncomingHttpHeaders }[] = [];
-  // Between the browser and the site, to see each request exactly as Vercel would.
-  const recorder = createServer((asked, answer) => {
-    if (asked.headers["sec-fetch-dest"] === "document" || asked.headers.rsc)
-      seen.push({ address: asked.url ?? "", headers: asked.headers });
-    const passed = httpRequest(
-      new URL(asked.url ?? "/", baseURL),
-      { method: asked.method, headers: asked.headers },
-      (response) => {
-        answer.writeHead(response.statusCode ?? 502, response.headers);
-        response.pipe(answer);
-      },
-    );
-    passed.on("error", () => answer.destroy());
-    asked.pipe(passed);
-  });
-  await new Promise<void>((ready) => recorder.listen(0, ready));
-  const site = `http://localhost:${(recorder.address() as AddressInfo).port}`;
-  const context = await browser.newContext();
-  try {
-    const page = await context.newPage();
-    await page.goto(`${site}/games/hades`);
-    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+// Programs that copy the site while posing as a browser say they clicked a link of ours, but no
+// browser's click looks like theirs (lib/crawlers.ts). They get a small page that costs nothing.
+const CLICK = {
+  "sec-fetch-mode": "navigate",
+  "sec-fetch-dest": "document",
+  "sec-fetch-site": "same-origin",
+};
+const CHECK = /<title>Just a moment/;
 
-    const card = page.locator('main a[href^="/games/"]').first();
-    const address = (await card.getAttribute("href")) ?? "";
-    // In a new tab, then the same link in this one, then that page once more.
-    const [tab] = await Promise.all([
-      context.waitForEvent("page"),
-      card.click({ modifiers: ["ControlOrMeta"] }),
-    ]);
-    await tab.waitForLoadState();
-    await card.click();
-    await expect(page).toHaveURL(`${site}${address}`);
-    await page.reload();
-    // The search box is a form: the browser loads its results as a page of their own.
-    await page.goto(`${site}/community`);
-    await page.locator(".community-search-form input").fill("hades");
-    await page.locator(".community-search-form input").press("Enter");
-    await expect(page).toHaveURL(/community\?.*hades/);
-  } finally {
-    await context.close();
-    recorder.closeAllConnections();
-    recorder.close();
+test("clicks that no browser makes get the browser check, not the page", async ({ request }) => {
+  const ask = async (path: string, headers: Record<string, string> = {}) =>
+    request.get(path, { headers: { ...CLICK, ...headers }, maxRedirects: 0 });
+
+  for (const path of ["/", "/games/hades", "/games?genre=rpg", "/sign-in?next=/games/hades"]) {
+    const answer = await ask(path);
+    expect(answer.status(), path).toBe(200);
+    expect(await answer.text(), path).toMatch(CHECK);
+    expect((await answer.body()).length, path).toBeLessThan(5000);
+    // Neither browsers nor Vercel may keep it as if it were the page.
+    expect(answer.headers()["cache-control"], path).toBe("no-store");
   }
+  // What a real browser or a player sends gets the page.
+  const real: Record<string, string>[] = [
+    { "service-worker-navigation-preload": "true" },
+    { "sec-fetch-site": "cross-site" },
+    { "sec-fetch-site": "none" },
+    { cookie: "a=b; memcard-browser=1" },
+    { cookie: "better-auth.session_token=x" },
+    { cookie: "__Secure-better-auth.session_token=x" },
+  ];
+  for (const headers of real)
+    expect(await (await ask("/games/hades", headers)).text(), JSON.stringify(headers)).toContain(
+      "Hades",
+    );
+  // Files and the API aren't pages.
+  for (const path of ["/robots.txt", "/covers/hades.webp", "/api/v1/games?limit=1"])
+    expect((await ask(path)).headers()["content-type"], path).not.toContain("text/html");
+});
 
-  const clicks = seen.filter(({ headers }) => headers["sec-fetch-site"] === "same-origin");
-  expect(clicks.length).toBeGreaterThan(3);
-  for (const { address, headers } of seen)
-    expect(verdict(address, headers), `${address} ${JSON.stringify(headers)}`).toBeUndefined();
+/** Loads a page as a whole, the way a link does without scripts or in a new tab. */
+const loadWhole = (page: Page, address: string) =>
+  page.evaluate((to) => {
+    location.href = to;
+  }, address);
 
-  const whole = clicks.find(({ headers }) => headers["sec-fetch-dest"] === "document");
-  expect(whole).toBeDefined();
-  const { "service-worker-navigation-preload": _, ...copied } = whole?.headers ?? {};
-  for (const path of ["/", "/games/hades", "/community?game=hades", "/sign-in?next=/games/hades"])
-    expect(verdict(path, copied), path).toBe("challenge");
-  // Players who are signed in are never checked, whatever their browser sends.
-  for (const name of ["better-auth.session_token", "__Secure-better-auth.session_token"])
-    expect(verdict("/games/hades", { ...copied, cookie: `a=b; ${name}=x` })).toBeUndefined();
-  expect(verdict("/api/auth/get-session", copied)).toBeUndefined();
-  expect(verdict("/games/hades", { ...copied, "sec-fetch-site": "cross-site" })).toBeUndefined();
-  expect(verdict("/games/hades", { ...copied, "sec-fetch-site": "none" })).toBeUndefined();
+test("browsing never meets the check", async ({ page, context }) => {
+  await page.goto("/games/hades");
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  const card = page.locator('main a[href^="/games/"]').first();
+  const address = (await card.getAttribute("href")) ?? "";
+  // In a new tab, then the same link in this one, then that page once more.
+  const [tab] = await Promise.all([
+    context.waitForEvent("page"),
+    card.click({ modifiers: ["ControlOrMeta"] }),
+  ]);
+  await tab.waitForLoadState();
+  await card.click();
+  await expect(page).toHaveURL(new RegExp(`${address}$`));
+  await page.reload();
+  // The search box is a form: the browser loads its results as a page of their own.
+  await page.goto("/community");
+  await page.locator(".community-search-form input").fill("hades");
+  await page.locator(".community-search-form input").press("Enter");
+  await expect(page).toHaveURL(/community\?.*hades/);
+  // Meeting it would have left its cookie.
+  expect((await context.cookies()).map((c) => c.name)).not.toContain("memcard-browser");
+});
+
+test("a browser without a service worker passes the check by itself, once", async ({ browser }) => {
+  const context = await browser.newContext({ serviceWorkers: "block" });
+  const page = await context.newPage();
+  const loads: string[] = [];
+  page.on("request", (r) => {
+    if (r.isNavigationRequest()) loads.push(`${r.method()} ${new URL(r.url()).pathname}`);
+  });
+  await page.goto("/community");
+  await loadWhole(page, "/games/hades?from=check");
+  await expect(page.getByRole("heading", { level: 1, name: "Hades" })).toBeVisible();
+  await expect(page).toHaveURL(/\/games\/hades\?from=check$/);
+  expect(loads).toEqual(["GET /community", "GET /games/hades", "GET /games/hades"]);
+  await loadWhole(page, "/games/celeste");
+  await expect(page.getByRole("heading", { level: 1, name: "Celeste" })).toBeVisible();
+  expect(loads.slice(3)).toEqual(["GET /games/celeste"]);
+  // Back leads to the page, not to the check.
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Hades" })).toBeVisible();
+  await context.close();
+});
+
+test("without cookies or scripts the check still lets people in", async ({ browser }) => {
+  const noCookies = await browser.newContext({ serviceWorkers: "block" });
+  await noCookies.addInitScript(() => {
+    Object.defineProperty(document, "cookie", { get: () => "", set: () => {} });
+  });
+  const page = await noCookies.newPage();
+  await page.goto("/community");
+  for (const [path, name] of [
+    ["/games?genre=rpg", "Browse"],
+    ["/games/hades", "Hades"],
+    ["/changelog", "What's new"],
+  ] as const) {
+    await loadWhole(page, path);
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`${path.replace("?", "\\?")}$`));
+  }
+  await noCookies.close();
+
+  const noScripts = await browser.newContext({ javaScriptEnabled: false });
+  const plain = await noScripts.newPage();
+  await plain.goto("/games/hades");
+  await plain.getByRole("contentinfo").getByRole("link", { name: "What's new" }).click();
+  await expect(plain.getByRole("heading", { name: "Just a moment" })).toBeVisible();
+  await plain.getByRole("button", { name: "Open the page" }).click();
+  await expect(plain.getByRole("heading", { level: 1, name: "What's new" })).toBeVisible();
+  await expect(plain).toHaveURL(/\/changelog$/);
+  await noScripts.close();
+});
+
+test("the check is accessible, and its own address leads home", async ({ page, request }) => {
+  await page.goto("/browser-check");
+  await expect(page).toHaveURL(/\/$/);
+  const html = await (await request.get("/games/hades", { headers: CLICK })).text();
+  await page.goto("about:blank");
+  await page.setContent(html.replace(/<script>[\s\S]*<\/script>/, ""));
+  await expect(page.getByRole("button", { name: "Open the page" })).toBeVisible();
+  await audit(page);
 });
