@@ -46,7 +46,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     alternates: { canonical: path },
     // An empty list is a thin page: not worth a search result yet.
-    ...(list.items.length === 0 || list.isHidden ? { robots: { index: false } } : {}),
+    ...(list.items.length === 0 || list.isPrivate || list.isHidden
+      ? { robots: { index: false } }
+      : {}),
     openGraph: { ...openGraphBase, title: list.title, description, url: path },
   };
 }
@@ -59,8 +61,9 @@ export default async function ListPage({ params }: Props) {
   const isMe = viewer?.id === profile.id;
   const path = `/u/${encodeURIComponent(profile.handle)}/shelves/${list.id}`;
   const db = getDb();
-  // A shelf moderators hid is closed to likes and comments too.
-  const [likes, comments, commentCounts, moderator, blocked] = list.isHidden
+  // Only its owner sees it: nothing to like, talk about or share.
+  const closed = list.isPrivate || list.isHidden;
+  const [likes, comments, commentCounts, moderator, blocked] = closed
     ? [null, null, null, false, false]
     : await Promise.all([
         getListLikes(db, list.id, viewer?.id),
@@ -104,11 +107,13 @@ export default async function ListPage({ params }: Props) {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <h2 className="min-w-0 text-3xl font-bold break-words">{list.title}</h2>
             <div className="flex flex-wrap items-center gap-2">
-              <ShareButton
-                path={path}
-                text={t("lists.shareText", { title: list.title, name: profile.name })}
-                label={t("lists.share")}
-              />
+              {closed ? null : (
+                <ShareButton
+                  path={path}
+                  text={t("lists.shareText", { title: list.title, name: profile.name })}
+                  label={t("lists.share")}
+                />
+              )}
               {isMe ? (
                 <Link href={`${path}/edit`} className={buttonClass("secondary", "px-3 py-1.5")}>
                   {t("lists.edit")}
@@ -141,6 +146,10 @@ export default async function ListPage({ params }: Props) {
           {list.isHidden ? (
             <p role="note" className="border-l-4 border-signal pl-3 text-sm">
               {t("safety.shelfHidden")}
+            </p>
+          ) : list.isPrivate ? (
+            <p role="note" className="border-l-4 border-line pl-3 text-sm">
+              {t("lists.privateNote")}
             </p>
           ) : null}
           {viewer && !isMe ? (

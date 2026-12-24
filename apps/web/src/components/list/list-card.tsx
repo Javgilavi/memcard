@@ -3,6 +3,7 @@ import Link from "@/components/ui/link";
 import { formatDate } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
 import { MiniCard } from "../game/game-card";
+import { Avatar } from "../profile/avatar";
 import { Mono } from "../ui/primitives";
 
 export const gameCount = (count: number) =>
@@ -14,10 +15,10 @@ export function ListCard({
   href,
   owner,
 }: {
-  /** Hidden by moderators: only its owner's own listing has it. */
-  list: Omit<ListPreview, "isHidden"> & { isHidden?: boolean };
+  /** `isPrivate` and `isHidden`: only in its owner's own listing. */
+  list: Omit<ListPreview, "isPrivate" | "isHidden"> & { isPrivate?: boolean; isHidden?: boolean };
   href: string;
-  owner?: { name: string };
+  owner?: { name: string; image: string | null };
 }) {
   // Always four places, like a memory card's slots; unused ones stay empty.
   const slots = [0, 1, 2, 3].map((i) => list.games[i]);
@@ -47,7 +48,12 @@ export function ListCard({
           {list.title}
         </h3>
         {owner ? (
-          <p className="text-sm text-ink-muted">{t("lists.by", { name: owner.name })}</p>
+          <p className="mt-1 flex min-w-0 items-center gap-1.5 text-sm text-ink-muted">
+            <span aria-hidden="true" className="shrink-0">
+              <Avatar user={owner} size={20} />
+            </span>
+            <span className="truncate">{t("lists.by", { name: owner.name })}</span>
+          </p>
         ) : null}
         <Mono>
           {[
@@ -55,6 +61,7 @@ export function ListCard({
             list.ranked ? t("lists.rankedBadge") : null,
             list.likes ? tn("likes.count", list.likes) : null,
             list.comments ? tn("comments.count", list.comments) : null,
+            list.isPrivate ? t("lists.privateBadge") : null,
             list.isHidden ? t("safety.hiddenBadge") : null,
           ]
             .filter(Boolean)

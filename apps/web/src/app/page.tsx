@@ -9,6 +9,7 @@ import {
   listFeed,
   listFrontPageReviews,
   listGamesToLog,
+  listRecentShelves,
   utcDay,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
@@ -194,12 +195,12 @@ export default async function HomePage() {
   ] = await Promise.all([
     cachedHomeRows(),
     // Visitors all see the same sections, so they come from a short cache; a
-    // signed-in player sees their own new review at once.
+    // signed-in player sees their own new review at once, and shelves by others.
     viewer
-      ? listFrontPageReviews(db, 6, { viewerId: viewer.id, safety }).then((reviews) => ({
-          reviews,
-          shelves: [],
-        }))
+      ? Promise.all([
+          listFrontPageReviews(db, 6, { viewerId: viewer.id, safety }),
+          safety ? listRecentShelves(db, 3, viewer.id) : [],
+        ]).then(([reviews, shelves]) => ({ reviews, shelves }))
       : cachedVisitorSections(),
     viewer ? listGamesToLog(db, viewer.id, 8) : Promise.resolve([]),
     viewer ? listFeed(db, viewer.id, { limit: 6, safety }) : Promise.resolve([]),
@@ -338,14 +339,25 @@ export default async function HomePage() {
         {viewer ? null : <Reviews reviews={reviews} likes={likes} viewer={viewer} />}
         {shelves.length > 0 ? (
           <section>
-            <SectionTitle>{t("home.shelves")}</SectionTitle>
+            <SectionTitle
+              action={
+                <Link
+                  href="/shelves"
+                  className="text-sm font-semibold text-signal-text hover:underline"
+                >
+                  {t("home.seeAll")} →
+                </Link>
+              }
+            >
+              {t("home.shelves")}
+            </SectionTitle>
             <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {shelves.map((shelf) => (
                 <li key={shelf.id}>
                   <ListCard
                     list={shelf}
                     owner={shelf.owner}
-                    href={`/u/${shelf.owner.handle}/shelves/${shelf.id}`}
+                    href={`/u/${encodeURIComponent(shelf.owner.handle)}/shelves/${shelf.id}`}
                   />
                 </li>
               ))}

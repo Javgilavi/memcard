@@ -70,7 +70,7 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 - [x] B1 · Follows and activity table; write activities from core — M · `DATA` — *v0.1: follows done; the feed reads saves directly, no separate activities table yet.*
 - [x] B2 · Feed page with cursor pagination — M · `UI` — *v0.1: on the home page; the home page shows the latest 6, `/feed` has everything, page by page.*
 - [x] B3 · Likes on reviews — S · `BOTH` — *On game pages, the home page and each review; the author gets a notification.*
-- [ ] B4 · Shelves: create, reorder, notes, visibility — L · `BOTH`
+- [x] B4 · Shelves: create, reorder, notes, visibility — L · `BOTH` — *Public or private; other players' shelves are listed, sorted and searched on `/shelves`.*
 - [x] B5 · Steam link (OpenID) and owned-games import with playtime — L · `DATA` — *v0.1: plus playtime-delta sessions every 6 h, private profiles via the user's own key, and League of Legends via the Riot API. Untested against live Steam/Riot until keys are added.*
 - [ ] B6 · Backloggd export and generic CSV import with a preview-and-match step — L · `DATA` — *Generic CSV import done (Settings → Import your games), with a preview and close-match checks. Backloggd has no export API, so it comes in through any CSV a player makes.*
 - [x] B7 · Import progress interface and unmatched-games resolver — M · `UI` — *Each game not found (or only closely matched) gets a search to pick the right game by hand, or Skip; counts of matched / picked by hand / skipped / still to pick update as the player decides, and the summary links to the diary and queue.*

@@ -99,7 +99,8 @@ export function MobileNav({
       href: "/games",
       label: t("nav.browse"),
       icon: ICONS.browse,
-      match: (p: string) => p.startsWith("/games") || p.startsWith("/search"),
+      match: (p: string) =>
+        p.startsWith("/games") || p.startsWith("/shelves") || p.startsWith("/search"),
     },
     ...(handle
       ? [

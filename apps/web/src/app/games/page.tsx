@@ -2,6 +2,7 @@ import { BROWSE_SORTS, type BrowseSort, genreStyle } from "@memcard/core";
 import type { Metadata } from "next";
 import { BrowseGrid } from "@/components/game/browse-grid";
 import { FilterSelect } from "@/components/game/filter-select";
+import { BrowseTabs } from "@/components/layout/browse-tabs";
 import { EmptyState } from "@/components/ui/empty-state";
 import Link from "@/components/ui/link";
 import { ScrollRow } from "@/components/ui/scroll-row";
@@ -77,6 +78,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
   return (
     <PageTransition>
       <div className="space-y-6">
+        <BrowseTabs active="games" />
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-4xl font-bold">{t("browse.title")}</h1>

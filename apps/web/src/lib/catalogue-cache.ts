@@ -137,7 +137,7 @@ const visitorSections = shared(
     ]);
     return { reviews, shelves };
   },
-  "front-page-sections",
+  "visitor-sections",
   300,
   [FRONT_PAGE_TAG],
 );

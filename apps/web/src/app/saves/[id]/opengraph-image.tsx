@@ -12,7 +12,7 @@ import {
   FramedCover,
   Muted,
   Quote,
-  renderCard,
+  renderPlayerCard,
   Title,
   truncate,
 } from "@/lib/share-card";
@@ -30,7 +30,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
     : null;
   if (!save) return cardNotFound();
   const cover = await coverForCard(save.game.coverUrl, 330);
-  return renderCard((text) => {
+  return renderPlayerCard((text) => {
     const name = truncate(text(save.author.name) || `@${save.author.handle}`, 40);
     return (
       <CardLayout aside={<FramedCover src={cover} genre={save.game.primaryGenre} width={330} />}>

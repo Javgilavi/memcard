@@ -770,6 +770,8 @@ export const lists = pgTable(
     description: text("description").notNull().default(""),
     /** Ranked lists show their order as numbers (1, 2, 3…); others are just a collection. */
     ranked: boolean("ranked").notNull().default(false),
+    /** Its owner keeps it to themselves. */
+    isPrivate: boolean("is_private").notNull().default(false),
     /** Hidden by a moderator after a report: only its owner still sees it, marked as hidden. */
     isHidden: boolean("is_hidden").notNull().default(false),
     ...timestamps,

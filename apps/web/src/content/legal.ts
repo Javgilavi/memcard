@@ -41,7 +41,7 @@ export const privacy: LegalSection[] = [
     id: "public",
     title: "What other people see",
     body: [
-      "Your profile, saves, ratings, reviews, shelves, comments, discussions, follows and badges are public, including to people who aren't signed in and to search engines. So are the games, hours and play days a connected Steam or Riot account brings in, even if they're private there. The hours of the day you played at are shown only to you. Your email, password, sessions, notifications, blocks, reports and connected-account IDs and keys are never shown to anyone.",
+      "Your profile, saves, ratings, reviews, shelves, comments, discussions, follows and badges are public, including to people who aren't signed in and to search engines. So are the games, hours and play days a connected Steam or Riot account brings in, even if they're private there. The hours of the day you played at and the shelves you mark as private are shown only to you. Your email, password, sessions, notifications, blocks, reports and connected-account IDs and keys are never shown to anyone.",
     ],
   },
   {

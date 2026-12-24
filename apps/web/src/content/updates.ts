@@ -34,6 +34,21 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-24-find-shelves",
+    date: "2026-12-24",
+    title: "Find other players' shelves, and keep some to yourself",
+    lines: [
+      "Browse now has a Shelves page: the most liked, the latest, and those by people you follow.",
+      "Search it by a shelf's name, or by a game to see which shelves it's on.",
+      "Home shows three shelves by other players, people you follow first.",
+      "A shelf can be private, so only you see it: a list of presents, or one that isn't finished. Share it whenever you like.",
+    ],
+    links: [
+      { label: "Shelves", href: "/shelves" },
+      { label: "Your shelves", href: "me:/shelves" },
+    ],
+  },
+  {
     id: "2026-12-24-shelf-likes-and-comments",
     date: "2026-12-24",
     title: "Likes and comments on shelves",

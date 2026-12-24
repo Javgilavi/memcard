@@ -6,6 +6,7 @@ import { assertNotBlocked } from "./blocks.ts";
 import { CoreError, notFound } from "./errors.ts";
 import { assertWithinLimit } from "./limits.ts";
 import { notify, withdrawNotification } from "./notifications.ts";
+import { shelfShown } from "./safety.ts";
 
 /**
  * Likes on written reviews and on shelves. One per person; nobody can like
@@ -67,7 +68,7 @@ async function shelfOwner(db: DbOrTx, listId: string) {
   const [row] = await db
     .select({ ownerId: lists.userId })
     .from(lists)
-    .where(and(eq(lists.id, listId), eq(lists.isHidden, false)))
+    .where(and(eq(lists.id, listId), shelfShown))
     .for("share");
   if (!row) throw notFound("Shelf");
   return row.ownerId;

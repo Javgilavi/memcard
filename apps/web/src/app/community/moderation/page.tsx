@@ -31,12 +31,12 @@ const REASONS = {
 } as const;
 export const dynamic = "force-dynamic";
 
-/** What was reported, and what it says now if it was changed since. */
-function ReportedText({ reported, now }: { reported: string; now: string }) {
+/** What was reported, and what it says now if it was changed since (or made private). */
+function ReportedText({ reported, now }: { reported: string; now: string | null }) {
   return (
     <span className="break-words whitespace-pre-line">
       {reported && reported !== now
-        ? `${t("comments.reportedText")} ${reported}\n${t("comments.nowText")} ${now}`
+        ? `${t("comments.reportedText")} ${reported}\n${t("comments.nowText")} ${now ?? t("safety.nowPrivate")}`
         : now || reported}
     </span>
   );
@@ -193,7 +193,9 @@ export default async function CommunityModerationPage() {
                       <Link
                         href={`/u/${encodeURIComponent(report.shelfOwner ?? "")}/shelves/${report.listId}#comments`}
                       >
-                        {t("comments.moderationOnShelf", { title: report.shelf ?? "" })}
+                        {report.shelf
+                          ? t("comments.moderationOnShelf", { title: report.shelf })
+                          : t("comments.moderationOnPrivateShelf")}
                       </Link>
                     ) : (
                       <Link href={`/saves/${report.saveId}#comments`}>

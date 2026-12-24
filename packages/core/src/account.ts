@@ -42,6 +42,7 @@ import { clearEmailVerification } from "./email-verification.ts";
 import { notFound } from "./errors.ts";
 import { clearLimits } from "./limits.ts";
 import { clearResetLinks } from "./password-reset.ts";
+import { shelfNameFor } from "./safety.ts";
 
 /**
  * A player's own data, to take with them (GDPR's right to access and to
@@ -240,7 +241,7 @@ export async function exportAccountData(
       social
         ? db
             .select({
-              shelf: { id: lists.id, title: lists.title },
+              shelf: { id: lists.id, title: shelfNameFor(userId) },
               owner: author.handle,
               likedAt: listLikes.createdAt,
             })
@@ -271,6 +272,7 @@ export async function exportAccountData(
               title: lists.title,
               description: lists.description,
               ranked: lists.ranked,
+              private: lists.isPrivate,
               hiddenByModerators: lists.isHidden,
               createdAt: lists.createdAt,
               updatedAt: lists.updatedAt,
@@ -298,7 +300,7 @@ export async function exportAccountData(
             .select({
               review: reviewComments.saveId,
               game: gameRef,
-              shelf: { id: lists.id, title: lists.title },
+              shelf: { id: lists.id, title: shelfNameFor(userId) },
               body: reviewComments.body,
               hasSpoilers: reviewComments.hasSpoilers,
               hiddenByModerators: reviewComments.isHidden,

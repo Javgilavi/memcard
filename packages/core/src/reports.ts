@@ -84,12 +84,13 @@ export async function reportShelf(
         ownerId: lists.userId,
         title: lists.title,
         description: lists.description,
+        isPrivate: lists.isPrivate,
         isHidden: lists.isHidden,
       })
       .from(lists)
       .where(eq(lists.id, listId))
       .for("update");
-    if (!list || list.isHidden) throw notFound("Shelf");
+    if (!list || list.isPrivate || list.isHidden) throw notFound("Shelf");
     if (list.ownerId === reporterId)
       throw new CoreError("invalid", "You can't report your own shelf.");
     const notes = await tx
@@ -151,9 +152,9 @@ interface ReportBase {
   reporterHandle: string;
   /** Whose it is. */
   author: string;
-  /** The text as reported, and as it reads now. */
+  /** The text as reported, and as it reads now: null when it's a shelf its owner made private. */
   reported: string;
-  now: string;
+  now: string | null;
 }
 
 export type ContentReport = ReportBase &
@@ -184,6 +185,7 @@ export async function listContentReports(
       listId: contentReports.listId,
       listTitle: lists.title,
       listDescription: lists.description,
+      listPrivate: lists.isPrivate,
       listOwner: shelfOwners.handle,
       profileId: contentReports.profileId,
       profileHandle: profiles.handle,
@@ -230,10 +232,12 @@ export async function listContentReports(
           ...base,
           kind: "shelf",
           listId: row.listId,
-          title: row.listTitle ?? "",
+          title: row.listPrivate ? was("title") : (row.listTitle ?? ""),
           author: row.listOwner,
           reported: [was("title"), was("description"), was("notes")].filter(Boolean).join("\n"),
-          now: [row.listTitle, row.listDescription].filter(Boolean).join("\n"),
+          now: row.listPrivate
+            ? null
+            : [row.listTitle, row.listDescription].filter(Boolean).join("\n"),
         },
       ];
     if (row.kind === "profile" && row.profileHandle)

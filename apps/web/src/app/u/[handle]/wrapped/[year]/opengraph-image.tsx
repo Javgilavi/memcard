@@ -8,7 +8,7 @@ import {
   coverForCard,
   FramedCover,
   Muted,
-  renderCard,
+  renderPlayerCard,
   Title,
   truncate,
 } from "@/lib/share-card";
@@ -33,7 +33,7 @@ export default async function Image({
   const withArt = wrapped.covers.filter((game) => game.coverUrl).slice(0, 4);
   const art = await Promise.all(withArt.map((game) => coverForCard(game.coverUrl, 120)));
   const shown = withArt.flatMap((game, i) => (art[i] ? [{ game, src: art[i] }] : []));
-  return renderCard((text) => (
+  return renderPlayerCard((text) => (
     <CardLayout>
       <div style={{ display: "flex", alignItems: "baseline", gap: 24 }}>
         <div

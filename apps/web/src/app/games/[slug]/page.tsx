@@ -51,6 +51,9 @@ import { logSaveAction, setStatusAction } from "./actions";
 
 type Props = { params: Promise<{ slug: string }> };
 
+/** How many shelves with the game its page names. */
+const SHELVES_SHOWN = 4;
+
 const loadGame = cache((slug: string) => getGameBySlug(getDb(), slug));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -110,7 +113,8 @@ export default async function GamePage({ params }: Props) {
         ),
         getCommentCounts(db, { saveIds: reviews.map((r) => r.saveId) }),
         viewer ? getListsForGame(db, viewer.id, game.id) : Promise.resolve(null),
-        listListsWithGame(db, game.id, { viewerId: viewer?.id }),
+        // One more than shown says whether there are others to see.
+        listListsWithGame(db, game.id, { viewerId: viewer?.id, limit: SHELVES_SHOWN + 1 }),
       ])
     : [null, null, null, []];
   const average = formatAverage(stats?.ratingAvg ?? null);
@@ -424,7 +428,7 @@ export default async function GamePage({ params }: Props) {
               <section className="mt-8 border-l border-line pl-4">
                 <h2 className="mb-2 font-mono text-xs text-ink-muted">{t("lists.featuring")}</h2>
                 <ul className="space-y-2 text-sm">
-                  {featuring.map((list) => (
+                  {featuring.slice(0, SHELVES_SHOWN).map((list) => (
                     <li key={list.id}>
                       <Link
                         href={`/u/${encodeURIComponent(list.owner.handle)}/shelves/${list.id}`}
@@ -438,6 +442,14 @@ export default async function GamePage({ params }: Props) {
                     </li>
                   ))}
                 </ul>
+                {featuring.length > SHELVES_SHOWN ? (
+                  <Link
+                    href={`/shelves?q=${encodeURIComponent(game.title)}`}
+                    className="mt-2 inline-flex min-h-6 items-center text-sm font-semibold text-signal-text hover:underline"
+                  >
+                    {t("lists.moreWithGame")} →
+                  </Link>
+                ) : null}
               </section>
             ) : null}
           </aside>

@@ -1,20 +1,31 @@
-import { games as gamesTable, listItems } from "@memcard/db/schema";
+import { games as gamesTable, listItems, lists as listsTable } from "@memcard/db/schema";
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
+  addComment,
   addToList,
+  type BrowseShelvesInput,
+  blockUser,
+  browseShelves,
   createList,
   deleteList,
   exportAccountData,
+  follow,
   getList,
+  getListLikes,
   getListsForGame,
+  likeList,
+  listInbox,
   listListsWithGame,
+  listRecentShelves,
   listSitemapLists,
   listUserLists,
   MAX_LIST_ITEMS,
   moveListItem,
   removeFromList,
+  reportShelf,
+  SHELVES_PER_PAGE,
   setListItemNote,
   updateList,
 } from "../src/index.ts";
@@ -198,6 +209,7 @@ describe("lists", () => {
         title: "Best roguelikes",
         description: "",
         ranked: true,
+        private: false,
         hiddenByModerators: false,
         createdAt: expect.any(Date),
         updatedAt: expect.any(Date),
@@ -211,5 +223,169 @@ describe("lists", () => {
         ],
       },
     ]);
+  });
+});
+
+describe("private lists", () => {
+  it("are their owner's alone, everywhere a list shows, until they're public again", async () => {
+    const ana = await insertUser(db);
+    const ben = await insertUser(db);
+    const { list, games } = await listOf(ana.id, ["Hades"]);
+    await likeList(db, ben.id, list.id);
+    await addComment(db, ben.id, { listId: list.id }, { body: "No Spelunky?" });
+    // Ana answers, which tells Ben.
+    await addComment(db, ana.id, { listId: list.id }, { body: "It's coming." });
+    const inbox = async (userId: string) =>
+      (await listInbox(db, userId, { community: false })).map((item) => item.kind);
+    expect(await inbox(ben.id)).toEqual(["shelf_comment_reply"]);
+
+    await updateList(db, ana.id, list.id, { title: "Secret ranking", isPrivate: true });
+    expect(await getList(db, list.id, ana.id)).toMatchObject({
+      title: "Secret ranking",
+      isPrivate: true,
+      items: [{ title: "Hades" }],
+    });
+    expect(await listUserLists(db, ana.id, ana.id)).toMatchObject([{ isPrivate: true, count: 1 }]);
+    expect(await getListsForGame(db, ana.id, games[0]!.id)).toMatchObject([{ has: true }]);
+    for (const viewer of [undefined, ben.id]) {
+      expect(await getList(db, list.id, viewer)).toBeNull();
+      expect(await listUserLists(db, ana.id, viewer)).toEqual([]);
+      expect(await listListsWithGame(db, games[0]!.id, { viewerId: viewer })).toEqual([]);
+      expect((await browseShelves(db, {}, viewer)).shelves).toEqual([]);
+      expect(await listRecentShelves(db, 6, viewer)).toEqual([]);
+    }
+    expect(await listSitemapLists(db)).toEqual([]);
+
+    // Nothing to like, comment on or report, and nothing in Ben's inbox to lead there.
+    const gone = { code: "not_found" };
+    await expect(likeList(db, ben.id, list.id)).rejects.toMatchObject(gone);
+    await expect(
+      addComment(db, ben.id, { listId: list.id }, { body: "Hello?" }),
+    ).rejects.toMatchObject(gone);
+    await expect(reportShelf(db, ben.id, list.id, "spam")).rejects.toMatchObject(gone);
+    expect(await inbox(ben.id)).toEqual([]);
+
+    // Ben's own data keeps what Ben did there, but not the list's new name.
+    const bens = await exportAccountData(db, ben.id);
+    expect(bens.likedShelves).toMatchObject([{ shelf: { id: list.id, title: null } }]);
+    expect(bens.comments).toMatchObject([{ body: "No Spelunky?", shelf: { title: null } }]);
+    const anas = await exportAccountData(db, ana.id);
+    expect(anas.lists).toMatchObject([{ title: "Secret ranking", private: true }]);
+    expect(anas.comments).toMatchObject([{ shelf: { title: "Secret ranking" } }]);
+
+    await updateList(db, ana.id, list.id, { title: "Best roguelikes", isPrivate: false });
+    expect(await getList(db, list.id)).toMatchObject({ title: "Best roguelikes" });
+    expect(await getListLikes(db, list.id, ben.id)).toEqual({ count: 1, liked: true });
+    expect(await inbox(ben.id)).toEqual(["shelf_comment_reply"]);
+  });
+
+  it("stay private when an edit doesn't say", async () => {
+    const ana = await insertUser(db);
+    const list = await createList(db, ana.id, { title: "Mine", isPrivate: true });
+    await updateList(db, ana.id, list.id, { title: "Still mine" });
+    expect(await getList(db, list.id)).toBeNull();
+    expect(await getList(db, list.id, ana.id)).toMatchObject({ title: "Still mine" });
+  });
+});
+
+describe("browseShelves", () => {
+  const names = async (input?: BrowseShelvesInput, viewerId?: string) =>
+    (await browseShelves(db, input, viewerId)).shelves.map((shelf) => shelf.title);
+  const changed = (list: { id: string }, daysAgo: number) =>
+    db
+      .update(listsTable)
+      .set({ updatedAt: new Date(Date.now() - daysAgo * 86_400_000) })
+      .where(eq(listsTable.id, list.id));
+
+  it("shows everyone's lists with games: most liked, latest, or by people you follow", async () => {
+    const [ana, ben, cleo] = [
+      await insertUser(db, { name: "Ana" }),
+      await insertUser(db),
+      await insertUser(db),
+    ];
+    const hades = await insertGame(db, { title: "Hades" });
+    const celeste = await insertGame(db, { title: "Celeste" });
+    await createList(db, ana.id, { title: "Nothing here yet" });
+    const liked = await createList(db, ana.id, { title: "Roguelikes" }, hades.id);
+    const latest = await createList(db, ben.id, { title: "Climbing" }, celeste.id);
+    const older = await createList(db, ben.id, { title: "All time" }, hades.id);
+    await addToList(db, ben.id, older.id, celeste.id);
+    await changed(liked, 3);
+    await changed(older, 2);
+    await changed(latest, 1);
+    await likeList(db, cleo.id, liked.id);
+
+    expect(await names()).toEqual(["Roguelikes", "Climbing", "All time"]);
+    expect(await names({ sort: "recent" })).toEqual(["Climbing", "All time", "Roguelikes"]);
+    expect((await browseShelves(db)).shelves[0]).toMatchObject({
+      count: 1,
+      likes: 1,
+      comments: 0,
+      owner: { handle: ana.handle, name: "Ana" },
+      games: [{ title: "Hades" }],
+    });
+
+    await follow(db, cleo.id, ben.id);
+    expect(await names({ sort: "recent", following: true }, cleo.id)).toEqual([
+      "Climbing",
+      "All time",
+    ]);
+    // Visitors follow nobody.
+    expect(await names({ following: true })).toEqual([]);
+
+    // Blocking works both ways.
+    await blockUser(db, ana.id, cleo.id);
+    expect(await names({}, cleo.id)).toEqual(["Climbing", "All time"]);
+    expect(await names({}, ana.id)).toHaveLength(3);
+  });
+
+  it("finds lists by their name or a game on them", async () => {
+    const ana = await insertUser(db);
+    const hollow = await insertGame(db, { title: "Hollow Knight" });
+    const hades = await insertGame(db, { title: "Hades" });
+    await createList(db, ana.id, { title: "100% finished" }, hollow.id);
+    await createList(db, ana.id, { title: "Knights and dragons" }, hades.id);
+
+    expect((await names({ query: " KNIGHT " })).sort()).toEqual([
+      "100% finished",
+      "Knights and dragons",
+    ]);
+    expect(await names({ query: "hades" })).toEqual(["Knights and dragons"]);
+    // Signs with a meaning in patterns are just signs.
+    expect(await names({ query: "100%" })).toEqual(["100% finished"]);
+    expect(await names({ query: "%_\\" })).toEqual([]);
+  });
+
+  it("goes a page at a time", async () => {
+    const ana = await insertUser(db);
+    const game = await insertGame(db);
+    const rows = await db
+      .insert(listsTable)
+      .values(
+        Array.from({ length: SHELVES_PER_PAGE + 2 }, (_, i) => ({
+          userId: ana.id,
+          title: `Shelf ${i}`,
+          updatedAt: new Date(Date.UTC(2026, 0, 60 - i)),
+        })),
+      )
+      .returning({ id: listsTable.id });
+    await db
+      .insert(listItems)
+      .values(rows.map((row) => ({ listId: row.id, gameId: game.id, position: 1 })));
+
+    const first = await browseShelves(db, { sort: "recent" });
+    expect(first.shelves).toHaveLength(SHELVES_PER_PAGE);
+    expect(first.shelves[0]?.title).toBe("Shelf 0");
+    expect(first.hasMore).toBe(true);
+    const second = await browseShelves(db, { sort: "recent", page: 2 });
+    expect(second.shelves.map((s) => s.title)).toEqual([
+      `Shelf ${SHELVES_PER_PAGE}`,
+      `Shelf ${SHELVES_PER_PAGE + 1}`,
+    ]);
+    expect(second.hasMore).toBe(false);
+    // Nonsense from an address is the first page.
+    expect((await browseShelves(db, { sort: "recent", page: Number.NaN })).shelves[0]?.title).toBe(
+      "Shelf 0",
+    );
   });
 });

@@ -40,7 +40,7 @@ export async function Header() {
               <>
                 <HeaderTabs
                   tabs={[
-                    { href: "/games", label: t("nav.browse") },
+                    { href: "/games", label: t("nav.browse"), also: "/shelves" },
                     ...(dailyAvailable() ? [{ href: "/daily", label: t("nav.daily") }] : []),
                     ...(communityAvailable()
                       ? [{ href: "/community", label: t("nav.community") }]
@@ -65,7 +65,7 @@ export async function Header() {
               <>
                 <HeaderTabs
                   tabs={[
-                    { href: "/games", label: t("nav.browse") },
+                    { href: "/games", label: t("nav.browse"), also: "/shelves" },
                     ...(dailyAvailable() ? [{ href: "/daily", label: t("nav.daily") }] : []),
                     ...(communityAvailable()
                       ? [{ href: "/community", label: t("nav.community") }]

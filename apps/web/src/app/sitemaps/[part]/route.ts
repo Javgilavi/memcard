@@ -43,6 +43,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ par
     urlset([
       { url: absoluteUrl("/") },
       { url: absoluteUrl("/games") },
+      ...(socialAvailable() ? [{ url: absoluteUrl("/shelves") }] : []),
       { url: absoluteUrl("/changelog"), lastModified: changelogUpdated() },
       { url: absoluteUrl("/roadmap") },
       { url: absoluteUrl("/guidelines") },
