@@ -792,17 +792,28 @@
   color: var(--ink-muted);
   font-size: 0.73rem;
 }
-.community-post-management a:hover,
-.community-mini-details summary:hover,
-.community-reply-actions button:hover {
-  color: var(--signal-text);
-}
-.community-mini-details summary {
+.community-mini-details summary,
+.community-report summary {
   cursor: pointer;
   list-style: none;
 }
-.community-mini-details summary::-webkit-details-marker {
+.community-post-management a:hover,
+.community-mini-details summary:hover,
+.community-report summary:hover,
+.community-reply-actions > form button:hover {
+  color: var(--signal-text);
+}
+.community-mini-details summary::-webkit-details-marker,
+.community-report summary::-webkit-details-marker {
   display: none;
+}
+/* The report form takes a line of its own, under what it's about. */
+.community-report[open] {
+  flex-basis: 100%;
+}
+.community-report > div {
+  margin-top: 0.7rem;
+  color: var(--ink);
 }
 .community-mini-details[open] {
   position: relative;
@@ -828,14 +839,6 @@
   color: var(--signal-text);
   font-weight: 700;
   text-align: left;
-}
-.community-notice {
-  margin-top: 1rem;
-  padding: 0.7rem;
-  border: 1px solid var(--teal);
-  border-radius: 0.3rem;
-  color: var(--teal);
-  font-size: 0.85rem;
 }
 .community-detail-aside h2 {
   margin: 0.7rem 0;

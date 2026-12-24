@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { type APIRequestContext, expect, type Page } from "@playwright/test";
 import { latestEmailTo } from "./outbox";
 
 export function uniqueHandle(prefix = "e2e") {
@@ -57,6 +57,10 @@ export async function logFinished(page: Page, blocks: number, review?: string) {
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(/\/saves\//);
 }
+
+/** What the scheduler does once a day: the weekly emails, and the moderators'. */
+export const runDailyEmails = (request: APIRequestContext, secret = "e2e-cron-secret") =>
+  request.get("/api/cron/digest", { headers: { authorization: `Bearer ${secret}` } });
 
 /** Card links point at game pages; this skips the separate "Steam ↗" chips. */
 export const gameCardLinks = (page: Page) => page.locator('main .game-card > a[href^="/games/"]');

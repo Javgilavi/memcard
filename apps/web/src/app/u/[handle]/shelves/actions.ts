@@ -16,7 +16,14 @@ import {
 import { getDb } from "@memcard/db";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { coreErrorMessage, type FormState, formString, toFormState } from "@/lib/actions";
+import {
+  coreErrorMessage,
+  type FormState,
+  formString,
+  type ReportState,
+  toFormState,
+  toReportState,
+} from "@/lib/actions";
 import { getViewer, requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 import { clearAllCopies, clearCopies } from "@/lib/visitor-copies";
@@ -156,10 +163,10 @@ export async function setShelfLikedAction(listId: string, liked: boolean) {
 export async function reportShelfAction(
   listId: string,
   handle: string,
-  _state: FormState,
+  _state: ReportState,
   data: FormData,
-): Promise<FormState> {
+): Promise<ReportState> {
   const viewer = await requireViewer(`/u/${handle}/shelves/${listId}`);
   if (!socialAvailable()) return { ok: false };
-  return toFormState(() => reportShelf(getDb(), viewer.id, listId, formString(data, "reason")));
+  return toReportState(data, (report) => reportShelf(getDb(), viewer.id, listId, report));
 }

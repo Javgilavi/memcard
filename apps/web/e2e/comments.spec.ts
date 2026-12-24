@@ -70,7 +70,7 @@ test("a conversation under a review: comment, answer, edit, report, delete", asy
   await theirs.getByText("Report", { exact: true }).click();
   await theirs.getByLabel("Reason").selectOption("other");
   await theirs.getByRole("button", { name: "Send report" }).click();
-  await expect(theirs.getByText("Thanks. Your report has been sent.")).toBeVisible();
+  await expect(theirs.getByText("Thanks. Moderators will look at it")).toBeVisible();
 
   // The review's author can remove any comment under it.
   await author.reload();
@@ -158,7 +158,7 @@ test("a shelf is liked and talked about: comment, answer, report, hidden by a mo
   await theirs.getByText("Report", { exact: true }).click();
   await theirs.getByLabel("Reason").selectOption("spam");
   await theirs.getByRole("button", { name: "Send report" }).click();
-  await expect(theirs.getByText("Thanks. Your report has been sent.")).toBeVisible();
+  await expect(theirs.getByText("Thanks. Moderators will look at it")).toBeVisible();
 
   // A moderator finds it among the reported comments, with the shelf it's under.
   const modContext = await browser.newContext();

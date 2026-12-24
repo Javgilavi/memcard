@@ -9,12 +9,12 @@ import { GameCard } from "@/components/game/game-card";
 import { Avatar } from "@/components/profile/avatar";
 import { Spoiler } from "@/components/save/spoiler";
 import Link from "@/components/ui/link";
+import { ReportForm } from "@/components/ui/report-form";
 import { SignInLink } from "@/components/ui/sign-in-link";
 import { PageTransition } from "@/components/ui/transitions";
 import { communityAvailable } from "@/lib/community-availability";
 import { formatDate } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
-import { firstValues } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
 import {
   acceptReplyAction,
@@ -28,7 +28,7 @@ import {
   updateReplyAction,
 } from "../actions";
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ reported?: string }> };
+type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!communityAvailable()) return {};
@@ -36,32 +36,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return thread ? { title: thread.hasSpoilers ? t("community.spoilerTitle") : thread.title } : {};
 }
 
-function ReportForm({ threadId, replyId }: { threadId: string; replyId: string | null }) {
+function Report({ threadId, replyId }: { threadId: string; replyId: string | null }) {
   return (
-    <details className="community-mini-details">
+    <details className="community-report">
       <summary>{t("community.report")}</summary>
-      <form action={reportContentAction.bind(null, threadId, replyId)}>
-        <label htmlFor={`reason-${replyId ?? "thread"}`}>{t("community.reportReason")}</label>
-        <select id={`reason-${replyId ?? "thread"}`} name="reason" required>
-          <option value="spam">{t("community.reportSpam")}</option>
-          <option value="harassment">{t("community.reportHarassment")}</option>
-          <option value="spoiler">{t("community.reportSpoiler")}</option>
-          <option value="other">{t("community.reportOther")}</option>
-        </select>
-        <button type="submit">{t("community.sendReport")}</button>
-      </form>
+      <div>
+        <ReportForm
+          action={reportContentAction.bind(null, threadId, replyId)}
+          id={`report-${replyId ?? "thread"}`}
+        />
+      </div>
     </details>
   );
 }
 
-export default async function ThreadPage({ params, searchParams }: Props) {
+export default async function ThreadPage({ params }: Props) {
   if (!communityAvailable()) notFound();
   const { id } = await params;
   const viewer = await getViewer();
   const db = getDb();
   const thread = await getCommunityThread(db, id, viewer?.id);
   if (!thread) notFound();
-  const { reported } = firstValues(await searchParams);
   const admin = viewer ? await isCommunityModerator(db, viewer.id) : false;
   const canEdit = viewer?.id === thread.authorId;
 
@@ -100,11 +95,6 @@ export default async function ThreadPage({ params, searchParams }: Props) {
             </div>
           </div>
         </header>
-        {reported === "1" || reported === "limited" ? (
-          <p className="community-notice" role="status">
-            {reported === "1" ? t("community.reported") : t("errors.rateLimited")}
-          </p>
-        ) : null}
 
         <div className="community-detail-grid">
           <div className="community-detail-main">
@@ -149,7 +139,7 @@ export default async function ThreadPage({ params, searchParams }: Props) {
                   </details>
                 </>
               ) : null}
-              {viewer && !canEdit ? <ReportForm threadId={thread.id} replyId={null} /> : null}
+              {viewer && !canEdit ? <Report threadId={thread.id} replyId={null} /> : null}
             </div>
 
             <section id="replies" className="community-replies">
@@ -212,7 +202,7 @@ export default async function ThreadPage({ params, searchParams }: Props) {
                           </details>
                         ) : null}
                         {viewer && !ownReply ? (
-                          <ReportForm threadId={thread.id} replyId={reply.id} />
+                          <Report threadId={thread.id} replyId={reply.id} />
                         ) : null}
                       </div>
                     </li>

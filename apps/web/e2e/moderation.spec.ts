@@ -1,6 +1,7 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { makeModerator } from "./database";
-import { audit, logFinished, openGame, signUp } from "./helpers";
+import { audit, logFinished, openGame, runDailyEmails, signUp } from "./helpers";
+import { latestEmailTo } from "./outbox";
 
 async function player(browser: Browser, prefix: string) {
   const context = await browser.newContext();
@@ -21,6 +22,7 @@ const row = (page: Page, text: string) =>
 
 test("an appeal: a hidden review comes back when moderators change their mind", async ({
   browser,
+  request,
 }) => {
   // Several players, a moderator and many pages: well past the default 30 s on a slow runner.
   test.slow();
@@ -33,10 +35,16 @@ test("an appeal: a hidden review comes back when moderators change their mind", 
   await reader.page.goto(reviewUrl);
   await reader.page.locator("summary", { hasText: "Report review" }).click();
   await reader.page.getByRole("button", { name: "Send report" }).click();
-  await expect(reader.page.getByText("Thanks. Your report has been sent.")).toBeVisible();
+  await expect(reader.page.getByText("Thanks. Moderators will look at it")).toBeVisible();
 
-  // The bell tells a moderator that something waits, and the inbox says where.
+  // The daily email tells a moderator that something waits, so does the bell, and the inbox says where.
   const mod = await moderator(browser);
+  expect((await runDailyEmails(request)).ok()).toBe(true);
+  const address = `${mod.handle}@example.test`;
+  await expect
+    .poll(async () => (await latestEmailTo(address)).subject)
+    .toMatch(/^\d+ reports? (and|or) appeals? (are|is) waiting$/);
+  expect((await latestEmailTo(address)).text).toContain("/community/moderation");
   await mod.page.goto("/notifications");
   await expect(
     mod.page.getByRole("link", { name: /^Notifications, \d\+? waiting for you$/ }),
@@ -45,6 +53,18 @@ test("an appeal: a hidden review comes back when moderators change their mind", 
   await mod.page.getByRole("link", { name: "Review", exact: true }).click();
   await row(mod.page, text).getByRole("button", { name: "Hide review" }).click();
   await expect(row(mod.page, text)).toHaveCount(0);
+
+  // Whoever reported it hears that it's gone.
+  await reader.page.goto("/notifications");
+  await audit(reader.page);
+  await reader.page
+    .getByRole("link", { name: "Unread: Moderators hid the review of Hades you reported." })
+    .click();
+  await expect(
+    reader.page.getByRole("heading", { level: 1, name: "About your report" }),
+  ).toBeVisible();
+  await expect(reader.page.getByRole("link", { name: "See what you reported" })).toHaveCount(0);
+  await audit(reader.page);
 
   // The writer reads why, and appeals once.
   await writer.page.goto("/notifications");
@@ -74,7 +94,16 @@ test("an appeal: a hidden review comes back when moderators change their mind", 
   await asked.getByRole("button", { name: "Take it back" }).click();
   await expect(asked).toHaveCount(0);
 
-  await reader.page.goto(reviewUrl);
+  // The reader hears of that too, and can go and see it.
+  await reader.page.goto("/notifications");
+  await reader.page
+    .getByRole("link", {
+      name: "Unread: Moderators had hidden the review of Hades you reported, and took that back.",
+    })
+    .click();
+  await expect(reader.page.getByRole("heading", { name: "Think it's wrong?" })).toBeVisible();
+  await audit(reader.page);
+  await reader.page.getByRole("link", { name: "See what you reported" }).click();
   await expect(reader.page.getByText(text)).toBeVisible();
   await writer.page.goto("/notifications");
   await writer.page
@@ -160,4 +189,67 @@ test("a suspension: the diary goes on, nothing public does, until a moderator li
   ).toBeVisible();
 
   for (const p of [pest, other, mod]) await p.context.close();
+});
+
+test("something illegal: both sides say why, and whoever reported it hears back", async ({
+  browser,
+}) => {
+  test.slow();
+  const writer = await player(browser, "shady");
+  const title = `Where to get it for nothing, by ${writer.handle}`;
+  await writer.page.goto("/community/new?game=hades");
+  await writer.page.getByLabel("Title", { exact: true }).fill(title);
+  await writer.page.getByLabel("Your post").fill("This link has a cracked copy of the whole game.");
+  await writer.page.getByRole("button", { name: "Publish discussion" }).click();
+  await expect(writer.page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  const threadUrl = writer.page.url();
+
+  // "It's illegal" alone isn't enough; what they chose stays.
+  const reader = await player(browser, "tattle");
+  await reader.page.goto(threadUrl);
+  await reader.page.locator("summary", { hasText: "Report" }).click();
+  await reader.page.getByLabel("Reason").selectOption("illegal");
+  await reader.page.getByRole("button", { name: "Send report" }).click();
+  await expect(reader.page.locator("main").getByRole("alert")).toHaveText(
+    "Tell us why it's illegal",
+  );
+  await expect(reader.page.getByLabel("Reason")).toHaveValue("illegal");
+  await audit(reader.page);
+  const why = `It links to a pirated copy (${reader.handle}).`;
+  await reader.page.getByLabel("Why is it illegal?").fill(why);
+  await reader.page.getByRole("button", { name: "Send report" }).click();
+  await expect(reader.page.getByText("Thanks. Moderators will look at it")).toBeVisible();
+
+  // Nor is it for whoever wrote it.
+  const mod = await moderator(browser);
+  await mod.page.goto("/community/moderation");
+  const reported = row(mod.page, title);
+  await expect(reported).toContainText("Something illegal");
+  await expect(reported).toContainText(why);
+  await reported.getByRole("button", { name: "Hide content" }).click();
+  await expect(reported.getByRole("alert")).toHaveText(/^Say which law it breaks and why/);
+  await audit(mod.page);
+  const law = "Copyright law: it links to a copy nobody paid for.";
+  await reported.getByLabel(/^If you hide it: which law it breaks/).fill(law);
+  await reported.getByRole("button", { name: "Hide content" }).click();
+  await expect(reported).toHaveCount(0);
+
+  await writer.page.goto("/notifications");
+  await writer.page
+    .getByRole("link", {
+      name: `Unread: Moderators hid your discussion “${title}”. Reason: it breaks the law.`,
+    })
+    .click();
+  await expect(writer.page.getByText(law)).toBeVisible();
+  await expect(writer.page.getByText(why)).toHaveCount(0);
+  await reader.page.goto("/notifications");
+  await expect(
+    reader.page.getByRole("link", {
+      name: `Unread: Moderators hid the discussion “${title}” you reported.`,
+    }),
+  ).toBeVisible();
+  await reader.page.goto(threadUrl);
+  await expect(reader.page.getByRole("heading", { level: 1, name: title })).toHaveCount(0);
+
+  for (const p of [writer, reader, mod]) await p.context.close();
 });

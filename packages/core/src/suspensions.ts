@@ -5,7 +5,7 @@ import { z } from "zod";
 import { isCommunityModerator } from "./community.ts";
 import { CoreError, forbidden, notFound } from "./errors.ts";
 import { endedEarly, tellWriter } from "./notices.ts";
-import { REPORT_REASONS } from "./reports.ts";
+import { parseNote, REPORT_REASONS } from "./reasons.ts";
 import { clearSuspensionMark, markSuspended } from "./standing.ts";
 import { parse } from "./validation.ts";
 
@@ -25,7 +25,8 @@ const DAY = 86_400_000;
 const suspensionSchema = z.object({
   reason: z.enum(REPORT_REASONS),
   days: z.union(SUSPENSION_DAYS.map((days) => z.literal(days))).nullable(),
-  note: z.string().trim().max(500, "Keep it under 500 characters").default(""),
+  /** What moderators tell the player, in their own words. */
+  note: z.string().default(""),
 });
 
 /** The ones that still count: not lifted or replaced, and not run out. */
@@ -44,7 +45,8 @@ export async function suspendUser(
   now = new Date(),
 ) {
   if (!(await isCommunityModerator(db, moderatorId))) throw forbidden();
-  const { reason, days, note } = parse(suspensionSchema, raw);
+  const { reason, days, note: rawNote } = parse(suspensionSchema, raw);
+  const note = parseNote(rawNote, reason);
   const until = days === null ? null : new Date(now.getTime() + days * DAY);
   await db.transaction(async (tx) => {
     // Locked, so two moderators at once end up with one suspension.

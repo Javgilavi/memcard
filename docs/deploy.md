@@ -216,6 +216,8 @@ gets one email a week at most, at least six days apart, so running it twice chan
 Every email has an unsubscribe link that works without signing in, and mail apps show their own
 unsubscribe button (the `List-Unsubscribe` header). Previews never send it.
 
+The same daily run emails moderators when reports or appeals wait for them (next section).
+
 To try it locally: set `EMAIL_OUTBOX_DIR` and `CRON_SECRET` in `.env`, turn the email on for an
 account that follows someone who logged a game this week, then
 `curl -H "Authorization: Bearer $CRON_SECRET" localhost:3000/api/cron/digest`; the email lands in
@@ -224,8 +226,9 @@ the outbox folder as JSON.
 ## Moderators
 
 Reports and appeals wait at `/community/moderation`, which only moderators can open; their bell counts
-them. There is no screen to choose moderators. In Neon's SQL editor (Vercel → Storage → your database →
-Open in Neon), with the player's handle:
+them, and the daily run above emails each moderator with a confirmed address when something new
+waits (and once a week while things still do). There is no screen to choose moderators. In Neon's
+SQL editor (Vercel → Storage → your database → Open in Neon), with the player's handle:
 
 ```sql
 update users set role = 'admin' where lower(handle) = lower('<handle>');
@@ -246,7 +249,7 @@ Add these under **Settings → Environment Variables**, then redeploy:
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Sign in with Discord, with the same pattern of redirect URL. |
 | `DIGEST_DAILY_LIMIT` | Most weekly emails sent in a day (default 50). Raise it on a paid email plan. |
 | `BETTER_AUTH_URL` | Only with your own domain (`https://thememcard.com`). Without it, the site uses Vercel's production address. With it, production's `*.vercel.app` addresses redirect there for good (`next.config.ts`), keeping the path. It's read while building: redeploy after changing it. |
-| `CONTACT_EMAIL` | The address shown on the Privacy and Guidelines pages for privacy requests, appeals and urgent reports. Set it before inviting people: GDPR expects one. |
+| `CONTACT_EMAIL` | The address shown on the Privacy and Guidelines pages for privacy requests, appeals and reports by people without an account. Set it before inviting people: GDPR expects one. |
 
 ## If something goes wrong
 

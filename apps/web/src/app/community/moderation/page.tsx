@@ -13,12 +13,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DecisionFacts, lasts } from "@/components/moderation/decision-facts";
 import { about, recordPath } from "@/components/moderation/labels";
-import { AnswerForm, TakeBackForm } from "@/components/moderation/moderator-forms";
+import { AnswerForm, DecideForm, TakeBackForm } from "@/components/moderation/moderator-forms";
 import { Row, RowSection, Words } from "@/components/moderation/row";
 import { Avatar } from "@/components/profile/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
 import Link from "@/components/ui/link";
-import { SubmitButton } from "@/components/ui/submit-button";
 import { PageTransition } from "@/components/ui/transitions";
 import { communityAvailable } from "@/lib/community-availability";
 import { formatRelative } from "@/lib/format";
@@ -59,43 +58,27 @@ function Reported({
   );
 }
 
-/** What was reported, and what it says now if it was changed since (or made private). */
-function ReportedText({ reported, now }: { reported: string; now: string | null }) {
-  if (reported && reported !== now)
-    return (
-      <>
-        <Words label={t("comments.reportedText")}>{reported}</Words>
-        <Words label={t("comments.nowText")}>{now ?? t("safety.nowPrivate")}</Words>
-      </>
-    );
-  return now || reported ? <Words>{now || reported}</Words> : null;
-}
-
-/** The buttons under a report: each is a decision. */
-function Decide({
-  action,
-  hide,
-  lock = false,
+/** What was reported, what it says now if it was changed since (or made private), and what the reporter adds. */
+function ReportedText({
+  reported,
+  now,
+  details,
 }: {
-  action: (data: FormData) => Promise<void>;
-  hide: string;
-  lock?: boolean;
+  reported: string;
+  now: string | null;
+  details: string;
 }) {
-  const button = { variant: "secondary", className: "px-3 py-1.5", name: "decision" } as const;
+  const changed = reported && reported !== now;
   return (
-    <form action={action} className="flex flex-wrap gap-2">
-      <SubmitButton {...button} value="dismiss">
-        {t("community.dismiss")}
-      </SubmitButton>
-      <SubmitButton {...button} value="hide">
-        {hide}
-      </SubmitButton>
-      {lock ? (
-        <SubmitButton {...button} value="lock">
-          {t("community.lock")}
-        </SubmitButton>
+    <>
+      {changed ? <Words label={t("comments.reportedText")}>{reported}</Words> : null}
+      {changed ? (
+        <Words label={t("comments.nowText")}>{now ?? t("safety.nowPrivate")}</Words>
+      ) : now ? (
+        <Words label={details ? t("moderation.itSays") : undefined}>{now}</Words>
       ) : null}
-    </form>
+      {details ? <Words label={t("moderation.reporterAdds")}>{details}</Words> : null}
+    </>
   );
 }
 
@@ -153,13 +136,14 @@ function ContentRow({ report }: { report: ContentReport }) {
       what={about(report.kind, report.author, title)}
       foot={<Reported report={report} />}
       actions={
-        <Decide
+        <DecideForm
           action={moderateContentReportAction.bind(null, report.id)}
+          report={report}
           hide={t(HIDE[report.kind])}
         />
       }
     >
-      <ReportedText reported={report.reported} now={report.now} />
+      <ReportedText reported={report.reported} now={report.now} details={report.details} />
       {report.kind === "profile" && (report.reportedImage || report.image) ? (
         <p className="flex flex-wrap gap-4 text-sm">
           {report.reportedImage && report.reportedImage !== report.image ? (
@@ -228,14 +212,15 @@ export default async function CommunityModerationPage() {
               what={about(report.replyId ? "reply" : "thread", report.author, report.threadTitle)}
               foot={<Reported report={report} />}
               actions={
-                <Decide
+                <DecideForm
                   action={moderateReportAction.bind(null, report.id)}
+                  report={report}
                   hide={t("community.hide")}
                   lock
                 />
               }
             >
-              <Words>{report.body}</Words>
+              <ReportedText reported="" now={report.body} details={report.details} />
             </Row>
           ))}
         </RowSection>
@@ -256,13 +241,18 @@ export default async function CommunityModerationPage() {
               }
               foot={<Reported report={report} />}
               actions={
-                <Decide
+                <DecideForm
                   action={moderateCommentReportAction.bind(null, report.id)}
+                  report={report}
                   hide={t("community.hide")}
                 />
               }
             >
-              <ReportedText reported={report.reportedBody} now={report.body} />
+              <ReportedText
+                reported={report.reportedBody}
+                now={report.body}
+                details={report.details}
+              />
             </Row>
           ))}
         </RowSection>

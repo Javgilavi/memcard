@@ -34,6 +34,20 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-25-report-answers",
+    date: "2026-12-25",
+    title: "Hear back about what you report",
+    lines: [
+      "When you report something, a notification now tells you what the moderators decided, and again if they change their mind.",
+      "There's room to say what's wrong, and a new reason for something illegal.",
+      "If they hide something of yours, moderators can tell you why in their own words.",
+    ],
+    links: [
+      { label: "How moderation works", href: "/guidelines#moderation" },
+      { label: "Notifications", href: "/notifications" },
+    ],
+  },
+  {
     id: "2026-12-24-for-you",
     date: "2026-12-24",
     title: "Picked for you",

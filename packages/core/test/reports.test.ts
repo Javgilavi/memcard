@@ -79,16 +79,16 @@ describe("reporting reviews, shelves and profiles", () => {
     const mod = await admin();
     const { save } = await reviewed(author.id);
 
-    await reportReview(db, ana.id, save.id, "spam");
-    await reportReview(db, ana.id, save.id, "harassment");
-    await reportReview(db, ben.id, save.id, "other");
-    await expect(reportReview(db, author.id, save.id, "spam")).rejects.toMatchObject({
+    await reportReview(db, ana.id, save.id, { reason: "spam" });
+    await reportReview(db, ana.id, save.id, { reason: "harassment" });
+    await reportReview(db, ben.id, save.id, { reason: "other" });
+    await expect(reportReview(db, author.id, save.id, { reason: "spam" })).rejects.toMatchObject({
       code: "invalid",
     });
-    await expect(reportReview(db, ana.id, save.id, "rude")).rejects.toMatchObject({
+    await expect(reportReview(db, ana.id, save.id, { reason: "rude" })).rejects.toMatchObject({
       code: "invalid",
     });
-    await expect(reportReview(db, ana.id, "not-an-id", "spam")).rejects.toMatchObject({
+    await expect(reportReview(db, ana.id, "not-an-id", { reason: "spam" })).rejects.toMatchObject({
       code: "not_found",
     });
 
@@ -111,15 +111,15 @@ describe("reporting reviews, shelves and profiles", () => {
     const mod = await admin();
     const { list } = await shelf(owner.id);
 
-    await reportShelf(db, ana.id, list.id, "harassment");
-    await reportProfile(db, ana.id, owner.id, "harassment");
-    await expect(reportShelf(db, owner.id, list.id, "spam")).rejects.toMatchObject({
+    await reportShelf(db, ana.id, list.id, { reason: "harassment" });
+    await reportProfile(db, ana.id, owner.id, { reason: "harassment" });
+    await expect(reportShelf(db, owner.id, list.id, { reason: "spam" })).rejects.toMatchObject({
       code: "invalid",
     });
-    await expect(reportProfile(db, owner.id, owner.id, "spam")).rejects.toMatchObject({
+    await expect(reportProfile(db, owner.id, owner.id, { reason: "spam" })).rejects.toMatchObject({
       code: "invalid",
     });
-    await expect(reportProfile(db, ana.id, "nobody", "spam")).rejects.toMatchObject({
+    await expect(reportProfile(db, ana.id, "nobody", { reason: "spam" })).rejects.toMatchObject({
       code: "not_found",
     });
 
@@ -143,7 +143,7 @@ describe("reporting reviews, shelves and profiles", () => {
     const author = await insertUser(db);
     const ana = await insertUser(db);
     const { save } = await reviewed(author.id);
-    await reportReview(db, ana.id, save.id, "spam");
+    await reportReview(db, ana.id, save.id, { reason: "spam" });
     const [report] = await db.select().from(contentReports);
     await expect(listContentReports(db, ana.id)).rejects.toMatchObject({ code: "forbidden" });
     await expect(moderateContentReport(db, author.id, report!.id, "dismiss")).rejects.toMatchObject(
@@ -159,8 +159,8 @@ describe("moderating reports", () => {
     const ben = await insertUser(db);
     const mod = await admin();
     const { save } = await reviewed(author.id);
-    await reportReview(db, ana.id, save.id, "spam");
-    await reportReview(db, ben.id, save.id, "spam");
+    await reportReview(db, ana.id, save.id, { reason: "spam" });
+    await reportReview(db, ben.id, save.id, { reason: "spam" });
     const [first] = await listContentReports(db, mod.id);
 
     await moderateContentReport(db, mod.id, first!.id, "dismiss");
@@ -180,8 +180,8 @@ describe("moderating reports", () => {
     const { game, save } = await reviewed(author.id);
     await follow(db, fan.id, author.id);
     await likeReview(db, fan.id, save.id);
-    await reportReview(db, ana.id, save.id, "harassment");
-    await reportReview(db, fan.id, save.id, "spam");
+    await reportReview(db, ana.id, save.id, { reason: "harassment" });
+    await reportReview(db, fan.id, save.id, { reason: "spam" });
     expect((await getGameStats(db, game.id))?.reviewCount).toBe(1);
 
     const [report] = await listContentReports(db, mod.id);
@@ -203,7 +203,7 @@ describe("moderating reports", () => {
     await expect(
       addComment(db, ana.id, { saveId: save.id }, { body: "Hello", hasSpoilers: false }),
     ).rejects.toMatchObject({ code: "not_found" });
-    await expect(reportReview(db, ana.id, save.id, "spam")).rejects.toMatchObject({
+    await expect(reportReview(db, ana.id, save.id, { reason: "spam" })).rejects.toMatchObject({
       code: "not_found",
     });
 
@@ -232,7 +232,7 @@ describe("moderating reports", () => {
     const ana = await insertUser(db);
     const mod = await admin();
     const { game, save } = await reviewed(author.id);
-    await reportReview(db, ana.id, save.id, "spam");
+    await reportReview(db, ana.id, save.id, { reason: "spam" });
     const [report] = await listContentReports(db, mod.id);
     await moderateContentReport(db, mod.id, report!.id, "hide");
 
@@ -251,7 +251,7 @@ describe("moderating reports", () => {
     const ana = await insertUser(db);
     const mod = await admin();
     const { game, list } = await shelf(owner.id);
-    await reportShelf(db, ana.id, list.id, "spam");
+    await reportShelf(db, ana.id, list.id, { reason: "spam" });
     const [report] = await listContentReports(db, mod.id);
 
     await moderateContentReport(db, mod.id, report!.id, "hide");
@@ -263,7 +263,7 @@ describe("moderating reports", () => {
     expect(await listListsWithGame(db, game.id)).toEqual([]);
     expect(await listSitemapLists(db)).toEqual([]);
     expect(await listRecentShelves(db)).toEqual([]);
-    await expect(reportShelf(db, ana.id, list.id, "spam")).rejects.toMatchObject({
+    await expect(reportShelf(db, ana.id, list.id, { reason: "spam" })).rejects.toMatchObject({
       code: "not_found",
     });
     const inbox = await listInbox(db, owner.id, { community: false });
@@ -284,7 +284,7 @@ describe("moderating reports", () => {
     });
     const ana = await insertUser(db);
     const mod = await admin();
-    await reportProfile(db, ana.id, owner.id, "harassment");
+    await reportProfile(db, ana.id, owner.id, { reason: "harassment" });
     const [report] = await listContentReports(db, mod.id);
 
     const result = await moderateContentReport(db, mod.id, report!.id, "hide");
@@ -314,7 +314,7 @@ describe("moderating reports", () => {
         hasSpoilers: false,
       },
     );
-    await reportComment(db, ana.id, comment.id, "harassment");
+    await reportComment(db, ana.id, comment.id, { reason: "harassment" });
     const [commentReport] = await listCommentReports(db, mod.id);
     await moderateCommentReport(db, mod.id, commentReport!.id, "hide");
 
@@ -327,8 +327,8 @@ describe("moderating reports", () => {
       hasSpoilers: true,
     });
     const reply = await createCommunityReply(db, writer.id, thread.id, { body: "Rude reply" });
-    await reportCommunityContent(db, ana.id, thread.id, reply.id, "spam");
-    await reportCommunityContent(db, ana.id, thread.id, null, "other");
+    await reportCommunityContent(db, ana.id, thread.id, reply.id, { reason: "spam" });
+    await reportCommunityContent(db, ana.id, thread.id, null, { reason: "other" });
     for (const report of await listCommunityReports(db, mod.id))
       await moderateCommunityReport(db, mod.id, report.id, "hide");
 

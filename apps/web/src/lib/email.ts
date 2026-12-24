@@ -1,6 +1,8 @@
 import "server-only";
+import type { ModeratorReminder } from "@memcard/core";
 import { emailConfigFromEnv, sendEmail } from "@memcard/integrations";
-import { t } from "./i18n";
+import { formatDate } from "./format";
+import { t, tn } from "./i18n";
 import { absoluteUrl, emailBrandHtml } from "./site";
 
 /** How the site sends email (see .env.example), or null when it can't: resets are then hidden. */
@@ -85,5 +87,16 @@ export async function sendVerificationEmail(user: { email: string }, url: string
     intro: t("verify.emailIntro"),
     button: t("verify.emailButton"),
     footnote: t("verify.emailExpiry"),
+  });
+}
+
+/** Tells a moderator that reports or appeals wait for them. */
+export async function sendModerationEmail({ email, waiting, oldest }: ModeratorReminder) {
+  await sendLinkEmail(email, absoluteUrl("/community/moderation"), {
+    subject: tn("moderation.waiting", waiting),
+    greeting: t("verify.emailGreeting"),
+    intro: tn("moderation.emailIntro", waiting, { date: formatDate(oldest) }),
+    button: t("moderation.emailButton"),
+    footnote: t("moderation.emailFootnote"),
   });
 }

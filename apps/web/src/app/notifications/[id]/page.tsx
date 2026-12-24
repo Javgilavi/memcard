@@ -127,10 +127,7 @@ export default async function DecisionPage({ params }: { params: Promise<{ id: s
         </p>
         <Standing decision={decision} newer={current?.noticeId ?? null} />
       </article>
-      <MarkInboxRead
-        shown={{ own: [], community: [], notices: [decision.id] }}
-        action={markInboxReadAction}
-      />
+      <MarkInboxRead shown={{ notices: [decision.id] }} action={markInboxReadAction} />
     </PageTransition>
   );
 }

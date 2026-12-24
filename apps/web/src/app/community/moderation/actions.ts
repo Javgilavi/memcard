@@ -28,38 +28,54 @@ async function moderator() {
 /** The moderation page and players' records. */
 const showChange = () => revalidatePath(PAGE, "layout");
 
-export async function moderateReportAction(reportId: string, data: FormData) {
+type Decision = "dismiss" | "hide" | "lock";
+
+/**
+ * Decides about a report: `decide` tells core, with what the moderator writes to whoever wrote what
+ * they hide. A failure keeps those words.
+ */
+async function decideReport<D extends Decision>(
+  data: FormData,
+  allowed: readonly D[],
+  decide: (moderatorId: string, decision: D, note: string) => Promise<unknown>,
+): Promise<DraftState> {
   const viewer = await moderator();
-  const action = formString(data, "decision");
-  if (action !== "dismiss" && action !== "hide" && action !== "lock") notFound();
-  await moderateCommunityReport(getDb(), viewer.id, reportId, action);
-  if (action !== "dismiss") clearAllCopies();
+  const decision = allowed.find((one) => one === formString(data, "decision"));
+  if (!decision) notFound();
+  const note = formString(data, "note") ?? "";
+  const state = await toFormState(() => decide(viewer.id, decision, note));
+  if (!state?.ok) return { ok: false, ...state, draft: note };
+  // What it changed is on pages visitors have copies of.
+  if (decision !== "dismiss") clearAllCopies();
   showChange();
+  return state;
 }
 
-export async function moderateCommentReportAction(reportId: string, data: FormData) {
-  const viewer = await moderator();
-  const action = formString(data, "decision");
-  if (action !== "dismiss" && action !== "hide") notFound();
-  await moderateCommentReport(getDb(), viewer.id, reportId, action);
-  if (action === "hide") clearAllCopies();
-  showChange();
+export async function moderateReportAction(id: string, _state: DraftState, data: FormData) {
+  return decideReport(data, ["dismiss", "hide", "lock"], (moderatorId, decision, note) =>
+    moderateCommunityReport(getDb(), moderatorId, id, decision, note),
+  );
 }
 
-export async function moderateContentReportAction(reportId: string, data: FormData) {
-  const viewer = await moderator();
-  const action = formString(data, "decision");
-  if (action !== "dismiss" && action !== "hide") notFound();
-  const { removedImage, ownerId } = await moderateContentReport(
-    getDb(),
-    viewer.id,
-    reportId,
-    action,
+export async function moderateCommentReportAction(id: string, _state: DraftState, data: FormData) {
+  return decideReport(data, ["dismiss", "hide"], (moderatorId, decision, note) =>
+    moderateCommentReport(getDb(), moderatorId, id, decision, note),
+  );
+}
+
+export async function moderateContentReportAction(id: string, _state: DraftState, data: FormData) {
+  let reset: Awaited<ReturnType<typeof moderateContentReport>> | undefined;
+  const state = await decideReport(
+    data,
+    ["dismiss", "hide"],
+    async (moderatorId, decision, note) => {
+      reset = await moderateContentReport(getDb(), moderatorId, id, decision, note);
+    },
   );
   // A reset profile's uploaded picture would stay reachable at its address otherwise.
-  if (ownerId) await deleteStoredAvatar(ownerId, removedImage);
-  if (action === "hide") clearAllCopies();
+  if (reset?.ownerId) await deleteStoredAvatar(reset.ownerId, reset.removedImage);
   revalidatePath("/", "layout");
+  return state;
 }
 
 export async function answerAppealAction(

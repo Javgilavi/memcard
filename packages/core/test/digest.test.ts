@@ -116,7 +116,14 @@ describe("what the digest says", () => {
     await logSave(db, friend.id, { gameId: other.id, status: "playing" });
 
     const digest = await buildWeeklyDigest(db, reader.id, { since: weekAgo(), community: false });
-    expect(digest?.unread).toEqual({ likes: 1, comments: 0, follows: 1, community: 0, notices: 0 });
+    expect(digest?.unread).toEqual({
+      likes: 1,
+      comments: 0,
+      follows: 1,
+      community: 0,
+      notices: 0,
+      answers: 0,
+    });
     expect(digest?.unreadTotal).toBe(2);
     expect(digest?.activityTotal).toBe(3);
     expect(digest?.activity.map((a) => [a.kind, a.game.title])).toEqual([

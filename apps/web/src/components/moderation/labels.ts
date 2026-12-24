@@ -6,6 +6,7 @@ export const REASONS = {
   spam: "community.reportSpam",
   harassment: "community.reportHarassment",
   spoiler: "community.reportSpoiler",
+  illegal: "community.reportIllegal",
   other: "community.reportOther",
 } as const satisfies Record<NoticeReason, string>;
 

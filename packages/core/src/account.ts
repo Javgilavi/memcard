@@ -27,6 +27,7 @@ import {
   playSessions,
   playtimeSnapshots,
   profileSlots,
+  reportAnswers,
   reviewCommentReports,
   reviewComments,
   reviewLikes,
@@ -322,6 +323,7 @@ export async function exportAccountData(
             .select({
               comment: reviewCommentReports.commentId,
               reason: reviewCommentReports.reason,
+              details: reviewCommentReports.details,
               reportedAt: reviewCommentReports.createdAt,
               resolvedAt: reviewCommentReports.resolvedAt,
             })
@@ -360,6 +362,8 @@ export async function exportAccountData(
       .select({
         thread: threadRef,
         reason: communityReports.reason,
+        // Read this way, since previews' database may not have the column yet.
+        details: sql<string>`coalesce(to_jsonb(${communityReports}) ->> 'details', '')`,
         reportedAt: communityReports.createdAt,
       })
       .from(communityReports)
@@ -379,7 +383,7 @@ export async function exportAccountData(
       .where(eq(communityNotifications.userId, userId)),
   ]);
 
-  const [blocked, contentReportsFiled, moderation, notForThem] = social
+  const [blocked, contentReportsFiled, moderation, answers, notForThem] = social
     ? await Promise.all([
         // Who they blocked. Never who blocked them: blocks are private to the blocker.
         db
@@ -394,6 +398,7 @@ export async function exportAccountData(
             review: contentReports.saveId,
             shelf: contentReports.listId,
             reason: contentReports.reason,
+            details: contentReports.details,
             reportedAt: contentReports.createdAt,
             resolvedAt: contentReports.resolvedAt,
           })
@@ -408,7 +413,7 @@ export async function exportAccountData(
             createdAt: moderationNotices.createdAt,
             suspendedUntil: userSuspensions.until,
             suspensionEndedAt: userSuspensions.endedAt,
-            note: userSuspensions.note,
+            note: sql<string>`coalesce(${userSuspensions.note}, ${moderationNotices.note})`,
             appeal: moderationNotices.appeal,
             appealedAt: moderationNotices.appealedAt,
             answer: moderationNotices.answer,
@@ -420,13 +425,23 @@ export async function exportAccountData(
           .where(eq(moderationNotices.userId, userId))
           .orderBy(asc(moderationNotices.createdAt)),
         db
+          .select({
+            subject: reportAnswers.subject,
+            title: reportAnswers.title,
+            outcome: reportAnswers.outcome,
+            decidedAt: reportAnswers.createdAt,
+          })
+          .from(reportAnswers)
+          .where(eq(reportAnswers.userId, userId))
+          .orderBy(asc(reportAnswers.createdAt)),
+        db
           .select({ game: gameRef, since: hiddenSuggestions.createdAt })
           .from(hiddenSuggestions)
           .innerJoin(games, eq(games.id, hiddenSuggestions.gameId))
           .where(eq(hiddenSuggestions.userId, userId))
           .orderBy(asc(hiddenSuggestions.createdAt)),
       ])
-    : [[], [], [], []];
+    : [[], [], [], [], []];
   // The weekly email's setting (migration 0017; previews may not have it, like the social tables).
   const [digest] = social
     ? await db
@@ -485,6 +500,8 @@ export async function exportAccountData(
     commentReports,
     /** Reviews, shelves and profiles they reported. */
     reports: contentReportsFiled,
+    /** What moderators decided about what they reported. */
+    reportAnswers: answers,
     /** What moderators decided about them and why, their appeals and the answers. */
     moderation,
     blocked,

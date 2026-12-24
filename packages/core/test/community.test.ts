@@ -112,10 +112,10 @@ describe("community discussions", () => {
     await expect(toggleCommunityHelpful(db, author.id, thread.id)).rejects.toMatchObject({
       code: "invalid",
     });
-    await reportCommunityContent(db, reader.id, thread.id, null, "spoiler");
-    await reportCommunityContent(db, reader.id, thread.id, null, "spoiler");
+    await reportCommunityContent(db, reader.id, thread.id, null, { reason: "spoiler" });
+    await reportCommunityContent(db, reader.id, thread.id, null, { reason: "spoiler" });
     await expect(
-      reportCommunityContent(db, author.id, thread.id, null, "spam"),
+      reportCommunityContent(db, author.id, thread.id, null, { reason: "spam" }),
     ).rejects.toMatchObject({
       code: "invalid",
     });

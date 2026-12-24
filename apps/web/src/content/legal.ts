@@ -5,7 +5,7 @@
  * moderate changes, change it here in the same pull request and move
  * LEGAL_UPDATED.
  */
-export const LEGAL_UPDATED = "2026-12-24";
+export const LEGAL_UPDATED = "2026-12-25";
 
 export interface LegalSection {
   id: string;
@@ -30,7 +30,7 @@ export const privacy: LegalSection[] = [
       [
         "Your account: email address, display name, handle, password (stored only as a one-way hash), bio and picture.",
         "What you log and write: saves, ratings, reviews, play sessions and notes, statuses, shelves, comments, likes, follows, discussions, daily-game results, suggested games you said aren't for you, reports you send and players you block.",
-        "What moderators decide about you, if they ever do: what it was, why, your appeal and their answer.",
+        "What moderators decide, if they ever do: about you (what it was, why, your appeal and their answer), and about what you reported.",
         "Accounts you connect: your Steam ID, name and picture there, your games, the hours played and when you last played each, from which we work out your play sessions; or your Riot ID and League matches. Also your time zone, so a session lands on the right day. If you add your own Steam Web API key, it is stored encrypted.",
         "AI assistants you connect: which ones, and what you let them do.",
         "To keep you signed in and safe: a session cookie, and for each session the IP address and browser it came from. Short-lived counters limit how often an account or address can do some things, such as sign-in attempts and password checks.",
@@ -42,7 +42,7 @@ export const privacy: LegalSection[] = [
     id: "public",
     title: "What other people see",
     body: [
-      "Your profile, saves, ratings, reviews, shelves, comments, discussions, follows and badges are public, including to people who aren't signed in and to search engines. So are the games, hours and play days a connected Steam or Riot account brings in, even if they're private there. The hours of the day you played at and the shelves you mark as private are shown only to you. Your email, password, sessions, notifications, blocks and connected-account IDs and keys are never shown to anyone. Only our moderators see the reports you send, and what they decided about you.",
+      "Your profile, saves, ratings, reviews, shelves, comments, discussions, follows and badges are public, including to people who aren't signed in and to search engines. So are the games, hours and play days a connected Steam or Riot account brings in, even if they're private there. The hours of the day you played at and the shelves you mark as private are shown only to you. Your email, password, sessions, notifications, blocks and connected-account IDs and keys are never shown to anyone. Only our moderators see the reports you send, and nobody is told who sent them. What they decide about you is between you and them, except that whoever reported something hears whether it was hidden.",
     ],
   },
   {
@@ -66,7 +66,7 @@ export const privacy: LegalSection[] = [
       [
         "Vercel: hosts the site.",
         "Neon: hosts the database, including uploaded pictures.",
-        "Brevo (or Resend): sends account emails and the weekly email.",
+        "Brevo (or Resend): sends our emails.",
         "Google and Discord: only if you choose to sign in with them; they tell us your name, email and picture.",
         "Steam (Valve) and Riot Games: only if you connect an account; we ask them for your games and matches.",
         "Steam (Valve) and IGDB (Twitch): most game covers load straight from their servers, so they see your IP address, as with any picture on the web. They aren't told which page you're on.",
@@ -136,14 +136,15 @@ export const guidelines: LegalSection[] = [
     title: "How moderation works",
     body: [
       [
-        "Anything people write has a Report link. Reports go to our moderators with a copy of what was reported.",
-        "Moderators either dismiss a report or hide what was reported (for a profile, its name, bio and picture go back to the defaults).",
-        "They can suspend an account that keeps breaking the rules, or does something serious: for a day, a week, a month, or until they lift it. A suspended player keeps their diary and can read everything and download their data, but can't write in public, like or follow.",
-        "Whatever they decide about you, you get a notification saying what and why.",
+        "Anything people write has a Report link. Say what's wrong with it, and add anything that helps. If it's illegal, say why: which law it breaks, or whose rights. We never say who reported something.",
+        "A moderator (a person, not a program) reads every report, next to a copy of what was reported. They leave it as it is, close the discussion to new replies, or hide it (a profile's name, bio and picture go back to the defaults).",
+        "You get a notification when they decide about your report, and another if they change it later. If you disagree, report it again and say what they missed. If whoever wrote it deletes it first, your report goes with it.",
+        "Moderators can also suspend an account that keeps breaking the rules, or does something serious: for a day, a week, a month, or until they lift it. A suspended player keeps their diary and can read everything and download their data, but can't write in public, like or follow.",
+        "Whatever moderators decide about you, you get a notification saying what and why.",
         "If you think it's wrong, open that notification and ask for another look, once per decision. A person reads what you say, and either keeps the decision or takes it back. The answer comes to your notifications.",
         "You can block anyone from their profile: neither of you can follow, like, comment on or reply to the other, and you stop seeing each other's activity.",
       ],
-      "If you can't sign in to appeal, or something illegal needs our attention urgently, write to the contact address below.",
+      "If you don't have an account, can't sign in to appeal, or something illegal needs our attention urgently, write to the contact address below, with a link to what it's about. None of this takes away your legal rights: you can also go to court.",
     ],
   },
 ];

@@ -31,7 +31,8 @@ import { assertNotBlocked, notBlockedWith } from "./blocks.ts";
 import { CoreError, forbidden, notFound } from "./errors.ts";
 import { isGoty, primaryGenreSlug } from "./games.ts";
 import { assertWithinLimit } from "./limits.ts";
-import { tellWriter } from "./notices.ts";
+import { tellReporters, tellWriter } from "./notices.ts";
+import { parseNote, parseReport } from "./reasons.ts";
 import { assertCanPostPublicly, assertNotSuspended } from "./standing.ts";
 import { parse } from "./validation.ts";
 
@@ -58,7 +59,6 @@ const replySchema = z.object({
   body: z.string().trim().min(2).max(10_000),
   hasSpoilers: z.boolean().default(false),
 });
-const reportSchema = z.enum(["spam", "harassment", "spoiler", "other"]);
 export type CommunityKind = (typeof COMMUNITY_KINDS)[number];
 export type CommunityTopic = (typeof COMMUNITY_TOPICS)[number];
 
@@ -494,9 +494,9 @@ export async function reportCommunityContent(
   reporterId: string,
   threadId: string,
   replyId: string | null,
-  rawReason: unknown,
+  raw: unknown,
 ) {
-  const reason = parse(reportSchema, rawReason);
+  const report = parseReport(raw);
   await assertWithinLimit(db, reporterId, "report");
   const thread = await visibleThread(db, threadId);
   let authorId = thread.authorId;
@@ -527,7 +527,7 @@ export async function reportCommunityContent(
       ),
     );
   if (existing) return;
-  await db.insert(communityReports).values({ reporterId, threadId, replyId, reason });
+  await db.insert(communityReports).values({ reporterId, threadId, replyId, ...report });
 }
 
 /**
@@ -579,6 +579,7 @@ export async function listCommunityReports(db: DbOrTx, moderatorId: string) {
       threadId: communityReports.threadId,
       replyId: communityReports.replyId,
       reason: communityReports.reason,
+      details: communityReports.details,
       createdAt: communityReports.createdAt,
       reporterHandle: users.handle,
       threadTitle: communityThreads.title,
@@ -598,11 +599,17 @@ export async function listCommunityReports(db: DbOrTx, moderatorId: string) {
     .limit(100);
 }
 
+/**
+ * Dismisses a report, locks its discussion, or hides the discussion or reply, which closes every
+ * open report on it and tells its writer why (`note`: in the moderators' own words). Whoever
+ * reported it hears the decision.
+ */
 export async function moderateCommunityReport(
   db: Db,
   moderatorId: string,
   reportId: string,
   action: "dismiss" | "hide" | "lock",
+  note: unknown = "",
 ) {
   if (!(await moderator(db, moderatorId))) throw forbidden();
   await db.transaction(async (tx) => {
@@ -612,66 +619,75 @@ export async function moderateCommunityReport(
       .where(and(eq(communityReports.id, reportId), isNull(communityReports.resolvedAt)))
       .for("update");
     if (!report) throw notFound("Report");
-    if (action === "hide") {
-      const [thread] = await tx
-        .select({
-          authorId: communityThreads.authorId,
-          title: communityThreads.title,
-          hasSpoilers: communityThreads.hasSpoilers,
-        })
-        .from(communityThreads)
-        .where(eq(communityThreads.id, report.threadId));
-      // A spoiler title stays out of the notice too.
-      const title = thread && !thread.hasSpoilers ? thread.title : null;
-      if (report.replyId) {
-        const [reply] = await tx
+    const { threadId, replyId, reason } = report;
+    const [thread] = await tx
+      .select({
+        authorId: communityThreads.authorId,
+        title: communityThreads.title,
+        hasSpoilers: communityThreads.hasSpoilers,
+      })
+      .from(communityThreads)
+      .where(eq(communityThreads.id, threadId));
+    const [reply] = replyId
+      ? await tx
+          .select({ authorId: communityReplies.authorId })
+          .from(communityReplies)
+          .where(eq(communityReplies.id, replyId))
+      : [];
+    const authorId = (reply ?? thread)?.authorId;
+    if (!thread || !authorId) throw notFound("Report");
+    const where = {
+      subject: replyId ? ("reply" as const) : ("thread" as const),
+      // A spoiler title stays out of the notices too.
+      title: thread.hasSpoilers ? null : thread.title,
+      path: `/community/${threadId}`,
+    };
+    const hide = action === "hide";
+    let noticeId: string | null = null;
+    if (hide) {
+      if (replyId)
+        await tx
           .update(communityReplies)
           .set({ isHidden: true })
-          .where(eq(communityReplies.id, report.replyId))
-          .returning({ authorId: communityReplies.authorId });
-        if (reply)
-          await tellWriter(tx, {
-            userId: reply.authorId,
-            moderatorId,
-            subject: "reply",
-            targetId: report.replyId,
-            reason: report.reason,
-            title,
-            path: `/community/${report.threadId}`,
-          });
-      } else {
+          .where(eq(communityReplies.id, replyId));
+      else
         await tx
           .update(communityThreads)
           .set({ isHidden: true })
-          .where(eq(communityThreads.id, report.threadId));
-        if (thread)
-          await tellWriter(tx, {
-            userId: thread.authorId,
-            moderatorId,
-            subject: "thread",
-            targetId: report.threadId,
-            reason: report.reason,
-            title,
-            path: null,
-          });
-      }
+          .where(eq(communityThreads.id, threadId));
+      noticeId = await tellWriter(tx, {
+        userId: authorId,
+        moderatorId,
+        targetId: replyId ?? threadId,
+        reason,
+        note: parseNote(note, reason),
+        ...where,
+        // A hidden discussion has no page.
+        path: replyId ? where.path : null,
+      });
     }
     if (action === "lock")
       await tx
         .update(communityThreads)
         .set({ isLocked: true })
-        .where(eq(communityThreads.id, report.threadId));
+        .where(eq(communityThreads.id, threadId));
     // Hidden, there's nothing left to decide about any report on it.
     const same = and(
-      eq(communityReports.threadId, report.threadId),
-      report.replyId
-        ? eq(communityReports.replyId, report.replyId)
-        : isNull(communityReports.replyId),
+      eq(communityReports.threadId, threadId),
+      replyId ? eq(communityReports.replyId, replyId) : isNull(communityReports.replyId),
       isNull(communityReports.resolvedAt),
     );
-    await tx
+    const closed = await tx
       .update(communityReports)
       .set({ resolvedAt: new Date() })
-      .where(action === "hide" ? same : eq(communityReports.id, reportId));
+      .where(hide ? same : eq(communityReports.id, reportId))
+      .returning({ reporterId: communityReports.reporterId });
+    await tellReporters(tx, moderatorId, closed, {
+      ...where,
+      authorId,
+      path: replyId ? `${where.path}#reply-${replyId}` : where.path,
+      outcome: hide ? "hidden" : action === "lock" ? "locked" : "kept",
+      noticeId,
+    });
   });
 }

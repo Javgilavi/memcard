@@ -1,28 +1,25 @@
 import type { DbOrTx } from "@memcard/db";
 import { contentReports, games, listItems, lists, reviews, saves, users } from "@memcard/db/schema";
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { isCommunityModerator } from "./community.ts";
 import { CoreError, forbidden, notFound } from "./errors.ts";
 import { assertWithinLimit } from "./limits.ts";
-import { tellWriter } from "./notices.ts";
+import { tellReporters, tellWriter } from "./notices.ts";
+import { parseNote, parseReport, type ReportReason } from "./reasons.ts";
 import { recomputeGameStats } from "./stats.ts";
-import { parse } from "./validation.ts";
 
 /**
  * Reports of reviews, shelves and profiles, with the same reasons as
  * community reports. Each keeps a copy of what was reported, in case it's
  * edited before a moderator looks. One open report per person per thing:
- * reporting it again does nothing new. Moderators dismiss a report or act on
+ * reporting it again does nothing new. Moderators dismiss a report, or act on
  * it: a review or shelf is hidden, a profile's name, bio and picture go back
- * to the defaults. Either way every open report on it closes, and the writer
- * is told what was hidden and why.
+ * to the defaults, every open report on it closes, and the writer is told what
+ * was hidden and why. Either way, whoever reported it hears the decision.
  */
 
-export const REPORT_REASONS = ["spam", "harassment", "spoiler", "other"] as const;
-export type ReportReason = (typeof REPORT_REASONS)[number];
-const reasonSchema = z.enum(REPORT_REASONS);
 const isId = (id: string) => z.uuid().safeParse(id).success;
 
 async function fileReport(
@@ -33,13 +30,8 @@ async function fileReport(
   await tx.insert(contentReports).values(values).onConflictDoNothing();
 }
 
-export async function reportReview(
-  db: DbOrTx,
-  reporterId: string,
-  saveId: string,
-  rawReason: unknown,
-) {
-  const reason = parse(reasonSchema, rawReason);
+export async function reportReview(db: DbOrTx, reporterId: string, saveId: string, raw: unknown) {
+  const report = parseReport(raw);
   if (!isId(saveId)) throw notFound("Review");
   await assertWithinLimit(db, reporterId, "report");
   await db.transaction(async (tx) => {
@@ -63,19 +55,14 @@ export async function reportReview(
       reporterId,
       kind: "review",
       saveId,
-      reason,
+      ...report,
       snapshot: { game: review.game, body: review.body },
     });
   });
 }
 
-export async function reportShelf(
-  db: DbOrTx,
-  reporterId: string,
-  listId: string,
-  rawReason: unknown,
-) {
-  const reason = parse(reasonSchema, rawReason);
+export async function reportShelf(db: DbOrTx, reporterId: string, listId: string, raw: unknown) {
+  const report = parseReport(raw);
   if (!isId(listId)) throw notFound("Shelf");
   await assertWithinLimit(db, reporterId, "report");
   await db.transaction(async (tx) => {
@@ -103,7 +90,7 @@ export async function reportShelf(
       reporterId,
       kind: "shelf",
       listId,
-      reason,
+      ...report,
       snapshot: {
         title: list.title,
         description: list.description,
@@ -117,9 +104,9 @@ export async function reportProfile(
   db: DbOrTx,
   reporterId: string,
   profileId: string,
-  rawReason: unknown,
+  raw: unknown,
 ) {
-  const reason = parse(reasonSchema, rawReason);
+  const report = parseReport(raw);
   if (profileId === reporterId)
     throw new CoreError("invalid", "You can't report your own profile.");
   await assertWithinLimit(db, reporterId, "report");
@@ -134,7 +121,7 @@ export async function reportProfile(
       reporterId,
       kind: "profile",
       profileId,
-      reason,
+      ...report,
       snapshot: { name: user.name, bio: user.bio, image: user.image },
     });
   });
@@ -148,6 +135,8 @@ const profiles = alias(users, "profiles");
 interface ReportBase {
   id: string;
   reason: ReportReason;
+  /** What the reporter added. */
+  details: string;
   createdAt: Date;
   reporterHandle: string;
   /** Whose it is. */
@@ -175,6 +164,7 @@ export async function listContentReports(
       id: contentReports.id,
       kind: contentReports.kind,
       reason: contentReports.reason,
+      details: contentReports.details,
       createdAt: contentReports.createdAt,
       snapshot: contentReports.snapshot,
       reporterHandle: reporters.handle,
@@ -210,6 +200,7 @@ export async function listContentReports(
     const base = {
       id: row.id,
       reason: row.reason,
+      details: row.details,
       createdAt: row.createdAt,
       reporterHandle: row.reporterHandle,
     };
@@ -257,16 +248,100 @@ export async function listContentReports(
   });
 }
 
+/** What a report is about: whose it is, and what to call it and where it is in the notices. */
+async function reportedThing(tx: DbOrTx, report: typeof contentReports.$inferSelect) {
+  const { saveId, listId, profileId } = report;
+  // Each locked, so it can't change or be deleted before it's decided.
+  if (saveId) {
+    const [review] = await tx
+      .select({ authorId: saves.userId, gameId: saves.gameId, game: games.title })
+      .from(reviews)
+      .innerJoin(saves, eq(saves.id, reviews.saveId))
+      .innerJoin(games, eq(games.id, saves.gameId))
+      .where(eq(reviews.saveId, saveId))
+      .for("update", { of: reviews });
+    if (!review) throw notFound("Review");
+    const { authorId, gameId, game: title } = review;
+    return {
+      about: { authorId, subject: "review" as const, title, path: `/saves/${saveId}` },
+      /** Hides it. Returns the picture that takes away, if any, and what a reset profile said. */
+      hide: async () => {
+        await tx.update(reviews).set({ isHidden: true }).where(eq(reviews.saveId, saveId));
+        await recomputeGameStats(tx, gameId);
+        return {};
+      },
+      same: eq(contentReports.saveId, saveId),
+      notice: { targetId: saveId },
+    };
+  }
+  if (listId) {
+    const [list] = await tx
+      .select({
+        ownerId: lists.userId,
+        title: lists.title,
+        isPrivate: lists.isPrivate,
+        handle: users.handle,
+      })
+      .from(lists)
+      .innerJoin(users, eq(users.id, lists.userId))
+      .where(eq(lists.id, listId))
+      .for("update", { of: lists });
+    if (!list) throw notFound("Shelf");
+    return {
+      about: {
+        authorId: list.ownerId,
+        subject: "shelf" as const,
+        // Its owner may have made it private since: then only they know its name.
+        title: list.isPrivate ? null : list.title,
+        path: `/u/${encodeURIComponent(list.handle)}/shelves/${listId}`,
+      },
+      hide: async () => {
+        await tx.update(lists).set({ isHidden: true }).where(eq(lists.id, listId));
+        return {};
+      },
+      same: eq(contentReports.listId, listId),
+      notice: { targetId: listId, title: list.title },
+    };
+  }
+  if (!profileId) throw notFound("Report");
+  const [user] = await tx
+    .select({ handle: users.handle, name: users.name, bio: users.bio, image: users.image })
+    .from(users)
+    .where(eq(users.id, profileId))
+    .for("update");
+  if (!user) throw notFound("User");
+  const { handle, name, bio, image } = user;
+  return {
+    about: {
+      authorId: profileId,
+      subject: "profile" as const,
+      title: `@${handle}`,
+      path: `/u/${encodeURIComponent(handle)}`,
+    },
+    hide: async () => {
+      // The defaults a new account gets: the handle as name, no bio, initials for a picture.
+      await tx
+        .update(users)
+        .set({ name: handle, bio: "", image: null })
+        .where(eq(users.id, profileId));
+      return { removedImage: image };
+    },
+    same: eq(contentReports.profileId, profileId),
+    notice: { targetId: null, title: null, path: "/settings", removed: { name, bio } },
+  };
+}
+
 /**
  * Dismisses a report, or acts on what it reports (see the top of this file).
- * Returns the picture a profile reset removed, for the app to delete from
- * media storage.
+ * `note` is what moderators tell the writer in their own words. Returns the
+ * picture a profile reset removed, for the app to delete from media storage.
  */
 export async function moderateContentReport(
   db: DbOrTx,
   moderatorId: string,
   reportId: string,
   action: "dismiss" | "hide",
+  note: unknown = "",
 ): Promise<{ removedImage: string | null; ownerId: string | null }> {
   if (!(await isCommunityModerator(db, moderatorId))) throw forbidden();
   if (!isId(reportId)) throw notFound("Report");
@@ -290,90 +365,35 @@ export async function moderateContentReport(
       .where(and(eq(contentReports.id, reportId), isNull(contentReports.resolvedAt)))
       .for("update");
     if (!report) throw notFound("Report");
-    const now = new Date();
-    const close = (target: ReturnType<typeof eq>) =>
-      tx
+
+    const { reason } = report;
+    const { about, hide, same, notice } = await reportedThing(tx, report);
+    const { authorId } = about;
+    const close = async (which: SQL, outcome: "hidden" | "kept", noticeId: string | null) => {
+      const closed = await tx
         .update(contentReports)
-        .set({ resolvedAt: now })
-        .where(and(target, isNull(contentReports.resolvedAt)));
-    const nothing = { removedImage: null, ownerId: null };
-
+        .set({ resolvedAt: new Date() })
+        .where(and(which, isNull(contentReports.resolvedAt)))
+        .returning({ reporterId: contentReports.reporterId });
+      await tellReporters(tx, moderatorId, closed, { ...about, outcome, noticeId });
+    };
     if (action === "dismiss") {
-      await close(eq(contentReports.id, reportId));
-      return nothing;
+      await close(eq(contentReports.id, reportId), "kept", null);
+      return { removedImage: null, ownerId: null };
     }
-
-    if (report.kind === "review" && report.saveId) {
-      const [review] = await tx
-        .select({ authorId: saves.userId, gameId: saves.gameId, game: games.title })
-        .from(reviews)
-        .innerJoin(saves, eq(saves.id, reviews.saveId))
-        .innerJoin(games, eq(games.id, saves.gameId))
-        .where(eq(reviews.saveId, report.saveId))
-        .for("update", { of: reviews });
-      if (!review) throw notFound("Review");
-      await tx.update(reviews).set({ isHidden: true }).where(eq(reviews.saveId, report.saveId));
-      await recomputeGameStats(tx, review.gameId);
-      await close(eq(contentReports.saveId, report.saveId));
-      await tellWriter(tx, {
-        userId: review.authorId,
-        moderatorId,
-        subject: "review",
-        targetId: report.saveId,
-        reason: report.reason,
-        title: review.game,
-        path: `/saves/${report.saveId}`,
-      });
-      return { removedImage: null, ownerId: review.authorId };
-    }
-
-    if (report.kind === "shelf" && report.listId) {
-      const [list] = await tx
-        .select({ ownerId: lists.userId, title: lists.title, handle: users.handle })
-        .from(lists)
-        .innerJoin(users, eq(users.id, lists.userId))
-        .where(eq(lists.id, report.listId))
-        .for("update", { of: lists });
-      if (!list) throw notFound("Shelf");
-      await tx.update(lists).set({ isHidden: true }).where(eq(lists.id, report.listId));
-      await close(eq(contentReports.listId, report.listId));
-      await tellWriter(tx, {
-        userId: list.ownerId,
-        moderatorId,
-        subject: "shelf",
-        targetId: report.listId,
-        reason: report.reason,
-        title: list.title,
-        path: `/u/${encodeURIComponent(list.handle)}/shelves/${report.listId}`,
-      });
-      return { removedImage: null, ownerId: list.ownerId };
-    }
-
-    if (report.kind === "profile" && report.profileId) {
-      const [user] = await tx
-        .select({ handle: users.handle, name: users.name, bio: users.bio, image: users.image })
-        .from(users)
-        .where(eq(users.id, report.profileId))
-        .for("update");
-      if (!user) throw notFound("User");
-      // The defaults a new account gets: the handle as name, no bio, initials for a picture.
-      await tx
-        .update(users)
-        .set({ name: user.handle, bio: "", image: null })
-        .where(eq(users.id, report.profileId));
-      await close(eq(contentReports.profileId, report.profileId));
-      await tellWriter(tx, {
-        userId: report.profileId,
-        moderatorId,
-        subject: "profile",
-        targetId: null,
-        removed: { name: user.name, bio: user.bio },
-        reason: report.reason,
-        title: null,
-        path: "/settings",
-      });
-      return { removedImage: user.image, ownerId: report.profileId };
-    }
-    throw notFound("Report");
+    const told = parseNote(note, reason);
+    const { removedImage = null }: { removedImage?: string | null } = await hide();
+    const noticeId = await tellWriter(tx, {
+      userId: authorId,
+      moderatorId,
+      reason,
+      note: told,
+      subject: about.subject,
+      title: about.title,
+      path: about.path,
+      ...notice,
+    });
+    await close(same, "hidden", noticeId);
+    return { removedImage, ownerId: authorId };
   });
 }

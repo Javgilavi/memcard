@@ -16,8 +16,9 @@ import { assertNotBlocked, notBlockedWith } from "./blocks.ts";
 import { isCommunityModerator } from "./community.ts";
 import { CoreError, forbidden, isCoreError, notFound } from "./errors.ts";
 import { assertWithinLimit } from "./limits.ts";
-import { tellWriter } from "./notices.ts";
+import { tellReporters, tellWriter } from "./notices.ts";
 import { notify } from "./notifications.ts";
+import { parseNote, parseReport } from "./reasons.ts";
 import { shelfNameFor, shelfShown } from "./safety.ts";
 import { assertCanPostPublicly } from "./standing.ts";
 import { parse } from "./validation.ts";
@@ -46,7 +47,6 @@ export type CommentInput = z.input<typeof commentSchema>;
 /** What a comment is under: a written review (by its save) or a shelf. */
 export type CommentSubject = { saveId: string } | { listId: string };
 
-const reasonSchema = z.enum(["spam", "harassment", "spoiler", "other"]);
 const isId = (id: string) => z.uuid().safeParse(id).success;
 
 const isUnder = (subject: CommentSubject) =>
@@ -256,9 +256,9 @@ export async function reportComment(
   db: DbOrTx,
   reporterId: string,
   commentId: string,
-  rawReason: unknown,
+  raw: unknown,
 ) {
-  const reason = parse(reasonSchema, rawReason);
+  const report = parseReport(raw);
   if (!isId(commentId)) throw notFound("Comment");
   await assertWithinLimit(db, reporterId, "report");
   await db.transaction(async (tx) => {
@@ -288,7 +288,7 @@ export async function reportComment(
     if (!open)
       await tx
         .insert(reviewCommentReports)
-        .values({ reporterId, commentId, reason, reportedBody: comment.body });
+        .values({ reporterId, commentId, ...report, reportedBody: comment.body });
   });
 }
 
@@ -301,6 +301,7 @@ export async function listCommentReports(db: DbOrTx, moderatorId: string) {
     .select({
       id: reviewCommentReports.id,
       reason: reviewCommentReports.reason,
+      details: reviewCommentReports.details,
       createdAt: reviewCommentReports.createdAt,
       reporterHandle: users.handle,
       commentId: reviewComments.id,
@@ -328,14 +329,16 @@ export async function listCommentReports(db: DbOrTx, moderatorId: string) {
     .limit(100);
 }
 
-/** What a comment is under, for its writer's notice: the game or the shelf, and where to find it. */
-async function whereItWas(tx: DbOrTx, commentId: string) {
+/** Who wrote a comment and what it's under, for its notices: the game or the shelf, and where to find it. */
+async function whereItIs(tx: DbOrTx, commentId: string) {
   const [row] = await tx
     .select({
+      authorId: reviewComments.authorId,
       saveId: reviewComments.saveId,
       game: games.title,
       listId: reviewComments.listId,
       shelf: shelfNameFor(reviewComments.authorId),
+      isPrivate: lists.isPrivate,
       owner: users.handle,
     })
     .from(reviewComments)
@@ -345,25 +348,35 @@ async function whereItWas(tx: DbOrTx, commentId: string) {
     .leftJoin(users, eq(users.id, lists.userId))
     .where(eq(reviewComments.id, commentId));
   if (!row) throw notFound("Comment");
-  return row.listId
-    ? {
-        subject: "shelf_comment" as const,
-        title: row.shelf,
-        path: `/u/${encodeURIComponent(row.owner ?? "")}/shelves/${row.listId}#comments`,
-      }
-    : {
-        subject: "comment" as const,
-        title: row.game,
-        path: `/saves/${row.saveId}#comments`,
-      };
+  const { authorId } = row;
+  if (!row.listId)
+    return {
+      authorId,
+      subject: "comment" as const,
+      title: row.game,
+      titleForOthers: row.game,
+      path: `/saves/${row.saveId}#comments`,
+    };
+  return {
+    authorId,
+    subject: "shelf_comment" as const,
+    title: row.shelf,
+    /** Its writer may be the shelf's owner, who still sees the name of a private one. */
+    titleForOthers: row.isPrivate ? null : row.shelf,
+    path: `/u/${encodeURIComponent(row.owner ?? "")}/shelves/${row.listId}#comments`,
+  };
 }
 
-/** Dismisses a report, or hides its comment (which closes every open report on it and tells its writer why). */
+/**
+ * Dismisses a report, or hides its comment, which closes every open report on it and tells its
+ * writer why (`note`: in the moderators' own words). Whoever reported it hears the decision.
+ */
 export async function moderateCommentReport(
   db: DbOrTx,
   moderatorId: string,
   reportId: string,
   action: "dismiss" | "hide",
+  note: unknown = "",
 ) {
   if (!(await isCommunityModerator(db, moderatorId))) throw forbidden();
   if (!isId(reportId)) throw notFound("Report");
@@ -374,35 +387,42 @@ export async function moderateCommentReport(
       .where(and(eq(reviewCommentReports.id, reportId), isNull(reviewCommentReports.resolvedAt)))
       .for("update");
     if (!report) throw notFound("Report");
-    const now = new Date();
-    if (action === "hide") {
-      const [hidden] = await tx
+    const hide = action === "hide";
+    const { commentId, reason } = report;
+    const { authorId, titleForOthers, ...where } = await whereItIs(tx, commentId);
+    let noticeId: string | null = null;
+    if (hide) {
+      await tx
         .update(reviewComments)
         .set({ isHidden: true })
-        .where(eq(reviewComments.id, report.commentId))
-        .returning({ authorId: reviewComments.authorId });
-      if (hidden)
-        await tellWriter(tx, {
-          userId: hidden.authorId,
-          moderatorId,
-          targetId: report.commentId,
-          reason: report.reason,
-          ...(await whereItWas(tx, report.commentId)),
-        });
-      await tx
-        .update(reviewCommentReports)
-        .set({ resolvedAt: now })
-        .where(
-          and(
-            eq(reviewCommentReports.commentId, report.commentId),
-            isNull(reviewCommentReports.resolvedAt),
-          ),
-        );
-    } else {
-      await tx
-        .update(reviewCommentReports)
-        .set({ resolvedAt: now })
-        .where(eq(reviewCommentReports.id, reportId));
+        .where(eq(reviewComments.id, commentId));
+      noticeId = await tellWriter(tx, {
+        userId: authorId,
+        moderatorId,
+        targetId: commentId,
+        reason,
+        note: parseNote(note, reason),
+        ...where,
+      });
     }
+    const closed = await tx
+      .update(reviewCommentReports)
+      .set({ resolvedAt: new Date() })
+      .where(
+        hide
+          ? and(
+              eq(reviewCommentReports.commentId, commentId),
+              isNull(reviewCommentReports.resolvedAt),
+            )
+          : eq(reviewCommentReports.id, reportId),
+      )
+      .returning({ reporterId: reviewCommentReports.reporterId });
+    await tellReporters(tx, moderatorId, closed, {
+      ...where,
+      authorId,
+      title: titleForOthers,
+      outcome: hide ? "hidden" : "kept",
+      noticeId,
+    });
   });
 }
