@@ -74,7 +74,12 @@ use, so what you see is always current.
   is wiped between requests.
 - **Sleeping database:** Neon pauses after a few idle minutes. The first page after a pause takes
   a second or two longer.
-- **Free limits:** the Vercel Hobby plan is for non-commercial use. Neon's free plan has 0.5 GB of
+- **Free limits:** going over most of Vercel's monthly allowances pauses the site; for resized pictures, new
+  ones just stop showing. It emails you at 75%. The two that filled
+  up fastest are dealt with in the code: pictures aren't resized by Vercel at all (5,000 a month; covers load in sizes that
+  already exist), and links ask the server for their page only when someone is about to use them (each
+  request is one of 1,000,000 function runs a month). `e2e/hosting-costs.spec.ts` fails if either comes back.
+- **Not for business:** the Vercel Hobby plan is for non-commercial use. Neon's free plan has 0.5 GB of
   storage, far more than a test needs.
 - **Not running yet:** the scheduled worker (`apps/worker`), so Steam and League syncs only run
   when someone connects an account. Sign-in emails don't exist yet either (B13).

@@ -1,9 +1,9 @@
 import { BROWSE_SORTS, type BrowseSort, genreStyle } from "@memcard/core";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { BrowseGrid } from "@/components/game/browse-grid";
 import { FilterSelect } from "@/components/game/filter-select";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/link";
 import { ScrollRow } from "@/components/ui/scroll-row";
 import { TabNav } from "@/components/ui/tab-nav";
 import { PageTransition, TAB_TRANSITION } from "@/components/ui/transitions";

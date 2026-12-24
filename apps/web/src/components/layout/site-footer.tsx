@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { latestChangelogId } from "@/content/updates";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";

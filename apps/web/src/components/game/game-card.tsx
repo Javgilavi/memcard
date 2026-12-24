@@ -1,7 +1,7 @@
 import { genreStyle } from "@memcard/core/genres";
-import Image from "next/image";
 import { type CSSProperties, ViewTransition } from "react";
 import { t } from "@/lib/i18n";
+import { CoverImage } from "./cover-image";
 import { MorphLink } from "./morph-link";
 
 export interface CardGame {
@@ -64,24 +64,21 @@ function Artwork({
       <div className={`overflow-hidden bg-[#0d0c0b] ${small ? "notch-art-sm" : "notch-art"}`}>
         {game.coverUrl ? (
           native ? (
-            <Image
+            <CoverImage
               src={game.coverUrl}
               alt={game.title}
-              width={600}
-              height={900}
               sizes="(min-width: 768px) 208px, 192px"
-              priority
+              priority="high"
               className="block h-auto w-full"
             />
           ) : (
             <div className="relative aspect-[3/4] w-full">
-              <Image
+              <CoverImage
                 src={game.coverUrl}
                 alt={game.title}
-                fill
                 sizes={sizes}
-                loading={eager ? "eager" : "lazy"}
-                className="object-cover"
+                priority={eager ? "eager" : "lazy"}
+                className="absolute inset-0 h-full w-full object-cover"
               />
             </div>
           )

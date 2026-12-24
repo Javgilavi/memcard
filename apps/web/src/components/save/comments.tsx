@@ -1,11 +1,11 @@
 import type { ReviewComment } from "@memcard/core";
-import Link from "next/link";
 import {
   addCommentAction,
   deleteCommentAction,
   editCommentAction,
   reportCommentAction,
 } from "@/app/saves/[id]/actions";
+import Link from "@/components/ui/link";
 import { formatRelative } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { Avatar } from "../profile/avatar";

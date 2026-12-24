@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { PageTransition } from "@/components/ui/transitions";
 import { MarkChangelogSeen } from "@/components/updates/mark-seen";
 import { latestChangelogId, resolveLinks, sortedChangelog } from "@/content/updates";

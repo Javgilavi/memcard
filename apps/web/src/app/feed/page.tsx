@@ -1,10 +1,10 @@
 import { listFeed } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { z } from "zod";
 import { ActivityCard } from "@/components/save/activity-card";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/link";
 import { buttonClass } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";

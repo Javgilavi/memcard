@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import Link from "@/components/ui/link";
 import { buttonClass } from "@/components/ui/primitives";
 import { emailAvailable } from "@/lib/email";
 import { t } from "@/lib/i18n";

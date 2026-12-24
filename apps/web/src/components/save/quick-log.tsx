@@ -1,9 +1,9 @@
 "use client";
 
 import type { GameToLog } from "@memcard/core";
-import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { type QuickLogState, quickLogAction } from "@/app/log/actions";
+import Link from "@/components/ui/link";
 import { formatMinutes } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { MiniCard } from "../game/game-card";

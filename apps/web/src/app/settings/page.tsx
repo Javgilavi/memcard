@@ -8,7 +8,6 @@ import {
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SignOutButton } from "@/components/layout/sign-out-button";
 import { Avatar } from "@/components/profile/avatar";
@@ -20,6 +19,7 @@ import { DeleteAccountForm } from "@/components/profile/delete-account-form";
 import { ProfileForm } from "@/components/profile/profile-form";
 import { SettingsNav, type SettingsNavGroup } from "@/components/profile/settings-nav";
 import { SlotsForm } from "@/components/profile/slots-form";
+import Link from "@/components/ui/link";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { WhatsNewLink } from "@/components/updates/whats-new-link";

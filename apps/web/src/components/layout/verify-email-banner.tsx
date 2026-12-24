@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { resendVerificationAction } from "@/app/verify-email/actions";
+import Link from "@/components/ui/link";
 import { t } from "@/lib/i18n";
 import { getPendingVerification } from "@/lib/session";
 import { ResendVerificationButton } from "./resend-verification-button";

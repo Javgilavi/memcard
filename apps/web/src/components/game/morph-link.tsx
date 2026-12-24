@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { type ReactNode, useState, ViewTransition } from "react";
+import Link from "@/components/ui/link";
 
 /**
  * A link to a game page whose card morphs into the page's cover — but only

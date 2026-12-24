@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GameCard } from "@/components/game/game-card";
 import { gameCount } from "@/components/list/list-card";
 import { JsonLd } from "@/components/seo/json-ld";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/link";
 import { buttonClass, Mono } from "@/components/ui/primitives";
 import { ReportForm } from "@/components/ui/report-form";
 import { ShareButton } from "@/components/ui/share-button";

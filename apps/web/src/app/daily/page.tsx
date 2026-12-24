@@ -1,10 +1,10 @@
 import { dailyFriendsToday, dailyLeaderboards, getDailyState } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DailyFriends } from "@/components/daily/daily-friends";
 import { DailyGame } from "@/components/daily/daily-game";
+import Link from "@/components/ui/link";
 import { PageTransition } from "@/components/ui/transitions";
 import { dailyAvailable } from "@/lib/daily-availability";
 import { formatMonth } from "@/lib/format";

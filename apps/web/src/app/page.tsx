@@ -14,7 +14,6 @@ import {
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import Link from "next/link";
 import { ThreadCard } from "@/components/community/thread-card";
 import { DailyBanner } from "@/components/daily/daily-banner";
 import { AwaitedGames } from "@/components/game/awaited-games";
@@ -27,6 +26,7 @@ import { ActivityCard } from "@/components/save/activity-card";
 import { ReviewCard } from "@/components/save/review-card";
 import { ReviewLike } from "@/components/save/review-like";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/link";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { cachedHomeRows, cachedVisitorSections } from "@/lib/catalogue-cache";

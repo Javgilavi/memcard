@@ -1,10 +1,10 @@
 import { isPickerMood, MAX_SKIPPED, PICKER_MOOD_NAMES, pickNextGame } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { z } from "zod";
 import { GameCard } from "@/components/game/game-card";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/link";
 import { buttonClass } from "@/components/ui/primitives";
 import { TabNav } from "@/components/ui/tab-nav";
 import { PageTransition } from "@/components/ui/transitions";

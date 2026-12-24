@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { hideDailyBannerAction } from "@/app/daily/actions";
+import Link from "@/components/ui/link";
 import { t } from "@/lib/i18n";
 import { buttonClass } from "../ui/primitives";
 

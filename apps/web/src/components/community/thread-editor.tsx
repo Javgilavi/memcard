@@ -1,8 +1,8 @@
 "use client";
 
 import type { CommunityKind, CommunityTopic } from "@memcard/core";
-import Link from "next/link";
 import { useActionState } from "react";
+import Link from "@/components/ui/link";
 import type { FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
 import { CommunityGamePicker } from "./game-picker";

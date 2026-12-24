@@ -1,5 +1,5 @@
 import type { PlaySessionEntry } from "@memcard/core";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { formatDate, formatMinutes } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { GameCard } from "../game/game-card";

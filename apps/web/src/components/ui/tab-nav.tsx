@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
+import Link from "@/components/ui/link";
 import { TAB_TRANSITION } from "./transitions";
 
 export interface TabItem {

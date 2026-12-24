@@ -1,5 +1,5 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
+import Link from "@/components/ui/link";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { GameCard } from "../game/game-card";

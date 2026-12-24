@@ -1,8 +1,8 @@
 import { getOAuthClient } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { ConsentButtons } from "@/components/assistants/consent-buttons";
+import Link from "@/components/ui/link";
 import { t } from "@/lib/i18n";
 import { firstValues } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";

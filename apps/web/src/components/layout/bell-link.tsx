@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
+import Link from "@/components/ui/link";
 import { t } from "@/lib/i18n";
 
 /** Fired by the inbox once it has marked notifications read, so the bell clears without a reload. */

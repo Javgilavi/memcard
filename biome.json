@@ -39,7 +39,18 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "preset": "recommended"
+      "preset": "recommended",
+      "style": {
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "next/link": "Use @/components/ui/link: Next's own link asks the server for every link on screen.",
+              "next/image": "Use CoverImage or <img>: next/image has the host resize every picture."
+            }
+          }
+        }
+      }
     }
   },
   "assist": {
@@ -50,6 +61,16 @@
     }
   },
   "overrides": [
+    {
+      "includes": ["apps/web/src/components/ui/link.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": "off"
+          }
+        }
+      }
+    },
     {
       "includes": ["**/test/**", "**/e2e/**"],
       "linter": {

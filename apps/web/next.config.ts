@@ -40,10 +40,13 @@ const nextConfig: NextConfig = {
   // Share cards (lib/share-card.tsx) read these from disk at request time; serverless
   // bundles only contain files that are listed or imported.
   outputFileTracingIncludes: {
-    "/games/[slug]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/**"],
-    "/saves/[id]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/**"],
-    "/u/[handle]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/**"],
-    "/u/[handle]/wrapped/[year]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/**"],
+    "/games/[slug]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
+    "/saves/[id]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
+    "/u/[handle]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
+    "/u/[handle]/wrapped/[year]/opengraph-image": [
+      "./assets/fonts/*.ttf",
+      "./public/covers/*.webp",
+    ],
   },
   async rewrites() {
     // Sitemap parts live at the site root (/sitemap-1.xml): a sitemap may only list addresses
@@ -101,25 +104,23 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // The curated covers rarely change: browsers keep them a week, and may show the old one
+        // for a month more while they fetch the new one.
+        source: "/covers/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" },
+        ],
+      },
+      {
         // Browsers check the service worker for updates; never let a cache answer for it.
         source: "/sw.js",
         headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],
       },
     ];
   },
-  images: {
-    // Covers are resized per card size and served as WebP; remote art
-    // comes from the providers the catalogue imports from.
-    // WebP only: AVIF is ~5x slower to encode and the sources are WebP already.
-    formats: ["image/webp"],
-    imageSizes: [56, 112, 160, 240, 320, 480],
-    remotePatterns: [
-      { protocol: "https", hostname: "shared.akamai.steamstatic.com" },
-      { protocol: "https", hostname: "cdn.akamai.steamstatic.com" },
-      { protocol: "https", hostname: "images.igdb.com" },
-    ],
-    minimumCacheTTL: 60 * 60 * 24 * 30,
-  },
+  // No image resizing by the host, for our pages or anyone who writes the address by hand. Covers
+  // come in sizes that already exist (lib/cover-image.ts); next/image isn't used.
+  images: { unoptimized: true, remotePatterns: [], localPatterns: [] },
   experimental: {
     // Avatar uploads are capped at 4 MB in lib/media.ts; this leaves room for form overhead.
     serverActions: { bodySizeLimit: "5mb" },

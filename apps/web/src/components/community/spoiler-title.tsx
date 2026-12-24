@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
+import Link from "@/components/ui/link";
 import { t } from "@/lib/i18n";
 
 export function SpoilerTitle({

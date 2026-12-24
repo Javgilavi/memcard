@@ -8,13 +8,13 @@ import {
 import { genreStyle } from "@memcard/core/genres";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GameCard } from "@/components/game/game-card";
 import { RatingBlocks } from "@/components/game/rating-blocks";
 import { ColumnChart, StatTile } from "@/components/profile/stat-charts";
 import { WrappedHighlight } from "@/components/profile/wrapped-highlight";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/link";
 import { buttonClass } from "@/components/ui/primitives";
 import { ShareButton } from "@/components/ui/share-button";
 import { PageTransition, TAB_TRANSITION } from "@/components/ui/transitions";
