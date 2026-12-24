@@ -17,7 +17,7 @@ export function WrappedHighlight({
   return (
     <section className="notch flex flex-col border border-line bg-surface p-4">
       {/* The label comes first for screen readers too; the card names the game, so the big title is for the eye only. */}
-      <h3 className="mb-3 font-mono text-xs tracking-widest text-signal-text uppercase">{label}</h3>
+      <h2 className="mb-3 font-mono text-xs tracking-widest text-signal-text uppercase">{label}</h2>
       <div className="flex gap-4">
         {game ? <GameCard game={game} size="sm" showStore={false} /> : null}
         <div className="min-w-0 space-y-1">

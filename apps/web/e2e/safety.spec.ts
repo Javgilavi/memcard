@@ -9,7 +9,7 @@ async function player(browser: Browser, prefix: string) {
   return { context, page, handle };
 }
 
-/** A shelf page also has its owner's profile above it: each report form sits in its own details. */
+/** Opens the report form behind `summary`, and sends it. */
 async function report(page: Page, summary: string, reason: string) {
   const form = page.locator("details", { has: page.locator("summary", { hasText: summary }) });
   await form.locator("summary").click();

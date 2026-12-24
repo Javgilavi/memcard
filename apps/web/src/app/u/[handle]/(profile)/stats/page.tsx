@@ -8,7 +8,7 @@ import Link from "@/components/ui/link";
 import { buttonClass } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { t, tn } from "@/lib/i18n";
-import { loadProfile } from "../load";
+import { loadProfile } from "../../load";
 
 type Props = { params: Promise<{ handle: string }> };
 

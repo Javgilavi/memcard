@@ -48,18 +48,18 @@ export default async function EditListPage({ params, searchParams }: Props) {
   return (
     <div className="space-y-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="min-w-0 text-2xl font-bold break-words">
+        <h1 className="min-w-0 text-2xl font-bold break-words sm:text-3xl">
           {t("lists.editTitle", { title: list.title })}
-        </h2>
+        </h1>
         <Link href={path} className={buttonClass("primary")}>
           {t("lists.done")}
         </Link>
       </div>
 
       <section aria-labelledby="list-details" className="max-w-lg">
-        <h3 id="list-details" className="mb-3 font-display text-lg font-bold">
+        <h2 id="list-details" className="mb-3 font-display text-lg font-bold">
           {t("lists.details")}
-        </h3>
+        </h2>
         <ListForm
           action={updateListAction.bind(null, list.id)}
           initial={{

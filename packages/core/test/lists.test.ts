@@ -18,6 +18,7 @@ import {
   likeList,
   listInbox,
   listListsWithGame,
+  listMoreLists,
   listRecentShelves,
   listSitemapLists,
   listUserLists,
@@ -197,6 +198,27 @@ describe("lists", () => {
     // Deleting a list takes its items with it.
     await deleteList(db, ana.id, older.id);
     expect(await db.select().from(listItems).where(eq(listItems.listId, older.id))).toEqual([]);
+  });
+
+  it("suggests a player's other lists: the last three changed that anyone can see", async () => {
+    const ana = await insertUser(db);
+    const ben = await insertUser(db);
+    const { list } = await listOf(ana.id, ["Hades"]);
+    await listOf(ben.id, ["Celeste"]);
+    expect(await listMoreLists(db, { id: list.id, owner: ana })).toEqual([]);
+    for (const title of ["First", "Second", "Third", "Fourth"]) {
+      const more = await listOf(ana.id, [title]);
+      await updateList(db, ana.id, more.list.id, { title });
+    }
+    const secret = await listOf(ana.id, ["Tetris"]);
+    await updateList(db, ana.id, secret.list.id, { title: "Secret", isPrivate: true });
+    await createList(db, ana.id, { title: "Empty for now" });
+    const more = await listMoreLists(db, { id: list.id, owner: ana });
+    expect(more.map((l) => [l.title, l.games.map((game) => game.title)])).toEqual([
+      ["Fourth", ["Fourth"]],
+      ["Third", ["Third"]],
+      ["Second", ["Second"]],
+    ]);
   });
 
   it("goes in the player's data export", async () => {

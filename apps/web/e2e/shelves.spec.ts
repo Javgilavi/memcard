@@ -11,7 +11,7 @@ async function shelfWithHades(page: Page, name: string, { secret = false } = {})
   await page.getByRole("button", { name: "Create shelf" }).click();
   await page.getByRole("link", { name: "Done" }).click();
   await page.waitForURL(/\/shelves\/[0-9a-f-]+$/);
-  await expect(page.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
   return new URL(page.url()).pathname;
 }
 
@@ -47,7 +47,7 @@ test("a ranked shelf: started from a game, ordered, noted, shared and deleted", 
 
   // The shelf itself, numbered, with the note, for anyone.
   await page.getByRole("link", { name: "Done" }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "Roguelikes, ranked" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Roguelikes, ranked" })).toBeVisible();
   const items = page.locator("article ol > li");
   await expect(items).toHaveCount(2);
   await expect(items.first()).toContainText("Celeste");
@@ -99,7 +99,7 @@ test("someone else's shelf is read-only", async ({ page }) => {
   await page.context().clearCookies();
   await signUp(page, "visitor");
   await page.goto(listUrl);
-  await expect(page.getByRole("heading", { level: 2, name: "Couch co-op" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Couch co-op" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Edit shelf" })).toHaveCount(0);
   await expect(page.getByText("Nothing on this shelf yet.")).toBeVisible();
   const response = await page.goto(editUrl);
@@ -161,6 +161,37 @@ test("shelves can be found by name or game, and by whom you follow", async ({ pa
   await expect(fan).toHaveURL(/\/shelves$/);
   await fan.getByRole("link", { name: "New shelf" }).click();
   await expect(fan.getByLabel("Name")).toBeVisible();
+  await fan.context().close();
+});
+
+test("a shared shelf opens on the shelf itself, and leads to its owner and their others", async ({
+  page,
+  browser,
+}) => {
+  const owner = await signUp(page, "sharer");
+  await shelfWithHades(page, "To replay");
+  const address = await shelfWithHades(page, "Best with friends");
+
+  // Whoever gets the link sees the shelf first, and how to have their own.
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto(address);
+  const title = visitor.getByRole("heading", { level: 1, name: "Best with friends" });
+  expect((await title.boundingBox())?.y).toBeLessThan(300);
+  await expect(visitor.getByRole("link", { name: "Create your free card" })).toBeVisible();
+  await audit(visitor);
+  await visitor.getByRole("link", { name: /To replay/ }).click();
+  await expect(visitor.getByRole("heading", { level: 1, name: "To replay" })).toBeVisible();
+  await visitor.getByRole("link", { name: `Player ${owner} @${owner}` }).click();
+  await expect(visitor).toHaveURL(new RegExp(`/u/${owner}$`));
+  await visitor.context().close();
+
+  // Someone with an account can follow its owner from there.
+  const fan = await (await browser.newContext()).newPage();
+  await signUp(fan, "sharefan");
+  await fan.goto(address);
+  await fan.getByRole("button", { name: "Follow", exact: true }).click();
+  await expect(fan.getByText(`You're following Player ${owner}`)).toBeVisible();
+  await expect(fan.getByRole("link", { name: "Create your free card" })).toHaveCount(0);
   await fan.context().close();
 });
 

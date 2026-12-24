@@ -15,7 +15,7 @@ import { refreshAccountsAfter } from "@/lib/integrations";
 import { firstValues } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
-import { loadProfile } from "../load";
+import { loadProfile } from "../../load";
 
 const PAGE_SIZE = 50;
 

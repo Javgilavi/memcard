@@ -4,18 +4,21 @@ import {
   isBlockedEitherWay,
   isCommunityModerator,
   listComments,
+  listMoreLists,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Comments } from "@/components/comments/comments";
 import { GameCard, GameGrid } from "@/components/game/game-card";
-import { gameCount } from "@/components/list/list-card";
+import { gameCount, ListCard } from "@/components/list/list-card";
+import { ProfileBar } from "@/components/profile/profile-bar";
+import { StartYours } from "@/components/profile/start-yours";
 import { LikeButton } from "@/components/save/like-button";
 import { JsonLd } from "@/components/seo/json-ld";
 import { EmptyState } from "@/components/ui/empty-state";
 import Link from "@/components/ui/link";
-import { buttonClass, Mono } from "@/components/ui/primitives";
+import { buttonClass, Mono, SectionTitle } from "@/components/ui/primitives";
 import { ReportForm } from "@/components/ui/report-form";
 import { ShareButton } from "@/components/ui/share-button";
 import { PageTransition } from "@/components/ui/transitions";
@@ -59,19 +62,23 @@ export default async function ListPage({ params }: Props) {
   if (!loaded) notFound();
   const { profile, list } = loaded;
   const isMe = viewer?.id === profile.id;
-  const path = `/u/${encodeURIComponent(profile.handle)}/shelves/${list.id}`;
+  const base = `/u/${encodeURIComponent(profile.handle)}/shelves`;
+  const path = `${base}/${list.id}`;
   const db = getDb();
   // Only its owner sees it: nothing to like, talk about or share.
   const closed = list.isPrivate || list.isHidden;
-  const [likes, comments, commentCounts, moderator, blocked] = closed
-    ? [null, null, null, false, false]
-    : await Promise.all([
-        getListLikes(db, list.id, viewer?.id),
-        listComments(db, { listId: list.id }, { viewerId: viewer?.id }),
-        getCommentCounts(db, { listIds: [list.id] }),
-        viewer ? isCommunityModerator(db, viewer.id) : false,
-        viewer && !isMe ? isBlockedEitherWay(db, viewer.id, profile.id) : false,
-      ]);
+  const [more, [likes, comments, commentCounts, moderator, blocked]] = await Promise.all([
+    listMoreLists(db, list),
+    closed
+      ? ([null, null, null, false, false] as const)
+      : Promise.all([
+          getListLikes(db, list.id, viewer?.id),
+          listComments(db, { listId: list.id }, { viewerId: viewer?.id }),
+          getCommentCounts(db, { listIds: [list.id] }),
+          viewer ? isCommunityModerator(db, viewer.id) : false,
+          viewer && !isMe ? isBlockedEitherWay(db, viewer.id, profile.id) : false,
+        ]),
+  ]);
   const Items = list.ranked ? "ol" : "ul";
   // With no order to number and no notes to read, the covers say it all.
   const coversOnly = !list.ranked && list.items.every((game) => !game.note);
@@ -97,31 +104,10 @@ export default async function ListPage({ params }: Props) {
     <PageTransition>
       <JsonLd data={structured} />
       <article className="space-y-6">
+        <ProfileBar profile={profile} />
         <header className="space-y-2">
-          <Link
-            href={`/u/${encodeURIComponent(profile.handle)}/shelves`}
-            className="font-mono text-xs text-ink-muted hover:text-signal-text"
-          >
-            ← {t("lists.title", { name: profile.name })}
-          </Link>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <h2 className="min-w-0 text-3xl font-bold break-words">{list.title}</h2>
-            <div className="flex flex-wrap items-center gap-2">
-              {closed ? null : (
-                <ShareButton
-                  path={path}
-                  text={t("lists.shareText", { title: list.title, name: profile.name })}
-                  label={t("lists.share")}
-                />
-              )}
-              {isMe ? (
-                <Link href={`${path}/edit`} className={buttonClass("secondary", "px-3 py-1.5")}>
-                  {t("lists.edit")}
-                </Link>
-              ) : null}
-            </div>
-          </div>
-          <Mono>
+          <h1 className="text-3xl font-bold break-words sm:text-4xl">{list.title}</h1>
+          <Mono className="block">
             {[
               gameCount(list.items.length),
               list.ranked ? t("lists.rankedBadge") : null,
@@ -133,16 +119,30 @@ export default async function ListPage({ params }: Props) {
           {list.description ? (
             <p className="max-w-prose whitespace-pre-line">{list.description}</p>
           ) : null}
-          {likes && !blocked ? (
-            <LikeButton
-              label={t("likes.likeShelf")}
-              signInLabel={t("likes.signInToLikeShelf")}
-              count={likes.count}
-              liked={likes.liked}
-              signedIn={Boolean(viewer)}
-              toggle={viewer && !isMe ? setShelfLikedAction.bind(null, list.id) : undefined}
-            />
-          ) : null}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
+            {likes && !blocked ? (
+              <LikeButton
+                label={t("likes.likeShelf")}
+                signInLabel={t("likes.signInToLikeShelf")}
+                count={likes.count}
+                liked={likes.liked}
+                signedIn={Boolean(viewer)}
+                toggle={viewer && !isMe ? setShelfLikedAction.bind(null, list.id) : undefined}
+              />
+            ) : null}
+            {closed ? null : (
+              <ShareButton
+                path={path}
+                text={t("lists.shareText", { title: list.title, name: profile.name })}
+                label={t("lists.share")}
+              />
+            )}
+            {isMe ? (
+              <Link href={`${path}/edit`} className={buttonClass("secondary", "px-3 py-1.5")}>
+                {t("lists.edit")}
+              </Link>
+            ) : null}
+          </div>
           {list.isHidden ? (
             <p role="note" className="border-l-4 border-signal pl-3 text-sm">
               {t("safety.shelfHidden")}
@@ -223,6 +223,20 @@ export default async function ListPage({ params }: Props) {
             blocked={blocked}
           />
         ) : null}
+
+        {more.length > 0 ? (
+          <section>
+            <SectionTitle>{t("lists.more", { name: profile.name })}</SectionTitle>
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {more.map((other) => (
+                <li key={other.id}>
+                  <ListCard list={other} href={`${base}/${other.id}`} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+        {viewer ? null : <StartYours text={t("lists.startYours")} />}
       </article>
     </PageTransition>
   );

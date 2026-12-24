@@ -11,6 +11,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { GameCard } from "@/components/game/game-card";
 import { RatingBlocks } from "@/components/game/rating-blocks";
+import { ProfileBar } from "@/components/profile/profile-bar";
+import { StartYours } from "@/components/profile/start-yours";
 import { ColumnChart, StatTile } from "@/components/profile/stat-charts";
 import { WrappedHighlight } from "@/components/profile/wrapped-highlight";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -19,6 +21,7 @@ import { buttonClass } from "@/components/ui/primitives";
 import { ShareButton } from "@/components/ui/share-button";
 import { PageTransition, TAB_TRANSITION } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
+import { getViewer } from "@/lib/session";
 import { openGraphBase } from "@/lib/site";
 import { loadProfile } from "../../load";
 
@@ -68,7 +71,8 @@ export default async function WrappedPage({ params }: Props) {
   if (!found) notFound();
   const { profile, year } = found;
   const db = getDb();
-  const [wrapped, years] = await Promise.all([
+  const [viewer, wrapped, years] = await Promise.all([
+    getViewer(),
     getYearInReview(db, profile.id, year),
     listWrappedYears(db, profile.id),
   ]);
@@ -89,12 +93,13 @@ export default async function WrappedPage({ params }: Props) {
 
   return (
     <PageTransition>
-      <article className="space-y-8">
+      <article className="space-y-6 sm:space-y-8">
+        <ProfileBar profile={profile} />
         <header className="notch relative overflow-hidden border border-line bg-surface px-6 py-8 sm:px-10">
           <p className="font-mono text-xs tracking-widest text-signal-text uppercase">
             {t("wrapped.kicker")}
           </p>
-          <h2>
+          <h1>
             <span
               aria-hidden="true"
               className="mt-2 block font-display text-6xl leading-none font-bold tracking-tight text-signal-text sm:text-8xl"
@@ -104,7 +109,7 @@ export default async function WrappedPage({ params }: Props) {
             <span className="mt-3 block text-xl font-bold">
               {t("wrapped.title", { name: profile.name, year })}
             </span>
-          </h2>
+          </h1>
           {wrapped.saves > 0 ? (
             <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-3">
               <p className="text-ink-muted">
@@ -233,7 +238,7 @@ export default async function WrappedPage({ params }: Props) {
 
             {wrapped.covers.length > 0 ? (
               <section>
-                <h3 className="mb-3 font-display text-xl font-bold">{t("wrapped.wall")}</h3>
+                <h2 className="mb-3 font-display text-xl font-bold">{t("wrapped.wall")}</h2>
                 <ul className="appear grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
                   {wrapped.covers.map((game) => (
                     <li key={game.id}>
@@ -245,6 +250,7 @@ export default async function WrappedPage({ params }: Props) {
             ) : null}
           </>
         )}
+        {viewer ? null : <StartYours text={t("wrapped.startYours")} />}
       </article>
     </PageTransition>
   );
