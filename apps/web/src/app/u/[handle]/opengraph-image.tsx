@@ -6,7 +6,7 @@ import {
   coverForCard,
   FramedCover,
   Muted,
-  renderCard,
+  renderPlayerCard,
   Title,
   truncate,
 } from "@/lib/share-card";
@@ -26,7 +26,7 @@ export default async function Image({ params }: { params: Promise<{ handle: stri
     loadCounts(profile.id),
     Promise.all(slots.map((slot) => coverForCard(slot?.coverUrl ?? null, 150))),
   ]);
-  return renderCard((text) => (
+  return renderPlayerCard((text) => (
     <CardLayout>
       <Title>{truncate(text(profile.name) || `@${profile.handle}`, 40)}</Title>
       <Muted>{`@${profile.handle}`}</Muted>

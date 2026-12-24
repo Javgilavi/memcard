@@ -1,5 +1,5 @@
-import { reviews } from "@memcard/db/schema";
-import { type AnyColumn, eq, sql } from "drizzle-orm";
+import { lists, reviews } from "@memcard/db/schema";
+import { type AnyColumn, and, eq, sql } from "drizzle-orm";
 import { notBlockedWith } from "./blocks.ts";
 
 /**
@@ -24,6 +24,21 @@ export const reviewShown = (options: SafetyOptions = {}) =>
  */
 export const shownReview = (row: string) =>
   sql.raw(`not coalesce((to_jsonb(${row}) ->> 'is_hidden')::boolean, false)`);
+
+/**
+ * Shelves anyone may see: not kept private by their owner, and not hidden by moderators. Every
+ * query that shows shelves (or their names) to others goes through it.
+ */
+export const shelfShown = and(eq(lists.isPrivate, false), eq(lists.isHidden, false));
+
+/**
+ * A shelf's name as `reader` may see it: null while its owner keeps it private. For records that
+ * outlive that choice, like someone's own old comment on it.
+ */
+export const shelfNameFor = (reader: string | AnyColumn) =>
+  sql<
+    string | null
+  >`case when not ${lists.isPrivate} or ${lists.userId} = ${reader} then ${lists.title} end`;
 
 /** Not by someone the viewer blocked, or who blocked the viewer. */
 export const notBlocked = (

@@ -26,6 +26,7 @@ const VISITOR_PAGES = [
   { source: "/", fresh: 300, stale: 3600, tags: "front-page" },
   { source: "/games", fresh: 600, stale: 86400, tags: "browse" },
   { source: "/games/:slug([^/.]+)", fresh: 3600, stale: 86400, tags: "game-pages,game-:slug" },
+  { source: "/shelves", fresh: 300, stale: 3600, tags: "shelves" },
   { source: "/community", fresh: 300, stale: 3600, tags: "community" },
   // Discussions only: `new`, `notifications` and `moderation` are for players.
   { source: "/community/:id([0-9a-f-]{36})", fresh: 300, stale: 3600, tags: "community" },

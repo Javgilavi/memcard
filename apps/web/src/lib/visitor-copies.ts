@@ -20,6 +20,9 @@ const clear = (tags: string[]) =>
     ),
   );
 
+/** Share pictures of what players made (lib/share-card.tsx), which the CDN keeps for a day. */
+const PLAYER_CARDS = "player-cards";
+
 /** The front page keeps its reviews and shelves in the data cache as well: both go. */
 function frontPageTags() {
   updateTag(FRONT_PAGE_TAG);
@@ -37,9 +40,9 @@ export async function clearGameCopies(gameId: string) {
   clear(await gameTags(gameId));
 }
 
-/** After a save or review of this game was changed or deleted. */
+/** After a save or review of this game was changed or deleted. Its share picture quotes it. */
 export async function clearReviewCopies(gameId: string) {
-  clear([...(await gameTags(gameId)), ...frontPageTags()]);
+  clear([...(await gameTags(gameId)), ...frontPageTags(), PLAYER_CARDS]);
 }
 
 /** After a discussion about this game was changed or deleted: its page, and every list it's in. */
@@ -51,7 +54,8 @@ export async function clearDiscussionCopies(gameId: string) {
 export const clearReplyCopies = () => clear(["community"]);
 
 /**
- * After an account or shelf was deleted, or a moderator hid something: it may be on many games'
- * pages, so all copies of pages with players' words go.
+ * After an account or shelf was deleted, a shelf became private, or a moderator hid something: it
+ * may be on many games' pages, so all copies of pages and pictures with players' words go.
  */
-export const clearAllCopies = () => clear([...frontPageTags(), "game-pages", "community"]);
+export const clearAllCopies = () =>
+  clear([...frontPageTags(), "game-pages", "community", "shelves", PLAYER_CARDS]);

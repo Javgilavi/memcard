@@ -5,7 +5,9 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   addToList,
   applyPlaytime,
+  blockUser,
   createList,
+  follow,
   listFrontPageReviews,
   listRecentShelves,
   logSave,
@@ -210,5 +212,29 @@ describe("listRecentShelves", () => {
     expect(newer.count).toBe(5);
     expect(titles(newer.games)).toEqual(["G0", "G1", "G2", "G3"]);
     expect(newer.owner.handle).toBe(ana.handle);
+  });
+
+  it("shows a player other people's, first those they follow, and nobody they blocked", async () => {
+    const [me, friend, stranger, blocked] = await Promise.all([
+      insertUser(db),
+      insertUser(db),
+      insertUser(db),
+      insertUser(db),
+    ]);
+    const game = await insertGame(db);
+    const shelf = (userId: string, title: string) => createList(db, userId, { title }, game.id);
+    await shelf(me.id, "Mine");
+    const theirs = await shelf(friend.id, "A friend's");
+    await db
+      .update(lists)
+      .set({ updatedAt: daysAgo(9) })
+      .where(eq(lists.id, theirs.id));
+    await shelf(stranger.id, "A stranger's");
+    await shelf(blocked.id, "Not for me");
+    await follow(db, me.id, friend.id);
+    await blockUser(db, me.id, blocked.id);
+
+    const shelves = await listRecentShelves(db, 10, me.id);
+    expect(shelves.map((s) => s.title)).toEqual(["A friend's", "A stranger's"]);
   });
 });

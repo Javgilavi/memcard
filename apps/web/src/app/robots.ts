@@ -45,6 +45,7 @@ const NOT_FOR_CRAWLING = [
   ...PRIVATE_AND_THIN,
   // Filtered and sorted lists of what the plain pages and the sitemap already hold.
   "/games?",
+  "/shelves?",
   "/community?",
   // The share images (every page's `opengraph-image`): each one costs about seven times a page to
   // draw, and search results don't show them.

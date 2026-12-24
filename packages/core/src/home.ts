@@ -1,5 +1,6 @@
 import type { DbOrTx } from "@memcard/db";
 import {
+  follows,
   games,
   listItems,
   lists,
@@ -8,11 +9,24 @@ import {
   saves,
   users,
 } from "@memcard/db/schema";
-import { and, asc, countDistinct, desc, eq, gt, inArray, isNull, lte, not, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  countDistinct,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  lte,
+  ne,
+  not,
+  sql,
+} from "drizzle-orm";
 import { listed, listPopularGames } from "./browse.ts";
 import { type GameSummary, hasCover, isGoty, primaryGenreSlug, summaryColumns } from "./games.ts";
-import { listReactions } from "./lists.ts";
-import { notBlocked, reviewShown, type SafetyOptions } from "./safety.ts";
+import { listCardColumns, withFirstGames } from "./lists.ts";
+import { notBlocked, reviewShown, type SafetyOptions, shelfShown } from "./safety.ts";
 
 /**
  * The front page's community rows: what people are playing this week, the
@@ -148,54 +162,34 @@ export type FrontPageShelf = Awaited<ReturnType<typeof listRecentShelves>>[numbe
 /**
  * Recently changed shelves that hold at least one game, each with its owner,
  * size and first four covers. At most one per player, so one busy player
- * doesn't fill the row. Shelves moderators hid are left out.
+ * doesn't fill the row. Private shelves and those moderators hid are left out.
+ * For a signed-in viewer, only other people's: first those they follow, and
+ * none by anyone blocked either way.
  */
-export async function listRecentShelves(db: DbOrTx, limit = 6) {
+export async function listRecentShelves(db: DbOrTx, limit = 6, viewerId?: string | null) {
   const latestPerOwner = db
     .selectDistinctOn([lists.userId], { id: lists.id })
     .from(lists)
     .where(
       and(
-        eq(lists.isHidden, false),
+        shelfShown,
         sql`exists (select 1 from ${listItems} i where i.list_id = ${lists.id})`,
+        viewerId ? ne(lists.userId, viewerId) : undefined,
+        notBlocked(viewerId, lists.userId),
       ),
     )
     .orderBy(lists.userId, desc(lists.updatedAt), asc(lists.id));
+  const followed = sql`exists (select 1 from ${follows} f
+    where f.follower_id = ${viewerId} and f.followed_id = ${lists.userId})`;
   const rows = await db
     .select({
-      id: lists.id,
-      title: lists.title,
-      description: lists.description,
-      ranked: lists.ranked,
-      updatedAt: lists.updatedAt,
-      count: sql<number>`(select count(*) from list_items i where i.list_id = ${lists.id})`.mapWith(
-        Number,
-      ),
-      ...listReactions(lists.id),
-      owner: { handle: users.handle, name: users.name },
+      ...listCardColumns,
+      owner: { handle: users.handle, name: users.name, image: users.image },
     })
     .from(lists)
     .innerJoin(users, eq(users.id, lists.userId))
     .where(inArray(lists.id, latestPerOwner))
-    .orderBy(desc(lists.updatedAt), asc(lists.id))
+    .orderBy(...(viewerId ? [desc(followed)] : []), desc(lists.updatedAt), asc(lists.id))
     .limit(limit);
-  if (rows.length === 0) return [];
-  const previews = await db
-    .select({ ...summaryColumns, listId: listItems.listId })
-    .from(listItems)
-    .innerJoin(games, eq(games.id, listItems.gameId))
-    .where(
-      and(
-        inArray(
-          listItems.listId,
-          rows.map((r) => r.id),
-        ),
-        lte(listItems.position, 4),
-      ),
-    )
-    .orderBy(asc(listItems.position));
-  return rows.map((row) => ({
-    ...row,
-    games: previews.filter((p) => p.listId === row.id).map(({ listId: _, ...game }) => game),
-  }));
+  return withFirstGames(db, rows);
 }

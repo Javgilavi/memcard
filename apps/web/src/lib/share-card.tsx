@@ -284,7 +284,10 @@ const CARD_CACHE = "public, max-age=3600, s-maxage=86400, stale-while-revalidate
  * filter to apply to anything people typed; if drawing fails (an emoji or font
  * download), it's drawn again with only the glyphs we ship.
  */
-export async function renderCard(build: (text: CardText) => ReactElement) {
+export async function renderCard(
+  build: (text: CardText) => ReactElement,
+  headers: Record<string, string> = {},
+) {
   const fontList = await loadFonts();
   for (const text of [asIs, bundledGlyphsOnly]) {
     try {
@@ -294,7 +297,7 @@ export async function renderCard(build: (text: CardText) => ReactElement) {
         fonts: fontList,
       }).arrayBuffer();
       return new Response(png, {
-        headers: { "Content-Type": "image/png", "Cache-Control": CARD_CACHE },
+        headers: { "Content-Type": "image/png", "Cache-Control": CARD_CACHE, ...headers },
       });
     } catch (error) {
       console.error("Share card failed to draw:", error);
@@ -302,6 +305,13 @@ export async function renderCard(build: (text: CardText) => ReactElement) {
   }
   return new Response("Share card failed", { status: 500 });
 }
+
+/**
+ * A card of something a player made. Its tag lets what they take back, or moderators hide, leave
+ * the CDN at once (lib/visitor-copies.ts).
+ */
+export const renderPlayerCard = (build: (text: CardText) => ReactElement) =>
+  renderCard(build, { "Vercel-Cache-Tag": "player-cards" });
 
 /** For an unknown game, save or profile: nothing for the CDN to keep. */
 export const cardNotFound = () => new Response("Not found", { status: 404 });

@@ -19,6 +19,7 @@ import { CoreError, forbidden, isCoreError, notFound } from "./errors.ts";
 import { assertWithinLimit } from "./limits.ts";
 import { tellWriter } from "./notices.ts";
 import { notify } from "./notifications.ts";
+import { shelfNameFor, shelfShown } from "./safety.ts";
 import { parse } from "./validation.ts";
 
 /**
@@ -70,7 +71,7 @@ async function lockSubject(tx: DbOrTx, subject: CommentSubject) {
   const [shelf] = await tx
     .select({ ownerId: lists.userId })
     .from(lists)
-    .where(and(eq(lists.id, subject.listId), eq(lists.isHidden, false)))
+    .where(and(eq(lists.id, subject.listId), shelfShown))
     .for("share");
   if (!shelf) throw notFound("Shelf");
   return shelf.ownerId;
@@ -308,7 +309,8 @@ export async function listCommentReports(db: DbOrTx, moderatorId: string) {
       saveId: reviewComments.saveId,
       game: games.title,
       listId: reviewComments.listId,
-      shelf: lists.title,
+      /** Null too when the shelf is private now. */
+      shelf: shelfNameFor(moderatorId),
       shelfOwner: owner.handle,
     })
     .from(reviewCommentReports)
@@ -330,7 +332,7 @@ async function whereItWas(tx: DbOrTx, commentId: string) {
       saveId: reviewComments.saveId,
       game: games.title,
       listId: reviewComments.listId,
-      shelf: lists.title,
+      shelf: shelfNameFor(reviewComments.authorId),
       owner: users.handle,
     })
     .from(reviewComments)

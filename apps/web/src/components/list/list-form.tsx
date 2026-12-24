@@ -6,7 +6,7 @@ import { t } from "@/lib/i18n";
 import { FieldError, Input, Label, Textarea } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
 
-/** A list's name, description and whether it's ranked; creates a list or edits one. */
+/** A list's name, description, whether it's ranked and who sees it; creates a list or edits one. */
 export function ListForm({
   action,
   initial,
@@ -14,7 +14,7 @@ export function ListForm({
   idPrefix = "list",
 }: {
   action: (state: FormState, data: FormData) => Promise<FormState>;
-  initial?: { title: string; description: string; ranked: boolean };
+  initial?: { title: string; description: string; ranked: boolean; isPrivate: boolean };
   submitLabel: string;
   idPrefix?: string;
 }) {
@@ -61,6 +61,21 @@ export function ListForm({
         />
         {t("lists.ranked")}
       </label>
+      <div>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            name="private"
+            defaultChecked={initial?.isPrivate ?? false}
+            aria-describedby={id("private-hint")}
+            className="size-4 accent-signal"
+          />
+          {t("lists.private")}
+        </label>
+        <p id={id("private-hint")} className="mt-1 ml-6 text-xs text-ink-muted">
+          {t("lists.privateHint")}
+        </p>
+      </div>
       <div className="flex items-center gap-4">
         <SubmitButton>{submitLabel}</SubmitButton>
         {state?.ok ? (

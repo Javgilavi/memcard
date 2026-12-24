@@ -20,6 +20,7 @@ export function GET() {
 - A request for a game page with \`Accept: text/markdown\` gets the Markdown version.
 - [Sitemap](${absoluteUrl("/sitemap-index.xml")}): every game page.
 - [Browse games](${absoluteUrl("/games")})
+- [Shelves](${absoluteUrl("/shelves")}): lists of games that players put together.
 
 ## MCP server
 

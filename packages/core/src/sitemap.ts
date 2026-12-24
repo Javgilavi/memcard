@@ -2,13 +2,14 @@ import type { DbOrTx } from "@memcard/db";
 import { games, listItems, lists, reviews, saves, users } from "@memcard/db/schema";
 import { and, asc, count, desc, eq, max, ne, sql } from "drizzle-orm";
 import { hasCover } from "./games.ts";
-import { reviewShown, type SafetyOptions } from "./safety.ts";
+import { reviewShown, type SafetyOptions, shelfShown } from "./safety.ts";
 
 /**
  * What search engines are told about. Only pages worth landing on: games with
  * cover art (the same ones Browse shows), people who have saved something,
- * written reviews and lists with games on them (none moderators hid). Game pages come in fixed-size parts, since the catalogue
- * is far bigger than one sitemap file may hold (50,000 addresses).
+ * written reviews and lists with games on them (none that are private or moderators hid). Game
+ * pages come in fixed-size parts, since the catalogue is far bigger than one sitemap file may hold
+ * (50,000 addresses).
  *
  * Every game is listed. A signed-out game page costs about 16 ms of CPU to render (measured
  * December 2026), so a crawl of the whole catalogue is about half an hour of the hosting
@@ -72,7 +73,7 @@ export async function listSitemapLists(db: DbOrTx, limit = 20_000) {
     .innerJoin(users, eq(users.id, lists.userId))
     .where(
       and(
-        eq(lists.isHidden, false),
+        shelfShown,
         sql`exists(select 1 from ${listItems} where ${listItems.listId} = ${lists.id})`,
       ),
     )

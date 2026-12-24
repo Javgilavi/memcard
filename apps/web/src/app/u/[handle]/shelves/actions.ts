@@ -26,6 +26,7 @@ function listFields(data: FormData) {
     title: formString(data, "title") ?? "",
     description: formString(data, "description") ?? "",
     ranked: data.get("ranked") === "on",
+    isPrivate: data.get("private") === "on",
   };
 }
 
@@ -63,8 +64,13 @@ export async function updateListAction(
   data: FormData,
 ): Promise<FormState> {
   const viewer = await requireViewer();
-  const state = await toFormState(() => updateList(getDb(), viewer.id, listId, listFields(data)));
-  if (state?.ok) refresh(viewer.handle);
+  const fields = listFields(data);
+  const state = await toFormState(() => updateList(getDb(), viewer.id, listId, fields));
+  if (state?.ok) {
+    refresh(viewer.handle);
+    // It may have been public until now, and on pages visitors have copies of.
+    if (fields.isPrivate) clearAllCopies();
+  }
   return state;
 }
 

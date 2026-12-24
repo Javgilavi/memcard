@@ -12,12 +12,14 @@ import {
   createCommunityThread,
   createList,
   forgetDeletedAccount,
+  getList,
   importRows,
   logSave,
   needsEmailVerification,
   requireEmailVerification,
   setAvatar,
   setListItemNote,
+  updateList,
   updateProfile,
   updateSave,
 } from "../src/index.ts";
@@ -124,6 +126,21 @@ describe("email verification", () => {
     );
     await clearEmailVerification(db, user.id);
     await setListItemNote(db, user.id, list.id, game.id, "So calm");
+  });
+
+  it("lets a new account keep private shelves, and asks before they go public", async () => {
+    const user = await newSignUp();
+    const game = await insertGame(db);
+    const list = await createList(db, user.id, { title: "For me", isPrivate: true }, game.id);
+    await setListItemNote(db, user.id, list.id, game.id, "So calm");
+    await updateList(db, user.id, list.id, { title: "Just for me" });
+    await expect(
+      updateList(db, user.id, list.id, { title: "For all", isPrivate: false }),
+    ).rejects.toEqual(unverified);
+    expect(await getList(db, list.id)).toBeNull();
+    await clearEmailVerification(db, user.id);
+    await updateList(db, user.id, list.id, { title: "For all", isPrivate: false });
+    expect(await getList(db, list.id)).toMatchObject({ title: "For all" });
   });
 
   it("drops the mark with the account", async () => {

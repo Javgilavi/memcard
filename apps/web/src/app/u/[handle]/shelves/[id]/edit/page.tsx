@@ -62,7 +62,12 @@ export default async function EditListPage({ params, searchParams }: Props) {
         </h3>
         <ListForm
           action={updateListAction.bind(null, list.id)}
-          initial={{ title: list.title, description: list.description, ranked: list.ranked }}
+          initial={{
+            title: list.title,
+            description: list.description,
+            ranked: list.ranked,
+            isPrivate: list.isPrivate,
+          }}
           submitLabel={t("lists.saveDetails")}
         />
       </section>

@@ -16,6 +16,7 @@ import { and, count, desc, eq, gte, inArray, isNull, lte, or, sql } from "drizzl
 import { alias } from "drizzle-orm/pg-core";
 import { visibleCommunityNotification } from "./community.ts";
 import { NOTICE_SUBJECTS, type NoticeReason, type NoticeSubject } from "./notices.ts";
+import { shelfShown } from "./safety.ts";
 
 /**
  * A player's inbox: likes and comments on their reviews and shelves, answers
@@ -48,7 +49,8 @@ export async function notify(
 /**
  * Kinds this version knows how to show (one added later, or seen by an older
  * deployment sharing the database, is left out rather than misread), and not
- * about comments, reviews or shelves moderators hid. Needs review_comments, reviews and lists left-joined.
+ * about comments, reviews or shelves moderators hid, or shelves that are private now. Needs
+ * review_comments, reviews and lists left-joined.
  */
 const KINDS: Kind[] = [
   "review_like",
@@ -63,7 +65,7 @@ const visibleOwn = and(
   inArray(notifications.kind, KINDS),
   or(isNull(reviewComments.id), eq(reviewComments.isHidden, false)),
   or(isNull(notifications.saveId), eq(reviews.isHidden, false)),
-  or(isNull(notifications.listId), eq(lists.isHidden, false)),
+  or(isNull(notifications.listId), shelfShown),
 );
 
 /** Takes back an unread notification when its like or follow is undone. */

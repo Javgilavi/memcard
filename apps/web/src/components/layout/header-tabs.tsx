@@ -9,6 +9,8 @@ export interface HeaderTab {
   label: string;
   /** Match only this exact path (default: the path and anything below it). */
   exact?: boolean;
+  /** Another part of the site this tab stands for. */
+  also?: string;
 }
 
 interface Box {
@@ -27,7 +29,7 @@ interface Box {
 export function HeaderTabs({ tabs }: { tabs: HeaderTab[] }) {
   const items: TabItem[] = tabs.map((tab) => ({
     href: tab.href,
-    match: (p) => (tab.exact ? p === tab.href : p === tab.href || p.startsWith(`${tab.href}/`)),
+    match: (p) => p === tab.href || p === tab.also || (!tab.exact && p.startsWith(`${tab.href}/`)),
   }));
   const { active, onNavigate } = useActiveTab(items);
   const listRef = useRef<HTMLDivElement>(null);

@@ -3,7 +3,7 @@ import postgres from "postgres";
 /**
  * Database upkeep for small plans: Neon's free plan stops every write at 512 MB.
  *
- *   tsx src/maintenance.ts size      the database's size and its largest tables
+ *   tsx src/maintenance.ts size      the database's size, its largest tables, and since when it's awake
  *   tsx src/maintenance.ts compact   rewrite every table without its dead rows
  *
  * Postgres keeps the old copy of every updated or deleted row until VACUUM, and
@@ -44,9 +44,17 @@ async function tables(sql: Sql): Promise<TableSize[]> {
   return rows.map((r) => ({ name: r.name, bytes: Number(r.bytes), dead: Number(r.dead) }));
 }
 
+/** When Postgres last started. A host that lets it sleep starts it again on waking. */
+async function awakeSince(sql: Sql) {
+  const [row] = await sql<{ since: Date }[]>`select pg_postmaster_start_time() as since`;
+  return row?.since.toISOString().slice(0, 16).replace("T", " ") ?? "unknown";
+}
+
 export async function printSize(sql: Sql, top = 8) {
   const list = await tables(sql);
-  console.log(`Database: ${mb(await databaseBytes(sql))}`);
+  console.log(
+    `Database: ${mb(await databaseBytes(sql))}, awake since ${await awakeSince(sql)} UTC`,
+  );
   for (const t of list.slice(0, top)) {
     console.log(`  ${t.name.padEnd(28)} ${mb(t.bytes).padStart(9)}  ${t.dead} dead rows`);
   }

@@ -6,7 +6,7 @@ import {
   coverForCard,
   FramedCover,
   Muted,
-  renderCard,
+  renderPlayerCard,
   Title,
   truncate,
 } from "@/lib/share-card";
@@ -31,7 +31,7 @@ export default async function Image({
   const art = await Promise.all(withArt.map((game) => coverForCard(game.coverUrl, 130)));
   const shown = withArt.flatMap((game, i) => (art[i] ? [{ game, src: art[i] }] : []));
   const count = list.items.length;
-  return renderCard((text) => (
+  return renderPlayerCard((text) => (
     <CardLayout>
       <Title size={56}>{truncate(text(list.title) || "…", 48)}</Title>
       <Muted>

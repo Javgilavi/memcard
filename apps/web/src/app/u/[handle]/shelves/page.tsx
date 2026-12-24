@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ListCard } from "@/components/list/list-card";
 import { ListForm } from "@/components/list/list-form";
 import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/link";
 import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
 import { firstValues } from "@/lib/search-params";
@@ -15,7 +16,7 @@ import { createListAction } from "./actions";
 
 type Props = {
   params: Promise<{ handle: string }>;
-  searchParams: Promise<{ add?: string }>;
+  searchParams: Promise<{ add?: string; new?: string }>;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -32,7 +33,7 @@ export default async function ListsPage({ params, searchParams }: Props) {
   const viewer = await getViewer();
   const lists = await listUserLists(db, profile.id, viewer?.id);
   const isMe = viewer?.id === profile.id;
-  const { add } = firstValues(await searchParams);
+  const { add, new: fresh } = firstValues(await searchParams);
   const [starting] = isMe && add ? await getGamesByIds(db, [add]).catch(() => []) : [];
   const base = `/u/${encodeURIComponent(profile.handle)}/shelves`;
 
@@ -42,7 +43,7 @@ export default async function ListsPage({ params, searchParams }: Props) {
         <h2 className="sr-only">{t("lists.title", { name: profile.name })}</h2>
         {isMe ? (
           <details
-            open={Boolean(starting) || lists.length === 0}
+            open={Boolean(starting || fresh) || lists.length === 0}
             className="notch border border-line bg-surface/70 p-4"
           >
             <summary className="cursor-pointer font-semibold">
@@ -68,6 +69,14 @@ export default async function ListsPage({ params, searchParams }: Props) {
             ))}
           </ul>
         )}
+        <p>
+          <Link
+            href="/shelves"
+            className="inline-flex min-h-6 items-center text-sm font-semibold text-signal-text hover:underline"
+          >
+            {t("shelves.discover")} →
+          </Link>
+        </p>
       </div>
     </PageTransition>
   );

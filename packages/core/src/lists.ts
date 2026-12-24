@@ -1,5 +1,5 @@
 import type { DbOrTx } from "@memcard/db";
-import { games, listItems, lists, users } from "@memcard/db/schema";
+import { follows, games, listItems, lists, users } from "@memcard/db/schema";
 import {
   type AnyColumn,
   and,
@@ -21,14 +21,15 @@ import { assertCanPostPublicly } from "./email-verification.ts";
 import { CoreError, forbidden, notFound } from "./errors.ts";
 import { type GameSummary, summaryColumns } from "./games.ts";
 import { assertWithinLimit } from "./limits.ts";
+import { shelfShown } from "./safety.ts";
 import { parse } from "./validation.ts";
 
 /**
  * Players' own lists of games ("Best roguelikes", "Played with my kids"),
  * called shelves in the interface (docs/09).
- * Lists are public, like the diary, unless moderators hid one: then only its
- * owner sees it (marked hidden), and it leaves game pages. Items keep an order (positions 1…n with
- * no gaps); a ranked list shows that order as numbers.
+ * Lists are public, like the diary, unless their owner keeps one private or moderators hid it:
+ * then only its owner sees it, marked as such (`shelfShown` in safety.ts is the rule). Items keep
+ * an order (positions 1…n with no gaps); a ranked list shows that order as numbers.
  */
 export const MAX_LISTS = 100;
 export const MAX_LIST_ITEMS = 100;
@@ -45,6 +46,8 @@ export const listInputSchema = z.object({
     .max(1_000, "Keep the description under 1,000 characters")
     .default(""),
   ranked: z.boolean().default(false),
+  /** Left out, a new list is public, and an edited one stays as it is. */
+  isPrivate: z.boolean().optional(),
 });
 export type ListInput = z.input<typeof listInputSchema>;
 
@@ -111,8 +114,8 @@ export async function createList(
 ) {
   const values = parse(listInputSchema, input);
   await assertWithinLimit(db, userId, "shelf");
-  // A shelf's name and description are public.
-  await assertCanPostPublicly(db, userId);
+  // A shelf's name and description are public, unless it's private.
+  if (!values.isPrivate) await assertCanPostPublicly(db, userId);
   return db.transaction(async (tx) => {
     // One list at a time per player, so the limit holds under double submits.
     await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("update");
@@ -131,12 +134,16 @@ export async function createList(
   });
 }
 
+/**
+ * Changes a list's details. Made private, it keeps its likes and comments: nobody sees them until
+ * it's public again.
+ */
 export async function updateList(db: DbOrTx, userId: string, listId: string, input: ListInput) {
   const values = parse(listInputSchema, input);
   await assertWithinLimit(db, userId, "shelf");
-  await assertCanPostPublicly(db, userId);
   await db.transaction(async (tx) => {
-    await ownList(tx, userId, listId);
+    const list = await ownList(tx, userId, listId);
+    if (!(values.isPrivate ?? list.isPrivate)) await assertCanPostPublicly(tx, userId);
     await tx.update(lists).set(values).where(eq(lists.id, listId));
   });
 }
@@ -158,9 +165,9 @@ export async function addToList(
 ) {
   const text = parse(noteSchema, note);
   await assertWithinLimit(db, userId, "shelf");
-  if (text) await assertCanPostPublicly(db, userId);
   await db.transaction(async (tx) => {
-    await ownList(tx, userId, listId);
+    const list = await ownList(tx, userId, listId);
+    if (text && !list.isPrivate) await assertCanPostPublicly(tx, userId);
     await renumber(tx, listId);
     await requireGame(tx, gameId);
     const n = await itemCount(tx, listId);
@@ -245,9 +252,9 @@ export async function setListItemNote(
 ) {
   const text = parse(noteSchema, note);
   await assertWithinLimit(db, userId, "shelf");
-  if (text) await assertCanPostPublicly(db, userId);
   await db.transaction(async (tx) => {
-    await ownList(tx, userId, listId);
+    const list = await ownList(tx, userId, listId);
+    if (text && !list.isPrivate) await assertCanPostPublicly(tx, userId);
     if (!isId(gameId)) throw notFound("Game");
     const updated = await tx
       .update(listItems)
@@ -261,7 +268,7 @@ export async function setListItemNote(
 
 export type ListItem = GameSummary & { position: number; note: string };
 
-/** A list with its owner and games in order, or null (also when it's hidden and the viewer isn't its owner). */
+/** A list with its owner and games in order, or null (also when it's private or hidden and the viewer isn't its owner). */
 export async function getList(db: DbOrTx, listId: string, viewerId?: string | null) {
   if (!isId(listId)) return null;
   const [list] = await db
@@ -270,6 +277,7 @@ export async function getList(db: DbOrTx, listId: string, viewerId?: string | nu
       title: lists.title,
       description: lists.description,
       ranked: lists.ranked,
+      isPrivate: lists.isPrivate,
       isHidden: lists.isHidden,
       createdAt: lists.createdAt,
       updatedAt: lists.updatedAt,
@@ -278,7 +286,7 @@ export async function getList(db: DbOrTx, listId: string, viewerId?: string | nu
     .from(lists)
     .innerJoin(users, eq(users.id, lists.userId))
     .where(eq(lists.id, listId));
-  if (!list || (list.isHidden && list.owner.id !== viewerId)) return null;
+  if (!list || ((list.isPrivate || list.isHidden) && list.owner.id !== viewerId)) return null;
   const items: ListItem[] = await db
     .select({ ...summaryColumns, position: listItems.position, note: listItems.note })
     .from(listItems)
@@ -290,30 +298,21 @@ export async function getList(db: DbOrTx, listId: string, viewerId?: string | nu
 
 export type ListDetail = NonNullable<Awaited<ReturnType<typeof getList>>>;
 
-/**
- * A player's lists, most recently changed first, each with its size and first
- * four games. Hidden ones only when the player is the viewer.
- */
-export async function listUserLists(db: DbOrTx, userId: string, viewerId?: string | null) {
-  const rows = await db
-    .select({
-      id: lists.id,
-      title: lists.title,
-      description: lists.description,
-      ranked: lists.ranked,
-      isHidden: lists.isHidden,
-      updatedAt: lists.updatedAt,
-      count:
-        sql<number>`(select count(*) from list_items i where i.list_id = ${outerListId})`.mapWith(
-          Number,
-        ),
-      ...listReactions(outerListId),
-    })
-    .from(lists)
-    .where(
-      and(eq(lists.userId, userId), viewerId === userId ? undefined : eq(lists.isHidden, false)),
-    )
-    .orderBy(desc(lists.updatedAt), asc(lists.id));
+/** What a list's card shows, besides its first games (see withFirstGames). */
+export const listCardColumns = {
+  id: lists.id,
+  title: lists.title,
+  description: lists.description,
+  ranked: lists.ranked,
+  updatedAt: lists.updatedAt,
+  count: sql<number>`(select count(*) from list_items i where i.list_id = ${outerListId})`.mapWith(
+    Number,
+  ),
+  ...listReactions(outerListId),
+};
+
+/** Adds each list's first four games, for its card. */
+export async function withFirstGames<T extends { id: string }>(db: DbOrTx, rows: T[]) {
   if (rows.length === 0) return [];
   const previews = await db
     .select({ ...summaryColumns, listId: listItems.listId })
@@ -335,7 +334,87 @@ export async function listUserLists(db: DbOrTx, userId: string, viewerId?: strin
   }));
 }
 
+/**
+ * A player's lists, most recently changed first, each with its size and first
+ * four games. Private and hidden ones only when the player is the viewer.
+ */
+export async function listUserLists(db: DbOrTx, userId: string, viewerId?: string | null) {
+  const rows = await db
+    .select({ ...listCardColumns, isPrivate: lists.isPrivate, isHidden: lists.isHidden })
+    .from(lists)
+    .where(and(eq(lists.userId, userId), viewerId === userId ? undefined : shelfShown))
+    .orderBy(desc(lists.updatedAt), asc(lists.id));
+  return withFirstGames(db, rows);
+}
+
 export type ListPreview = Awaited<ReturnType<typeof listUserLists>>[number];
+
+/** How many lists one page of browseShelves holds. */
+export const SHELVES_PER_PAGE = 24;
+
+export interface BrowseShelvesInput {
+  /** `popular`: the most liked first. `recent`: the last ones changed first. */
+  sort?: "popular" | "recent";
+  /** Only lists by people the viewer follows. */
+  following?: boolean;
+  /** Part of a list's name, or of the title of a game on it. */
+  query?: string;
+  /** From 1. */
+  page?: number;
+}
+
+/**
+ * Lists to discover: everyone's that hold at least one game, a page at a time, for the shelves
+ * page. Leaves out private and hidden ones, and those by people the viewer blocked or who blocked
+ * them.
+ */
+export async function browseShelves(
+  db: DbOrTx,
+  { sort = "popular", following, query, page = 1 }: BrowseShelvesInput = {},
+  viewerId?: string | null,
+) {
+  if (following && !viewerId) return { shelves: [], hasMore: false };
+  const text = query?.trim().toLowerCase().slice(0, 80);
+  const pattern = text ? `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null;
+  const offset = (Math.min(Math.max(1, Math.trunc(page) || 1), 1_000) - 1) * SHELVES_PER_PAGE;
+  const rows = await db
+    .select({
+      ...listCardColumns,
+      owner: { handle: users.handle, name: users.name, image: users.image },
+    })
+    .from(lists)
+    .innerJoin(users, eq(users.id, lists.userId))
+    .where(
+      and(
+        shelfShown,
+        sql`exists (select 1 from ${listItems} i where i.list_id = ${outerListId})`,
+        notBlockedWith(viewerId, lists.userId),
+        following
+          ? sql`exists (select 1 from ${follows} f
+              where f.follower_id = ${viewerId} and f.followed_id = ${lists.userId})`
+          : undefined,
+        pattern
+          ? sql`(lower(${lists.title}) like ${pattern} or exists (
+              select 1 from ${listItems} i join ${games} g on g.id = i.game_id
+               where i.list_id = ${outerListId} and lower(g.title) like ${pattern}))`
+          : undefined,
+      ),
+    )
+    .orderBy(
+      ...(sort === "popular" ? [desc(listCardColumns.likes)] : []),
+      desc(lists.updatedAt),
+      asc(lists.id),
+    )
+    // One more than fits says whether there's a next page.
+    .limit(SHELVES_PER_PAGE + 1)
+    .offset(offset);
+  return {
+    shelves: await withFirstGames(db, rows.slice(0, SHELVES_PER_PAGE)),
+    hasMore: rows.length > SHELVES_PER_PAGE,
+  };
+}
+
+export type BrowsedShelf = Awaited<ReturnType<typeof browseShelves>>["shelves"][number];
 
 /** The viewer's lists for one game's "Add to a list" menu: which already hold it. */
 export async function getListsForGame(db: DbOrTx, userId: string, gameId: string) {
@@ -379,11 +458,7 @@ export async function listListsWithGame(
     .innerJoin(lists, eq(lists.id, listItems.listId))
     .innerJoin(users, eq(users.id, lists.userId))
     .where(
-      and(
-        eq(listItems.gameId, gameId),
-        eq(lists.isHidden, false),
-        notBlockedWith(options.viewerId, lists.userId),
-      ),
+      and(eq(listItems.gameId, gameId), shelfShown, notBlockedWith(options.viewerId, lists.userId)),
     )
     .orderBy(desc(lists.updatedAt), asc(lists.id))
     .limit(options.limit ?? 4);

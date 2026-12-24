@@ -35,7 +35,8 @@ finish date.
   history back month by month.
 - **Queue what's next**, keep a wishlist, and when you can't decide, ask **"What should I play
   next?"**: the picker suggests from your queue.
-- **Shelves:** your own lists of games, ranked or not, with a note on each.
+- **Shelves:** your own lists of games, ranked or not, with a note on each; public, or for your eyes
+  only.
 - **Stats, badges and Wrapped:** your years, genres, platforms and ratings; milestone badges; and a
   yearly summary to share.
 
@@ -58,6 +59,8 @@ finish date.
 
 **Together**
 - **Follow friends** and see what they finish and what they thought, in your home feed.
+- **Find other players' shelves:** the most liked, the latest, by people you follow, or with a
+  certain game.
 - **Like and comment on reviews and shelves**, with notifications, and an optional **weekly email**.
 - **Community:** discussions about each game (debates, questions, guides), with accepted answers
   and spoiler covers.
