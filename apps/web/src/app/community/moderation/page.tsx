@@ -189,9 +189,17 @@ export default async function CommunityModerationPage() {
                 <div>
                   <strong>{t(REASONS[report.reason])}</strong>
                   <span>
-                    <Link href={`/saves/${report.saveId}#comments`}>
-                      {t("comments.moderationOn", { title: report.game })}
-                    </Link>
+                    {report.listId ? (
+                      <Link
+                        href={`/u/${encodeURIComponent(report.shelfOwner ?? "")}/shelves/${report.listId}#comments`}
+                      >
+                        {t("comments.moderationOnShelf", { title: report.shelf ?? "" })}
+                      </Link>
+                    ) : (
+                      <Link href={`/saves/${report.saveId}#comments`}>
+                        {t("comments.moderationOn", { title: report.game ?? "" })}
+                      </Link>
+                    )}
                   </span>
                   {/* What was reported, and what it says now if it was edited since. */}
                   <span className="break-words whitespace-pre-line">

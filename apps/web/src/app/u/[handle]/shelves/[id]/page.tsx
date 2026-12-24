@@ -1,7 +1,17 @@
+import {
+  getCommentCounts,
+  getListLikes,
+  isBlockedEitherWay,
+  isCommunityModerator,
+  listComments,
+} from "@memcard/core";
+import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { GameCard } from "@/components/game/game-card";
+import { Comments } from "@/components/comments/comments";
+import { GameCard, GameGrid } from "@/components/game/game-card";
 import { gameCount } from "@/components/list/list-card";
+import { LikeButton } from "@/components/save/like-button";
 import { JsonLd } from "@/components/seo/json-ld";
 import { EmptyState } from "@/components/ui/empty-state";
 import Link from "@/components/ui/link";
@@ -14,7 +24,7 @@ import { t, tn } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
 import { absoluteUrl, openGraphBase } from "@/lib/site";
 import { truncate } from "@/lib/text";
-import { reportShelfAction } from "../actions";
+import { reportShelfAction, setShelfLikedAction } from "../actions";
 import { loadList } from "../load";
 
 type Props = { params: Promise<{ handle: string; id: string }> };
@@ -48,7 +58,20 @@ export default async function ListPage({ params }: Props) {
   const { profile, list } = loaded;
   const isMe = viewer?.id === profile.id;
   const path = `/u/${encodeURIComponent(profile.handle)}/shelves/${list.id}`;
+  const db = getDb();
+  // A shelf moderators hid is closed to likes and comments too.
+  const [likes, comments, commentCounts, moderator, blocked] = list.isHidden
+    ? [null, null, null, false, false]
+    : await Promise.all([
+        getListLikes(db, list.id, viewer?.id),
+        listComments(db, { listId: list.id }, { viewerId: viewer?.id }),
+        getCommentCounts(db, { listIds: [list.id] }),
+        viewer ? isCommunityModerator(db, viewer.id) : false,
+        viewer && !isMe ? isBlockedEitherWay(db, viewer.id, profile.id) : false,
+      ]);
   const Items = list.ranked ? "ol" : "ul";
+  // With no order to number and no notes to read, the covers say it all.
+  const coversOnly = !list.ranked && list.items.every((game) => !game.note);
   const structured = {
     "@context": "https://schema.org",
     "@type": "ItemList",
@@ -105,6 +128,16 @@ export default async function ListPage({ params }: Props) {
           {list.description ? (
             <p className="max-w-prose whitespace-pre-line">{list.description}</p>
           ) : null}
+          {likes && !blocked ? (
+            <LikeButton
+              label={t("likes.likeShelf")}
+              signInLabel={t("likes.signInToLikeShelf")}
+              count={likes.count}
+              liked={likes.liked}
+              signedIn={Boolean(viewer)}
+              toggle={viewer && !isMe ? setShelfLikedAction.bind(null, list.id) : undefined}
+            />
+          ) : null}
           {list.isHidden ? (
             <p role="note" className="border-l-4 border-signal pl-3 text-sm">
               {t("safety.shelfHidden")}
@@ -136,6 +169,8 @@ export default async function ListPage({ params }: Props) {
               ) : undefined
             }
           />
+        ) : coversOnly ? (
+          <GameGrid games={list.items} />
         ) : (
           <Items className="divide-y divide-line border-y border-line">
             {list.items.map((game, i) => (
@@ -167,6 +202,18 @@ export default async function ListPage({ params }: Props) {
             ))}
           </Items>
         )}
+
+        {comments ? (
+          <Comments
+            place={{ listId: list.id, handle: profile.handle }}
+            comments={comments}
+            total={commentCounts?.get(list.id) ?? comments.length}
+            viewer={viewer}
+            ownerId={profile.id}
+            moderator={moderator}
+            blocked={blocked}
+          />
+        ) : null}
       </article>
     </PageTransition>
   );

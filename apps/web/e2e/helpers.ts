@@ -62,29 +62,31 @@ export async function logFinished(page: Page, blocks: number, review?: string) {
 export const gameCardLinks = (page: Page) => page.locator('main .game-card > a[href^="/games/"]');
 
 /**
- * Waits for finite animations (staggered list rises, page fades, dialog
- * sheets) to finish. Endless ones (the floating empty-state art, card sheen)
- * and scroll-driven ones (the header shadow) never finish on their own, so
- * they're skipped. A short floor catches animations that start just after
- * the page settles; a ceiling keeps a stuck animation from hanging the test.
+ * Waits until nothing on the page moves: list rises, page fades and dialog sheets have finished,
+ * and parts the server sends after the rest (a game's "More like this") have arrived and risen in
+ * too. Endless animations (the floating empty-state art, card sheen) and scroll-driven ones (the
+ * header shadow) never finish on their own, so they're skipped. A short floor catches animations
+ * that start just after the page settles; a ceiling keeps a stuck one from hanging the test.
  */
 export async function settle(page: Page) {
   await page.waitForTimeout(100);
-  await page.evaluate(() =>
-    Promise.race([
-      Promise.all(
-        document
-          .getAnimations()
-          .filter(
-            (a) =>
-              a.timeline === document.timeline &&
-              a.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY,
-          )
-          .map((a) => a.finished.catch(() => undefined)),
-      ),
-      new Promise((resolve) => setTimeout(resolve, 2000)),
-    ]),
-  );
+  await page.evaluate(async () => {
+    const moving = () =>
+      document
+        .getAnimations()
+        .some(
+          (a) =>
+            a.playState === "running" &&
+            a.timeline === document.timeline &&
+            a.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY,
+        );
+    // React leaves this marker where a late part goes until it's shown.
+    const arriving = () => document.querySelector('template[id^="B:"]') !== null;
+    const deadline = performance.now() + 3000;
+    while ((moving() || arriving()) && performance.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  });
 }
 
 /**

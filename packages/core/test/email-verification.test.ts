@@ -98,7 +98,9 @@ describe("email verification", () => {
       body: "Which way do you go at the fork?",
     });
 
-    await expect(addComment(db, user.id, save.id, { body: "Agreed!" })).rejects.toEqual(unverified);
+    await expect(addComment(db, user.id, { saveId: save.id }, { body: "Agreed!" })).rejects.toEqual(
+      unverified,
+    );
     await expect(createCommunityReply(db, user.id, thread.id, { body: "Left." })).rejects.toEqual(
       unverified,
     );
@@ -107,7 +109,7 @@ describe("email verification", () => {
     await db.update(users).set({ emailVerified: true }).where(eq(users.id, user.id));
     expect(await needsEmailVerification(db, user.id)).toBe(false);
     await clearEmailVerification(db, user.id);
-    await addComment(db, user.id, save.id, { body: "Agreed!" });
+    await addComment(db, user.id, { saveId: save.id }, { body: "Agreed!" });
     await createCommunityReply(db, user.id, thread.id, { body: "Left." });
   });
 

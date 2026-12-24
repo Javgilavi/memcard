@@ -11,6 +11,7 @@ import {
 import { and, asc, countDistinct, desc, eq, gt, inArray, isNull, lte, not, sql } from "drizzle-orm";
 import { listed, listPopularGames } from "./browse.ts";
 import { type GameSummary, hasCover, isGoty, primaryGenreSlug, summaryColumns } from "./games.ts";
+import { listReactions } from "./lists.ts";
 import { notBlocked, reviewShown, type SafetyOptions } from "./safety.ts";
 
 /**
@@ -170,6 +171,7 @@ export async function listRecentShelves(db: DbOrTx, limit = 6) {
       count: sql<number>`(select count(*) from list_items i where i.list_id = ${lists.id})`.mapWith(
         Number,
       ),
+      ...listReactions(lists.id),
       owner: { handle: users.handle, name: users.name },
     })
     .from(lists)

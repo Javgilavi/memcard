@@ -1,12 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
-import type { CommentFormState } from "@/app/saves/[id]/actions";
 import { t } from "@/lib/i18n";
 import { FieldError, Label, Textarea } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
+import type { CommentFormState } from "./actions";
 
-/** Writes a comment under a review, or edits one. A failed send keeps what was typed. */
+/** Writes a comment under a review or shelf, or edits one. A failed send keeps what was typed. */
 export function CommentForm({
   action,
   id,

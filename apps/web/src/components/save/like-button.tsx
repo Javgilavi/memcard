@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { t } from "@/lib/i18n";
+import { t, tn } from "@/lib/i18n";
 import { SignInLink } from "../ui/sign-in-link";
 import { useToast } from "../ui/toast";
 
@@ -21,9 +21,9 @@ function Heart({ filled }: { filled: boolean }) {
   );
 }
 
-// At least 24×24 px to tap (WCAG 2.5.8).
+// At least 24×24 px to tap (WCAG 2.5.8). Pulled left by its padding, so the heart lines up with the text above.
 const target =
-  "inline-flex min-h-6 min-w-6 items-center justify-center rounded-sm px-1.5 py-1 transition";
+  "-ml-1.5 inline-flex min-h-6 min-w-6 items-center justify-center rounded-sm px-1.5 py-1 transition";
 
 /** "1 like", "3 likes": shown as a digit, read out in words. */
 function Count({ count }: { count: number }) {
@@ -31,27 +31,27 @@ function Count({ count }: { count: number }) {
   return (
     <span className="font-mono text-xs text-ink-muted">
       <span aria-hidden="true">{count}</span>
-      <span className="sr-only">
-        {count === 1 ? t("likes.countOne") : t("likes.countOther", { count })}
-      </span>
+      <span className="sr-only">{tn("likes.count", count)}</span>
     </span>
   );
 }
 
 /**
- * A review's like count, and the button to like it. The count changes at
- * once and goes back if the server says no. Signed-out readers get a link to
- * sign in; a review's author just sees the count. The button's name stays
- * the same ("Like Ana's review") and aria-pressed says whether it's liked.
+ * The like count of a review or shelf, and the button to like it. The count
+ * changes at once and goes back if the server says no. Signed-out readers get
+ * a link to sign in; whoever it belongs to just sees the count. The button's
+ * name stays the same ("Like Ana's review") and aria-pressed says whether it's liked.
  */
 export function LikeButton({
-  authorName,
+  label,
+  signInLabel,
   count,
   liked,
   toggle,
   signedIn,
 }: {
-  authorName: string;
+  label: string;
+  signInLabel: string;
   count: number;
   liked: boolean;
   toggle?: (like: boolean) => Promise<{ ok: boolean; message?: string }>;
@@ -67,7 +67,7 @@ export function LikeButton({
         <span className="inline-flex items-center gap-1">
           <SignInLink
             className={`${target} text-ink-muted hover:text-ink`}
-            aria-label={t("likes.signInToLike", { name: authorName })}
+            aria-label={signInLabel}
           >
             <Heart filled={false} />
           </SignInLink>
@@ -87,7 +87,7 @@ export function LikeButton({
       <button
         type="button"
         aria-pressed={state.liked}
-        aria-label={t("likes.like", { name: authorName })}
+        aria-label={label}
         onClick={() => {
           // Ignored while saving, rather than disabled, so keyboard focus stays on the button.
           if (pending) return;

@@ -1,19 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { hideDailyBannerAction } from "@/app/daily/actions";
 import Link from "@/components/ui/link";
+import { DAILY_HIDDEN_COOKIE, DAILY_HIDDEN_SECONDS } from "@/lib/daily-banner";
 import { t } from "@/lib/i18n";
 import { buttonClass } from "../ui/primitives";
 
+const never = () => () => {};
+
 /**
  * Today's puzzle, on Home: shown until the player finishes it or closes this
- * for the day (the page leaves it out after that; see app/page.tsx). Closing is
- * a form, so it works before the page's script has loaded too.
+ * for the day (the page leaves it out after that; see app/page.tsx). The
+ * browser remembers the closing by itself, so there's no request to wait for,
+ * or to lose by reloading. It's still a form, for a click before the page's
+ * script has loaded.
  */
 export function DailyBanner({ day }: { day: string }) {
-  const [open, setOpen] = useState(true);
-  if (!open) return null;
+  const [closed, setClosed] = useState(false);
+  // Going back to Home shows the page as it was, from before the banner was closed.
+  const closedEarlier = useSyncExternalStore(
+    never,
+    () => document.cookie.split("; ").includes(`${DAILY_HIDDEN_COOKIE}=${day}`),
+    () => false,
+  );
+  if (closed || closedEarlier) return null;
 
   return (
     <section
@@ -32,7 +43,12 @@ export function DailyBanner({ day }: { day: string }) {
       </Link>
       <form
         action={hideDailyBannerAction.bind(null, day)}
-        onSubmit={() => setOpen(false)}
+        onSubmit={(event) => {
+          event.preventDefault();
+          // biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API is missing in Safari before 18.4
+          document.cookie = `${DAILY_HIDDEN_COOKIE}=${day}; Path=/; Max-Age=${DAILY_HIDDEN_SECONDS}; SameSite=Lax`;
+          setClosed(true);
+        }}
         className="absolute top-1/2 right-1.5 -translate-y-1/2"
       >
         <button

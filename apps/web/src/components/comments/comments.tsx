@@ -1,47 +1,50 @@
-import type { ReviewComment } from "@memcard/core";
-import {
-  addCommentAction,
-  deleteCommentAction,
-  editCommentAction,
-  reportCommentAction,
-} from "@/app/saves/[id]/actions";
+import type { Comment } from "@memcard/core";
 import Link from "@/components/ui/link";
 import { formatRelative } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { Avatar } from "../profile/avatar";
+import { Spoiler } from "../save/spoiler";
 import { ConfirmButton } from "../ui/confirm-button";
 import { buttonClass, SectionTitle } from "../ui/primitives";
 import { ReportForm } from "../ui/report-form";
 import { SignInLink } from "../ui/sign-in-link";
+import {
+  addCommentAction,
+  type CommentPlace,
+  deleteCommentAction,
+  editCommentAction,
+  reportCommentAction,
+} from "./actions";
 import { CommentForm } from "./comment-form";
-import { Spoiler } from "./spoiler";
 
 /** Edited, if changed more than a minute after it was written. */
-const edited = (comment: ReviewComment) =>
+const edited = (comment: Comment) =>
   comment.updatedAt.getTime() - comment.createdAt.getTime() > 60_000;
 
-/** The conversation under a review: comments, and a form for signed-in players. */
+/** The conversation under a review or a shelf: comments, and a form for signed-in players. */
 export function Comments({
-  saveId,
+  place,
   comments,
   total,
   viewer,
-  reviewAuthorId,
+  ownerId,
   moderator,
   blocked = false,
 }: {
-  saveId: string;
-  comments: ReviewComment[];
+  place: CommentPlace;
+  comments: Comment[];
   /** All visible comments; more than shown on a very long thread. */
   total: number;
   viewer: { id: string } | null;
-  reviewAuthorId: string;
+  /** Whose review or shelf it is: they can remove any comment under it. */
+  ownerId: string;
   moderator: boolean;
-  /** The viewer and the review's author blocked each other: no commenting. */
+  /** The viewer and the owner blocked each other: no commenting. */
   blocked?: boolean;
 }) {
+  const onShelf = "listId" in place;
   return (
-    <section id="comments" aria-labelledby="comments-title" className="scroll-mt-24">
+    <section id="comments" aria-labelledby="comments-title" className="max-w-3xl scroll-mt-24">
       <SectionTitle>
         <span id="comments-title">{t("comments.title", { count: total })}</span>
       </SectionTitle>
@@ -56,7 +59,7 @@ export function Comments({
         <ol className="mb-6 space-y-5">
           {comments.map((comment) => {
             const mine = viewer?.id === comment.author.id;
-            const canDelete = mine || viewer?.id === reviewAuthorId || moderator;
+            const canDelete = mine || viewer?.id === ownerId || moderator;
             return (
               <li key={comment.id} className="flex gap-3">
                 <span aria-hidden="true" className="shrink-0">
@@ -70,9 +73,9 @@ export function Comments({
                     >
                       {comment.author.name}
                     </Link>
-                    {comment.author.id === reviewAuthorId ? (
+                    {comment.author.id === ownerId ? (
                       <span className="font-mono text-[11px] text-ink-muted">
-                        {t("comments.authorBadge")}
+                        {onShelf ? t("comments.ownerBadge") : t("comments.authorBadge")}
                       </span>
                     ) : null}
                     <time
@@ -99,13 +102,13 @@ export function Comments({
                   {viewer ? (
                     <div className="flex flex-wrap items-start gap-x-4 gap-y-2 text-sm">
                       {mine ? (
-                        <details className="w-full sm:w-auto">
+                        <details className="open:w-full">
                           <summary className="inline-flex min-h-6 cursor-pointer items-center text-ink-muted hover:text-ink">
                             {t("comments.edit")}
                           </summary>
-                          <div className="mt-2 min-w-72">
+                          <div className="mt-2">
                             <CommentForm
-                              action={editCommentAction.bind(null, comment.id, saveId)}
+                              action={editCommentAction.bind(null, comment.id, place)}
                               id={`edit-${comment.id}`}
                               initial={{ body: comment.body, hasSpoilers: comment.hasSpoilers }}
                               submitLabel={t("comments.saveEdit")}
@@ -120,14 +123,14 @@ export function Comments({
                           </summary>
                           <div className="mt-2">
                             <ReportForm
-                              action={reportCommentAction.bind(null, comment.id, saveId)}
+                              action={reportCommentAction.bind(null, comment.id, place)}
                               id={`report-${comment.id}`}
                             />
                           </div>
                         </details>
                       )}
                       {canDelete ? (
-                        <form action={deleteCommentAction.bind(null, comment.id, saveId)}>
+                        <form action={deleteCommentAction.bind(null, comment.id, place)}>
                           <ConfirmButton
                             message={t("comments.deleteConfirm")}
                             className="inline-flex min-h-6 items-center text-ink-muted underline hover:text-signal-text"
@@ -145,10 +148,12 @@ export function Comments({
         </ol>
       )}
       {viewer && blocked ? (
-        <p className="text-ink-muted">{t("safety.cantInteract")}</p>
+        <p className="text-ink-muted">
+          {onShelf ? t("safety.cantCommentOnShelf") : t("safety.cantInteract")}
+        </p>
       ) : viewer ? (
         <CommentForm
-          action={addCommentAction.bind(null, saveId)}
+          action={addCommentAction.bind(null, place)}
           id="new-comment"
           submitLabel={t("comments.send")}
         />

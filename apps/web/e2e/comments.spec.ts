@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { makeModerator } from "./database";
 import { audit, logFinished, openGame, signUp } from "./helpers";
 
 test("a conversation under a review: comment, answer, edit, report, delete", async ({
@@ -96,4 +97,96 @@ test("a conversation under a review: comment, answer, edit, report, delete", asy
 
   await authorContext.close();
   await fanContext.close();
+});
+
+test("a shelf is liked and talked about: comment, answer, report, hidden by a moderator", async ({
+  browser,
+}) => {
+  // Three players and many pages: well past the default 30 s on a slow runner.
+  test.slow();
+  const ownerContext = await browser.newContext();
+  const owner = await ownerContext.newPage();
+  const ownerHandle = await signUp(owner, "curator");
+  const title = `Comfort games of ${ownerHandle}`;
+  await openGame(owner, "stardew", "Stardew Valley");
+  await owner.locator("summary", { hasText: "Add to a shelf" }).click();
+  await owner.getByRole("link", { name: "New shelf with Stardew Valley" }).click();
+  await owner.getByLabel("Name").fill(title);
+  await owner.getByRole("button", { name: "Create shelf" }).click();
+  await owner.getByRole("link", { name: "Done" }).click();
+  await expect(owner).toHaveURL(/\/shelves\/[0-9a-f-]+$/);
+  const shelfUrl = owner.url();
+  await expect(owner.getByRole("heading", { name: "Comments (0)" })).toBeVisible();
+
+  const fanContext = await browser.newContext();
+  const fan = await fanContext.newPage();
+  const fanHandle = await signUp(fan, "browser");
+  await fan.goto(shelfUrl);
+  const like = fan.getByRole("button", { name: "Like this shelf" });
+  await like.click();
+  await expect(like).toHaveAttribute("aria-pressed", "true");
+  await fan.getByLabel("Your comment", { exact: true }).fill("Try A Short Hike next!");
+  await fan.getByRole("button", { name: "Comment", exact: true }).click();
+  await expect(fan.getByRole("heading", { name: "Comments (1)" })).toBeVisible();
+  await expect(fan.getByLabel("Your comment", { exact: true })).toHaveValue("");
+  await audit(fan);
+
+  // The shelf's owner hears about it, and answers.
+  await owner.goto("/notifications");
+  await expect(
+    owner.getByRole("link", { name: `Player ${fanHandle} liked your shelf “${title}”` }),
+  ).toBeVisible();
+  await owner
+    .getByRole("link", { name: `Player ${fanHandle} commented on your shelf “${title}”` })
+    .click();
+  await expect(owner).toHaveURL(/#comments$/);
+  await owner.getByLabel("Your comment", { exact: true }).fill("On it, thank you!");
+  await owner.getByRole("button", { name: "Comment", exact: true }).click();
+  await expect(owner.getByRole("heading", { name: "Comments (2)" })).toBeVisible();
+  await expect(owner.getByText("shelf owner")).toBeVisible();
+  // The card counts them.
+  await owner.goto(`/u/${ownerHandle}/shelves`);
+  await expect(owner.getByRole("link", { name: new RegExp(title) })).toContainText(
+    "1 like · 2 comments",
+  );
+
+  await fan.goto("/notifications");
+  await fan
+    .getByRole("link", { name: `answered in the comments on their shelf “${title}”` })
+    .click();
+  const theirs = fan.locator("#comments ol > li").filter({ hasText: "On it, thank you!" });
+  await theirs.getByText("Report", { exact: true }).click();
+  await theirs.getByLabel("Reason").selectOption("spam");
+  await theirs.getByRole("button", { name: "Send report" }).click();
+  await expect(theirs.getByText("Thanks. Your report has been sent.")).toBeVisible();
+
+  // A moderator finds it among the reported comments, with the shelf it's under.
+  const modContext = await browser.newContext();
+  const mod = await modContext.newPage();
+  await makeModerator(await signUp(mod, "mod"));
+  await mod.goto("/community/moderation");
+  const row = mod.locator(".community-report-list > li").filter({ hasText: title });
+  await expect(row.getByRole("link", { name: `On the shelf “${title}”` })).toBeVisible();
+  await row.getByRole("button", { name: "Hide" }).click();
+  await expect(row).toHaveCount(0);
+
+  await owner.goto("/notifications");
+  await owner
+    .getByRole("link", {
+      name: `Unread: Moderators hid your comment on the shelf “${title}”. Reason: spam.`,
+    })
+    .click();
+  await expect(owner.getByRole("heading", { name: "Comments (1)" })).toBeVisible();
+
+  // Signed-out readers see the rest and are asked to sign in.
+  const visitor = await browser.newPage();
+  await visitor.goto(shelfUrl);
+  await expect(
+    visitor.locator("#comments ol > li").filter({ hasText: "Try A Short Hike next!" }),
+  ).toHaveCount(1);
+  await expect(visitor.getByText("On it, thank you!")).toHaveCount(0);
+  await expect(visitor.getByRole("link", { name: "Sign in to comment" })).toBeVisible();
+  await expect(visitor.getByRole("link", { name: "Sign in to like this shelf" })).toBeVisible();
+
+  for (const context of [ownerContext, fanContext, modContext]) await context.close();
 });

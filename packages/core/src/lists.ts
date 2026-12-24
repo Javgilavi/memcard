@@ -1,6 +1,20 @@
 import type { DbOrTx } from "@memcard/db";
 import { games, listItems, lists, users } from "@memcard/db/schema";
-import { and, asc, count, desc, eq, gt, gte, inArray, lt, lte, sql } from "drizzle-orm";
+import {
+  type AnyColumn,
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  lt,
+  lte,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { z } from "zod";
 import { notBlockedWith } from "./blocks.ts";
 import { assertCanPostPublicly } from "./email-verification.ts";
@@ -39,6 +53,15 @@ const isId = (id: string) => z.uuid().safeParse(id).success;
 
 /** Table-qualified, so it can't bind to a subquery's own columns (see outerGameId). */
 const outerListId = sql.raw('"lists"."id"');
+
+/** A list's likes, and its comments that moderators didn't hide. `listId` must be table-qualified. */
+export const listReactions = (listId: SQL | AnyColumn) => ({
+  likes: sql<number>`(select count(*) from list_likes l where l.list_id = ${listId})`.mapWith(
+    Number,
+  ),
+  comments: sql<number>`(select count(*) from review_comments c
+    where c.list_id = ${listId} and not c.is_hidden)`.mapWith(Number),
+});
 
 /** The list, locked until the transaction ends so positions change one edit at a time. */
 async function ownList(tx: DbOrTx, userId: string, listId: string) {
@@ -284,6 +307,7 @@ export async function listUserLists(db: DbOrTx, userId: string, viewerId?: strin
         sql<number>`(select count(*) from list_items i where i.list_id = ${outerListId})`.mapWith(
           Number,
         ),
+      ...listReactions(outerListId),
     })
     .from(lists)
     .where(

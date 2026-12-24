@@ -200,7 +200,7 @@ describe("moderating reports", () => {
     // Nobody can like or comment on it any more, and its like leaves the inbox.
     await expect(likeReview(db, ana.id, save.id)).rejects.toMatchObject({ code: "not_found" });
     await expect(
-      addComment(db, ana.id, save.id, { body: "Hello", hasSpoilers: false }),
+      addComment(db, ana.id, { saveId: save.id }, { body: "Hello", hasSpoilers: false }),
     ).rejects.toMatchObject({ code: "not_found" });
     await expect(reportReview(db, ana.id, save.id, "spam")).rejects.toMatchObject({
       code: "not_found",
@@ -304,10 +304,15 @@ describe("moderating reports", () => {
     const ana = await insertUser(db);
     const mod = await admin();
     const { save } = await reviewed(author.id, "Celeste");
-    const comment = await addComment(db, writer.id, save.id, {
-      body: "Rude comment",
-      hasSpoilers: false,
-    });
+    const comment = await addComment(
+      db,
+      writer.id,
+      { saveId: save.id },
+      {
+        body: "Rude comment",
+        hasSpoilers: false,
+      },
+    );
     await reportComment(db, ana.id, comment.id, "harassment");
     const [commentReport] = await listCommentReports(db, mod.id);
     await moderateCommentReport(db, mod.id, commentReport!.id, "hide");

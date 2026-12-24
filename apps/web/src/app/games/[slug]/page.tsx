@@ -110,10 +110,7 @@ export default async function GamePage({ params }: Props) {
           reviews.map((r) => r.saveId),
           viewer?.id,
         ),
-        getCommentCounts(
-          db,
-          reviews.map((r) => r.saveId),
-        ),
+        getCommentCounts(db, { saveIds: reviews.map((r) => r.saveId) }),
         viewer ? getListsForGame(db, viewer.id, game.id) : Promise.resolve(null),
         listListsWithGame(db, game.id, { viewerId: viewer?.id }),
       ])

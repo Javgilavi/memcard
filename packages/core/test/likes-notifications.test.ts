@@ -3,20 +3,29 @@ import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testi
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
+  blockUser,
   countUnread,
   createCommunityReply,
   createCommunityThread,
+  createList,
+  deleteList,
   deleteSave,
+  exportAccountData,
   follow,
+  getListLikes,
   getReviewLikes,
   inboxIds,
+  likeList,
   likeReview,
   listCommunityNotifications,
   listInbox,
+  listUserLists,
   logSave,
   markInboxRead,
   notify,
+  summarizeUnread,
   unfollow,
+  unlikeList,
   unlikeReview,
   updateSave,
 } from "../src/index.ts";
@@ -105,6 +114,83 @@ describe("likes on reviews", () => {
     await expect(likeReview(db, fan.id, save.id)).rejects.toMatchObject({ code: "not_found" });
 
     await deleteSave(db, author.id, save.id);
+  });
+});
+
+describe("likes on shelves", () => {
+  it("counts likes, knows the viewer's, and tells the owner once per shelf", async () => {
+    const owner = await insertUser(db, { handle: "owner" });
+    const ana = await insertUser(db, { name: "Ana" });
+    const ben = await insertUser(db);
+    const cosy = await createList(db, owner.id, { title: "Cosy" });
+    const scary = await createList(db, owner.id, { title: "Scary" });
+
+    await likeList(db, ana.id, cosy.id);
+    await likeList(db, ana.id, cosy.id); // a second like changes nothing
+    await likeList(db, ben.id, cosy.id);
+    await likeList(db, ana.id, scary.id); // the same person, another shelf
+
+    expect(await getListLikes(db, cosy.id, ana.id)).toEqual({ count: 2, liked: true });
+    expect(await getListLikes(db, cosy.id, owner.id)).toEqual({ count: 2, liked: false });
+    expect(await getListLikes(db, cosy.id)).toEqual({ count: 2, liked: false });
+    const cards = (await listUserLists(db, owner.id)).map((list) => [list.title, list.likes]);
+    expect(new Map(cards as [string, number][])).toEqual(
+      new Map([
+        ["Cosy", 2],
+        ["Scary", 1],
+      ]),
+    );
+
+    const inbox = await listInbox(db, owner.id, { community: false });
+    expect(inbox).toHaveLength(3);
+    expect(inbox[0]).toMatchObject({
+      kind: "shelf_like",
+      actor: { name: "Ana" },
+      shelf: { id: scary.id, title: "Scary", owner: "owner" },
+    });
+    const week = { since: new Date(Date.now() - 60_000), community: false };
+    expect(await summarizeUnread(db, owner.id, week)).toMatchObject({ likes: 3, comments: 0 });
+    expect((await exportAccountData(db, ana.id)).likedShelves).toMatchObject([
+      { shelf: { id: cosy.id, title: "Cosy" }, owner: "owner" },
+      { shelf: { id: scary.id, title: "Scary" }, owner: "owner" },
+    ]);
+  });
+
+  it("takes back only that shelf's unread notification on unlike", async () => {
+    const owner = await insertUser(db);
+    const fan = await insertUser(db);
+    const cosy = await createList(db, owner.id, { title: "Cosy" });
+    const scary = await createList(db, owner.id, { title: "Scary" });
+    for (const list of [cosy, scary]) await likeList(db, fan.id, list.id);
+    await unlikeList(db, fan.id, cosy.id);
+    await unlikeList(db, fan.id, cosy.id); // twice is harmless
+    expect(await getListLikes(db, cosy.id, fan.id)).toEqual({ count: 0, liked: false });
+    expect(await listInbox(db, owner.id, { community: false })).toMatchObject([
+      { kind: "shelf_like", shelf: { title: "Scary" } },
+    ]);
+  });
+
+  it("refuses your own shelf, one that's gone and one of a player who blocked you", async () => {
+    const owner = await insertUser(db);
+    const fan = await insertUser(db);
+    const list = await createList(db, owner.id, { title: "Cosy" });
+    await expect(likeList(db, owner.id, list.id)).rejects.toMatchObject({ code: "invalid" });
+    await expect(likeList(db, fan.id, "not-an-id")).rejects.toMatchObject({ code: "not_found" });
+    await blockUser(db, owner.id, fan.id);
+    await expect(likeList(db, fan.id, list.id)).rejects.toMatchObject({ code: "forbidden" });
+    await deleteList(db, owner.id, list.id);
+    await expect(likeList(db, fan.id, list.id)).rejects.toMatchObject({ code: "not_found" });
+    await unlikeList(db, fan.id, list.id); // nothing left to take back
+  });
+
+  it("goes with the shelf, notification included", async () => {
+    const owner = await insertUser(db);
+    const fan = await insertUser(db);
+    const list = await createList(db, owner.id, { title: "Cosy" });
+    await likeList(db, fan.id, list.id);
+    await deleteList(db, owner.id, list.id);
+    expect(await getListLikes(db, list.id, fan.id)).toEqual({ count: 0, liked: false });
+    expect(await db.select().from(notifications)).toEqual([]);
   });
 });
 

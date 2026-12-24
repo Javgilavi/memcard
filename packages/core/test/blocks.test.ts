@@ -96,7 +96,7 @@ describe("blocking", () => {
     ] as const) {
       await expect(follow(db, actor.id, target.id)).rejects.toMatchObject({ code: "forbidden" });
       await expect(likeReview(db, actor.id, save.id)).rejects.toMatchObject({ code: "forbidden" });
-      await expect(addComment(db, actor.id, save.id, say("Hi"))).rejects.toMatchObject({
+      await expect(addComment(db, actor.id, { saveId: save.id }, say("Hi"))).rejects.toMatchObject({
         code: "forbidden",
       });
       await expect(
@@ -118,8 +118,8 @@ describe("blocking", () => {
     const mine = await review(me.id, game.id);
     const theirs = await review(them.id, game.id);
     const friends = await review(friend.id, game.id);
-    await addComment(db, them.id, friends.id, say("Their comment"));
-    await addComment(db, me.id, friends.id, say("My comment"));
+    await addComment(db, them.id, { saveId: friends.id }, say("Their comment"));
+    await addComment(db, me.id, { saveId: friends.id }, say("My comment"));
     const thread = await createCommunityThread(db, friend.id, {
       gameId: game.id,
       kind: "debate",
@@ -143,7 +143,7 @@ describe("blocking", () => {
     expect(ids(await listFrontPageReviews(db, 10, { viewerId: them.id }))).not.toContain(mine.id);
 
     const bodies = async (viewerId: string) =>
-      (await listComments(db, friends.id, { viewerId })).map((c) => c.body);
+      (await listComments(db, { saveId: friends.id }, { viewerId })).map((c) => c.body);
     expect(await bodies(me.id)).toEqual(["My comment"]);
     expect(await bodies(them.id)).toEqual(["Their comment"]);
     expect(await bodies(friend.id)).toEqual(["Their comment", "My comment"]);
@@ -180,9 +180,9 @@ describe("blocking", () => {
     const them = await insertUser(db);
     const game = await insertGame(db);
     const save = await review(author.id, game.id);
-    await addComment(db, them.id, save.id, say("First!"));
+    await addComment(db, them.id, { saveId: save.id }, say("First!"));
     await blockUser(db, them.id, author.id);
-    await addComment(db, author.id, save.id, say("Thanks"));
+    await addComment(db, author.id, { saveId: save.id }, say("Thanks"));
     expect(await listInbox(db, them.id, { community: false })).toEqual([]);
   });
 

@@ -18,6 +18,7 @@ import {
   games,
   libraryEntries,
   listItems,
+  listLikes,
   lists,
   moderationNotices,
   notifications,
@@ -221,7 +222,7 @@ export async function exportAccountData(
 
   const author = alias(users, "author");
   const actor = alias(users, "actor");
-  const [likesGiven, inbox, listRows, listGames, commentsWritten, commentReports] =
+  const [likesGiven, shelfLikes, inbox, listRows, listGames, commentsWritten, commentReports] =
     await Promise.all([
       db
         .select({
@@ -236,11 +237,25 @@ export async function exportAccountData(
         .innerJoin(author, eq(author.id, saves.userId))
         .where(eq(reviewLikes.userId, userId))
         .orderBy(asc(reviewLikes.createdAt)),
+      social
+        ? db
+            .select({
+              shelf: { id: lists.id, title: lists.title },
+              owner: author.handle,
+              likedAt: listLikes.createdAt,
+            })
+            .from(listLikes)
+            .innerJoin(lists, eq(lists.id, listLikes.listId))
+            .innerJoin(author, eq(author.id, lists.userId))
+            .where(eq(listLikes.userId, userId))
+            .orderBy(asc(listLikes.createdAt))
+        : Promise.resolve([]),
       db
         .select({
           kind: notifications.kind,
           from: actor.handle,
           review: notifications.saveId,
+          shelf: social ? notifications.listId : sql<string | null>`null`,
           comment: social ? notifications.commentId : sql<string | null>`null`,
           readAt: notifications.readAt,
           createdAt: notifications.createdAt,
@@ -283,6 +298,7 @@ export async function exportAccountData(
             .select({
               review: reviewComments.saveId,
               game: gameRef,
+              shelf: { id: lists.id, title: lists.title },
               body: reviewComments.body,
               hasSpoilers: reviewComments.hasSpoilers,
               hiddenByModerators: reviewComments.isHidden,
@@ -290,8 +306,9 @@ export async function exportAccountData(
               editedAt: reviewComments.updatedAt,
             })
             .from(reviewComments)
-            .innerJoin(saves, eq(saves.id, reviewComments.saveId))
-            .innerJoin(games, eq(games.id, saves.gameId))
+            .leftJoin(saves, eq(saves.id, reviewComments.saveId))
+            .leftJoin(games, eq(games.id, saves.gameId))
+            .leftJoin(lists, eq(lists.id, reviewComments.listId))
             .where(eq(reviewComments.authorId, userId))
             .orderBy(asc(reviewComments.createdAt))
         : Promise.resolve([]),
@@ -441,6 +458,7 @@ export async function exportAccountData(
       games: listGames.filter((g) => g.listId === id).map(({ listId: _, ...item }) => item),
     })),
     likedReviews: likesGiven,
+    likedShelves: shelfLikes,
     comments: commentsWritten,
     commentReports,
     /** Reviews, shelves and profiles they reported. */
