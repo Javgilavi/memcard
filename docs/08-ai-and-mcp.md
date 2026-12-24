@@ -10,7 +10,7 @@ AI is used where it helps someone **decide or find**, never to write in their pl
 
 | # | Feature | What the user sees | How it works | Effort |
 |---|---------|-------------------|--------------|--------|
-| 1 | **Similar games** | "If you liked this" on every game page | Embeddings of each game's description, genres and themes stored in `pgvector`; nearest-neighbour query. No LLM call at request time. | Low |
+| 1 | **Similar games** (built, without a model) | "You might also like" on every game page, and "Picked for you" | The labels and genres two games share, weighted by how much each says about a game (`core/similar.ts`). Free, instant, and the reason can be shown. Embeddings of the descriptions in `pgvector` could come later for games with few labels. | None |
 | 2 | **What should I play next** | Pick from *my Queue* given time available, mood and platform | Filter the Queue in SQL, then a small model ranks the shortlist and explains each pick in one line | Medium |
 | 3 | **Natural-language search** | "short co-op puzzle games on Switch from the last five years" | A model turns the sentence into our structured filters (validated with Zod); the database runs the query | Medium |
 | 4 | **Taste profile** | A short description of what you tend to like, on your stats page | A monthly batch job over a user's ratings | Low |
@@ -60,6 +60,7 @@ This is the only part of the product whose cost grows with each use.
 | `search_games` | Public | Find games by title or filters |
 | `get_game` | Public | Details, average rating, top reviews |
 | `get_my_library` | Read | Statuses, Queue, saves, ratings |
+| `suggest_games` | Read | Games picked for me, each with the game of mine it's like |
 | `get_my_stats` | Read | Totals by year, platform, genre |
 | `get_friends_activity` | Read | What people I follow have played and rated |
 | `log_save` | Write | Record a playthrough with rating and dates |

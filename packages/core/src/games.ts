@@ -70,6 +70,9 @@ export const isGoty = sql<boolean>`exists(
  */
 export const hasCover = isNotNull(games.coverUrl);
 
+/** A game and its editions share a family: the id of the one they're editions of. */
+export const family = sql`coalesce(${games.parentGameId}, ${games.id})`;
+
 /** Columns every game card needs. Shared by all listing queries. */
 export const summaryColumns = {
   id: games.id,
@@ -262,6 +265,12 @@ export type GameDetail = NonNullable<Awaited<ReturnType<typeof getGameBySlug>>>;
 export async function getGamesByIds(db: DbOrTx, ids: string[]): Promise<GameSummary[]> {
   if (ids.length === 0) return [];
   return db.select(summaryColumns).from(games).where(inArray(games.id, ids));
+}
+
+/** The same, in the order asked for; the ones no longer in the catalogue are left out. */
+export async function getGamesInOrder(db: DbOrTx, ids: string[]): Promise<GameSummary[]> {
+  const byId = new Map((await getGamesByIds(db, ids)).map((game) => [game.id, game]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
 export async function listPlatformsForGame(db: DbOrTx, gameId: string) {

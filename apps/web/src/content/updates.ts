@@ -34,6 +34,18 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-24-for-you",
+    date: "2026-12-24",
+    title: "Picked for you",
+    lines: [
+      "The front page and the new For you page suggest games like the ones you rated highest, pinned or played most, and say which one each is like. They change a little every day.",
+      "See what the people you follow loved and you haven't played.",
+      "Queue a suggestion with one tap, or tell us it's not for you and it won't come back.",
+      '"You might also like" on game pages now goes by what a game is really like, not just its genre.',
+    ],
+    links: [{ label: "For you", href: "/for-you" }],
+  },
+  {
     id: "2026-12-24-appeals",
     date: "2026-12-24",
     title: "Fairer moderation",
@@ -373,10 +385,6 @@ export const changelog: ChangelogEntry[] = [
 
 export const roadmap: Record<RoadmapStage, RoadmapItem[]> = {
   next: [
-    {
-      title: "Smarter suggestions",
-      body: '"Similar games" and help choosing what to play next that understands what you like.',
-    },
     {
       title: "Covers for more games",
       body: "Many games that aren't on Steam still have no cover. We're connecting a source to fill them in.",

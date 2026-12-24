@@ -29,7 +29,7 @@ export const privacy: LegalSection[] = [
     body: [
       [
         "Your account: email address, display name, handle, password (stored only as a one-way hash), bio and picture.",
-        "What you log and write: saves, ratings, reviews, play sessions and notes, statuses, shelves, comments, likes, follows, discussions, daily-game results, reports you send and players you block.",
+        "What you log and write: saves, ratings, reviews, play sessions and notes, statuses, shelves, comments, likes, follows, discussions, daily-game results, suggested games you said aren't for you, reports you send and players you block.",
         "What moderators decide about you, if they ever do: what it was, why, your appeal and their answer.",
         "Accounts you connect: your Steam ID, name and picture there, your games, the hours played and when you last played each, from which we work out your play sessions; or your Riot ID and League matches. Also your time zone, so a session lands on the right day. If you add your own Steam Web API key, it is stored encrypted.",
         "AI assistants you connect: which ones, and what you let them do.",
@@ -50,10 +50,11 @@ export const privacy: LegalSection[] = [
     title: "Why we use it",
     body: [
       [
-        "To run memcard for you (the contract you agree to by signing up): your diary, profile, feed, imports and notifications.",
+        "To run memcard for you (the contract you agree to by signing up): your diary, profile, feed, suggestions, imports and notifications.",
         "To keep the site safe (our legitimate interest): stopping spam and abuse, handling reports, and keeping accounts secure.",
         "The weekly email only because you turned it on (your consent); you can turn it off from any email or from Settings.",
       ],
+      "The games we suggest you are the ones most like those you rated highest, pinned, finished or played most, by genre, style and setting, better-known games first; and those that people you follow rated 4 blocks or more. Each says why it's there, and nobody can pay to be in them.",
       "We don't use your data for advertising, and we don't make automated decisions about you.",
     ],
   },

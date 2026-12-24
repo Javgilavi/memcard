@@ -150,6 +150,7 @@ test("a player connects an assistant, which reads and writes their diary until d
         "get_game",
         "get_my_diary",
         "get_my_library",
+        "suggest_games",
         "log_play",
         "set_game_status",
       ]),
@@ -165,6 +166,9 @@ test("a player connects an assistant, which reads and writes their diary until d
 
     const diary = await client.callTool({ name: "get_my_diary", arguments: {} });
     expect(text(diary)).toMatch(/Hades, 4\.5 \/ 5, reviewed/);
+
+    const picked = await client.callTool({ name: "suggest_games", arguments: { limit: 3 } });
+    expect(text(picked)).toMatch(/slug `[a-z0-9-]+`: Because you loved Hades/);
 
     await client.callTool({
       name: "set_game_status",

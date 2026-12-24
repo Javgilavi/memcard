@@ -73,9 +73,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-async function SimilarGames({ game }: { game: Parameters<typeof similarGames>[0] }) {
+async function SimilarGames({ gameId }: { gameId: string }) {
   // The page is fine without them, and visitors' copies of it are kept for a day.
-  const similar = await similarGames(game).catch((error) => {
+  const similar = await similarGames(gameId).catch((error) => {
     console.error("Finding similar games failed:", error);
     return [];
   });
@@ -471,7 +471,7 @@ export default async function GamePage({ params }: Props) {
 
         {/* Streams in: finding these takes longer than the rest of the page. */}
         <Suspense>
-          <SimilarGames game={game} />
+          <SimilarGames gameId={game.id} />
         </Suspense>
       </article>
     </PageTransition>

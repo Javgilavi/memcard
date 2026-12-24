@@ -1,0 +1,89 @@
+import { type GameSummary, gamesFriendsLove } from "@memcard/core";
+import { getDb } from "@memcard/db";
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import { GameCard } from "@/components/game/game-card";
+import { GameRow } from "@/components/game/game-row";
+import { SuggestedGame } from "@/components/game/suggested-game";
+import { BrowseTabs } from "@/components/layout/browse-tabs";
+import { FriendsUnderCard } from "@/components/people/friends-playing";
+import { EmptyState } from "@/components/ui/empty-state";
+import Link from "@/components/ui/link";
+import { buttonClass } from "@/components/ui/primitives";
+import { PageTransition } from "@/components/ui/transitions";
+import { cachedHomeRows } from "@/lib/catalogue-cache";
+import { t } from "@/lib/i18n";
+import { requireViewer } from "@/lib/session";
+import { socialAvailable } from "@/lib/social-availability";
+import { becauseOf, pickedInRows } from "@/lib/suggestions";
+
+export const metadata: Metadata = { title: t("forYou.title"), robots: { index: false } };
+
+/** Games picked for the player: loved by people they follow, and like the ones they love. */
+export default async function ForYouPage() {
+  const viewer = await requireViewer("/for-you");
+  const [loved, similar] = await Promise.all([
+    gamesFriendsLove(getDb(), viewer.id, { safety: socialAvailable() }),
+    pickedInRows(viewer.id),
+  ]);
+  // Each game once: one that friends love goes with them.
+  const above = new Set(loved.map(({ game }) => game.id));
+  const rows = similar
+    .map((row) => ({ ...row, games: row.games.filter((game) => !above.has(game.id)) }))
+    .filter((row) => row.games.length > 0);
+  const nothing = loved.length === 0 && rows.length === 0;
+  const popular = nothing ? (await cachedHomeRows()).popular.games : [];
+
+  const list = Date.now();
+  const card = (game: GameSummary, under?: ReactNode) => (
+    <li key={game.id} className="w-32 shrink-0 snap-start sm:w-36">
+      <SuggestedGame gameId={game.id} title={game.title} list={list}>
+        <GameCard game={game} />
+        {under}
+      </SuggestedGame>
+    </li>
+  );
+
+  return (
+    <PageTransition>
+      <div className="space-y-9">
+        <div className="space-y-6">
+          <BrowseTabs active="forYou" />
+          <header>
+            <h1 className="text-4xl font-bold">{t("forYou.title")}</h1>
+            <p className="mt-1 max-w-2xl text-ink-muted">{t("forYou.lead")}</p>
+          </header>
+        </div>
+
+        {nothing ? (
+          <>
+            <EmptyState
+              title={t("forYou.emptyTitle")}
+              body={t("forYou.emptyBody")}
+              action={
+                <Link href="/log" className={buttonClass("primary")}>
+                  {t("log.cta")}
+                </Link>
+              }
+            />
+            <GameRow title={t("home.popular")} href="/games">
+              {popular.map((game) => card(game))}
+            </GameRow>
+          </>
+        ) : null}
+
+        {loved.length > 0 ? (
+          <GameRow title={t("forYou.friendsLove")}>
+            {loved.map(({ game, friends }) => card(game, <FriendsUnderCard friends={friends} />))}
+          </GameRow>
+        ) : null}
+
+        {rows.map(({ because, games }) => (
+          <GameRow key={because.id} title={becauseOf(because)}>
+            {games.map((game) => card(game))}
+          </GameRow>
+        ))}
+      </div>
+    </PageTransition>
+  );
+}

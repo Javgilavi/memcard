@@ -122,9 +122,11 @@ test("a library list counts its games and can be searched", async ({ page }) => 
     ["celeste", "Celeste"],
   ] as const) {
     await openGame(page, query, title);
+    // The first game's toast may still be up when the second is queued: wait for its own answer.
+    const saved = page.waitForResponse((response) => response.request().method() === "POST");
     await page.getByRole("button", { name: "Queued", exact: true }).click();
-    await expect(page.getByText("Added to your queue")).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await saved;
+    await expect(page.getByText("Added to your queue").first()).toBeVisible();
   }
   await page.goto(`/u/${handle}/queue`);
   await expect(page.getByRole("link", { name: "Queued 2" })).toBeVisible();

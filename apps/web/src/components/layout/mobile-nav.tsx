@@ -100,7 +100,7 @@ export function MobileNav({
       label: t("nav.browse"),
       icon: ICONS.browse,
       match: (p: string) =>
-        p.startsWith("/games") || p.startsWith("/shelves") || p.startsWith("/search"),
+        ["/games", "/shelves", "/for-you", "/search"].some((part) => p.startsWith(part)),
     },
     ...(handle
       ? [
