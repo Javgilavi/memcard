@@ -12,6 +12,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ThreadCard } from "@/components/community/thread-card";
 import Link from "@/components/ui/link";
+import { SignInLink } from "@/components/ui/sign-in-link";
 import { PageTransition } from "@/components/ui/transitions";
 import { communityAvailable } from "@/lib/community-availability";
 import { t } from "@/lib/i18n";
@@ -88,6 +89,7 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
     page: String(page),
   };
   const unread = notifications.filter((item) => !item.readAt).length;
+  const newThread = `/community/new${game ? `?game=${game.slug}` : ""}`;
 
   return (
     <PageTransition>
@@ -98,16 +100,15 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
             <h1>{game ? game.title : t("community.title")}</h1>
             <p>{game ? t("community.gameThreads") : t("community.intro")}</p>
             <div className="community-hero-actions">
-              <Link
-                className="community-primary-button"
-                href={
-                  viewer
-                    ? `/community/new${game ? `?game=${game.slug}` : ""}`
-                    : `/sign-in?next=${encodeURIComponent(`/community/new${game ? `?game=${game.slug}` : ""}`)}`
-                }
-              >
-                <span aria-hidden="true">✎</span> {t("community.newThread")}
-              </Link>
+              {viewer ? (
+                <Link className="community-primary-button" href={newThread}>
+                  <span aria-hidden="true">✎</span> {t("community.newThread")}
+                </Link>
+              ) : (
+                <SignInLink className="community-primary-button" next={newThread}>
+                  <span aria-hidden="true">✎</span> {t("community.newThread")}
+                </SignInLink>
+              )}
               {viewer ? (
                 <Link href="/community/notifications" className="community-quiet-button">
                   {t("community.notifications")}

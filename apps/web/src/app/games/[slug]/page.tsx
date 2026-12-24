@@ -3,7 +3,7 @@ import {
   friendsOnGame,
   genreStyle,
   getCommentCounts,
-  getGameStats,
+  getGameBySlug,
   getListsForGame,
   getReviewLikes,
   getStatus,
@@ -37,8 +37,9 @@ import { EmptyState } from "@/components/ui/empty-state";
 import Link from "@/components/ui/link";
 import { buttonClass, Mono, SectionTitle } from "@/components/ui/primitives";
 import { ShareButton } from "@/components/ui/share-button";
+import { SignInLink } from "@/components/ui/sign-in-link";
 import { PageTransition } from "@/components/ui/transitions";
-import { cachedGame, cachedSimilarGames } from "@/lib/catalogue-cache";
+import { similarGames } from "@/lib/catalogue-cache";
 import { communityAvailable } from "@/lib/community-availability";
 import { formatDate, formatYear } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
@@ -46,11 +47,12 @@ import { getPendingVerification, getViewer } from "@/lib/session";
 import { absoluteUrl, openGraphBase } from "@/lib/site";
 import { socialAvailable } from "@/lib/social-availability";
 import { truncate } from "@/lib/text";
+import { noteVisitorTraits } from "@/lib/visitor-traits";
 import { logSaveAction, setStatusAction } from "./actions";
 
 type Props = { params: Promise<{ slug: string }> };
 
-const loadGame = cache((slug: string) => cachedGame(slug));
+const loadGame = cache((slug: string) => getGameBySlug(getDb(), slug));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const game = await loadGame((await params).slug);
@@ -62,38 +64,45 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: year ? `${game.title} (${year})` : game.title,
     description,
-    alternates: {
-      canonical: `/games/${game.slug}`,
-      // The light versions for AI assistants and other programs (lib/agent-views.ts).
-      types: {
-        "text/markdown": `/games/${game.slug}.md`,
-        "application/json": `/games/${game.slug}.json`,
-      },
-    },
+    // The light versions for programs (.md, .json) are described in /llms.txt and not linked here:
+    // every crawler that found the links fetched the same game three times.
+    alternates: { canonical: `/games/${game.slug}` },
     openGraph: { ...openGraphBase, title: game.title, description, url: `/games/${game.slug}` },
   };
+}
+
+async function SimilarGames({ game }: { game: Parameters<typeof similarGames>[0] }) {
+  const similar = await similarGames(game);
+  return similar.length > 0 ? (
+    <GameRow title={t("game.similar")}>
+      {similar.map((g) => (
+        <li key={g.id} className="snap-start">
+          <GameCard game={g} />
+        </li>
+      ))}
+    </GameRow>
+  ) : null;
 }
 
 export default async function GamePage({ params }: Props) {
   const { slug } = await params;
   const [game, viewer] = await Promise.all([loadGame(slug), getViewer()]);
   if (!game) notFound();
+  if (!viewer) await noteVisitorTraits();
 
   const db = getDb();
   const social = socialAvailable();
-  const [stats, reviews, mySaves, myStatus, similar, community, pendingVerification, friends] =
-    await Promise.all([
-      getGameStats(db, game.id),
-      listGameReviews(db, game.id, { limit: 10, viewerId: viewer?.id, safety: social }),
-      viewer ? listUserSavesForGame(db, viewer.id, game.id) : Promise.resolve([]),
-      viewer ? getStatus(db, viewer.id, game.id) : Promise.resolve(null),
-      cachedSimilarGames(game.id),
-      communityAvailable()
-        ? listCommunityThreads(db, { gameId: game.id, limit: 4, viewerId: viewer?.id })
-        : Promise.resolve(null),
-      viewer ? getPendingVerification() : Promise.resolve(null),
-      viewer ? friendsOnGame(db, viewer.id, game.id, { safety: social }) : Promise.resolve([]),
-    ]);
+  const { stats } = game;
+  const [reviews, mySaves, myStatus, community, pendingVerification, friends] = await Promise.all([
+    listGameReviews(db, game.id, { limit: 10, viewerId: viewer?.id, safety: social }),
+    viewer ? listUserSavesForGame(db, viewer.id, game.id) : Promise.resolve([]),
+    viewer ? getStatus(db, viewer.id, game.id) : Promise.resolve(null),
+    communityAvailable()
+      ? listCommunityThreads(db, { gameId: game.id, limit: 4, viewerId: viewer?.id })
+      : Promise.resolve(null),
+    viewer ? getPendingVerification() : Promise.resolve(null),
+    viewer ? friendsOnGame(db, viewer.id, game.id, { safety: social }) : Promise.resolve([]),
+  ]);
   const [likes, commentCounts, myLists, featuring] = social
     ? await Promise.all([
         getReviewLikes(
@@ -230,9 +239,7 @@ export default async function GamePage({ params }: Props) {
                   ) : null}
                 </div>
               ) : (
-                <Link href={`/sign-in?next=/games/${game.slug}`} className={buttonClass("primary")}>
-                  {t("game.signInToLog")}
-                </Link>
+                <SignInLink className={buttonClass("primary")}>{t("game.signInToLog")}</SignInLink>
               )}
 
               {stores.length > 0 ? (
@@ -319,12 +326,16 @@ export default async function GamePage({ params }: Props) {
               <section>
                 <SectionTitle
                   action={
-                    <Link
-                      href={`/community?game=${game.slug}`}
-                      className="text-sm font-semibold text-signal-text hover:underline"
-                    >
-                      {t("community.allGameThreads")} →
-                    </Link>
+                    // Only once there's something to see: most games have no discussions, and
+                    // crawlers opened the empty list of every one of them.
+                    community.threads.length ? (
+                      <Link
+                        href={`/community?game=${game.slug}`}
+                        className="text-sm font-semibold text-signal-text hover:underline"
+                      >
+                        {t("community.allGameThreads")} →
+                      </Link>
+                    ) : null
                   }
                 >
                   {t("community.gameThreads")}
@@ -339,9 +350,15 @@ export default async function GamePage({ params }: Props) {
                   <div className="community-game-empty">
                     <span aria-hidden="true">✦</span>
                     <p>{t("community.gameThreadsEmpty")}</p>
-                    <Link href={`/community/new?game=${game.slug}`}>
-                      {t("community.newThread")} →
-                    </Link>
+                    {viewer ? (
+                      <Link href={`/community/new?game=${game.slug}`}>
+                        {t("community.newThread")} →
+                      </Link>
+                    ) : (
+                      <SignInLink next={`/community/new?game=${game.slug}`}>
+                        {t("community.newThread")} →
+                      </SignInLink>
+                    )}
                   </div>
                 )}
               </section>
@@ -441,15 +458,10 @@ export default async function GamePage({ params }: Props) {
           </GameRow>
         ) : null}
 
-        {similar.length > 0 ? (
-          <GameRow title={t("game.similar")}>
-            {similar.map((g, _i) => (
-              <li key={g.id} className="snap-start">
-                <GameCard game={g} />
-              </li>
-            ))}
-          </GameRow>
-        ) : null}
+        {/* Streams in: finding these takes longer than the rest of the page. */}
+        <Suspense>
+          <SimilarGames game={game} />
+        </Suspense>
       </article>
     </PageTransition>
   );

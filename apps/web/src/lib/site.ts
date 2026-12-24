@@ -23,8 +23,7 @@ export const openGraphBase = { siteName: t("brand.name"), type: "website" } as c
 /**
  * The brand line at the top of every email: the memcard card as a PNG (mail
  * apps don't show SVG, and the old "■" character drew as an empty box in some),
- * then the name as text, so it still reads when images are blocked. The image
- * lives under /icons, which stays public even behind the site password.
+ * then the name as text, so it still reads when images are blocked.
  */
 export function emailBrandHtml(): string {
   const logo = absoluteUrl("/icons/email-logo.png");

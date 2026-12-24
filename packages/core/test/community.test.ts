@@ -4,6 +4,7 @@ import {
   acceptCommunityReply,
   createCommunityReply,
   createCommunityThread,
+  deleteCommunityThread,
   getCommunityThread,
   listCommunityNotifications,
   listCommunityThreads,
@@ -52,6 +53,25 @@ describe("community discussions", () => {
         hasSpoilers: false,
       }),
     ).rejects.toMatchObject({ code: "forbidden" });
+  });
+
+  it("says which game a changed or deleted discussion was about, so its page can be refreshed", async () => {
+    const owner = await insertUser(db);
+    const game = await insertGame(db);
+    const thread = await newThread(owner.id, game.id);
+    const changed = await updateCommunityThread(db, owner.id, thread.id, {
+      kind: "question",
+      topic: "tips",
+      title: "Where is the other hidden passage?",
+      body: "I found the first one, but the map shows a second entrance.",
+      hasSpoilers: false,
+    });
+    expect(changed).toEqual({ gameId: game.id });
+    expect((await getCommunityThread(db, thread.id))?.title).toBe(
+      "Where is the other hidden passage?",
+    );
+    expect(await deleteCommunityThread(db, owner.id, thread.id)).toEqual({ gameId: game.id });
+    expect((await listCommunityThreads(db, { gameId: game.id })).threads).toEqual([]);
   });
 
   it("notifies followers and lets the question author accept one reply", async () => {

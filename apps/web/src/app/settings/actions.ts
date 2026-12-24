@@ -20,20 +20,19 @@ import {
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { APIError } from "better-auth/api";
-import { revalidatePath, updateTag } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { type DraftState, type FormState, formString, toFormState } from "@/lib/actions";
 import { getAuth } from "@/lib/auth";
-import { FRONT_PAGE_TAG } from "@/lib/catalogue-cache";
 import { digestAvailable } from "@/lib/digest";
 import { emailAvailable, sendEmailChangeEmail } from "@/lib/email";
-import { purgeAllGamePages } from "@/lib/game-page-cache";
 import { t } from "@/lib/i18n";
 import { deleteStoredAvatar, storeAvatar, UploadError } from "@/lib/media";
 import { refreshViewer, requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
+import { clearAllCopies } from "@/lib/visitor-copies";
 
 export async function updateProfileAction(_state: FormState, data: FormData): Promise<FormState> {
   const viewer = await requireViewer("/settings");
@@ -44,7 +43,11 @@ export async function updateProfileAction(_state: FormState, data: FormData): Pr
       bio: formString(data, "bio") ?? "",
     }),
   );
-  if (state?.ok) await refreshViewer();
+  if (state?.ok) {
+    // Their old name and address shouldn't linger next to their reviews.
+    clearAllCopies();
+    await refreshViewer();
+  }
   revalidatePath("/", "layout");
   return state;
 }
@@ -61,7 +64,10 @@ export async function setSlotsAction(_state: FormState, data: FormData): Promise
 export async function chooseAvatarAction(image: string | null): Promise<FormState> {
   const viewer = await requireViewer("/settings");
   const state = await toFormState(() => setAvatar(getDb(), viewer.id, image));
-  if (state?.ok && viewer.image !== image) await deleteStoredAvatar(viewer.id, viewer.image);
+  if (state?.ok && viewer.image !== image) {
+    clearAllCopies();
+    await deleteStoredAvatar(viewer.id, viewer.image);
+  }
   if (state?.ok) await refreshViewer();
   revalidatePath("/", "layout");
   return state;
@@ -86,9 +92,11 @@ export async function uploadAvatarAction(_state: FormState, data: FormData): Pro
     throw error;
   }
   const state = await toFormState(() => setAvatar(getDb(), viewer.id, url));
-  if (state?.ok) await deleteStoredAvatar(viewer.id, viewer.image);
-  else await deleteStoredAvatar(viewer.id, url);
-  if (state?.ok) await refreshViewer();
+  await deleteStoredAvatar(viewer.id, state?.ok ? viewer.image : url);
+  if (state?.ok) {
+    clearAllCopies();
+    await refreshViewer();
+  }
   revalidatePath("/", "layout");
   return state;
 }
@@ -145,8 +153,7 @@ export async function deleteAccountAction(_state: FormState, data: FormData): Pr
     forgetDeletedAccount(db, viewer.id),
     recomputeGameStatsFor(db, gameIds),
   ]).catch((error) => console.error("Cleaning up after a deleted account failed:", error));
-  updateTag(FRONT_PAGE_TAG);
-  purgeAllGamePages();
+  clearAllCopies();
   redirect("/goodbye");
 }
 

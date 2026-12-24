@@ -5,15 +5,21 @@ import * as schema from "./schema.ts";
 
 export { schema };
 
-/** Seconds an unused connection stays open on Vercel; each burst of requests keeps the function up this much longer. */
-const VERCEL_IDLE_SECONDS = 3;
+/**
+ * Connections on Vercel, where nearly every request has to open its own: the function sleeps in
+ * between, and opening one costs more processor time than most queries. A few are enough, because
+ * queries queue up on an open connection without waiting for each other's answers. The function
+ * can't sleep until they close, and the free plan counts that time, so they close right away.
+ */
+const VERCEL_POOL = { max: 3, idle_timeout: 0.5 };
 
 export function createDb(url: string, options: { max?: number; serverless?: boolean } = {}) {
   const client = postgres(url, {
-    max: options.max ?? 10,
+    max: 10,
     // Give up on a database that doesn't answer well before the visitor does (default 30).
     connect_timeout: 10,
-    ...(options.serverless ? { idle_timeout: VERCEL_IDLE_SECONDS } : {}),
+    ...(options.serverless ? VERCEL_POOL : {}),
+    ...(options.max ? { max: options.max } : {}),
     onnotice: () => {},
     // Transaction-mode poolers (Neon's "-pooler" host) can't keep named prepared statements.
     prepare: !url.includes("-pooler."),

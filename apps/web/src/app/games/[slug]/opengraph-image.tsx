@@ -1,6 +1,5 @@
-import { formatAverage, getGameStats } from "@memcard/core";
+import { formatAverage, getGameBySlug } from "@memcard/core";
 import { getDb } from "@memcard/db";
-import { cachedGame } from "@/lib/catalogue-cache";
 import { formatYear } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
 import {
@@ -21,12 +20,10 @@ export const alt = t("share.cardAlt");
 
 /** The card shown when a game page is shared: cover, title, year and average rating. */
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
-  const game = await cachedGame((await params).slug);
+  const game = await getGameBySlug(getDb(), (await params).slug);
   if (!game) return cardNotFound();
-  const [stats, cover] = await Promise.all([
-    getGameStats(getDb(), game.id),
-    coverForCard(game.coverUrl, 330),
-  ]);
+  const cover = await coverForCard(game.coverUrl, 330);
+  const { stats } = game;
   const average = formatAverage(stats?.ratingAvg ?? null);
   const genre = game.genres.find((g) => g.slug === game.primaryGenre)?.name;
   return renderCard((text) => (

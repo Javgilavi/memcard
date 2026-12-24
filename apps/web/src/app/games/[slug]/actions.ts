@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { coreErrorMessage, type FormState, saveFieldsFromForm, toFormState } from "@/lib/actions";
 import { requireViewer } from "@/lib/session";
+import { clearGameCopies } from "@/lib/visitor-copies";
 
 export async function setStatusAction(gameId: string, slug: string, status: LibraryStatus | null) {
   const viewer = await requireViewer(`/games/${slug}`);
@@ -31,5 +32,6 @@ export async function logSaveAction(
     saveId = save.id;
   });
   if (!state?.ok) return state;
+  await clearGameCopies(gameId);
   redirect(`/saves/${saveId}`);
 }

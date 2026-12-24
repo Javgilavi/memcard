@@ -2,6 +2,7 @@ import type { listCommunityThreads } from "@memcard/core";
 import { type CardGame, GameCard } from "@/components/game/game-card";
 import { Avatar } from "@/components/profile/avatar";
 import Link from "@/components/ui/link";
+import { RelativeTime } from "@/components/ui/relative-time";
 import { formatRelative } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
 import { SpoilerTitle } from "./spoiler-title";
@@ -77,9 +78,9 @@ export function ThreadCard({
             {thread.authorName}
           </Link>
           <span aria-hidden="true">·</span>
-          <time dateTime={thread.lastActivityAt.toISOString()}>
+          <RelativeTime date={thread.lastActivityAt.toISOString()}>
             {formatRelative(thread.lastActivityAt)}
-          </time>
+          </RelativeTime>
           <span aria-hidden="true">·</span>
           <span>{tn("community.replies", thread.replyCount)}</span>
           {thread.kind === "guide" && thread.helpfulCount > 0 ? (

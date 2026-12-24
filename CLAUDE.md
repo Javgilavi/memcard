@@ -51,6 +51,9 @@ Production (https://thememcard.com) runs on Vercel with a Neon database (`docs/d
 - **Vercel's free limits** (they paused the site in Nov 2026): links come from `@/components/ui/link` (Next's own
   asks the server for every link on screen) and covers from `CoverImage` (next/image bills every size of every
   cover). Lint enforces both; `e2e/hosting-costs.spec.ts` counts the requests. New curated cover: `pnpm covers:sizes`.
+- **Most visitors are crawlers.** Signed-out pages are shared copies (`VISITOR_PAGES` in `next.config.ts`): render nothing
+  personal in them, clear them when something is taken back (`lib/visitor-copies.ts`), and send visitors to sign in with
+  `SignInLink`, never a link with its own `?next=` per game. New crawler: `lib/crawlers.ts` says where else it goes.
 - **`searchParams` can be arrays** (`?q=a&q=b`): read them through `firstValues()`.
 - Biome reformats files: re-read before scripted string replacements, and verify they applied.
 - `next start` keeps serving an old build: rebuild before `pnpm e2e`, and stop stray servers by PID

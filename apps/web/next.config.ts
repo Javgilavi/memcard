@@ -5,11 +5,44 @@ import type { NextConfig } from "next";
 const rootEnv = new URL("../../.env", import.meta.url);
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
-/** Better Auth's session cookies, plain and with the `__Secure-` prefix it uses over HTTPS. */
-const SESSION_COOKIES = ["session_token", "session_data"].flatMap((name) => [
-  `better-auth.${name}`,
-  `__Secure-better-auth.${name}`,
+/** Nobody signed in: none of Better Auth's session cookies, plain or with its `__Secure-` prefix. */
+const NO_SESSION = ["session_token", "session_data"].flatMap((name) => [
+  { type: "cookie" as const, key: `better-auth.${name}` },
+  { type: "cookie" as const, key: `__Secure-better-auth.${name}` },
 ]);
+
+/**
+ * Pages that are the same for every visitor who isn't signed in. Vercel's CDN keeps a copy of
+ * each, so crawlers, most of the traffic, cost no processor time (the free plan's is small) and
+ * people get their first page at once. A copy is used for `fresh` seconds, then once more while a
+ * new one is made, for up to `stale` seconds more. lib/visitor-copies.ts clears them by `tags`.
+ *
+ * It takes two rules, both only for requests without a session cookie. `headers()` marks the
+ * answer for the CDN (browsers still get Next's own no-store). `rewrites()` gives the copy an
+ * address of its own, `?_anon=1`: the CDN files copies under the rewritten address, so someone
+ * signed in, whose request isn't rewritten, can never be answered with a visitor's copy.
+ */
+const VISITOR_PAGES = [
+  { source: "/", fresh: 300, stale: 3600, tags: "front-page" },
+  { source: "/games", fresh: 600, stale: 86400, tags: "browse" },
+  { source: "/games/:slug([^/.]+)", fresh: 3600, stale: 86400, tags: "game-pages,game-:slug" },
+  { source: "/community", fresh: 300, stale: 3600, tags: "community" },
+  // Discussions only: `new`, `notifications` and `moderation` are for players.
+  { source: "/community/:id([0-9a-f-]{36})", fresh: 300, stale: 3600, tags: "community" },
+  // These change with the code, and a new version of the site starts without copies.
+  {
+    source: "/:page(sign-in|sign-up|changelog|roadmap|guidelines|privacy)",
+    fresh: 86400,
+    stale: 604800,
+    tags: "fixed-pages",
+  },
+];
+
+/** Asks for Markdown and not for a web page, as AI assistants do. */
+const WANTS_MARKDOWN = {
+  has: [{ type: "header" as const, key: "accept", value: ".*text/markdown.*" }],
+  missing: [{ type: "header" as const, key: "accept", value: ".*text/html.*" }],
+};
 
 /**
  * What pages may load. Scripts and styles may be inline because Next writes both into its pages,
@@ -48,15 +81,65 @@ const nextConfig: NextConfig = {
       "./public/covers/*.webp",
     ],
   },
-  async rewrites() {
-    // Sitemap parts live at the site root (/sitemap-1.xml): a sitemap may only list addresses
-    // under its own folder, and every page is under the root.
+  async redirects() {
+    const site = process.env.BETTER_AUTH_URL;
     return [
-      { source: "/sitemap-:part(\\d+).xml", destination: "/sitemaps/:part" },
-      // Light versions of game pages for AI assistants and other programs (lib/agent-views.ts).
-      { source: "/games/:slug.md", destination: "/games/:slug/md" },
-      { source: "/games/:slug.json", destination: "/games/:slug/json" },
+      // In production the site answers on its own address only (BETTER_AUTH_URL): the project's
+      // *.vercel.app names lead there for good, keeping the path, so old links work and sign-in
+      // cookies, share cards and emails all use one origin. Previews keep their own addresses.
+      // Vercel Cron calls a *.vercel.app name and doesn't follow redirects.
+      ...(process.env.VERCEL_ENV === "production" && site
+        ? [
+            {
+              source: "/:path((?!api/cron/|api/digest/|_next/static/|covers/).*)",
+              has: [{ type: "host" as const, value: ".+\\.vercel\\.app" }],
+              missing: [
+                { type: "host" as const, value: new URL(site).hostname.replaceAll(".", "\\.") },
+              ],
+              destination: `${new URL(site).origin}/:path`,
+              permanent: true,
+            },
+          ]
+        : []),
+      // Starting a discussion needs an account. The page checks too; this answers without it.
+      {
+        source: "/community/new",
+        has: [{ type: "query", key: "game", value: "(?<game>[a-z0-9-]+)" }],
+        missing: NO_SESSION,
+        destination: "/sign-in?next=/community/new%3Fgame%3D:game",
+        permanent: false,
+      },
+      {
+        source: "/community/new",
+        missing: [...NO_SESSION, { type: "query", key: "game" }],
+        destination: "/sign-in?next=/community/new",
+        permanent: false,
+      },
     ];
+  },
+  async rewrites() {
+    return {
+      beforeFiles: [
+        // Programs that ask for Markdown get the game's light version: the same for everyone and
+        // far cheaper than the page.
+        { source: "/games/:slug([^/.]+)", ...WANTS_MARKDOWN, destination: "/games/:slug/md" },
+        ...VISITOR_PAGES.map(({ source }) => ({
+          source,
+          missing: NO_SESSION,
+          // The same address, minus the pattern that describes its last part.
+          destination: `${source.replace(/\(.*\)$/, "")}?_anon=1`,
+        })),
+      ],
+      afterFiles: [
+        // Sitemap parts live at the site root (/sitemap-1.xml): a sitemap may only list addresses
+        // under its own folder, and every page is under the root.
+        { source: "/sitemap-:part(\\d+).xml", destination: "/sitemaps/:part" },
+        // Light versions of game pages for AI assistants and other programs (lib/agent-views.ts).
+        { source: "/games/:slug.md", destination: "/games/:slug/md" },
+        { source: "/games/:slug.json", destination: "/games/:slug/json" },
+      ],
+      fallback: [],
+    };
   },
   async headers() {
     return [
@@ -86,23 +169,26 @@ const nextConfig: NextConfig = {
         source: "/confirm-email/:token",
         headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
       },
-      {
-        // Signed-out game pages are kept at Vercel's CDN for an hour, then served once more
-        // while they're rebuilt in the background, for up to a day. Only requests without a
-        // session cookie: proxy.ts rewrites exactly those to their own cache address. The
-        // header only talks to Vercel's CDN; browsers still get Next's own no-store.
-        source: "/games/:slug",
-        missing: SESSION_COOKIES.map((key) => ({ type: "cookie" as const, key })),
+      ...[
+        ...VISITOR_PAGES,
+        // A game's light versions have addresses of their own already.
+        {
+          source: "/games/:slug([^/]+\\.(?:md|json))",
+          fresh: 3600,
+          stale: 86400,
+          tags: "game-pages,game-:slug",
+        },
+      ].map(({ source, fresh, stale, tags }) => ({
+        source,
+        missing: NO_SESSION,
         headers: [
           {
             key: "Vercel-CDN-Cache-Control",
-            value: "max-age=3600, stale-while-revalidate=86400",
+            value: `max-age=${fresh}, stale-while-revalidate=${stale}`,
           },
-          // To clear a copy at once (lib/game-page-cache.ts). ":slug" ends in .md or .json for
-          // the light versions.
-          { key: "Vercel-Cache-Tag", value: "game-pages,game-:slug" },
+          { key: "Vercel-Cache-Tag", value: tags },
         ],
-      },
+      })),
       {
         // The curated covers rarely change: browsers keep them a week, and may show the old one
         // for a month more while they fetch the new one.

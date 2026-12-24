@@ -29,6 +29,7 @@ const PRIVATE_AND_THIN = [
   "/search",
   "/sign-in",
   "/sign-up",
+  "/community/new",
   "/forgot-password",
   "/reset-password",
   "/offline",
@@ -36,6 +37,17 @@ const PRIVATE_AND_THIN = [
   // The MCP endpoints and the assistant sign-in answer assistants a person connected, not crawlers.
   "/mcp",
   "/connect",
+];
+
+/** For crawlers that read the whole site; link previews of them still work. */
+const NOT_FOR_CRAWLING = [
+  ...PRIVATE_AND_THIN,
+  // Filtered and sorted lists of what the plain pages and the sitemap already hold.
+  "/games?",
+  "/community?",
+  // The share images (every page's `opengraph-image`): each one costs about seven times a page to
+  // draw, and search results don't show them.
+  "/*opengraph-image",
 ];
 
 /** Search engines may read every public page; private and thin pages are left out. */
@@ -47,16 +59,10 @@ export default function robots(): MetadataRoute.Robots {
       { userAgent: BLOCKED_CRAWLERS, disallow: "/" },
       // AI search and agents acting for a person: the same rules as search engines, named so
       // the welcome is explicit.
-      {
-        userAgent: AI_ASSISTANTS,
-        allow: "/",
-        disallow: [...PRIVATE_AND_THIN, "/*opengraph-image"],
-      },
+      { userAgent: AI_ASSISTANTS, allow: "/", disallow: NOT_FOR_CRAWLING },
       // Link previews need the share images, so they may read them.
       { userAgent: LINK_PREVIEWS, allow: "/", disallow: PRIVATE_AND_THIN },
-      // Everyone else skips the share images (every page's `opengraph-image`): each one costs
-      // about seven times a page to draw, and search results don't show them.
-      { userAgent: "*", allow: "/", disallow: [...PRIVATE_AND_THIN, "/*opengraph-image"] },
+      { userAgent: "*", allow: "/", disallow: NOT_FOR_CRAWLING },
     ],
     sitemap: absoluteUrl("/sitemap-index.xml"),
   };
