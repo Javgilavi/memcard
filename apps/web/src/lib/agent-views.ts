@@ -1,6 +1,7 @@
 import "server-only";
 import { describeGameForAgents } from "@memcard/core";
 import { getDb } from "@memcard/db";
+import { alikeFinder } from "./catalogue-cache";
 import { socialAvailable } from "./social-availability";
 
 /**
@@ -12,7 +13,11 @@ import { socialAvailable } from "./social-availability";
 export const AGENT_VIEW_CACHE = "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400";
 
 export function loadAgentGame(slug: string, options: { reviews?: number; viewerId?: string } = {}) {
-  return describeGameForAgents(getDb(), slug, { ...options, safety: socialAvailable() });
+  return describeGameForAgents(getDb(), slug, {
+    ...options,
+    findAlike: alikeFinder(),
+    safety: socialAvailable(),
+  });
 }
 
 /** Headers for a game's light version: cached, pointing at the real page, not indexed. */

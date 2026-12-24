@@ -24,7 +24,7 @@ import {
 import { assertWithinLimit } from "./limits.ts";
 import type { GameWithFriends } from "./people.ts";
 import { notBlocked, type SafetyOptions } from "./safety.ts";
-import { type Alike, findSimilar } from "./similar.ts";
+import { type Alike, type AlikeOption, getLikeness, readyToCompare } from "./similar.ts";
 
 /**
  * Games picked for one player: those most like the ones they rated highest, pinned, finished or
@@ -145,14 +145,14 @@ interface Ranked {
 }
 
 /**
- * Puts together the games similar to each one of a player's taste (`similar`, in the same order),
- * best match first. One game they love is a better reason than several they liked a bit, so the best
+ * Puts together the games similar to each one of a player's taste (`similar`, by its id), best
+ * match first. One game they love is a better reason than several they liked a bit, so the best
  * one counts in full and the others a third. Being like games they disliked counts against it.
  */
-function rank(taste: TasteGame[], similar: Alike[][], day: string) {
+function rank(taste: TasteGame[], similar: Map<string, Alike[]>, day: string) {
   const found = new Map<string, { reasons: Ranked[]; against: number }>();
-  for (const [i, because] of taste.entries()) {
-    for (const { id, match } of similar[i] ?? []) {
+  for (const because of taste) {
+    for (const { id, match } of similar.get(because.id) ?? []) {
       if (match < ALIKE_ENOUGH) continue;
       const game = found.get(id) ?? { reasons: [], against: 0 };
       if (because.why === "disliked") game.against -= because.weight * match;
@@ -172,20 +172,25 @@ function rank(taste: TasteGame[], similar: Alike[][], day: string) {
     .sort((a, b) => b.match - a.match || a.id.localeCompare(b.id));
 }
 
-interface SuggestOptions extends DayOption, SafetyOptions {
-  /** Finds the games like one of theirs; the web app passes one that remembers its answers. */
-  similar?: (gameId: string) => Promise<Alike[]>;
-}
+type SuggestOptions = DayOption & SafetyOptions & AlikeOption;
 
 /** Every game that could be suggested to a player, best match first. */
 async function rankFor(
   db: DbOrTx,
   userId: string,
-  { day = "", similar = (gameId) => findSimilar(db, gameId), safety }: SuggestOptions,
+  { day = "", findAlike, safety }: SuggestOptions,
 ) {
   const taste = await listTaste(db, userId, { day });
   if (taste.every((game) => game.why === "disliked")) return [];
-  const ranked = rank(taste, await Promise.all(taste.map((game) => similar(game.id))), day);
+  const [find, likeness] = await Promise.all([
+    findAlike ?? readyToCompare(db),
+    getLikeness(
+      db,
+      taste.map((game) => game.id),
+    ),
+  ]);
+  const similar = new Map(likeness.map((game) => [game.id, find(game)]));
+  const ranked = rank(taste, similar, day);
   if (ranked.length === 0) return [];
   const ids = ranked.map((game) => game.id);
   const rows = await db

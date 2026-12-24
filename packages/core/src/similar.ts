@@ -1,6 +1,6 @@
 import type { DbOrTx } from "@memcard/db";
 import { games, type tagCategory } from "@memcard/db/schema";
-import { inArray, sql } from "drizzle-orm";
+import { inArray, type SQL, sql } from "drizzle-orm";
 import { listed } from "./browse.ts";
 import { family, type GameSummary, getGamesInOrder, hasCover } from "./games.ts";
 
@@ -17,6 +17,14 @@ const WEIGHTS: Record<number, string> = {
   0.5: "stylized realistic adventure indie",
   0: "single-player 3d",
 };
+const weightOf = new Map(
+  Object.entries(WEIGHTS).flatMap(([weight, slugs]) =>
+    slugs.split(" ").map((slug) => [slug, Number(weight)] as const),
+  ),
+);
+/** What sharing a label or genre counts for: the square of its weight. */
+const worth = (trait: string) => (weightOf.get(trait.replace("genre:", "")) ?? 1) ** 2;
+
 /** The label groups that say what a game is like. Content warnings, age ratings and awards don't. */
 const TELLING: (typeof tagCategory.enumValues)[number][] = [
   "perspective",
@@ -26,32 +34,22 @@ const TELLING: (typeof tagCategory.enumValues)[number][] = [
   "look",
 ];
 
-const weightRows = sql.join(
-  Object.entries(WEIGHTS).flatMap(([weight, slugs]) =>
-    slugs.split(" ").map((slug) => sql`(${slug}, ${Number(weight)}::real)`),
-  ),
-  sql`, `,
-);
+/** What a game is like, as far as comparing it goes. */
+export interface Likeness {
+  id: string;
+  /** Shared by a game and its editions. */
+  family: string;
+  /** The labels and genres that say something about it, by slug; genres start with "genre:". */
+  traits: string[];
+  /** Who made it, by slug. */
+  developers: string[];
+}
 
-/** Every label and genre that counts, with its weight. */
-const weights = sql`
-  with listed(slug, w) as (values ${weightRows}),
-  weighed as (
-    select t.id, coalesce(l.w, 1) as w from tags t left join listed l on l.slug = t.slug
-     where ${inArray(sql`t.category`, TELLING)}
-    union all
-    select g.id, coalesce(l.w, 1) from genres g left join listed l on l.slug = g.slug
-  )
-  select id, w from weighed where w > 0`;
-
-/** A game's labels and genres, by id. */
-const traitsOf = (gameId: ReturnType<typeof sql>) => sql`(
-  select tag_id from game_tags where game_id = ${gameId}
-  union all
-  select genre_id from game_genres where game_id = ${gameId})`;
-
-/** How well known a game is, as a factor: of two that are as alike, the one people know goes first. */
-const known = sql`(0.4 + 0.6 * least(${games.popularity}, 100) / 100)`;
+/** One of the best-known games. */
+export interface KnownGame extends Likeness {
+  /** How well known, from 0.4 to 1: of two that are as alike, the one people know goes first. */
+  known: number;
+}
 
 /** Another game, and how alike the two are times how well known it is: from 0 to about 1. */
 export interface Alike {
@@ -59,75 +57,125 @@ export interface Alike {
   match: number;
 }
 
-/** How many games are looked for: enough to suggest some the player doesn't have (suggestions.ts). */
-const FOUND = 36;
+/** Finds the known games most like any other, best match first. */
+export type FindAlike = (game: Likeness) => Alike[];
 
+/** For callers that have the comparison prepared, or on its way. Without it, it's made here. */
+export interface AlikeOption {
+  findAlike?: FindAlike | Promise<FindAlike>;
+}
+
+/** How many games are the best known. From here down, few people know the names. */
+const KNOWN = 5000;
+/** How many like a game are found: enough to suggest some the player doesn't have (suggestions.ts). */
+const FOUND = 60;
 /**
  * Added to the size of each game's set, as if each had something the other lacks: when "adventure"
  * is all that's known about two games, having it in common doesn't make them the same.
  */
 const DOUBT = 4;
+const SAME_DEVELOPER = 0.1;
 
-/**
- * The games most like this one, best match first: by the labels and genres they share (the cosine
- * of the two sets), a little more when the same people made them, times how well known they are.
- * Not its own editions, and one edition of each other game.
- *
- * Comparing with the whole catalogue would take seconds, so the games that share its most telling
- * labels are shortlisted first (~60 ms at full size).
- */
-export async function findSimilar(db: DbOrTx, gameId: string): Promise<Alike[]> {
-  const rows = await db.execute<{ id: string; match: number }>(sql`
-    with weights as materialized (${weights}),
-    mine as materialized (
-      select id, w from weights where id in ${traitsOf(sql`${gameId}`)}
-    ),
-    shortlist as materialized (
-      select ${games.id}, ${family} as family, ${known} as known
-        from (
-          with telling as (select id, w from mine order by w desc, id limit 4)
-          select gt.game_id, t.w from telling t join game_tags gt on gt.tag_id = t.id
-          union all
-          select gg.game_id, t.w from telling t join game_genres gg on gg.genre_id = t.id
-        ) sharing
-        join ${games} on ${games.id} = sharing.game_id
-       where ${listed} and ${hasCover}
-         and ${family} <> (select ${family} from ${games} where ${games.id} = ${gameId})
-       group by ${games.id}
-       order by sum(sharing.w * sharing.w) * ${known} desc, ${games.id}
-       limit 200
-    ),
-    scored as (
-      select s.id, s.family, s.known * (
-        both_have.size / sqrt((theirs.size + ${DOUBT}) * (select sum(w * w) + ${DOUBT} from mine))
-        + case when exists (
-            select 1 from game_companies a join game_companies b using (company_id)
-             where a.game_id = ${gameId} and b.game_id = s.id
-               and a.role = 'developer' and b.role = 'developer') then 0.1 else 0 end
-      ) as match
-      from shortlist s
-      cross join lateral (
-        select sum(w * w) as size from weights where id in ${traitsOf(sql`s.id`)}) theirs
-      cross join lateral (
-        select sum(w * w) as size from mine where id in ${traitsOf(sql`s.id`)}) both_have
-    )
-    select id, match::float8 as match
-      from (select distinct on (family) * from scored order by family, match desc, id) best
-     order by match desc, id
-     limit ${FOUND}`);
-  return rows.map(({ id, match }) => ({ id, match }));
+async function readLikeness(db: DbOrTx, which: SQL) {
+  type Row = Record<"id" | "family" | "traits" | "developers", string> & { popularity: number };
+  const rows = await db.execute<Row>(sql`
+    select ${games.id}, ${family} as family, ${games.popularity} as popularity,
+      concat_ws(' ',
+        (select string_agg(t.slug, ' ' order by t.slug) from game_tags gt join tags t on t.id = gt.tag_id
+          where gt.game_id = ${games.id} and ${inArray(sql`t.category`, TELLING)}),
+        (select string_agg('genre:' || g.slug, ' ' order by g.slug) from game_genres gg
+           join genres g on g.id = gg.genre_id where gg.game_id = ${games.id})) as traits,
+      coalesce((select string_agg(c.slug, ' ') from game_companies gc join companies c on c.id = gc.company_id
+                 where gc.game_id = ${games.id} and gc.role = 'developer'), '') as developers
+      from ${games} ${which}`);
+  const words = (text: string) => text.split(" ").filter(Boolean);
+  return rows.map(({ id, family, popularity, traits, developers }) => ({
+    id,
+    family,
+    traits: words(traits).filter((trait) => worth(trait) > 0),
+    developers: words(developers),
+    known: Math.round(400 + 6 * Math.min(popularity, 100)) / 1000,
+  }));
 }
 
-/** The first `limit` of them, as cards. `alike` is what findSimilar said, if it's already known. */
+/** What some games are like. */
+export async function getLikeness(db: DbOrTx, ids: string[]): Promise<Likeness[]> {
+  return ids.length ? readLikeness(db, sql`where ${inArray(games.id, ids)}`) : [];
+}
+
+/** The best-known games that can be suggested, best known first. They change rarely: keep them. */
+export async function listKnownGames(db: DbOrTx): Promise<KnownGame[]> {
+  return readLikeness(
+    db,
+    sql`where ${listed} and ${hasCover} order by ${games.popularity} desc, ${games.id} limit ${KNOWN}`,
+  );
+}
+
+/**
+ * Prepares to compare games with the best-known ones, in memory: comparing two in the database
+ * means reading most of the catalogue. Alike are those that share labels and genres (the cosine of
+ * the two sets), a little more when the same people made them, times how well known the other is.
+ * Never its own editions, and one edition of each other game.
+ */
+export function compareWith(known: KnownGame[]): FindAlike {
+  const sizeOf = (traits: string[]) => traits.reduce((sum, trait) => sum + worth(trait), DOUBT);
+  const sizes = known.map((game) => sizeOf(game.traits));
+  /** Which of them carry each label or genre, and which each developer made, by their place. */
+  const having = new Map<string, number[]>();
+  const madeBy = new Map<string, number[]>();
+  const add = (map: typeof having, key: string, place: number) => {
+    const places = map.get(key);
+    if (places) places.push(place);
+    else map.set(key, [place]);
+  };
+  for (const [place, { traits, developers }] of known.entries()) {
+    for (const trait of traits) add(having, trait, place);
+    for (const developer of developers) add(madeBy, developer, place);
+  }
+
+  return (game) => {
+    const shared = new Map<number, number>();
+    for (const trait of game.traits) {
+      const more = worth(trait);
+      for (const place of having.get(trait) ?? [])
+        shared.set(place, (shared.get(place) ?? 0) + more);
+    }
+    const bySame = new Set(game.developers.flatMap((developer) => madeBy.get(developer) ?? []));
+    const size = sizeOf(game.traits);
+    /** The best edition of each game. */
+    const best = new Map<string, Alike>();
+    for (const [place, common] of shared) {
+      const other = known[place] as KnownGame;
+      if (other.family === game.family) continue;
+      const cosine = common / Math.sqrt(size * (sizes[place] as number));
+      const match = other.known * (cosine + (bySame.has(place) ? SAME_DEVELOPER : 0));
+      if (match > (best.get(other.family)?.match ?? 0))
+        best.set(other.family, { id: other.id, match });
+    }
+    return [...best.values()]
+      .sort((a, b) => b.match - a.match || a.id.localeCompare(b.id))
+      .slice(0, FOUND);
+  };
+}
+
+/** `compareWith` the best-known games there are now, for callers that didn't keep them. */
+export const readyToCompare = async (db: DbOrTx) => compareWith(await listKnownGames(db));
+
+/** The games most like this one, best match first, as cards. */
 export async function listSimilarGames(
   db: DbOrTx,
   gameId: string,
-  limit = 12,
-  alike?: Alike[],
+  { limit = 12, findAlike }: { limit?: number } & AlikeOption = {},
 ): Promise<GameSummary[]> {
-  const best = (alike ?? (await findSimilar(db, gameId))).slice(0, limit);
+  const [[game], find] = await Promise.all([
+    getLikeness(db, [gameId]),
+    findAlike ?? readyToCompare(db),
+  ]);
+  if (!game) return [];
   return getGamesInOrder(
     db,
-    best.map((game) => game.id),
+    find(game)
+      .slice(0, limit)
+      .map(({ id }) => id),
   );
 }

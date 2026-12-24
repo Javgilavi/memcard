@@ -1,11 +1,11 @@
 import "server-only";
 import { type Reason, suggestGames, suggestInRows, utcDay } from "@memcard/core";
 import { getDb } from "@memcard/db";
-import { keptAlike } from "./catalogue-cache";
+import { alikeFinder } from "./catalogue-cache";
 import { t } from "./i18n";
 import { socialAvailable } from "./social-availability";
 
-const today = () => ({ day: utcDay(), similar: keptAlike, safety: socialAvailable() });
+const today = () => ({ day: utcDay(), findAlike: alikeFinder(), safety: socialAvailable() });
 
 /** Today's best few games for a player, each with the reason. */
 export const pickedFor = (userId: string, limit = 12) =>

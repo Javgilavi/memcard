@@ -11,14 +11,17 @@ import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testi
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   blockUser,
+  compareWith,
   exportAccountData,
-  findSimilar,
   follow,
   gamesFriendsLove,
+  getLikeness,
   hideSuggestion,
+  listKnownGames,
   listSimilarGames,
   listTaste,
   logSave,
+  readyToCompare,
   setSlots,
   setStatus,
   showSuggestionAgain,
@@ -88,6 +91,12 @@ async function madeBy(gameId: string, studio: string) {
 
 const titles = (games: { title: string }[]) => games.map((g) => g.title);
 
+/** The games like one, and how alike they are. */
+async function findSimilar(gameId: string) {
+  const [made] = await getLikeness(db, [gameId]);
+  return (await readyToCompare(db))(made!);
+}
+
 describe("similar games", () => {
   it("goes by the labels that say most about a game", async () => {
     const spire = await game("Spire", "deckbuilder roguelike fantasy 2d single-player genre:indie");
@@ -95,7 +104,7 @@ describe("similar games", () => {
     await game("Same look", "fantasy 2d single-player genre:indie");
     await game("Nothing in common", "soulslike 3d");
 
-    const similar = await findSimilar(db, spire.id);
+    const similar = await findSimilar(spire.id);
     expect(titles(await listSimilarGames(db, spire.id))).toEqual(["Same kind", "Same look"]);
     expect(similar[0]!.match).toBeGreaterThan(2 * similar[1]!.match);
   });
@@ -103,7 +112,7 @@ describe("similar games", () => {
   it("leaves age ratings, content and awards out of it", async () => {
     const base = await game("Base", "violence esrb-t goty single-player 3d");
     await game("Just as violent", "violence esrb-t goty single-player 3d");
-    expect(await findSimilar(db, base.id)).toEqual([]);
+    expect(await findSimilar(base.id)).toEqual([]);
   });
 
   it("doesn't call two games the same because of the little it knows about them", async () => {
@@ -111,7 +120,7 @@ describe("similar games", () => {
     await game("As vague", "genre:adventure");
     const clear = await game("Clear", "soulslike fantasy open-world");
     await game("Much like it", "soulslike fantasy open-world");
-    const matchOf = async (id: string) => (await findSimilar(db, id))[0]!.match;
+    const matchOf = async (id: string) => (await findSimilar(id))[0]!.match;
     expect(await matchOf(vague.id)).toBeLessThan(0.1);
     expect(await matchOf(clear.id)).toBeGreaterThan(0.7);
   });
@@ -296,20 +305,17 @@ describe("games picked for a player", () => {
     expect(await on("2026-12-22")).not.toEqual(monday);
   });
 
-  it("takes the similar games from whoever remembers them", async () => {
+  it("compares with the games the caller kept", async () => {
     const user = await insertUser(db);
-    const base = await insertGame(db, { title: "Base" });
-    const known = await insertGame(db, { title: "Remembered" });
+    const base = await game("Base", "deckbuilder");
+    await game("Kept", "deckbuilder");
+    const kept = JSON.stringify(await listKnownGames(db));
+    await game("New", "deckbuilder");
     await logSave(db, user.id, { gameId: base.id, rating: 10 });
-    const asked: string[] = [];
-    const suggested = await suggestGames(db, user.id, {
-      similar: async (gameId) => {
-        asked.push(gameId);
-        return [{ id: known.id, match: 0.5 }];
-      },
-    });
-    expect(asked).toEqual([base.id]);
-    expect(suggested[0]!.game.title).toBe("Remembered");
+    const findAlike = compareWith(JSON.parse(kept));
+    const suggested = await suggestGames(db, user.id, { findAlike });
+    expect(titles(suggested.map((s) => s.game))).toEqual(["Kept"]);
+    expect(titles(await listSimilarGames(db, base.id, { findAlike }))).toEqual(["Kept"]);
   });
 });
 

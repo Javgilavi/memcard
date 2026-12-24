@@ -2,7 +2,7 @@ import type { DbOrTx } from "@memcard/db";
 import { getGameBySlug } from "./games.ts";
 import type { SafetyOptions } from "./safety.ts";
 import { listGameReviews } from "./saves.ts";
-import { listSimilarGames } from "./similar.ts";
+import { type AlikeOption, listSimilarGames } from "./similar.ts";
 import { storeLinksFor } from "./stores.ts";
 
 /**
@@ -53,7 +53,7 @@ function shorten(text: string, max: number) {
 export async function describeGameForAgents(
   db: DbOrTx,
   slug: string,
-  options: { reviews?: number; viewerId?: string } & SafetyOptions = {},
+  options: { reviews?: number; viewerId?: string } & SafetyOptions & AlikeOption = {},
 ): Promise<AgentGame | null> {
   const game = await getGameBySlug(db, slug);
   if (!game) return null;
@@ -63,7 +63,7 @@ export async function describeGameForAgents(
       viewerId: options.viewerId,
       safety: options.safety,
     }),
-    listSimilarGames(db, game.id, 6),
+    listSimilarGames(db, game.id, { limit: 6, findAlike: options.findAlike }),
   ]);
   return {
     slug: game.slug,

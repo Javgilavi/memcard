@@ -1,11 +1,14 @@
 import "server-only";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { fetchWikipediaIntro } from "@memcard/catalogue";
 import {
   type BrowseInput,
   browseGames,
-  findSimilar,
+  compareWith,
+  type FindAlike,
   getWikidataId,
   listBrowseFilters,
+  listKnownGames,
   listNewReleases,
   listSimilarGames,
   listTopRated,
@@ -75,23 +78,37 @@ export async function cachedWikipediaIntro(gameId: string) {
   return wikidataId ? introByWikidataId(wikidataId) : null;
 }
 
-/**
- * The games most like one, best match first. Finding them takes ~60 ms at full-catalogue size and
- * the answer changes rarely, so it's kept for a day, but only for games someone has logged: game
- * pages show the first ones, and players' suggestions are made of them. Crawlers read the pages of
- * all the others one by one, and Vercel counts every answer kept.
- */
-export const keptAlike = shared(
-  (gameId: string) => findSimilar(getDb(), gameId),
-  "alike-games",
+/** What the best-known games are like, packed: Vercel counts what's kept by its size. */
+const keptKnownGames = shared(
+  async () => gzipSync(JSON.stringify(await listKnownGames(getDb()))).toString("base64"),
+  "known-games",
   86_400,
 );
+const HOUR = 3_600_000;
+let comparing: { until: number; findAlike: Promise<FindAlike> } | undefined;
+
+/**
+ * Finds the games like another, for game pages and each player's suggestions. Reading what the
+ * best-known ones are like takes the database a second, so that's kept for a day, and in this
+ * server's memory for an hour: from there it's a few milliseconds a game.
+ */
+export function alikeFinder(): Promise<FindAlike> {
+  if (!comparing || comparing.until < Date.now()) {
+    const findAlike = keptKnownGames().then((packed) =>
+      compareWith(JSON.parse(gunzipSync(Buffer.from(packed, "base64")).toString())),
+    );
+    // After a failure, the next visitor asks again.
+    findAlike.catch(() => {
+      comparing = undefined;
+    });
+    comparing = { until: Date.now() + HOUR, findAlike };
+  }
+  return comparing.findAlike;
+}
 
 /** "You might also like" on a game page. */
-export async function similarGames(game: { id: string; stats: { saveCount: number } | null }) {
-  const alike = game.stats?.saveCount ? await keptAlike(game.id) : undefined;
-  return listSimilarGames(getDb(), game.id, 12, alike);
-}
+export const similarGames = (gameId: string) =>
+  listSimilarGames(getDb(), gameId, { findAlike: alikeFinder() });
 
 const keptBrowsePage = shared(
   (input: BrowseInput) => browseGames(getDb(), input),
