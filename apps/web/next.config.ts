@@ -101,6 +101,8 @@ const nextConfig: NextConfig = {
             },
           ]
         : []),
+      // Where programs look for a sitemap first; robots.txt names the real one.
+      { source: "/sitemap.xml", destination: "/sitemap-index.xml", permanent: true },
       // Starting a discussion needs an account. The page checks too; this answers without it.
       {
         source: "/community/new",
@@ -189,6 +191,11 @@ const nextConfig: NextConfig = {
           { key: "Vercel-Cache-Tag", value: tags },
         ],
       })),
+      {
+        // Every crawler starts here, again and again. It changes with the code only.
+        source: "/robots.txt",
+        headers: [{ key: "Vercel-CDN-Cache-Control", value: "max-age=86400" }],
+      },
       {
         // The curated covers rarely change: browsers keep them a week, and may show the old one
         // for a month more while they fetch the new one.

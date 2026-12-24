@@ -63,6 +63,8 @@ test("every copy is filed under an address only visitors get", async () => {
   );
   expect(marked.length).toBeGreaterThan(5);
   for (const rule of marked) {
+    // The one file that's the same whoever asks.
+    if (rule.source === "/robots.txt") continue;
     // Never for someone with a session cookie, under either of its names.
     expect(rule.missing?.map((cookie) => "key" in cookie && cookie.key)).toEqual(
       expect.arrayContaining(["better-auth.session_token", "__Secure-better-auth.session_token"]),

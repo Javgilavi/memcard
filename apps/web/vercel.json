@@ -16,6 +16,52 @@
       "mitigate": {
         "action": "deny"
       }
+    },
+    {
+      "src": "/(?:.*/)?opengraph-image.*",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*meta-webindexer.*"
+        }
+      ],
+      "mitigate": {
+        "action": "deny"
+      }
+    },
+    {
+      "src": "/(?!api/|media/|covers/|icons/|_next/|\\.well-known/|robots\\.txt$).*",
+      "methods": ["GET"],
+      "has": [
+        {
+          "type": "header",
+          "key": "sec-fetch-mode",
+          "value": "navigate"
+        },
+        {
+          "type": "header",
+          "key": "sec-fetch-site",
+          "value": "same-origin"
+        }
+      ],
+      "missing": [
+        {
+          "type": "header",
+          "key": "service-worker-navigation-preload"
+        },
+        {
+          "type": "cookie",
+          "key": "better-auth.session_token"
+        },
+        {
+          "type": "cookie",
+          "key": "__Secure-better-auth.session_token"
+        }
+      ],
+      "mitigate": {
+        "action": "challenge"
+      }
     }
   ],
   "crons": [
