@@ -63,6 +63,12 @@ export interface Alike {
 const FOUND = 36;
 
 /**
+ * Added to the size of each game's set, as if each had something the other lacks: when "adventure"
+ * is all that's known about two games, having it in common doesn't make them the same.
+ */
+const DOUBT = 4;
+
+/**
  * The games most like this one, best match first: by the labels and genres they share (the cosine
  * of the two sets), a little more when the same people made them, times how well known they are.
  * Not its own editions, and one edition of each other game.
@@ -93,7 +99,7 @@ export async function findSimilar(db: DbOrTx, gameId: string): Promise<Alike[]> 
     ),
     scored as (
       select s.id, s.family, s.known * (
-        both_have.size / sqrt(theirs.size * (select sum(w * w) from mine))
+        both_have.size / sqrt((theirs.size + ${DOUBT}) * (select sum(w * w) + ${DOUBT} from mine))
         + case when exists (
             select 1 from game_companies a join game_companies b using (company_id)
              where a.game_id = ${gameId} and b.game_id = s.id

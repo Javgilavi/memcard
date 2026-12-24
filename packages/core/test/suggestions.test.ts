@@ -106,6 +106,16 @@ describe("similar games", () => {
     expect(await findSimilar(db, base.id)).toEqual([]);
   });
 
+  it("doesn't call two games the same because of the little it knows about them", async () => {
+    const vague = await game("Vague", "genre:adventure");
+    await game("As vague", "genre:adventure");
+    const clear = await game("Clear", "soulslike fantasy open-world");
+    await game("Much like it", "soulslike fantasy open-world");
+    const matchOf = async (id: string) => (await findSimilar(db, id))[0]!.match;
+    expect(await matchOf(vague.id)).toBeLessThan(0.1);
+    expect(await matchOf(clear.id)).toBeGreaterThan(0.7);
+  });
+
   it("puts the better known of two first, and one by the same people a little ahead", async () => {
     const base = await game("Base", "soulslike fantasy");
     await game("Obscure", "soulslike fantasy", { popularity: 5 });

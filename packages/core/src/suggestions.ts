@@ -136,7 +136,7 @@ function chance(text: string) {
 }
 
 /** Less alike than this and the reason would sound made up. */
-const ALIKE_ENOUGH = 0.4;
+const ALIKE_ENOUGH = 0.35;
 
 interface Ranked {
   id: string;
