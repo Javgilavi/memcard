@@ -1,5 +1,5 @@
 /**
- * Which automated visitors memcard welcomes. Three kinds of bots read the site:
+ * Which automated visitors memcard welcomes. Four kinds of bots read the site:
  *
  * - **Training and SEO crawlers** copy thousands of pages to train AI models or sell SEO data,
  *   and send no players. robots.txt asks them to stay out, and any that come anyway get a 403
@@ -8,7 +8,15 @@
  * - **AI assistants**: search indexers that cite and link back (ChatGPT search, Claude,
  *   Perplexity), and agents that fetch one page because a person asked about a game. Welcome,
  *   with the same rules as search engines.
- * - **Link previews** (WhatsApp, Discord…): see app/robots.ts.
+ * - **Link previews** (WhatsApp, Discord…): see app/robots.ts. They alone need the share
+ *   pictures, the most expensive thing the site draws, so vercel.json keeps Meta's search
+ *   crawler, which asks for them all the same, away from those.
+ * - **Programs that pose as a browser** to copy the site, from thousands of addresses and under
+ *   changing names. They say each page was reached by clicking a link of ours, but ask for it in
+ *   a way our pages never make a browser ask: Next fetches the next page from inside this one,
+ *   and full loads (new tab, reload, a form) go through public/sw.js, which adds a header. So
+ *   when a click has neither, and nobody is signed in, the answer is a small fixed page
+ *   (app/browser-check, chosen in next.config.ts) that a browser passes by itself in a moment.
  *
  * Names are the user-agent tokens each company documents. Google-Extended and
  * Applebot-Extended are robots.txt tokens only (they never appear in a user agent).

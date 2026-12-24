@@ -33,6 +33,7 @@ const PRIVATE_AND_THIN = [
   "/forgot-password",
   "/reset-password",
   "/offline",
+  "/browser-check",
   "/media/",
   // The MCP endpoints and the assistant sign-in answer assistants a person connected, not crawlers.
   "/mcp",

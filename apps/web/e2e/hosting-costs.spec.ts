@@ -87,6 +87,22 @@ test("starting a discussion without an account goes to sign-in and back", async 
   expect(next).toBe("/community/new?game=hades");
 });
 
+// Programs ask for these at every visit, or by habit, without reading a page first.
+test("the usual addresses are answered without running a page", async ({ request }) => {
+  const robots = await request.get("/robots.txt");
+  expect(robots.headers()["vercel-cdn-cache-control"]).toMatch(/^max-age=\d{4,}$/);
+
+  const sitemap = await request.get("/sitemap.xml", { maxRedirects: 0 });
+  expect(sitemap.status()).toBe(308);
+  expect(sitemap.headers().location).toBe("/sitemap-index.xml");
+
+  const icon = await request.get("/favicon.ico");
+  expect(icon.status()).toBe(200);
+  expect(icon.headers()["content-type"]).toContain("image/");
+  // The first bytes of an .ico file: an icon, with three sizes.
+  expect([...(await icon.body()).subarray(0, 6)]).toEqual([0, 0, 1, 0, 3, 0]);
+});
+
 test("the host resizes no pictures, whoever asks", async ({ request }) => {
   const own = await request.get("/_next/image?url=%2Fcovers%2Fhades.webp&w=640&q=75");
   expect(own.status()).toBeGreaterThanOrEqual(400);

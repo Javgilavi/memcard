@@ -6,6 +6,10 @@
 // the stored offline page. To retire the worker, ship a sw.js whose activate
 // handler calls self.registration.unregister(); browsers pick it up on their
 // next visit.
+//
+// Navigation preload does a second job: it adds a header to every page load, which tells the site
+// that a real browser is asking (`POSING_AS_A_CLICK` in next.config.ts). Without it, signed-out
+// visitors would first get the browser check when they open a link in a new tab.
 
 const VERSION = 1;
 const CACHE = `memcard-offline-v${VERSION}`;

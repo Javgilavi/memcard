@@ -58,10 +58,9 @@ use, so what you see is always current.
 - **Updates:** merging into `main` redeploys production, and only `main` deploys. Other branches
   and pull requests are not built on Vercel (`ignoreCommand` in `apps/web/vercel.json`): they are
   checked locally and by GitHub Actions, so Vercel's build minutes and the free plan's function
-  CPU go to the live site alone. To preview a branch on Vercel anyway, use **Redeploy** on it in
-  the dashboard, or remove the `ignoreCommand` line for that branch. A preview shares the
-  production database and never runs migrations, so a branch that changes the schema only works
-  there after it's merged.
+  CPU go to the live site alone. To preview a branch on Vercel anyway, write `[preview]` in the
+  message of the commit you push. A preview shares the production database and never runs
+  migrations, so a branch that changes the schema only works there after it's merged.
 - **Database size:** Neon's free plan stops every write, sign-ups included, at 512 MB. Each
   production build log ends its database step with the size and the largest tables. Imports
   only write what changed, so re-running them doesn't grow it; if it has grown anyway, add the
@@ -82,12 +81,23 @@ use, so what you see is always current.
   - **AI-training and SEO crawlers are refused by Vercel itself** (`routes` in `vercel.json`, from the list in
     `lib/crawlers.ts`), and `proxy.ts` runs only for them (on other hosts) and for broken addresses. On Vercel a proxy
     run counts like a page.
+  - **Programs that pose as a browser get a small fixed page** instead of the one they ask for, so nothing runs
+    (`app/browser-check`, chosen by `POSING_AS_A_CLICK` in `next.config.ts` and explained in `lib/crawlers.ts`). It only
+    concerns page loads that claim to be a click on one of our links but look like none a browser makes. People hardly
+    ever meet it, and a browser passes it by itself in a moment, once per visit; with cookies or JavaScript turned off
+    it lets them in all the same. Vercel has a check of its own (the `challenge` action), but it can refuse a real
+    browser for good, so we don't use it.
   - **Functions go back to sleep quickly:** few database connections, closed after half a second (`packages/db`).
   - **Vercel's cache keeps only what's asked for again:** not every game's page data (`lib/catalogue-cache.ts`).
   - **No pictures are resized by Vercel**, and links ask for their page only when someone is about to use them.
 
   `e2e/hosting-costs.spec.ts`, `anonymous-cache.spec.ts` and `crawlers.spec.ts` fail if any of this comes undone. To see
-  what's using the allowance, open **Observability** in Vercel and group function runs by route or user agent.
+  what's using the allowance, open **Observability** in Vercel and group function runs by route or user agent; what
+  Vercel itself refused is under **Firewall**.
+- **Is it still up?** GitHub tries the live site after every deployment and once a day
+  (`.github/workflows/live-check.yml`): pages, the database, link pictures and the rules for crawlers. A failure after a
+  deployment is a red cross on its commit; about the daily one, GitHub emails you. To check at any other time, run
+  `node scripts/check-live.mjs https://thememcard.com` or start **Live site check** under **Actions** on GitHub.
 - **Not for business:** the Vercel Hobby plan is for non-commercial use. Neon's free plan has 0.5 GB of
   storage, far more than a test needs.
 

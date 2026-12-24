@@ -47,7 +47,6 @@ import { getPendingVerification, getViewer } from "@/lib/session";
 import { absoluteUrl, openGraphBase } from "@/lib/site";
 import { socialAvailable } from "@/lib/social-availability";
 import { truncate } from "@/lib/text";
-import { noteVisitorTraits } from "@/lib/visitor-traits";
 import { logSaveAction, setStatusAction } from "./actions";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -88,7 +87,6 @@ export default async function GamePage({ params }: Props) {
   const { slug } = await params;
   const [game, viewer] = await Promise.all([loadGame(slug), getViewer()]);
   if (!game) notFound();
-  if (!viewer) await noteVisitorTraits();
 
   const db = getDb();
   const social = socialAvailable();

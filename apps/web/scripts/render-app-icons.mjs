@@ -4,8 +4,9 @@
 // (set CHROMIUM_PATH to use a browser other than Playwright's own).
 // `scale` is the mark's height as a share of the icon; the maskable icon keeps
 // it inside the central circle (80%) that Android launchers may crop to.
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
+import sharp from "sharp";
 
 const svg = readFileSync("src/app/icon.svg", "utf8").replace(
   "<svg ",
@@ -30,3 +31,28 @@ for (const { out, size, scale } of icons) {
   console.log(out);
 }
 await browser.close();
+
+// The old favicon.ico, for programs that ask for it without reading the page (which names the
+// SVG): a list of sizes, then a PNG for each.
+const sizes = [16, 32, 48];
+const pictures = await Promise.all(
+  sizes.map((size) =>
+    sharp("src/app/icon.svg", { density: 300 }).resize(size, size).ensureAlpha().png().toBuffer(),
+  ),
+);
+const list = Buffer.alloc(6 + 16 * sizes.length);
+list.writeUInt16LE(1, 2); // an icon, not a cursor
+list.writeUInt16LE(sizes.length, 4);
+let start = list.length;
+for (const [i, picture] of pictures.entries()) {
+  const entry = 6 + 16 * i;
+  list.writeUInt8(sizes[i], entry);
+  list.writeUInt8(sizes[i], entry + 1);
+  list.writeUInt16LE(1, entry + 4);
+  list.writeUInt16LE(32, entry + 6);
+  list.writeUInt32LE(picture.length, entry + 8);
+  list.writeUInt32LE(start, entry + 12);
+  start += picture.length;
+}
+writeFileSync("public/favicon.ico", Buffer.concat([list, ...pictures]));
+console.log("public/favicon.ico");
