@@ -40,6 +40,53 @@ test("a link prepares its page once someone is about to use it", async ({ page }
   await prepared;
 });
 
+// 175,000 games times one address each is what crawlers would follow, one page run at a time.
+test("a page gives visitors no sign-in address or empty list of its own", async ({ request }) => {
+  for (const path of ["/games/stardew-valley", "/community", "/community?game=stardew-valley"]) {
+    const html = await (await request.get(path)).text();
+    const addresses = [...html.matchAll(/href="([^"]+)"/g)].map((match) => match[1] ?? "");
+    expect(addresses.length).toBeGreaterThan(5);
+    const own = /sign-(in|up)\?|\/community\/new|\.(md|json)$|_anon/;
+    expect(
+      addresses.filter((address) => own.test(address)),
+      path,
+    ).toEqual([]);
+  }
+  // Nobody has discussed this game: no link to a list with nothing in it.
+  const game = await (await request.get("/games/stardew-valley")).text();
+  expect(game).not.toContain("/community?game=");
+});
+
+test("signing in from a page leads back to it", async ({ page }) => {
+  await page.goto("/games/stardew-valley");
+  await page.getByRole("link", { name: "Sign in to log this game" }).click();
+  await expect(page).toHaveURL("/sign-in?next=%2Fgames%2Fstardew-valley");
+
+  // With the keyboard, and to somewhere other than the page itself.
+  await page.goto("/games/stardew-valley");
+  await page.getByRole("link", { name: "Start a discussion" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/sign-in?next=%2Fcommunity%2Fnew%3Fgame%3Dstardew-valley");
+
+  // Clicked by an assistive tool, which neither points at the link nor focuses it first.
+  await page.goto("/community?game=hades&sort=popular", { waitUntil: "networkidle" });
+  await page
+    .getByRole("link", { name: "Start a discussion" })
+    .first()
+    .evaluate((link: HTMLElement) => link.click());
+  await expect(page).toHaveURL("/sign-in?next=%2Fcommunity%2Fnew%3Fgame%3Dhades");
+});
+
+test("starting a discussion without an account goes to sign-in and back", async ({ request }) => {
+  const plain = await request.get("/community/new", { maxRedirects: 0 });
+  expect(plain.status()).toBe(307);
+  expect(plain.headers().location).toMatch(/^\/sign-in\?next=(\/|%2F)community(\/|%2F)new$/);
+  const game = await request.get("/community/new?game=hades", { maxRedirects: 0 });
+  expect(game.status()).toBe(307);
+  const next = new URL(game.headers().location ?? "", "http://localhost").searchParams.get("next");
+  expect(next).toBe("/community/new?game=hades");
+});
+
 test("the host resizes no pictures, whoever asks", async ({ request }) => {
   const own = await request.get("/_next/image?url=%2Fcovers%2Fhades.webp&w=640&q=75");
   expect(own.status()).toBeGreaterThanOrEqual(400);

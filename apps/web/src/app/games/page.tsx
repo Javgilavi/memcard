@@ -7,7 +7,7 @@ import Link from "@/components/ui/link";
 import { ScrollRow } from "@/components/ui/scroll-row";
 import { TabNav } from "@/components/ui/tab-nav";
 import { PageTransition, TAB_TRANSITION } from "@/components/ui/transitions";
-import { cachedBrowseFilters, cachedBrowsePage } from "@/lib/catalogue-cache";
+import { browsePage, cachedBrowseFilters } from "@/lib/catalogue-cache";
 import { type MessageKey, t } from "@/lib/i18n";
 import { firstValues } from "@/lib/search-params";
 
@@ -36,11 +36,12 @@ const SORT_LABELS: Record<BrowseSort, MessageKey> = {
   title: "browse.sort.title",
 };
 
-/** Builds a browse URL, keeping the other filters. */
+/** Builds a browse URL, keeping the other filters, and nothing else the address came with. */
 function browseHref(current: Search, next: Search) {
   const merged = { ...current, ...next };
   const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(merged)) {
+  for (const key of ["sort", "genre", "platform", "tag"] as const) {
+    const value = merged[key];
     if (value && !(key === "sort" && value === "popular")) params.set(key, value);
   }
   const qs = params.toString();
@@ -54,7 +55,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
     : "popular";
   const [filters, first] = await Promise.all([
     cachedBrowseFilters(),
-    cachedBrowsePage({
+    browsePage({
       sort,
       genre: search.genre,
       platform: search.platform,

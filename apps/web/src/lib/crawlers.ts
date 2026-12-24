@@ -2,8 +2,9 @@
  * Which automated visitors memcard welcomes. Three kinds of bots read the site:
  *
  * - **Training and SEO crawlers** copy thousands of pages to train AI models or sell SEO data,
- *   and send no players. robots.txt asks them to stay out, and proxy.ts answers 403 to any
- *   that come anyway, before a page is rendered.
+ *   and send no players. robots.txt asks them to stay out, and any that come anyway get a 403
+ *   before a page is rendered: from Vercel itself (vercel.json), or from proxy.ts elsewhere.
+ *   Both need the names written out, so add new ones there too (e2e/crawlers.spec.ts compares).
  * - **AI assistants**: search indexers that cite and link back (ChatGPT search, Claude,
  *   Perplexity), and agents that fetch one page because a person asked about a game. Welcome,
  *   with the same rules as search engines.
@@ -27,12 +28,18 @@ export const BLOCKED_CRAWLERS = [
   "ImagesiftBot",
   "Timpibot",
   "omgili",
+  "ElevenlabsCrawler",
+  "AI2Bot",
+  "PanguBot",
   "AhrefsBot",
   "SemrushBot",
   "MJ12bot",
   "DotBot",
   "PetalBot",
   "DataForSeoBot",
+  "BLEXBot",
+  "Barkrowler",
+  "serpstatbot",
 ];
 
 export const AI_ASSISTANTS = [

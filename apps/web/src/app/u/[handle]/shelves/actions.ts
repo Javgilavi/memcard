@@ -17,6 +17,7 @@ import { redirect } from "next/navigation";
 import { type FormState, formString, toFormState } from "@/lib/actions";
 import { requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
+import { clearAllCopies } from "@/lib/visitor-copies";
 
 function listFields(data: FormData) {
   return {
@@ -67,7 +68,10 @@ export async function updateListAction(
 
 export async function deleteListAction(listId: string) {
   const viewer = await requireViewer();
-  await quietly(() => deleteList(getDb(), viewer.id, listId));
+  await quietly(async () => {
+    await deleteList(getDb(), viewer.id, listId);
+    clearAllCopies();
+  });
   refresh(viewer.handle);
   redirect(`/u/${viewer.handle}/shelves`);
 }

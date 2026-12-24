@@ -299,6 +299,7 @@ export async function updateCommunityThread(db: Db, actorId: string, id: string,
   if (!thread) throw notFound("Discussion");
   if (thread.authorId !== actorId) throw forbidden();
   await db.update(communityThreads).set(input).where(eq(communityThreads.id, id));
+  return { gameId: thread.gameId };
 }
 
 export async function deleteCommunityThread(db: Db, actorId: string, id: string) {
@@ -306,6 +307,7 @@ export async function deleteCommunityThread(db: Db, actorId: string, id: string)
   if (!thread) throw notFound("Discussion");
   if (thread.authorId !== actorId && !(await moderator(db, actorId))) throw forbidden();
   await db.delete(communityThreads).where(eq(communityThreads.id, id));
+  return { gameId: thread.gameId };
 }
 
 export async function createCommunityReply(

@@ -18,12 +18,7 @@ export async function GET(request: Request) {
   if (!/^\/covers\/[a-z0-9-]+\.webp$/.test(puzzle.coverUrl)) {
     return new Response(null, { status: 404 });
   }
-  const source = new URL(puzzle.coverUrl, request.url);
-  const authorization = request.headers.get("authorization");
-  const response = await fetch(source, {
-    headers: authorization ? { authorization } : undefined,
-    cache: "no-store",
-  });
+  const response = await fetch(new URL(puzzle.coverUrl, request.url), { cache: "no-store" });
   if (!response.ok) {
     return new Response(null, { status: 404 });
   }

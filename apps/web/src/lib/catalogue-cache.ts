@@ -3,7 +3,6 @@ import { fetchWikipediaIntro } from "@memcard/catalogue";
 import {
   type BrowseInput,
   browseGames,
-  getGameBySlug,
   getWikidataId,
   listBrowseFilters,
   listFrontPageReviews,
@@ -79,23 +78,34 @@ export async function cachedWikipediaIntro(gameId: string) {
   return wikidataId ? introByWikidataId(wikidataId) : null;
 }
 
-/**
- * "More like this" for a game page. Ranking every game that shares a genre
- * costs ~50 ms at full-catalogue size and the answer changes rarely, so each
- * game's list is kept for a day.
- */
-export const cachedSimilarGames = shared(
+const keptSimilarGames = shared(
   (gameId: string) => listSimilarGames(getDb(), gameId, 12),
   "similar-games",
   86_400,
 );
 
-/** One page of Browse (also the "load more" API). Each sort/filter/page is kept 10 minutes. */
-export const cachedBrowsePage = shared(
+/**
+ * "More like this" for a game page. Ranking every game that shares a genre costs ~50 ms at
+ * full-catalogue size and the answer changes rarely, so it's kept for a day, but only for games
+ * someone has logged. Crawlers read all the others one by one, and Vercel counts every answer kept.
+ */
+export const similarGames = (game: { id: string; stats: { saveCount: number } | null }) =>
+  game.stats?.saveCount ? keptSimilarGames(game.id) : listSimilarGames(getDb(), game.id, 12);
+
+const keptBrowsePage = shared(
   (input: BrowseInput) => browseGames(getDb(), input),
   "browse-page",
   600,
 );
+
+/**
+ * One page of Browse (also the "load more" API). The lists people start from, with one filter at
+ * most, are kept 10 minutes. Two filters together make thousands of lists hardly anyone opens twice.
+ */
+export function browsePage(input: BrowseInput) {
+  const filters = [input.genre, input.platform, input.tag].filter(Boolean).length;
+  return filters > 1 || input.offset ? browseGames(getDb(), input) : keptBrowsePage(input);
+}
 
 /**
  * The home page's game rows: popular this week (all-time when the week is
@@ -144,19 +154,3 @@ export async function cachedVisitorSections() {
     shelves: shelves.map((s) => ({ ...s, updatedAt: new Date(s.updatedAt) })),
   };
 }
-
-/**
- * A game page's catalogue data, kept an hour. Its stats (ratings, saves) are
- * left out and read fresh by the page, so a new rating shows at once; so are
- * the row's timestamps, which wouldn't survive the cache as dates.
- */
-export const cachedGame = shared(
-  async (slug: string) => {
-    const game = await getGameBySlug(getDb(), slug);
-    if (!game) return null;
-    const { stats: _stats, createdAt: _created, updatedAt: _updated, ...rest } = game;
-    return rest;
-  },
-  "game-by-slug",
-  3600,
-);

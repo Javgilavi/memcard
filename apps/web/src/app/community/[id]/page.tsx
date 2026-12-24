@@ -9,6 +9,7 @@ import { GameCard } from "@/components/game/game-card";
 import { Avatar } from "@/components/profile/avatar";
 import { Spoiler } from "@/components/save/spoiler";
 import Link from "@/components/ui/link";
+import { SignInLink } from "@/components/ui/sign-in-link";
 import { PageTransition } from "@/components/ui/transitions";
 import { communityAvailable } from "@/lib/community-availability";
 import { formatDate } from "@/lib/format";
@@ -227,12 +228,9 @@ export default async function ThreadPage({ params, searchParams }: Props) {
               ) : viewer ? (
                 <ReplyEditor action={createReplyAction.bind(null, thread.id)} />
               ) : (
-                <Link
-                  href={`/sign-in?next=${encodeURIComponent(`/community/${thread.id}`)}`}
-                  className="community-primary-button"
-                >
+                <SignInLink className="community-primary-button">
                   {t("community.signInReply")}
-                </Link>
+                </SignInLink>
               )}
             </section>
           </div>

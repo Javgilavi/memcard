@@ -19,14 +19,13 @@ import {
   updateCommunityThread,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
-import { revalidatePath, updateTag } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { type FormState, formString, toFormState } from "@/lib/actions";
-import { FRONT_PAGE_TAG } from "@/lib/catalogue-cache";
 import { communityAvailable } from "@/lib/community-availability";
-import { purgeAllGamePages } from "@/lib/game-page-cache";
 import { deleteStoredAvatar } from "@/lib/media";
 import { requireViewer } from "@/lib/session";
+import { clearAllCopies, clearDiscussionCopies, clearReplyCopies } from "@/lib/visitor-copies";
 
 function available() {
   if (!communityAvailable()) notFound();
@@ -69,9 +68,10 @@ export async function updateThreadAction(
 ): Promise<FormState> {
   available();
   const viewer = await requireViewer(`/community/${id}/edit`);
-  const state = await toFormState(() =>
-    updateCommunityThread(getDb(), viewer.id, id, threadFields(data)),
-  );
+  const state = await toFormState(async () => {
+    const { gameId } = await updateCommunityThread(getDb(), viewer.id, id, threadFields(data));
+    await clearDiscussionCopies(gameId);
+  });
   if (!state?.ok) return state;
   revalidatePath(`/community/${id}`);
   redirect(`/community/${id}`);
@@ -80,7 +80,8 @@ export async function updateThreadAction(
 export async function deleteThreadAction(id: string) {
   available();
   const viewer = await requireViewer(`/community/${id}`);
-  await deleteCommunityThread(getDb(), viewer.id, id);
+  const { gameId } = await deleteCommunityThread(getDb(), viewer.id, id);
+  await clearDiscussionCopies(gameId);
   revalidatePath("/community");
   redirect("/community");
 }
@@ -116,7 +117,10 @@ export async function updateReplyAction(
       hasSpoilers: data.get("hasSpoilers") === "on",
     }),
   );
-  if (state?.ok) revalidatePath(`/community/${threadId}`);
+  if (state?.ok) {
+    clearReplyCopies();
+    revalidatePath(`/community/${threadId}`);
+  }
   return state;
 }
 
@@ -124,6 +128,7 @@ export async function deleteReplyAction(threadId: string, replyId: string) {
   available();
   const viewer = await requireViewer(`/community/${threadId}`);
   await deleteCommunityReply(getDb(), viewer.id, replyId);
+  clearReplyCopies();
   revalidatePath(`/community/${threadId}`);
 }
 
@@ -184,6 +189,7 @@ export async function moderateReportAction(reportId: string, data: FormData) {
   const action = formString(data, "decision");
   if (action !== "dismiss" && action !== "hide" && action !== "lock") notFound();
   await moderateCommunityReport(getDb(), viewer.id, reportId, action);
+  if (action !== "dismiss") clearAllCopies();
   revalidatePath("/community/moderation");
 }
 
@@ -209,9 +215,6 @@ export async function moderateContentReportAction(reportId: string, data: FormDa
   );
   // A reset profile's uploaded picture would stay reachable at its address otherwise.
   if (ownerId) await deleteStoredAvatar(ownerId, removedImage);
-  if (action === "hide") {
-    updateTag(FRONT_PAGE_TAG);
-    purgeAllGamePages();
-  }
+  if (action === "hide") clearAllCopies();
   revalidatePath("/", "layout");
 }

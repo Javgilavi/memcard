@@ -27,7 +27,6 @@ see [hosting-options.md](hosting-options.md).
    |---|---|
    | `BETTER_AUTH_SECRET` | A long random string, 32+ characters. Any password generator works. Keep it secret. Don't change it: to replace it, add `BETTER_AUTH_SECRETS` below. |
    | `BETTER_AUTH_SECRETS` | Only to replace the one above: `1:` followed by a new long random string without commas, leaving `BETTER_AUTH_SECRET` as it is. Everyone signs in again once; saved Steam keys, connected assistants and links in old emails keep working, except verification links: those players ask for a new one from the banner. |
-   | `SITE_PASSWORD` | Optional. A password the whole site asks for, so only you (and whoever you tell) can get in while it's a test. **Currently switched off in code** (`SITE_PASSWORD_ENABLED` in `apps/web/src/proxy.ts`), so the site is open even when this is set. |
 
 5. Press **Deploy**. **This first build fails with "No database connected"**: that's expected,
    because the site can't build until it has a database. The next step adds it.
@@ -46,9 +45,7 @@ runs any new migrations the same way (`scripts/vercel-build.sh`).
 
 ## 3. Use it
 
-Open the address Vercel shows, like `https://memcard-xxxx.vercel.app`. If you set
-`SITE_PASSWORD`, the browser asks for a user name and password: type anything as the user name
-and the site password as the password. Then sign up as usual.
+Open the address Vercel shows, like `https://memcard-xxxx.vercel.app`, and sign up as usual.
 
 On a phone, install it like an app: in Chrome on Android choose **Install app** (or **Add to Home
 screen**) from the menu; on iPhone use **Share → Add to Home Screen** in Safari. It gets the memcard
@@ -74,15 +71,25 @@ use, so what you see is always current.
   is wiped between requests.
 - **Sleeping database:** Neon pauses after a few idle minutes. The first page after a pause takes
   a second or two longer.
-- **Free limits:** going over most of Vercel's monthly allowances pauses the site; for resized pictures, new
-  ones just stop showing. It emails you at 75%. The two that filled
-  up fastest are dealt with in the code: pictures aren't resized by Vercel at all (5,000 a month; covers load in sizes that
-  already exist), and links ask the server for their page only when someone is about to use them (each
-  request is one of 1,000,000 function runs a month). `e2e/hosting-costs.spec.ts` fails if either comes back.
+- **Free limits:** going over most of Vercel's monthly allowances pauses the site (it happened once), and it emails
+  you at 75%. Nearly all the traffic is crawlers, and the allowances they use up are processor time, function runs, the
+  time functions stay awake, and answers kept in Vercel's cache. What the code does about it:
+  - **Signed-out visitors share copies** of the pages crawlers read (`VISITOR_PAGES` in `next.config.ts`), kept at
+    Vercel's CDN for minutes to a day. Players who are signed in always get their own page. Whatever a player takes back
+    or a moderator hides leaves the copies at once (`lib/visitor-copies.ts`).
+  - **A page has few addresses to follow.** No link carries something of its own for each of the 175,000 games (sign in,
+    start a discussion): `SignInLink` adds where to return to when someone is about to use it.
+  - **AI-training and SEO crawlers are refused by Vercel itself** (`routes` in `vercel.json`, from the list in
+    `lib/crawlers.ts`), and `proxy.ts` runs only for them (on other hosts) and for broken addresses. On Vercel a proxy
+    run counts like a page.
+  - **Functions go back to sleep quickly:** few database connections, closed after half a second (`packages/db`).
+  - **Vercel's cache keeps only what's asked for again:** not every game's page data (`lib/catalogue-cache.ts`).
+  - **No pictures are resized by Vercel**, and links ask for their page only when someone is about to use them.
+
+  `e2e/hosting-costs.spec.ts`, `anonymous-cache.spec.ts` and `crawlers.spec.ts` fail if any of this comes undone. To see
+  what's using the allowance, open **Observability** in Vercel and group function runs by route or user agent.
 - **Not for business:** the Vercel Hobby plan is for non-commercial use. Neon's free plan has 0.5 GB of
   storage, far more than a test needs.
-- **Not running yet:** the scheduled worker (`apps/worker`), so Steam and League syncs only run
-  when someone connects an account. Sign-in emails don't exist yet either (B13).
 
 ## Make it fast: put the site next to its database
 
@@ -207,7 +214,7 @@ Add these under **Settings → Environment Variables**, then redeploy:
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Sign in with Google. Use `https://<your address>/api/auth/callback/google` as the redirect URL. |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Sign in with Discord, with the same pattern of redirect URL. |
 | `DIGEST_DAILY_LIMIT` | Most weekly emails sent in a day (default 50). Raise it on a paid email plan. |
-| `BETTER_AUTH_URL` | Only with your own domain (`https://thememcard.com`). Without it, the site uses Vercel's production address. With it, production's `*.vercel.app` addresses redirect there for good (`proxy.ts`), keeping the path. |
+| `BETTER_AUTH_URL` | Only with your own domain (`https://thememcard.com`). Without it, the site uses Vercel's production address. With it, production's `*.vercel.app` addresses redirect there for good (`next.config.ts`), keeping the path. It's read while building: redeploy after changing it. |
 | `CONTACT_EMAIL` | The address shown on the Privacy and Guidelines pages for privacy requests, appeals and urgent reports. Set it before inviting people: GDPR expects one. |
 
 ## If something goes wrong
@@ -217,4 +224,3 @@ Add these under **Settings → Environment Variables**, then redeploy:
 | Build log says "No database connected" | Do step 2: connect Neon for all environments, then redeploy. |
 | Error page on every route | The database is connected but the tables are missing: redeploy production. |
 | Sign-in fails on a preview address | Sign in on the production address instead; previews share its accounts. |
-| Asked for the password again and again | The password is wrong; the user name can be anything. |

@@ -3,6 +3,21 @@
   "framework": "nextjs",
   "buildCommand": "bash ../../scripts/vercel-build.sh",
   "ignoreCommand": "[ \"$VERCEL_GIT_COMMIT_REF\" != \"main\" ]",
+  "routes": [
+    {
+      "src": "/(?!robots\\.txt$).*",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(?:GPTBot|ClaudeBot|anthropic-ai|CCBot|Google-Extended|Applebot-Extended|Bytespider|meta-externalagent|Amazonbot|cohere-training-data-crawler|Diffbot|ImagesiftBot|Timpibot|omgili|ElevenlabsCrawler|AI2Bot|PanguBot|AhrefsBot|SemrushBot|MJ12bot|DotBot|PetalBot|DataForSeoBot|BLEXBot|Barkrowler|serpstatbot).*"
+        }
+      ],
+      "mitigate": {
+        "action": "deny"
+      }
+    }
+  ],
   "crons": [
     {
       "path": "/api/cron/digest",

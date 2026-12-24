@@ -1,9 +1,22 @@
+/** Postgres refuses a zero byte in text, and only scanners send one (`?q=%00`). */
+export const withoutZeroBytes = (value: string) => value.replaceAll("\0", "");
+
 /**
- * A page's query with one value per name. Next hands over an array when a name is repeated
- * (`?q=a&q=b`), whatever the page's types say, and string methods then crash the page.
+ * A page's query with one value per name, safe to hand to the database. Next hands over an array
+ * when a name is repeated (`?q=a&q=b`), whatever the page's types say, and string methods then
+ * crash the page.
  */
 export function firstValues<T extends object>(params: T): T {
   return Object.fromEntries(
-    Object.entries(params).map(([key, value]) => [key, Array.isArray(value) ? value[0] : value]),
+    Object.entries(params).map(([key, value]) => {
+      const first = Array.isArray(value) ? value[0] : value;
+      return [key, typeof first === "string" ? withoutZeroBytes(first) : first];
+    }),
   ) as T;
+}
+
+/** One value from an API address's query, or undefined when it isn't there. */
+export function queryValue(params: URLSearchParams, name: string) {
+  const value = params.get(name);
+  return value === null ? undefined : withoutZeroBytes(value);
 }

@@ -1,37 +1,85 @@
 import { expect, test } from "@playwright/test";
+import nextConfig from "../next.config";
 import { signUp } from "./helpers";
 
-// Signed-out game pages are shared at Vercel's CDN (next.config.ts + proxy.ts); signed-in ones never are.
-test("signed-out game pages may be cached at the CDN, signed-in ones stay personal", async ({
+// Signed-out visitors share copies of these pages at Vercel's CDN; signed-in players never get one
+// (VISITOR_PAGES in next.config.ts, cleared by lib/visitor-copies.ts).
+const SHARED = {
+  "/": "front-page",
+  "/games": "browse",
+  "/games?sort=title": "browse",
+  "/games/hades": "game-pages,game-hades",
+  "/community": "community",
+  "/sign-in": "fixed-pages",
+  "/sign-up": "fixed-pages",
+  "/changelog": "fixed-pages",
+  "/roadmap": "fixed-pages",
+  "/guidelines": "fixed-pages",
+  "/privacy": "fixed-pages",
+};
+
+test("visitors share copies of public pages, and players never get one", async ({
   page,
   request,
 }) => {
-  const anonymous = await request.get("/games/hades");
-  expect(anonymous.status()).toBe(200);
-  expect(anonymous.headers()["vercel-cdn-cache-control"]).toBe(
-    "max-age=3600, stale-while-revalidate=86400",
+  for (const [path, tags] of Object.entries(SHARED)) {
+    const response = await request.get(path);
+    expect(response.status(), path).toBe(200);
+    const headers = response.headers();
+    expect(headers["vercel-cdn-cache-control"], path).toMatch(
+      /^max-age=\d+, stale-while-revalidate=\d+$/,
+    );
+    expect(headers["vercel-cache-tag"], path).toBe(tags);
+    // Only Vercel's CDN keeps it, not browsers or anything in between.
+    expect(headers["cache-control"], path).toContain("no-store");
+    // And it's the signed-out page: no player's diary in the menu.
+    expect(await response.text(), path).not.toMatch(/href="\/u\/[^"/]+\/diary"/);
+  }
+
+  const handle = await signUp(page, "cdn");
+  for (const path of Object.keys(SHARED)) {
+    const headers = (await page.request.get(path)).headers();
+    expect(headers["vercel-cdn-cache-control"], path).toBeUndefined();
+    expect(headers["vercel-cache-tag"], path).toBeUndefined();
+  }
+  expect(await (await page.request.get("/games/hades")).text()).toContain(`/u/${handle}/diary`);
+});
+
+test("pages that can be personal, and ones nobody shares, are never marked for the CDN", async ({
+  request,
+}) => {
+  for (const path of ["/search", "/people", "/settings", "/feed", "/daily", "/community/new"]) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.headers()["vercel-cdn-cache-control"], path).toBeUndefined();
+  }
+});
+
+test("every copy is filed under an address only visitors get", async () => {
+  const headers = (await nextConfig.headers?.()) ?? [];
+  const rewrites = await nextConfig.rewrites?.();
+  const first = rewrites && !Array.isArray(rewrites) ? (rewrites.beforeFiles ?? []) : [];
+  const marked = headers.filter((rule) =>
+    rule.headers.some((header) => header.key === "Vercel-CDN-Cache-Control"),
   );
-  // What clears the copy when a review on it goes (lib/game-page-cache.ts).
-  expect(anonymous.headers()["vercel-cache-tag"]).toBe("game-pages,game-hades");
+  expect(marked.length).toBeGreaterThan(5);
+  for (const rule of marked) {
+    // Never for someone with a session cookie, under either of its names.
+    expect(rule.missing?.map((cookie) => "key" in cookie && cookie.key)).toEqual(
+      expect.arrayContaining(["better-auth.session_token", "__Secure-better-auth.session_token"]),
+    );
+    // A game's light versions are the same for everyone and have their own address already.
+    if (rule.source.includes("md|json")) continue;
+    // The CDN would otherwise hand a visitor's copy to a player asking for the same address.
+    const own = first.find(
+      (rewrite) => rewrite.source === rule.source && rewrite.destination.endsWith("?_anon=1"),
+    );
+    expect(own?.missing, rule.source).toEqual(rule.missing);
+  }
+});
+
+test("a game's light versions are cleared together with its page", async ({ request }) => {
   for (const type of ["md", "json"])
     expect((await request.get(`/games/hades.${type}`)).headers()["vercel-cache-tag"]).toBe(
       `game-pages,game-hades.${type}`,
     );
-  const html = await anonymous.text();
-  expect(html).toContain("Hades");
-  // The shared copy is the signed-out page: no player's name or diary link in it.
-  expect(html).not.toMatch(/href="\/u\/[^"/]+\/diary"/);
-
-  // Other pages, and any write, are never marked for the CDN.
-  expect((await request.get("/games")).headers()["vercel-cdn-cache-control"]).toBeUndefined();
-  expect(
-    (await request.get("/games/hades/opengraph-image")).headers()["vercel-cdn-cache-control"],
-  ).toBeUndefined();
-
-  const handle = await signUp(page, "cdn");
-  const signedIn = await page.request.get("/games/hades");
-  expect(signedIn.status()).toBe(200);
-  expect(signedIn.headers()["vercel-cdn-cache-control"]).toBeUndefined();
-  expect(signedIn.headers()["vercel-cache-tag"]).toBeUndefined();
-  expect(await signedIn.text()).toContain(`/u/${handle}/diary`);
 });

@@ -1,9 +1,8 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { useState, useTransition } from "react";
-import Link from "@/components/ui/link";
 import { t } from "@/lib/i18n";
+import { SignInLink } from "../ui/sign-in-link";
 import { useToast } from "../ui/toast";
 
 function Heart({ filled }: { filled: boolean }) {
@@ -59,7 +58,6 @@ export function LikeButton({
   signedIn: boolean;
 }) {
   const toast = useToast();
-  const pathname = usePathname();
   const [state, setState] = useState({ count, liked });
   const [pending, startTransition] = useTransition();
 
@@ -67,13 +65,12 @@ export function LikeButton({
     if (!signedIn)
       return (
         <span className="inline-flex items-center gap-1">
-          <Link
-            href={`/sign-in?next=${encodeURIComponent(pathname)}`}
+          <SignInLink
             className={`${target} text-ink-muted hover:text-ink`}
             aria-label={t("likes.signInToLike", { name: authorName })}
           >
             <Heart filled={false} />
-          </Link>
+          </SignInLink>
           <Count count={state.count} />
         </span>
       );

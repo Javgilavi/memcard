@@ -55,16 +55,6 @@ test("asking for Markdown gets the light version at the page's own address", asy
   expect(html.headers()["content-type"]).toContain("text/html");
 });
 
-test("game pages point to their light versions", async ({ request }) => {
-  const html = await (await request.get("/games/hades")).text();
-  expect(html).toMatch(
-    /<link rel="alternate" type="text\/markdown" href="[^"]*\/games\/hades\.md"/,
-  );
-  expect(html).toMatch(
-    /<link rel="alternate" type="application\/json" href="[^"]*\/games\/hades\.json"/,
-  );
-});
-
 test("llms.txt explains where the data is", async ({ request }) => {
   const res = await request.get("/llms.txt");
   expect(res.status()).toBe(200);

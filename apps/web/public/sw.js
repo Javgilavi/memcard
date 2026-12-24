@@ -50,11 +50,7 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     (async () => {
       try {
-        const response = (await event.preloadResponse) ?? (await fetch(event.request));
-        if (response.status === 401 && response.headers.has("WWW-Authenticate")) {
-          return await stepAsideForPassword();
-        }
-        return response;
+        return (await event.preloadResponse) ?? (await fetch(event.request));
       } catch {
         const offline = await caches.match(OFFLINE_URL, { cacheName: CACHE });
         return offline ?? Response.error();
@@ -62,14 +58,3 @@ self.addEventListener("fetch", (event) => {
     })(),
   );
 });
-
-// The optional site password (proxy.ts) answers 401, but browsers only show
-// their password prompt for page loads that don't go through a worker. So the
-// worker removes itself and reloads; the reload goes straight to the network,
-// the prompt appears, and the site registers the worker again once it loads.
-async function stepAsideForPassword() {
-  await self.registration.unregister();
-  return new Response('<!doctype html><meta charset="utf-8"><script>location.reload()</script>', {
-    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
-  });
-}

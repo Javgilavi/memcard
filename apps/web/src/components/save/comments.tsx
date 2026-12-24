@@ -12,6 +12,7 @@ import { Avatar } from "../profile/avatar";
 import { ConfirmButton } from "../ui/confirm-button";
 import { buttonClass, SectionTitle } from "../ui/primitives";
 import { ReportForm } from "../ui/report-form";
+import { SignInLink } from "../ui/sign-in-link";
 import { CommentForm } from "./comment-form";
 import { Spoiler } from "./spoiler";
 
@@ -152,12 +153,7 @@ export function Comments({
           submitLabel={t("comments.send")}
         />
       ) : (
-        <Link
-          href={`/sign-in?next=${encodeURIComponent(`/saves/${saveId}`)}`}
-          className={buttonClass("secondary")}
-        >
-          {t("comments.signIn")}
-        </Link>
+        <SignInLink className={buttonClass("secondary")}>{t("comments.signIn")}</SignInLink>
       )}
     </section>
   );

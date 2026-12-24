@@ -28,10 +28,10 @@ import {
   saveFieldsFromForm,
   toFormState,
 } from "@/lib/actions";
-import { purgeGamePage } from "@/lib/game-page-cache";
 import { t } from "@/lib/i18n";
 import { getViewer, requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
+import { clearReviewCopies } from "@/lib/visitor-copies";
 
 export async function updateSaveAction(
   saveId: string,
@@ -41,7 +41,7 @@ export async function updateSaveAction(
   const viewer = await requireViewer();
   const state = await toFormState(async () => {
     const { gameId } = await updateSave(getDb(), viewer.id, saveId, saveFieldsFromForm(data));
-    await purgeGamePage(gameId);
+    await clearReviewCopies(gameId);
   });
   if (!state?.ok) return state;
   redirect(`/saves/${saveId}`);
@@ -50,7 +50,7 @@ export async function updateSaveAction(
 export async function deleteSaveAction(saveId: string) {
   const viewer = await requireViewer();
   const { gameId } = await deleteSave(getDb(), viewer.id, saveId);
-  await purgeGamePage(gameId);
+  await clearReviewCopies(gameId);
   redirect(`/u/${viewer.handle}/diary`);
 }
 
