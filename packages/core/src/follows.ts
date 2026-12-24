@@ -5,6 +5,7 @@ import { assertNotBlocked } from "./blocks.ts";
 import { CoreError, notFound } from "./errors.ts";
 import { assertWithinLimit } from "./limits.ts";
 import { notify, withdrawNotification } from "./notifications.ts";
+import { assertNotSuspended } from "./standing.ts";
 
 /**
  * `notify` tells the followed player, and `blocks` refuses a follow between
@@ -19,6 +20,7 @@ export async function follow(
 ) {
   if (followerId === followedId) throw new CoreError("invalid", "You can't follow yourself");
   await assertWithinLimit(db, followerId, "follow");
+  await assertNotSuspended(db, followerId);
   const [target] = await db.select({ id: users.id }).from(users).where(eq(users.id, followedId));
   if (!target) throw notFound("User");
   await db.transaction(async (tx) => {

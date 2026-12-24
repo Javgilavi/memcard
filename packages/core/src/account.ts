@@ -32,6 +32,7 @@ import {
   reviews,
   saves,
   userBlocks,
+  userSuspensions,
   users,
 } from "@memcard/db/schema";
 import { and, asc, count, eq, gt, isNotNull, like, lt, or, sql } from "drizzle-orm";
@@ -43,6 +44,7 @@ import { notFound } from "./errors.ts";
 import { clearLimits } from "./limits.ts";
 import { clearResetLinks } from "./password-reset.ts";
 import { shelfNameFor } from "./safety.ts";
+import { clearSuspensionMark } from "./standing.ts";
 
 /**
  * A player's own data, to take with them (GDPR's right to access and to
@@ -403,8 +405,17 @@ export async function exportAccountData(
             reason: moderationNotices.reason,
             title: moderationNotices.title,
             createdAt: moderationNotices.createdAt,
+            suspendedUntil: userSuspensions.until,
+            suspensionEndedAt: userSuspensions.endedAt,
+            note: userSuspensions.note,
+            appeal: moderationNotices.appeal,
+            appealedAt: moderationNotices.appealedAt,
+            answer: moderationNotices.answer,
+            answeredAt: moderationNotices.answeredAt,
+            undoneAt: moderationNotices.undoneAt,
           })
           .from(moderationNotices)
+          .leftJoin(userSuspensions, eq(userSuspensions.id, moderationNotices.targetId))
           .where(eq(moderationNotices.userId, userId))
           .orderBy(asc(moderationNotices.createdAt)),
       ])
@@ -465,7 +476,7 @@ export async function exportAccountData(
     commentReports,
     /** Reviews, shelves and profiles they reported. */
     reports: contentReportsFiled,
-    /** What moderators hid of theirs, and why. */
+    /** What moderators decided about them and why, their appeals and the answers. */
     moderation,
     blocked,
     notifications: inbox,
@@ -606,12 +617,13 @@ export async function listSavedGameIds(db: DbOrTx, userId: string) {
 /**
  * What a deleted account leaves outside the cascade, all in auth_verifications
  * keyed by the user id: its password-check reservations and unused reset
- * links, write counters and verification mark are deleted; its reset-email records stay (the site's daily limit
- * counts them) but lose the id.
+ * links, write counters and its verification and suspension marks are deleted; its reset-email
+ * records stay (the site's daily limit counts them) but lose the id.
  */
 export async function forgetDeletedAccount(db: DbOrTx, userId: string) {
   await clearLimits(db, userId);
   await clearEmailVerification(db, userId);
+  await clearSuspensionMark(db, userId);
   await clearEmailChange(db, userId);
   await db
     .delete(authVerifications)

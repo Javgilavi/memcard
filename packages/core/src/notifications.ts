@@ -10,21 +10,30 @@ import {
   reviewComments,
   reviews,
   saves,
+  userSuspensions,
   users,
 } from "@memcard/db/schema";
 import { and, count, desc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { visibleCommunityNotification } from "./community.ts";
-import { NOTICE_SUBJECTS, type NoticeReason, type NoticeSubject } from "./notices.ts";
+import {
+  type DecisionState,
+  decisionState,
+  NOTICE_SUBJECTS,
+  type NoticeReason,
+  type NoticeSubject,
+  noticeNewsAt,
+} from "./notices.ts";
 import { shelfShown } from "./safety.ts";
 
 /**
  * A player's inbox: likes and comments on their reviews and shelves, answers
- * where they commented (what moderators hid: left out), new followers, notices that moderators hid something of theirs and why, and,
- * where the community is on, replies in threads they follow (hidden by
- * moderators: left out). Each event notifies once: liking again or following
- * twice adds nothing, and taking a like or follow back removes its
- * notification while it's still unread.
+ * where they commented (what moderators hid: left out), new followers, what
+ * moderators decided about them and why (unread again when they answer an
+ * appeal or take it back), and, where the community is on, replies in threads
+ * they follow (hidden by moderators: left out). Each event notifies once:
+ * liking again or following twice adds nothing, and taking a like or follow
+ * back removes its notification while it's still unread.
  */
 
 type Kind = (typeof notifications.$inferInsert)["kind"];
@@ -119,12 +128,14 @@ export type InboxItem = { id: string; createdAt: Date; read: boolean } & (
       threadTitle: string | null;
     }
   | {
-      /** Moderators hid something of the player's: no actor, moderators stay unnamed. */
+      /** Something moderators decided about the player: no actor, moderators stay unnamed. */
       kind: "moderation";
       subject: NoticeSubject;
       reason: NoticeReason;
       title: string | null;
-      path: string | null;
+      state: DecisionState;
+      /** When a suspension runs out by itself. */
+      until: Date | null;
     }
 );
 
@@ -185,15 +196,27 @@ export async function listInbox(
           .limit(limit)
       : Promise.resolve([]),
     db
-      .select()
+      .select({
+        id: moderationNotices.id,
+        subject: moderationNotices.subject,
+        reason: moderationNotices.reason,
+        title: moderationNotices.title,
+        answeredAt: moderationNotices.answeredAt,
+        undoneAt: moderationNotices.undoneAt,
+        readAt: moderationNotices.readAt,
+        newsAt: noticeNewsAt.mapWith(moderationNotices.createdAt),
+        until: userSuspensions.until,
+        endedAt: userSuspensions.endedAt,
+      })
       .from(moderationNotices)
+      .leftJoin(userSuspensions, eq(userSuspensions.id, moderationNotices.targetId))
       .where(
         and(
           eq(moderationNotices.userId, userId),
           inArray(moderationNotices.subject, NOTICE_SUBJECTS),
         ),
       )
-      .orderBy(desc(moderationNotices.createdAt))
+      .orderBy(desc(noticeNewsAt))
       .limit(limit),
   ]);
 
@@ -231,13 +254,14 @@ export async function listInbox(
   for (const row of notices) {
     items.push({
       id: row.id,
-      createdAt: row.createdAt,
+      createdAt: row.newsAt,
       read: !!row.readAt,
       kind: "moderation",
       subject: row.subject,
       reason: row.reason,
       title: row.title,
-      path: row.path,
+      state: decisionState(row),
+      until: row.until,
     });
   }
   return items.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, limit);
@@ -334,7 +358,7 @@ export async function summarizeUnread(
         and(
           eq(moderationNotices.userId, userId),
           isNull(moderationNotices.readAt),
-          gte(moderationNotices.createdAt, options.since),
+          sql`${noticeNewsAt} >= ${options.since.toISOString()}::timestamptz`,
           inArray(moderationNotices.subject, NOTICE_SUBJECTS),
         ),
       ),
@@ -389,7 +413,7 @@ export async function markInboxRead(
             and ${inArray(communityNotifications.id, shown.community)})`
       : null,
     notices.length
-      ? sql`(select max(${moderationNotices.createdAt}) from ${moderationNotices}
+      ? sql`(select max(${noticeNewsAt}) from ${moderationNotices}
           where ${moderationNotices.userId} = ${userId}
             and ${inArray(moderationNotices.id, notices)})`
       : null,
@@ -423,7 +447,7 @@ export async function markInboxRead(
         and(
           eq(moderationNotices.userId, userId),
           isNull(moderationNotices.readAt),
-          lte(moderationNotices.createdAt, cutoff),
+          sql`${noticeNewsAt} <= ${cutoff}`,
         ),
       ),
   ]);

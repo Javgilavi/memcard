@@ -34,6 +34,20 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-24-appeals",
+    date: "2026-12-24",
+    title: "Fairer moderation",
+    lines: [
+      "If moderators hide something of yours, the notification now opens a page that says what, why and what it changes.",
+      "Think they got it wrong? Ask for another look from there, once per decision. A person reads it and answers.",
+      "Accounts that keep breaking the rules can be suspended for a while. They keep their diary, but can't write in public, like or follow.",
+    ],
+    links: [
+      { label: "How moderation works", href: "/guidelines#moderation" },
+      { label: "Notifications", href: "/notifications" },
+    ],
+  },
+  {
     id: "2026-12-24-hourly-sync",
     date: "2026-12-24",
     title: "Steam and League read every hour",
@@ -360,8 +374,8 @@ export const changelog: ChangelogEntry[] = [
 export const roadmap: Record<RoadmapStage, RoadmapItem[]> = {
   next: [
     {
-      title: "Fairer moderation",
-      body: "Suspending accounts that keep breaking the rules, and a way to appeal a decision.",
+      title: "Smarter suggestions",
+      body: '"Similar games" and help choosing what to play next that understands what you like.',
     },
     {
       title: "Covers for more games",
@@ -376,10 +390,6 @@ export const roadmap: Record<RoadmapStage, RoadmapItem[]> = {
     {
       title: "An open API",
       body: "Your AI assistant can already read and log your diary. Next, the same for any other app or tool, with tokens you control.",
-    },
-    {
-      title: "Smarter suggestions",
-      body: '"Similar games" and help choosing what to play next that understands what you like.',
     },
     {
       title: "Phone apps",

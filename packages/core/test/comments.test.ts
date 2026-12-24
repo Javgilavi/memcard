@@ -13,6 +13,7 @@ import {
   editComment,
   exportAccountData,
   getCommentCounts,
+  getDecision,
   inboxIds,
   listCommentReports,
   listComments,
@@ -428,15 +429,13 @@ describe("comments on shelves", () => {
     expect(await listComments(db, shelf.subject)).toEqual([]);
     expect(await getCommentCounts(db, { listIds: [shelf.id] })).toEqual(new Map());
     expect(await countUnread(db, owner.id, { community: false })).toBe(0);
-    expect(await listInbox(db, spammer.id, { community: false })).toMatchObject([
-      {
-        kind: "moderation",
-        subject: "shelf_comment",
-        reason: "spam",
-        title: "Best roguelikes",
-        path: `/u/owner/shelves/${shelf.id}#comments`,
-      },
+    const inbox = await listInbox(db, spammer.id, { community: false });
+    expect(inbox).toMatchObject([
+      { kind: "moderation", subject: "shelf_comment", reason: "spam", title: "Best roguelikes" },
     ]);
+    expect(await getDecision(db, spammer.id, inbox[0]!.id)).toMatchObject({
+      path: `/u/owner/shelves/${shelf.id}#comments`,
+    });
   });
 
   it("is counted on the shelf's card, hidden ones aside", async () => {

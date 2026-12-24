@@ -6,7 +6,9 @@ export type CoreErrorCode =
   /** Too many of one action in an hour (limits.ts). */
   | "rate_limited"
   /** Public writing before the email address is verified (email-verification.ts). */
-  | "unverified";
+  | "unverified"
+  /** Moderators suspended the account (standing.ts). */
+  | "suspended";
 
 /** Expected failures from core. Anything else thrown is a bug. */
 export class CoreError extends Error {

@@ -165,7 +165,7 @@ test("a shelf is liked and talked about: comment, answer, report, hidden by a mo
   const mod = await modContext.newPage();
   await makeModerator(await signUp(mod, "mod"));
   await mod.goto("/community/moderation");
-  const row = mod.locator(".community-report-list > li").filter({ hasText: title });
+  const row = mod.locator("main").getByRole("listitem").filter({ hasText: title });
   await expect(row.getByRole("link", { name: `On the shelf “${title}”` })).toBeVisible();
   await row.getByRole("button", { name: "Hide" }).click();
   await expect(row).toHaveCount(0);
@@ -176,6 +176,7 @@ test("a shelf is liked and talked about: comment, answer, report, hidden by a mo
       name: `Unread: Moderators hid your comment on the shelf “${title}”. Reason: spam.`,
     })
     .click();
+  await owner.getByRole("link", { name: "See where it was" }).click();
   await expect(owner.getByRole("heading", { name: "Comments (1)" })).toBeVisible();
 
   // Signed-out readers see the rest and are asked to sign in.

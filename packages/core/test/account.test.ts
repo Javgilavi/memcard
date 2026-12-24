@@ -220,14 +220,21 @@ describe("deleting an account", () => {
   // Deleting the user row is the whole deletion (Better Auth does it), so every
   // table that points at a user must cascade, including tables added later.
   it("takes everything with the user row: every reference to users cascades", async () => {
-    const rules = await db.execute<{ table: string; rule: string }>(sql`
-      select tc.table_name as "table", rc.delete_rule as rule
+    const rules = await db.execute<{ column: string; rule: string }>(sql`
+      select kc.table_name || '.' || kc.column_name as "column", rc.delete_rule as rule
         from information_schema.referential_constraints rc
-        join information_schema.table_constraints tc on tc.constraint_name = rc.constraint_name
+        join information_schema.key_column_usage kc on kc.constraint_name = rc.constraint_name
         join information_schema.constraint_column_usage cu on cu.constraint_name = rc.unique_constraint_name
        where cu.table_name = 'users' and cu.column_name = 'id'`);
     expect(rules.length).toBeGreaterThan(10);
-    expect(rules.filter((r) => r.rule !== "CASCADE")).toEqual([]);
+    // All but who decided, as a moderator: that's emptied, and the decision about someone else stays.
+    const kept = rules.filter((r) => r.rule !== "CASCADE");
+    expect(kept.every((r) => r.rule === "SET NULL")).toBe(true);
+    expect(kept.map((r) => r.column).sort()).toEqual([
+      "moderation_notices.answered_by",
+      "moderation_notices.moderator_id",
+      "user_suspensions.moderator_id",
+    ]);
 
     const user = await insertUser(db);
     const game = await insertGame(db);

@@ -43,7 +43,7 @@ import { similarGames } from "@/lib/catalogue-cache";
 import { communityAvailable } from "@/lib/community-availability";
 import { formatDate, formatYear } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
-import { getPendingVerification, getViewer } from "@/lib/session";
+import { getViewer, reviewLock } from "@/lib/session";
 import { absoluteUrl, openGraphBase } from "@/lib/site";
 import { socialAvailable } from "@/lib/social-availability";
 import { truncate } from "@/lib/text";
@@ -98,14 +98,14 @@ export default async function GamePage({ params }: Props) {
   const db = getDb();
   const social = socialAvailable();
   const { stats } = game;
-  const [reviews, mySaves, myStatus, community, pendingVerification, friends] = await Promise.all([
+  const [reviews, mySaves, myStatus, community, reviewLocked, friends] = await Promise.all([
     listGameReviews(db, game.id, { limit: 10, viewerId: viewer?.id, safety: social }),
     viewer ? listUserSavesForGame(db, viewer.id, game.id) : Promise.resolve([]),
     viewer ? getStatus(db, viewer.id, game.id) : Promise.resolve(null),
     communityAvailable()
       ? listCommunityThreads(db, { gameId: game.id, limit: 4, viewerId: viewer?.id })
       : Promise.resolve(null),
-    viewer ? getPendingVerification() : Promise.resolve(null),
+    viewer ? reviewLock() : Promise.resolve(null),
     viewer ? friendsOnGame(db, viewer.id, game.id, { safety: social }) : Promise.resolve([]),
   ]);
   const [likes, commentCounts, myLists, featuring] = social
@@ -219,7 +219,7 @@ export default async function GamePage({ params }: Props) {
                     gameTitle={game.title}
                     platforms={game.platforms}
                     action={logSaveAction.bind(null, game.id)}
-                    reviewLocked={Boolean(pendingVerification)}
+                    reviewLocked={reviewLocked}
                   />
                   <StatusPicker
                     current={myStatus}

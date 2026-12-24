@@ -1,12 +1,12 @@
 import type { DbOrTx } from "@memcard/db";
 import { games, platforms, playSessions, reviews, saves, users } from "@memcard/db/schema";
 import { and, asc, desc, eq, lt, sql } from "drizzle-orm";
-import { assertCanPostPublicly } from "./email-verification.ts";
 import { forbidden, notFound } from "./errors.ts";
 import { isGoty, primaryGenreSlug } from "./games.ts";
 import { assertWithinLimit } from "./limits.ts";
 import { notBlocked, reviewShown, type SafetyOptions } from "./safety.ts";
 import { sessionColumns } from "./session-list.ts";
+import { assertCanPostPublicly } from "./standing.ts";
 import { recomputeGameStats } from "./stats.ts";
 import { writeStatus } from "./status.ts";
 import {
@@ -64,9 +64,17 @@ async function getOwnedSave(db: DbOrTx, userId: string, saveId: string) {
 export async function updateSave(db: DbOrTx, userId: string, saveId: string, input: SaveUpdate) {
   const data = parse(saveUpdateSchema, input);
   await assertWithinLimit(db, userId, "save");
-  if (data.review) await assertCanPostPublicly(db, userId);
   return db.transaction(async (tx) => {
     const save = await getOwnedSave(tx, userId, saveId);
+    if (data.review) {
+      // The form sends the review along with every change: only new words ask for permission.
+      const [was] = await tx
+        .select({ body: reviews.body, hasSpoilers: reviews.hasSpoilers })
+        .from(reviews)
+        .where(eq(reviews.saveId, saveId));
+      if (was?.body !== data.review.body || was.hasSpoilers !== data.review.hasSpoilers)
+        await assertCanPostPublicly(tx, userId);
+    }
     const next = {
       platformId: data.platformId === undefined ? save.platformId : data.platformId,
       startedOn: data.startedOn === undefined ? save.startedOn : data.startedOn,

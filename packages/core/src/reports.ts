@@ -317,7 +317,9 @@ export async function moderateContentReport(
       await close(eq(contentReports.saveId, report.saveId));
       await tellWriter(tx, {
         userId: review.authorId,
+        moderatorId,
         subject: "review",
+        targetId: report.saveId,
         reason: report.reason,
         title: review.game,
         path: `/saves/${report.saveId}`,
@@ -337,7 +339,9 @@ export async function moderateContentReport(
       await close(eq(contentReports.listId, report.listId));
       await tellWriter(tx, {
         userId: list.ownerId,
+        moderatorId,
         subject: "shelf",
+        targetId: report.listId,
         reason: report.reason,
         title: list.title,
         path: `/u/${encodeURIComponent(list.handle)}/shelves/${report.listId}`,
@@ -347,7 +351,7 @@ export async function moderateContentReport(
 
     if (report.kind === "profile" && report.profileId) {
       const [user] = await tx
-        .select({ handle: users.handle, image: users.image })
+        .select({ handle: users.handle, name: users.name, bio: users.bio, image: users.image })
         .from(users)
         .where(eq(users.id, report.profileId))
         .for("update");
@@ -360,7 +364,10 @@ export async function moderateContentReport(
       await close(eq(contentReports.profileId, report.profileId));
       await tellWriter(tx, {
         userId: report.profileId,
+        moderatorId,
         subject: "profile",
+        targetId: null,
+        removed: { name: user.name, bio: user.bio },
         reason: report.reason,
         title: null,
         path: "/settings",

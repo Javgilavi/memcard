@@ -14,7 +14,7 @@ export function LogSaveDialog({
   reviewLocked,
 }: {
   gameTitle: string;
-  reviewLocked?: boolean;
+  reviewLocked?: "unverified" | "suspended" | null;
   platforms: { id: string; name: string }[];
   action: (state: FormState, data: FormData) => Promise<FormState>;
 }) {

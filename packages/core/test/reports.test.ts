@@ -12,6 +12,7 @@ import {
   exportAccountData,
   follow,
   getBadgeCounts,
+  getDecision,
   getGameStats,
   getList,
   getSave,
@@ -213,8 +214,10 @@ describe("moderating reports", () => {
       subject: "review",
       reason: "harassment",
       title: "Hades",
-      path: `/saves/${save.id}`,
       read: false,
+    });
+    expect(await getDecision(db, author.id, inbox[0]!.id)).toMatchObject({
+      path: `/saves/${save.id}`,
     });
     // Without the new tables (previews), listings ignore hiding.
     expect(await listGameReviews(db, game.id, { safety: false })).toHaveLength(1);
@@ -263,15 +266,13 @@ describe("moderating reports", () => {
     await expect(reportShelf(db, ana.id, list.id, "spam")).rejects.toMatchObject({
       code: "not_found",
     });
-    expect(await listInbox(db, owner.id, { community: false })).toMatchObject([
-      {
-        kind: "moderation",
-        subject: "shelf",
-        reason: "spam",
-        title: "Rude shelf",
-        path: `/u/owner/shelves/${list.id}`,
-      },
+    const inbox = await listInbox(db, owner.id, { community: false });
+    expect(inbox).toMatchObject([
+      { kind: "moderation", subject: "shelf", reason: "spam", title: "Rude shelf" },
     ]);
+    expect(await getDecision(db, owner.id, inbox[0]!.id)).toMatchObject({
+      path: `/u/owner/shelves/${list.id}`,
+    });
   });
 
   it("resets a profile's name, bio and picture to the defaults", async () => {
@@ -294,7 +295,7 @@ describe("moderating reports", () => {
     const [after] = await db.select().from(users).where(eq(users.id, owner.id));
     expect(after).toMatchObject({ name: "loud", bio: "", image: null });
     expect(await listInbox(db, owner.id, { community: false })).toMatchObject([
-      { kind: "moderation", subject: "profile", reason: "harassment", path: "/settings" },
+      { kind: "moderation", subject: "profile", reason: "harassment", title: null },
     ]);
   });
 

@@ -2,11 +2,11 @@ import type { DbOrTx } from "@memcard/db";
 import { games, libraryEntries, platforms, reviews, saves } from "@memcard/db/schema";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
-import { needsEmailVerification } from "./email-verification.ts";
 import { notFound } from "./errors.ts";
 import { type GameSummary, getGamesByIds } from "./games.ts";
 import type { ImportRow, ImportStatus } from "./import-file.ts";
 import { assertWithinLimit } from "./limits.ts";
+import { canPostPublicly } from "./standing.ts";
 import { recomputeGameStatsFor } from "./stats.ts";
 import { isoDate, latestAllowedDate, parse, ratingSchema } from "./validation.ts";
 
@@ -181,7 +181,7 @@ export interface ImportResult {
   byHand: number;
   /** Rows whose game isn't in the catalogue (removed since the preview, or a bad id). */
   unknown: number;
-  /** Reviews left out because the account hasn't verified its email (reviews are public). */
+  /** Reviews left out: they're public, and the account is suspended or hasn't verified its email. */
   reviewsHeld: number;
 }
 
@@ -198,9 +198,10 @@ export async function importRows(
 ): Promise<ImportResult> {
   const parsed = parse(confirmedImportSchema, input);
   await assertWithinLimit(db, userId, "import");
-  // Imported reviews are public like any other: an unverified account imports everything else.
+  // Imported reviews are public like any other: an unverified or suspended account imports
+  // everything else.
   const withReviews = parsed.filter((r) => r.review).length;
-  const holdReviews = withReviews > 0 && (await needsEmailVerification(db, userId));
+  const holdReviews = withReviews > 0 && !(await canPostPublicly(db, userId));
   const rows = holdReviews ? parsed.map((r) => ({ ...r, review: null })) : parsed;
   const reviewsHeld = holdReviews ? withReviews : 0;
   const firstPerGame = new Map<string, (typeof rows)[number]>();

@@ -169,6 +169,13 @@
       "when": 1798135189113,
       "tag": "0023_private_shelves",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798147533727,
+      "tag": "0024_suspensions_and_appeals",
+      "breakpoints": true
     }
   ]
 }

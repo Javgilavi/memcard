@@ -17,11 +17,11 @@ import {
 } from "drizzle-orm";
 import { z } from "zod";
 import { notBlockedWith } from "./blocks.ts";
-import { assertCanPostPublicly } from "./email-verification.ts";
 import { CoreError, forbidden, notFound } from "./errors.ts";
 import { type GameSummary, summaryColumns } from "./games.ts";
 import { assertWithinLimit } from "./limits.ts";
 import { shelfShown } from "./safety.ts";
+import { assertCanPostPublicly } from "./standing.ts";
 import { parse } from "./validation.ts";
 
 /**

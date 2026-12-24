@@ -1,7 +1,8 @@
-import { getFollowCounts, hasBlocked, isFollowing } from "@memcard/core";
+import { getFollowCounts, hasBlocked, isCommunityModerator, isFollowing } from "@memcard/core";
 import { avatarPresetFor } from "@memcard/core/avatars";
 import { getDb } from "@memcard/db";
 import { notFound } from "next/navigation";
+import { recordPath } from "@/components/moderation/labels";
 import { Avatar } from "@/components/profile/avatar";
 import { BlockButton } from "@/components/profile/block-button";
 import { FollowButton } from "@/components/profile/follow-button";
@@ -31,13 +32,14 @@ export default async function ProfileLayout({
   const viewer = await getViewer();
   const other = viewer && viewer.id !== profile.id ? viewer : null;
   const social = socialAvailable();
-  const [counts, network, following, followsYou, blocked] = await Promise.all([
+  const [counts, network, following, followsYou, blocked, moderator] = await Promise.all([
     loadCounts(profile.id),
     getFollowCounts(db, profile.id),
     other ? isFollowing(db, other.id, profile.id) : Promise.resolve(false),
     other ? isFollowing(db, profile.id, other.id) : Promise.resolve(false),
     // Only whether the viewer blocked them: being blocked is never shown.
     other && social ? hasBlocked(db, other.id, profile.id) : Promise.resolve(false),
+    other && social ? isCommunityModerator(db, other.id) : Promise.resolve(false),
   ]);
   const base = `/u/${profile.handle}`;
   // The band behind the avatar takes its colours; an uploaded picture gets the brand's.
@@ -121,6 +123,14 @@ export default async function ProfileLayout({
               </p>
             ) : null}
             {profile.bio ? <p className="max-w-prose">{profile.bio}</p> : null}
+            {moderator ? (
+              <Link
+                href={recordPath(profile.handle)}
+                className="inline-block text-sm font-semibold text-signal-text hover:underline"
+              >
+                {t("moderation.record")}
+              </Link>
+            ) : null}
             {other && social ? (
               <details className="text-sm">
                 <summary className="inline-flex min-h-6 cursor-pointer items-center text-ink-muted hover:text-ink">

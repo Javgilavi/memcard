@@ -5,6 +5,7 @@ import { Backdrop } from "@/components/layout/backdrop";
 import { Header } from "@/components/layout/header";
 import { ServiceWorker } from "@/components/layout/service-worker";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { SuspendedBanner } from "@/components/layout/suspended-banner";
 import { VerifyEmailBanner } from "@/components/layout/verify-email-banner";
 import { ToastProvider } from "@/components/ui/toast";
 import { t } from "@/lib/i18n";
@@ -49,9 +50,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Backdrop />
         <ToastProvider>
           <Header />
-          {/* Streams in, so the check never holds up a page. Only unverified new accounts see it. */}
+          {/* They stream in, so the checks never hold up a page. Hardly anyone sees one. */}
           <Suspense fallback={null}>
             <VerifyEmailBanner />
+          </Suspense>
+          <Suspense fallback={null}>
+            <SuspendedBanner />
           </Suspense>
           <main className="mx-auto max-w-6xl px-4 pt-5 pb-12 sm:pt-8 2xl:max-w-7xl">
             {children}

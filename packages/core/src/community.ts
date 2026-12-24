@@ -25,13 +25,14 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { assertNotBlocked, notBlockedWith } from "./blocks.ts";
-import { assertCanPostPublicly } from "./email-verification.ts";
 import { CoreError, forbidden, notFound } from "./errors.ts";
 import { isGoty, primaryGenreSlug } from "./games.ts";
 import { assertWithinLimit } from "./limits.ts";
 import { tellWriter } from "./notices.ts";
+import { assertCanPostPublicly, assertNotSuspended } from "./standing.ts";
 import { parse } from "./validation.ts";
 
 export const COMMUNITY_KINDS = ["debate", "question", "guide", "discovery"] as const;
@@ -435,6 +436,7 @@ export async function toggleCommunityBookmark(db: Db, userId: string, threadId: 
 
 export async function toggleCommunityHelpful(db: Db, userId: string, threadId: string) {
   await assertWithinLimit(db, userId, "community");
+  await assertNotSuspended(db, userId);
   const thread = await visibleThread(db, threadId);
   if (thread.kind !== "guide") throw new CoreError("invalid", "Only guides can be marked helpful.");
   if (thread.authorId === userId)
@@ -567,8 +569,10 @@ export async function markCommunityNotificationsRead(db: Db, userId: string) {
     .where(and(eq(communityNotifications.userId, userId), isNull(communityNotifications.readAt)));
 }
 
+/** Open reports of discussions and replies, oldest first, with what they say and who wrote it. */
 export async function listCommunityReports(db: DbOrTx, moderatorId: string) {
   if (!(await moderator(db, moderatorId))) throw forbidden();
+  const author = alias(users, "author");
   return db
     .select({
       id: communityReports.id,
@@ -578,10 +582,17 @@ export async function listCommunityReports(db: DbOrTx, moderatorId: string) {
       createdAt: communityReports.createdAt,
       reporterHandle: users.handle,
       threadTitle: communityThreads.title,
+      author: author.handle,
+      body: sql<string>`coalesce(${communityReplies.body}, ${communityThreads.body})`,
     })
     .from(communityReports)
     .innerJoin(users, eq(users.id, communityReports.reporterId))
     .innerJoin(communityThreads, eq(communityThreads.id, communityReports.threadId))
+    .leftJoin(communityReplies, eq(communityReplies.id, communityReports.replyId))
+    .innerJoin(
+      author,
+      eq(author.id, sql`coalesce(${communityReplies.authorId}, ${communityThreads.authorId})`),
+    )
     .where(isNull(communityReports.resolvedAt))
     .orderBy(asc(communityReports.createdAt))
     .limit(100);
@@ -621,7 +632,9 @@ export async function moderateCommunityReport(
         if (reply)
           await tellWriter(tx, {
             userId: reply.authorId,
+            moderatorId,
             subject: "reply",
+            targetId: report.replyId,
             reason: report.reason,
             title,
             path: `/community/${report.threadId}`,
@@ -634,7 +647,9 @@ export async function moderateCommunityReport(
         if (thread)
           await tellWriter(tx, {
             userId: thread.authorId,
+            moderatorId,
             subject: "thread",
+            targetId: report.threadId,
             reason: report.reason,
             title,
             path: null,
@@ -646,9 +661,17 @@ export async function moderateCommunityReport(
         .update(communityThreads)
         .set({ isLocked: true })
         .where(eq(communityThreads.id, report.threadId));
+    // Hidden, there's nothing left to decide about any report on it.
+    const same = and(
+      eq(communityReports.threadId, report.threadId),
+      report.replyId
+        ? eq(communityReports.replyId, report.replyId)
+        : isNull(communityReports.replyId),
+      isNull(communityReports.resolvedAt),
+    );
     await tx
       .update(communityReports)
       .set({ resolvedAt: new Date() })
-      .where(eq(communityReports.id, reportId));
+      .where(action === "hide" ? same : eq(communityReports.id, reportId));
   });
 }

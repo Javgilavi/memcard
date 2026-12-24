@@ -133,7 +133,7 @@ export async function importAction(rows: ConfirmedImportRow[]) {
       return {
         ok: false as const,
         message:
-          error.code === "rate_limited" || error.code === "unverified"
+          error.code === "rate_limited" || error.code === "unverified" || error.code === "suspended"
             ? coreErrorMessage(error)
             : t("import.failed"),
       };

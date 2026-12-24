@@ -1064,9 +1064,10 @@ export const userBlocks = pgTable(
 );
 
 /**
- * Tells a writer that moderators hid something of theirs, what and why (the
- * EU Digital Services Act's statement of reasons). Shown in their inbox. The
- * title is copied, since the thing itself is hidden or reset.
+ * What moderators decided about a player, and why (the EU Digital Services Act's statement of
+ * reasons): they hid something of theirs, or suspended the account. Shown in the player's inbox,
+ * where they can ask once for another look; the answer lands in the same row. The title is copied,
+ * since the thing itself is hidden or reset.
  */
 export const moderationNotices = pgTable(
   "moderation_notices",
@@ -1076,17 +1077,78 @@ export const moderationNotices = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     subject: text("subject", {
-      enum: ["review", "shelf", "profile", "comment", "shelf_comment", "thread", "reply"],
+      enum: [
+        "review",
+        "shelf",
+        "profile",
+        "comment",
+        "shelf_comment",
+        "thread",
+        "reply",
+        "account",
+      ],
     }).notNull(),
+    /**
+     * What it's about: the review's save, the shelf, comment, thread, reply or suspension. Null for
+     * a profile (the player says which) and on notices from before appeals.
+     */
+    targetId: uuid("target_id"),
     reason: communityReportReason("reason").notNull(),
     /** What it was about: the game, the shelf's or thread's title; null for a spoiler title. */
     title: text("title"),
     /** Where the writer can see it, if it still has a page. */
     path: text("path"),
+    /** A reset profile's name and bio, to give back if the decision was wrong. */
+    removed: jsonb("removed").$type<{ name: string; bio: string }>(),
+    /** Who decided. Never shown to the player. */
+    moderatorId: text("moderator_id").references(() => users.id, { onDelete: "set null" }),
+    /** The player's side, when they ask for another look. Once per decision. */
+    appeal: text("appeal"),
+    appealedAt: timestamp("appealed_at", { withTimezone: true }),
+    /** What moderators answered (the text is optional), and who. */
+    answer: text("answer"),
+    answeredAt: timestamp("answered_at", { withTimezone: true }),
+    answeredBy: text("answered_by").references(() => users.id, { onDelete: "set null" }),
+    /** Moderators took the decision back, after an appeal or by themselves. */
+    undoneAt: timestamp("undone_at", { withTimezone: true }),
     readAt: timestamp("read_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("moderation_notices_user_idx").on(t.userId, t.readAt, t.createdAt)],
+  (t) => [
+    index("moderation_notices_user_idx").on(t.userId, t.readAt, t.createdAt),
+    index("moderation_notices_appeals_idx")
+      .on(t.appealedAt)
+      .where(sql`${t.appealedAt} is not null and ${t.answeredAt} is null`),
+  ],
+);
+
+/**
+ * Accounts moderators suspended, for a while or until they lift it. A suspended player keeps their
+ * diary but can't write in public, like or follow (core/suspensions.ts). Rows stay as the history
+ * of an account that keeps breaking the rules.
+ */
+export const userSuspensions = pgTable(
+  "user_suspensions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    moderatorId: text("moderator_id").references(() => users.id, { onDelete: "set null" }),
+    reason: communityReportReason("reason").notNull(),
+    /** What moderators want the player to know, in their own words. */
+    note: text("note").notNull().default(""),
+    /** When it runs out by itself; null: it lasts until a moderator lifts it. */
+    until: timestamp("until", { withTimezone: true }),
+    /** When a moderator lifted it, or replaced it with another. */
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("user_suspensions_user_idx").on(t.userId, t.createdAt),
+    // One at a time.
+    uniqueIndex("user_suspensions_open_once").on(t.userId).where(sql`${t.endedAt} is null`),
+  ],
 );
 
 // Daily puzzles are published once per UTC date. The answer never leaves the server

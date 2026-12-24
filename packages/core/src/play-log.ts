@@ -1,10 +1,10 @@
 import type { DbOrTx } from "@memcard/db";
 import { games, libraryEntries, playSessions, saves } from "@memcard/db/schema";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { assertCanPostPublicly } from "./email-verification.ts";
 import { notFound } from "./errors.ts";
 import { outerGameId, summaryColumns } from "./games.ts";
 import { assertWithinLimit } from "./limits.ts";
+import { assertCanPostPublicly } from "./standing.ts";
 import { recomputeGameStats } from "./stats.ts";
 import { writeStatus } from "./status.ts";
 import { type PlaySessionInput, parse, playSessionInputSchema } from "./validation.ts";
