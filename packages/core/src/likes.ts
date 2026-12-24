@@ -1,10 +1,16 @@
 import type { DbOrTx } from "@memcard/db";
-import { reviewLikes, reviews, saves } from "@memcard/db/schema";
+import { listLikes, lists, reviewLikes, reviews, saves } from "@memcard/db/schema";
 import { and, count, eq, inArray, sql } from "drizzle-orm";
+import { z } from "zod";
 import { assertNotBlocked } from "./blocks.ts";
 import { CoreError, notFound } from "./errors.ts";
 import { assertWithinLimit } from "./limits.ts";
 import { notify, withdrawNotification } from "./notifications.ts";
+
+/**
+ * Likes on written reviews and on shelves. One per person; nobody can like
+ * their own. The review's author or the shelf's owner hears about it once.
+ */
 
 /** The review's author, with the review locked until the transaction ends so it can't vanish mid-like. */
 async function reviewAuthor(db: DbOrTx, saveId: string) {
@@ -55,7 +61,56 @@ export async function unlikeReview(db: DbOrTx, userId: string, saveId: string) {
   });
 }
 
-export interface ReviewLikes {
+/** The shelf's owner, with the shelf locked until the transaction ends. */
+async function shelfOwner(db: DbOrTx, listId: string) {
+  if (!z.uuid().safeParse(listId).success) throw notFound("Shelf");
+  const [row] = await db
+    .select({ ownerId: lists.userId })
+    .from(lists)
+    .where(and(eq(lists.id, listId), eq(lists.isHidden, false)))
+    .for("share");
+  if (!row) throw notFound("Shelf");
+  return row.ownerId;
+}
+
+/** Likes a shelf and tells its owner. Liking it again changes nothing. */
+export async function likeList(db: DbOrTx, userId: string, listId: string) {
+  await assertWithinLimit(db, userId, "like");
+  await db.transaction(async (tx) => {
+    const ownerId = await shelfOwner(tx, listId);
+    if (ownerId === userId) throw new CoreError("invalid", "You can't like your own shelf");
+    await assertNotBlocked(tx, userId, ownerId);
+    const added = await tx
+      .insert(listLikes)
+      .values({ listId, userId })
+      .onConflictDoNothing()
+      .returning({ listId: listLikes.listId });
+    if (added.length)
+      await notify(tx, { userId: ownerId, actorId: userId, kind: "shelf_like", listId });
+  });
+}
+
+export async function unlikeList(db: DbOrTx, userId: string, listId: string) {
+  await assertWithinLimit(db, userId, "like");
+  await db.transaction(async (tx) => {
+    const ownerId = await shelfOwner(tx, listId).catch(() => null);
+    // No shelf: its likes and their notifications are already gone with it.
+    if (!ownerId) return;
+    const removed = await tx
+      .delete(listLikes)
+      .where(and(eq(listLikes.listId, listId), eq(listLikes.userId, userId)))
+      .returning({ listId: listLikes.listId });
+    if (removed.length)
+      await withdrawNotification(tx, {
+        userId: ownerId,
+        actorId: userId,
+        kind: "shelf_like",
+        listId,
+      });
+  });
+}
+
+export interface Likes {
   count: number;
   /** Whether the viewer has liked it. */
   liked: boolean;
@@ -66,7 +121,7 @@ export async function getReviewLikes(
   db: DbOrTx,
   saveIds: string[],
   viewerId?: string | null,
-): Promise<Map<string, ReviewLikes>> {
+): Promise<Map<string, Likes>> {
   if (saveIds.length === 0) return new Map();
   const rows = await db
     .select({
@@ -80,4 +135,22 @@ export async function getReviewLikes(
     .where(inArray(reviewLikes.saveId, [...new Set(saveIds)]))
     .groupBy(reviewLikes.saveId);
   return new Map(rows.map((r) => [r.saveId, { count: r.count, liked: Boolean(r.liked) }]));
+}
+
+/** A shelf's like count, and whether the viewer is one of them. */
+export async function getListLikes(
+  db: DbOrTx,
+  listId: string,
+  viewerId?: string | null,
+): Promise<Likes> {
+  const [row] = await db
+    .select({
+      count: count(),
+      liked: viewerId
+        ? sql<boolean | null>`bool_or(${listLikes.userId} = ${viewerId})`
+        : sql<boolean>`false`,
+    })
+    .from(listLikes)
+    .where(eq(listLikes.listId, listId));
+  return { count: row?.count ?? 0, liked: Boolean(row?.liked) };
 }

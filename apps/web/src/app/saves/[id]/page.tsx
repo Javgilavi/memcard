@@ -11,11 +11,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { z } from "zod";
+import { Comments } from "@/components/comments/comments";
 import { GameCard } from "@/components/game/game-card";
 import { RatingBlocks } from "@/components/game/rating-blocks";
 import { Avatar } from "@/components/profile/avatar";
 import { SessionHours } from "@/components/profile/session-hours";
-import { Comments } from "@/components/save/comments";
 import { ReviewLike } from "@/components/save/review-like";
 import { SessionForm } from "@/components/save/session-form";
 import { SessionNote } from "@/components/save/session-note";
@@ -106,8 +106,8 @@ export default async function SavePage({ params }: Props) {
   const [likes, comments, commentCounts, moderator, blocked] = social
     ? await Promise.all([
         getReviewLikes(db, [save.id], viewer?.id),
-        listComments(db, save.id, { viewerId: viewer?.id }),
-        getCommentCounts(db, [save.id]),
+        listComments(db, { saveId: save.id }, { viewerId: viewer?.id }),
+        getCommentCounts(db, { saveIds: [save.id] }),
         viewer ? isCommunityModerator(db, viewer.id) : Promise.resolve(false),
         viewer && !isOwner ? isBlockedEitherWay(db, viewer.id, save.author.id) : false,
       ])
@@ -206,11 +206,11 @@ export default async function SavePage({ params }: Props) {
 
         {comments ? (
           <Comments
-            saveId={save.id}
+            place={{ saveId: save.id }}
             comments={comments}
             total={commentCounts?.get(save.id) ?? comments.length}
             viewer={viewer}
-            reviewAuthorId={save.author.id}
+            ownerId={save.author.id}
             moderator={moderator}
             blocked={blocked}
           />

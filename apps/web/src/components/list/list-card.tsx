@@ -1,7 +1,7 @@
 import type { ListPreview } from "@memcard/core";
 import Link from "@/components/ui/link";
 import { formatDate } from "@/lib/format";
-import { t } from "@/lib/i18n";
+import { t, tn } from "@/lib/i18n";
 import { MiniCard } from "../game/game-card";
 import { Mono } from "../ui/primitives";
 
@@ -26,19 +26,19 @@ export function ListCard({
       href={href}
       className="notch group flex h-full flex-col gap-3 border border-line bg-surface p-3 transition hover:border-ink-muted"
     >
-      <div className="flex gap-1.5" aria-hidden="true">
+      <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">
         {slots.map((game, i) =>
           game ? (
             <MiniCard
               key={game.id}
               game={game}
-              className="w-1/4"
+              className="w-full"
               // A quarter of the card: about 80px on a phone, less in wider grids.
               sizes="(min-width: 640px) 64px, 25vw"
             />
           ) : (
             // biome-ignore lint/suspicious/noArrayIndexKey: empty slots have nothing else to key on
-            <div key={`empty-${i}`} className="notch-sm aspect-[3/4] w-1/4 bg-ink/5" />
+            <div key={`empty-${i}`} className="notch-sm aspect-[3/4] bg-ink/5" />
           ),
         )}
       </div>
@@ -53,6 +53,8 @@ export function ListCard({
           {[
             gameCount(list.count),
             list.ranked ? t("lists.rankedBadge") : null,
+            list.likes ? tn("likes.count", list.likes) : null,
+            list.comments ? tn("comments.count", list.comments) : null,
             list.isHidden ? t("safety.hiddenBadge") : null,
           ]
             .filter(Boolean)

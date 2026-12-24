@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "@/components/ui/link";
 import { formatDate } from "@/lib/format";
-import { t } from "@/lib/i18n";
+import { tn } from "@/lib/i18n";
 import { GameCard } from "../game/game-card";
 import { RatingBlocks } from "../game/rating-blocks";
 import { Avatar } from "../profile/avatar";
@@ -65,7 +65,7 @@ export function ReviewCard({
               href={`/saves/${review.saveId}#comments`}
               className="inline-flex min-h-6 items-center font-mono text-xs text-ink-muted hover:text-ink"
             >
-              {comments === 1 ? t("comments.countOne") : t("comments.count", { count: comments })}
+              {tn("comments.count", comments)}
             </Link>
           ) : null}
         </div>

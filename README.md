@@ -58,7 +58,7 @@ finish date.
 
 **Together**
 - **Follow friends** and see what they finish and what they thought, in your home feed.
-- **Like and comment on reviews**, with notifications, and an optional **weekly email**.
+- **Like and comment on reviews and shelves**, with notifications, and an optional **weekly email**.
 - **Community:** discussions about each game (debates, questions, guides), with accepted answers
   and spoiler covers.
 - **Daily games:** guess the game from a word, written clues or a hidden cover, and climb the

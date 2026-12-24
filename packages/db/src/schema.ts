@@ -668,14 +668,32 @@ export const reviewLikes = pgTable(
   ],
 );
 
-/** A comment under a written review. Moderators can hide one that was reported. */
+/** A like on a shelf, on the same terms as on a review. */
+export const listLikes = pgTable(
+  "list_likes",
+  {
+    listId: uuid("list_id")
+      .notNull()
+      .references(() => lists.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.listId, t.userId] }), index("list_likes_user_idx").on(t.userId)],
+);
+
+/**
+ * A comment under a written review or a shelf: exactly one of `saveId` and
+ * `listId` is set. Moderators can hide one that was reported. (The table is
+ * named after what it held first.)
+ */
 export const reviewComments = pgTable(
   "review_comments",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    saveId: uuid("save_id")
-      .notNull()
-      .references(() => reviews.saveId, { onDelete: "cascade" }),
+    saveId: uuid("save_id").references(() => reviews.saveId, { onDelete: "cascade" }),
+    listId: uuid("list_id").references(() => lists.id, { onDelete: "cascade" }),
     authorId: text("author_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -686,14 +704,16 @@ export const reviewComments = pgTable(
   },
   (t) => [
     index("review_comments_save_idx").on(t.saveId, t.createdAt),
+    index("review_comments_list_idx").on(t.listId, t.createdAt),
     index("review_comments_author_idx").on(t.authorId, t.createdAt),
+    check("review_comments_one_subject", sql`num_nonnulls(${t.saveId}, ${t.listId}) = 1`),
   ],
 );
 
 /**
  * Someone did something that concerns a player: liked or commented on their
- * review, replied where they commented, or followed them. Community replies have their own table and are merged in
- * when the inbox is read.
+ * review or shelf, answered where they commented, or followed them.
+ * Community replies have their own table and are merged in when the inbox is read.
  */
 export const notifications = pgTable(
   "notifications",
@@ -706,10 +726,19 @@ export const notifications = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     kind: text("kind", {
-      enum: ["review_like", "follow", "review_comment", "comment_reply"],
+      enum: [
+        "review_like",
+        "follow",
+        "review_comment",
+        "comment_reply",
+        "shelf_like",
+        "shelf_comment",
+        "shelf_comment_reply",
+      ],
     }).notNull(),
-    /** The review: removing it takes its notifications with it. */
+    /** The review or shelf: removing it takes its notifications with it. */
     saveId: uuid("save_id").references(() => reviews.saveId, { onDelete: "cascade" }),
+    listId: uuid("list_id").references(() => lists.id, { onDelete: "cascade" }),
     /** The comment, for comment notifications: deleting it takes them back. */
     commentId: uuid("comment_id").references(() => reviewComments.id, { onDelete: "cascade" }),
     readAt: timestamp("read_at", { withTimezone: true }),
@@ -717,13 +746,14 @@ export const notifications = pgTable(
   },
   (t) => [
     index("notifications_user_idx").on(t.userId, t.readAt, t.createdAt),
-    // For deletes cascading from a user or a review.
+    // For deletes cascading from a user, a review or a shelf.
     index("notifications_actor_idx").on(t.actorId),
     index("notifications_save_idx").on(t.saveId),
+    index("notifications_list_idx").on(t.listId),
     index("notifications_comment_idx").on(t.commentId),
     // Liking, unliking and liking again (or following twice) never stacks up notifications.
     unique("notifications_once")
-      .on(t.userId, t.actorId, t.kind, t.saveId, t.commentId)
+      .on(t.userId, t.actorId, t.kind, t.saveId, t.listId, t.commentId)
       .nullsNotDistinct(),
   ],
 );
@@ -1044,7 +1074,7 @@ export const moderationNotices = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     subject: text("subject", {
-      enum: ["review", "shelf", "profile", "comment", "thread", "reply"],
+      enum: ["review", "shelf", "profile", "comment", "shelf_comment", "thread", "reply"],
     }).notNull(),
     reason: communityReportReason("reason").notNull(),
     /** What it was about: the game, the shelf's or thread's title; null for a spoiler title. */

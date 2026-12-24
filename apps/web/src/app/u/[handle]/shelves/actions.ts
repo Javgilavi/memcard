@@ -5,17 +5,19 @@ import {
   createList,
   deleteList,
   isCoreError,
+  likeList,
   moveListItem,
   removeFromList,
   reportShelf,
   setListItemNote,
+  unlikeList,
   updateList,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { type FormState, formString, toFormState } from "@/lib/actions";
-import { requireViewer } from "@/lib/session";
+import { coreErrorMessage, type FormState, formString, toFormState } from "@/lib/actions";
+import { getViewer, requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 import { clearAllCopies } from "@/lib/visitor-copies";
 
@@ -123,6 +125,20 @@ export async function toggleGameInListAction(
   );
   refresh(viewer.handle);
   revalidatePath(`/games/${slug}`);
+}
+
+/** Likes or unlikes a shelf. The button shows the change at once, so nothing is re-rendered. */
+export async function setShelfLikedAction(listId: string, liked: boolean) {
+  const viewer = await getViewer();
+  // Server actions are public endpoints: check what arrives, not what the button sends.
+  if (!viewer || !socialAvailable() || typeof liked !== "boolean") return { ok: false };
+  try {
+    await (liked ? likeList : unlikeList)(getDb(), viewer.id, String(listId));
+  } catch (error) {
+    if (isCoreError(error)) return { ok: false, message: coreErrorMessage(error) };
+    throw error;
+  }
+  return { ok: true };
 }
 
 export async function reportShelfAction(

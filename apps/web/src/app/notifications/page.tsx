@@ -21,10 +21,14 @@ export const metadata: Metadata = { title: t("inbox.title"), robots: { index: fa
 function describeNotice(item: Extract<InboxItem, { kind: "moderation" }>) {
   const reason = t(`safety.reasons.${item.reason}`);
   if (item.subject === "profile") return t("inbox.moderationProfile", { reason });
+  const what = item.subject === "shelf_comment" ? "shelfComment" : item.subject;
   return item.title
-    ? t(`inbox.notice.${item.subject}`, { title: item.title, reason })
-    : t(`inbox.notice.${item.subject}Untitled`, { reason });
+    ? t(`inbox.notice.${what}`, { title: item.title, reason })
+    : t(`inbox.notice.${what}Untitled`, { reason });
 }
+
+const shelfPath = (shelf: { id: string; owner: string }) =>
+  `/u/${encodeURIComponent(shelf.owner)}/shelves/${shelf.id}`;
 
 /** Where a notification leads, and what it says. */
 function describe(item: InboxItem): { href: string | null; text: string } {
@@ -45,6 +49,21 @@ function describe(item: InboxItem): { href: string | null; text: string } {
       return {
         href: `/saves/${item.saveId}#comments`,
         text: t("inbox.commentReply", { name, title: item.game.title }),
+      };
+    case "shelf_like":
+      return {
+        href: shelfPath(item.shelf),
+        text: t("inbox.shelfLike", { name, title: item.shelf.title }),
+      };
+    case "shelf_comment":
+      return {
+        href: `${shelfPath(item.shelf)}#comments`,
+        text: t("inbox.shelfComment", { name, title: item.shelf.title }),
+      };
+    case "shelf_comment_reply":
+      return {
+        href: `${shelfPath(item.shelf)}#comments`,
+        text: t("inbox.shelfCommentReply", { name, title: item.shelf.title }),
       };
     case "follow":
       return {

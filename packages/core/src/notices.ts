@@ -9,6 +9,7 @@ export const NOTICE_SUBJECTS: NoticeSubject[] = [
   "shelf",
   "profile",
   "comment",
+  "shelf_comment",
   "thread",
   "reply",
 ];

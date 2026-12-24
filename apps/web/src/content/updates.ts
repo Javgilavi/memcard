@@ -34,6 +34,20 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-24-shelf-likes-and-comments",
+    date: "2026-12-24",
+    title: "Likes and comments on shelves",
+    lines: [
+      "Like someone's shelf, or talk about it: suggest a game, argue about the ranking, say thanks.",
+      "The shelf's owner gets a notification, and so do you when they answer.",
+      "As on reviews, comments can be marked as spoilers, edited, deleted and reported.",
+    ],
+    links: [
+      { label: "Your shelves", href: "me:/shelves" },
+      { label: "Browse games", href: "/games" },
+    ],
+  },
+  {
     id: "2026-12-23-your-week",
     date: "2026-12-23",
     title: "Your week, notes on Steam sessions, and a new email address",
@@ -316,10 +330,6 @@ export const changelog: ChangelogEntry[] = [
 
 export const roadmap: Record<RoadmapStage, RoadmapItem[]> = {
   next: [
-    {
-      title: "Comments on shelves",
-      body: "Talk about a shelf the way you can talk about a review.",
-    },
     {
       title: "Fairer moderation",
       body: "Suspending accounts that keep breaking the rules, and a way to appeal a decision.",
