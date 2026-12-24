@@ -41,6 +41,7 @@ export const changelog: ChangelogEntry[] = [
       "Like someone's shelf, or talk about it: suggest a game, argue about the ranking, say thanks.",
       "The shelf's owner gets a notification, and so do you when they answer.",
       "As on reviews, comments can be marked as spoilers, edited, deleted and reported.",
+      "A shelf without a ranking or notes now shows its games as covers.",
     ],
     links: [
       { label: "Your shelves", href: "me:/shelves" },

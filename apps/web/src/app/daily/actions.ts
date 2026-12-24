@@ -7,7 +7,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { dailyAvailable } from "@/lib/daily-availability";
-import { DAILY_DISMISSED_COOKIE } from "@/lib/daily-banner";
+import { DAILY_HIDDEN_COOKIE, DAILY_HIDDEN_SECONDS } from "@/lib/daily-banner";
 import { requireViewer } from "@/lib/session";
 import { selectedDailyDay } from "./day";
 
@@ -37,14 +37,15 @@ export async function resetDailyProgressAction() {
   revalidatePath("/daily");
 }
 
-/** Hides Home's daily banner until the next puzzle (DailyBanner's close button). */
+/**
+ * Hides Home's daily banner until the next puzzle, for a click on its close button before the
+ * page's script has loaded. After that, DailyBanner writes the same cookie in the browser.
+ */
 export async function hideDailyBannerAction(day: string) {
   if (!isValidDay(day)) return;
-  (await cookies()).set(DAILY_DISMISSED_COOKIE, day, {
+  (await cookies()).set(DAILY_HIDDEN_COOKIE, day, {
     path: "/",
-    maxAge: 60 * 60 * 26,
+    maxAge: DAILY_HIDDEN_SECONDS,
     sameSite: "lax",
-    httpOnly: true,
   });
-  revalidatePath("/");
 }

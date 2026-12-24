@@ -32,7 +32,7 @@ import { PageTransition } from "@/components/ui/transitions";
 import { cachedHomeRows, cachedVisitorSections } from "@/lib/catalogue-cache";
 import { communityAvailable } from "@/lib/community-availability";
 import { dailyAvailable } from "@/lib/daily-availability";
-import { DAILY_DISMISSED_COOKIE } from "@/lib/daily-banner";
+import { DAILY_HIDDEN_COOKIE } from "@/lib/daily-banner";
 import { t } from "@/lib/i18n";
 import { refreshAccountsAfter } from "@/lib/integrations";
 import { getViewer } from "@/lib/session";
@@ -215,7 +215,7 @@ export default async function HomePage() {
   const showDaily =
     viewer &&
     dailyAvailable() &&
-    (await cookies()).get(DAILY_DISMISSED_COOKIE)?.value !== today &&
+    (await cookies()).get(DAILY_HIDDEN_COOKIE)?.value !== today &&
     !(await finishedDaily(db, viewer.id, today));
   const likes = safety
     ? await getReviewLikes(

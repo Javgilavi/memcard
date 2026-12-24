@@ -35,8 +35,22 @@ test("the daily banner hides once closed for the day", async ({ page }) => {
   await page.goto("/");
   const banner = page.getByRole("region", { name: "Daily" });
   await expect(banner).toBeVisible();
+  // The browser remembers it: no request, so nothing for a quick reload to cut short.
+  const posts: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST") posts.push(request.url());
+  });
   await banner.getByRole("button", { name: "Hide for today" }).click();
   await expect(banner).toBeHidden();
   await page.reload();
-  await expect(page.getByRole("region", { name: "Daily" })).toBeHidden();
+  await expect(page.getByRole("link", { name: "+ Log" }).first()).toBeVisible();
+  await expect(banner).toBeHidden();
+  expect(posts).toEqual([]);
+
+  // Nor does it come back with the browser's Back button.
+  await page.getByRole("navigation").getByRole("link", { name: "Browse" }).first().click();
+  await expect(page).toHaveURL(/\/games$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(banner).toBeHidden();
 });
