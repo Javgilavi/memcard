@@ -1,4 +1,4 @@
-import { type InboxItem, inboxIds, listInbox } from "@memcard/core";
+import { countModerationWork, type InboxItem, inboxIds, listInbox } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -9,30 +9,33 @@ import Link from "@/components/ui/link";
 import { buttonClass } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { communityAvailable } from "@/lib/community-availability";
+import { describeDecision } from "@/lib/decisions";
 import { formatRelative } from "@/lib/format";
-import { t } from "@/lib/i18n";
+import { t, tn } from "@/lib/i18n";
 import { requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 import { markInboxReadAction } from "./actions";
 
 export const metadata: Metadata = { title: t("inbox.title"), robots: { index: false } };
 
-/** What a moderators' notice says: what was hidden, and why (the DSA's statement of reasons). */
-function describeNotice(item: Extract<InboxItem, { kind: "moderation" }>) {
-  const reason = t(`safety.reasons.${item.reason}`);
-  if (item.subject === "profile") return t("inbox.moderationProfile", { reason });
-  const what = item.subject === "shelf_comment" ? "shelfComment" : item.subject;
-  return item.title
-    ? t(`inbox.notice.${what}`, { title: item.title, reason })
-    : t(`inbox.notice.${what}Untitled`, { reason });
-}
-
 const shelfPath = (shelf: { id: string; owner: string }) =>
   `/u/${encodeURIComponent(shelf.owner)}/shelves/${shelf.id}`;
 
-/** Where a notification leads, and what it says. */
-function describe(item: InboxItem): { href: string | null; text: string } {
-  if (item.kind === "moderation") return { href: item.path, text: describeNotice(item) };
+/** Where a notification leads, what it says, and what it's about if that needs a line of its own. */
+function describe(item: InboxItem): { href: string; text: string; about?: string } {
+  if (item.kind === "moderation") {
+    const href = `/notifications/${item.id}`;
+    const decision = describeDecision(item);
+    if (item.state === "decided") return { href, text: decision };
+    // The one that replaced it has its own notification: that's the news.
+    if (item.state === "replaced")
+      return { href, text: decision, about: t("inbox.moderationReplaced") };
+    return {
+      href,
+      text: t(item.state === "kept" ? "inbox.moderationKept" : "inbox.moderationUndone"),
+      about: decision,
+    };
+  }
   const name = item.actor.name;
   switch (item.kind) {
     case "review_like":
@@ -89,13 +92,29 @@ function describe(item: InboxItem): { href: string | null; text: string } {
 export default async function NotificationsPage() {
   if (!socialAvailable()) notFound();
   const viewer = await requireViewer("/notifications");
-  const items = await listInbox(getDb(), viewer.id, { community: communityAvailable() });
+  const db = getDb();
+  const community = communityAvailable();
+  const [items, waiting] = await Promise.all([
+    listInbox(db, viewer.id, { community }),
+    community ? countModerationWork(db, viewer.id) : 0,
+  ]);
   const unread = items.filter((item) => !item.read);
 
   return (
     <PageTransition>
       <div className="mx-auto max-w-2xl space-y-6">
         <h1 className="font-display text-3xl font-bold">{t("inbox.title")}</h1>
+        {waiting > 0 ? (
+          <p className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border border-signal bg-surface px-4 py-3">
+            <span className="font-medium">{tn("moderation.waiting", waiting)}</span>
+            <Link
+              href="/community/moderation"
+              className="text-sm font-semibold text-signal-text underline hover:no-underline"
+            >
+              {t("moderation.review")}
+            </Link>
+          </p>
+        ) : null}
         {items.length === 0 ? (
           <EmptyState
             title={t("inbox.emptyTitle")}
@@ -109,7 +128,7 @@ export default async function NotificationsPage() {
         ) : (
           <ol className="divide-y divide-line border border-line bg-surface">
             {items.map((item) => {
-              const { href, text } = describe(item);
+              const { href, text, about } = describe(item);
               return (
                 <li
                   key={`${item.kind}-${item.id}`}
@@ -131,24 +150,16 @@ export default async function NotificationsPage() {
                         {t("inbox.moderationFrom")}
                       </p>
                     ) : null}
-                    {href ? (
-                      <Link
-                        href={href}
-                        className="font-medium break-words outline-none after:absolute after:inset-0 hover:text-signal-text"
-                      >
-                        {item.read ? null : (
-                          <span className="sr-only">{t("inbox.unreadPrefix")} </span>
-                        )}
-                        {text}
-                      </Link>
-                    ) : (
-                      <p className="font-medium break-words">
-                        {item.read ? null : (
-                          <span className="sr-only">{t("inbox.unreadPrefix")} </span>
-                        )}
-                        {text}
-                      </p>
-                    )}
+                    <Link
+                      href={href}
+                      className="font-medium break-words outline-none after:absolute after:inset-0 hover:text-signal-text"
+                    >
+                      {item.read ? null : (
+                        <span className="sr-only">{t("inbox.unreadPrefix")} </span>
+                      )}
+                      {text}
+                    </Link>
+                    {about ? <p className="text-sm break-words text-ink-muted">{about}</p> : null}
                     <p className="font-mono text-xs text-ink-muted">
                       <time dateTime={item.createdAt.toISOString()}>
                         {formatRelative(item.createdAt)}

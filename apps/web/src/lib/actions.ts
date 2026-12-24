@@ -12,10 +12,11 @@ export type FormState = {
 /** With what was typed, for the form to keep after a failure (React empties it). */
 export type DraftState = (NonNullable<FormState> & { draft?: string }) | null;
 
-/** What to tell the player about an expected failure: limits and verification get our own wording. */
+/** What to tell the player about an expected failure: limits, verification and suspensions get our own wording. */
 export function coreErrorMessage(error: CoreError) {
   if (error.code === "rate_limited") return t("errors.rateLimited");
   if (error.code === "unverified") return t("errors.unverified");
+  if (error.code === "suspended") return t("errors.suspended");
   return error.message;
 }
 

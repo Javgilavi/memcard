@@ -7,6 +7,7 @@ import { CoreError, notFound } from "./errors.ts";
 import { assertWithinLimit } from "./limits.ts";
 import { notify, withdrawNotification } from "./notifications.ts";
 import { shelfShown } from "./safety.ts";
+import { assertNotSuspended } from "./standing.ts";
 
 /**
  * Likes on written reviews and on shelves. One per person; nobody can like
@@ -28,6 +29,7 @@ async function reviewAuthor(db: DbOrTx, saveId: string) {
 /** Likes a written review and tells its author. Liking it again changes nothing. */
 export async function likeReview(db: DbOrTx, userId: string, saveId: string) {
   await assertWithinLimit(db, userId, "like");
+  await assertNotSuspended(db, userId);
   await db.transaction(async (tx) => {
     const authorId = await reviewAuthor(tx, saveId);
     if (authorId === userId) throw new CoreError("invalid", "You can't like your own review");
@@ -77,6 +79,7 @@ async function shelfOwner(db: DbOrTx, listId: string) {
 /** Likes a shelf and tells its owner. Liking it again changes nothing. */
 export async function likeList(db: DbOrTx, userId: string, listId: string) {
   await assertWithinLimit(db, userId, "like");
+  await assertNotSuspended(db, userId);
   await db.transaction(async (tx) => {
     const ownerId = await shelfOwner(tx, listId);
     if (ownerId === userId) throw new CoreError("invalid", "You can't like your own shelf");

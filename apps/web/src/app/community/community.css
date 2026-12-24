@@ -524,12 +524,6 @@
   margin-top: 0.45rem;
   font-size: clamp(2.2rem, 6vw, 3.5rem);
 }
-/* Moderation sections: room above each heading so it doesn't run into the box before it. */
-.community-simple-page > h2 {
-  margin: 2rem 0 0.75rem;
-  font-size: 1.25rem;
-  font-weight: 700;
-}
 .community-form-intro {
   margin: 0.65rem 0 1.5rem;
   color: var(--ink-muted);
@@ -969,8 +963,7 @@
   margin-top: 0.35rem;
   font-size: clamp(2.2rem, 6vw, 3.4rem);
 }
-.community-notification-list,
-.community-report-list {
+.community-notification-list {
   display: grid;
   gap: 0.65rem;
   margin-top: 1.5rem;
@@ -1009,42 +1002,6 @@
 .community-notification-list time {
   color: var(--ink-muted);
   font-size: 0.73rem;
-}
-.community-report-list li {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1rem;
-  border: 1px solid var(--line);
-  border-radius: 0.35rem;
-  background: var(--surface);
-}
-.community-report-list li > div {
-  display: grid;
-  gap: 0.3rem;
-}
-.community-report-list li strong {
-  color: var(--signal-text);
-  text-transform: uppercase;
-}
-.community-report-list li small {
-  color: var(--ink-muted);
-}
-.community-report-list form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.7rem;
-}
-.community-report-list button {
-  padding: 0.4rem 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: 0.25rem;
-  font-size: 0.75rem;
-}
-.community-report-list button:hover {
-  border-color: var(--signal);
 }
 @media (max-width: 850px) {
   .community-layout,

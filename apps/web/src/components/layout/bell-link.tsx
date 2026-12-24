@@ -7,19 +7,25 @@ import { t } from "@/lib/i18n";
 /** Fired by the inbox once it has marked notifications read, so the bell clears without a reload. */
 export const INBOX_READ_EVENT = "memcard:inbox-read";
 
-/** The bell link: its badge and its label follow the unread count. */
-export function BellLink({ unread }: { unread: number }) {
-  const [count, setCount] = useState(unread);
-  useEffect(() => setCount(unread), [unread]);
+/** The bell link: its badge and its label follow the unread count, and what waits for a moderator. */
+export function BellLink({ unread, waiting }: { unread: number; waiting: number }) {
+  const [left, setLeft] = useState(unread);
+  const count = left + waiting;
+  const badge = count > 9 ? "9+" : String(count);
+  useEffect(() => setLeft(unread), [unread]);
   useEffect(() => {
-    const clear = () => setCount(0);
+    const clear = () => setLeft(0);
     window.addEventListener(INBOX_READ_EVENT, clear);
     return () => window.removeEventListener(INBOX_READ_EVENT, clear);
   }, []);
   return (
     <Link
       href="/notifications"
-      aria-label={count > 0 ? t("inbox.bellUnread", { count }) : t("inbox.title")}
+      aria-label={
+        count > 0
+          ? t(waiting > 0 ? "inbox.bellWaiting" : "inbox.bellUnread", { count: badge })
+          : t("inbox.title")
+      }
       className="relative grid size-9 shrink-0 place-items-center rounded-sm text-ink-muted transition hover:bg-ink/5 hover:text-ink"
     >
       <svg
@@ -40,7 +46,7 @@ export function BellLink({ unread }: { unread: number }) {
           aria-hidden="true"
           className="absolute -top-0.5 -right-0.5 min-w-[1.1rem] rounded-full bg-signal px-1 text-center font-mono text-[10px] leading-[1.1rem] font-bold text-on-signal"
         >
-          {count > 9 ? "9+" : count}
+          {badge}
         </span>
       ) : null}
     </Link>

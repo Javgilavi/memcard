@@ -27,7 +27,7 @@ async function moderator(browser: Browser) {
 }
 
 const reportRow = (page: Page, text: string) =>
-  page.locator(".community-report-list > li").filter({ hasText: text });
+  page.locator("main").getByRole("listitem").filter({ hasText: text });
 
 test("reported review and profile: a moderator acts and the writer is told why", async ({
   browser,

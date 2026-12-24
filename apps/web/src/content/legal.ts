@@ -30,6 +30,7 @@ export const privacy: LegalSection[] = [
       [
         "Your account: email address, display name, handle, password (stored only as a one-way hash), bio and picture.",
         "What you log and write: saves, ratings, reviews, play sessions and notes, statuses, shelves, comments, likes, follows, discussions, daily-game results, reports you send and players you block.",
+        "What moderators decide about you, if they ever do: what it was, why, your appeal and their answer.",
         "Accounts you connect: your Steam ID, name and picture there, your games, the hours played and when you last played each, from which we work out your play sessions; or your Riot ID and League matches. Also your time zone, so a session lands on the right day. If you add your own Steam Web API key, it is stored encrypted.",
         "AI assistants you connect: which ones, and what you let them do.",
         "To keep you signed in and safe: a session cookie, and for each session the IP address and browser it came from. Short-lived counters limit how often an account or address can do some things, such as sign-in attempts and password checks.",
@@ -41,7 +42,7 @@ export const privacy: LegalSection[] = [
     id: "public",
     title: "What other people see",
     body: [
-      "Your profile, saves, ratings, reviews, shelves, comments, discussions, follows and badges are public, including to people who aren't signed in and to search engines. So are the games, hours and play days a connected Steam or Riot account brings in, even if they're private there. The hours of the day you played at and the shelves you mark as private are shown only to you. Your email, password, sessions, notifications, blocks, reports and connected-account IDs and keys are never shown to anyone.",
+      "Your profile, saves, ratings, reviews, shelves, comments, discussions, follows and badges are public, including to people who aren't signed in and to search engines. So are the games, hours and play days a connected Steam or Riot account brings in, even if they're private there. The hours of the day you played at and the shelves you mark as private are shown only to you. Your email, password, sessions, notifications, blocks and connected-account IDs and keys are never shown to anyone. Only our moderators see the reports you send, and what they decided about you.",
     ],
   },
   {
@@ -136,10 +137,12 @@ export const guidelines: LegalSection[] = [
       [
         "Anything people write has a Report link. Reports go to our moderators with a copy of what was reported.",
         "Moderators either dismiss a report or hide what was reported (for a profile, its name, bio and picture go back to the defaults).",
-        "When something of yours is hidden, you get a notification saying what it was and why.",
+        "They can suspend an account that keeps breaking the rules, or does something serious: for a day, a week, a month, or until they lift it. A suspended player keeps their diary and can read everything and download their data, but can't write in public, like or follow.",
+        "Whatever they decide about you, you get a notification saying what and why.",
+        "If you think it's wrong, open that notification and ask for another look, once per decision. A person reads what you say, and either keeps the decision or takes it back. The answer comes to your notifications.",
         "You can block anyone from their profile: neither of you can follow, like, comment on or reply to the other, and you stop seeing each other's activity.",
       ],
-      "If you think a decision was wrong, or something illegal needs our attention urgently, write to the contact address below.",
+      "If you can't sign in to appeal, or something illegal needs our attention urgently, write to the contact address below.",
     ],
   },
 ];

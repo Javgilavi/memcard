@@ -6,11 +6,9 @@ import {
   createCommunityThread,
   deleteCommunityReply,
   deleteCommunityThread,
+  isCoreError,
   isRateLimited,
   markCommunityNotificationsRead,
-  moderateCommentReport,
-  moderateCommunityReport,
-  moderateContentReport,
   reportCommunityContent,
   toggleCommunityBookmark,
   toggleCommunityFollow,
@@ -23,9 +21,8 @@ import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { type FormState, formString, toFormState } from "@/lib/actions";
 import { communityAvailable } from "@/lib/community-availability";
-import { deleteStoredAvatar } from "@/lib/media";
 import { requireViewer } from "@/lib/session";
-import { clearAllCopies, clearCopies } from "@/lib/visitor-copies";
+import { clearCopies } from "@/lib/visitor-copies";
 
 function available() {
   if (!communityAvailable()) notFound();
@@ -47,9 +44,9 @@ function showChange(threadId: string) {
   revalidatePath(`/community/${threadId}`);
 }
 
-/** Toggles over the hourly limit just don't change; the page shows what's true. */
-function ignoreRateLimit(error: unknown) {
-  if (!isRateLimited(error)) throw error;
+/** Toggles over the hourly limit or by a suspended player just don't change; the page shows what's true. */
+function ignoreRefusal(error: unknown) {
+  if (!isRateLimited(error) && !(isCoreError(error) && error.code === "suspended")) throw error;
 }
 
 export async function createThreadAction(_state: FormState, data: FormData): Promise<FormState> {
@@ -136,21 +133,21 @@ export async function deleteReplyAction(threadId: string, replyId: string) {
 export async function toggleFollowAction(threadId: string) {
   available();
   const viewer = await requireViewer(`/community/${threadId}`);
-  await toggleCommunityFollow(getDb(), viewer.id, threadId).catch(ignoreRateLimit);
+  await toggleCommunityFollow(getDb(), viewer.id, threadId).catch(ignoreRefusal);
   revalidatePath(`/community/${threadId}`);
 }
 
 export async function toggleBookmarkAction(threadId: string) {
   available();
   const viewer = await requireViewer(`/community/${threadId}`);
-  await toggleCommunityBookmark(getDb(), viewer.id, threadId).catch(ignoreRateLimit);
+  await toggleCommunityBookmark(getDb(), viewer.id, threadId).catch(ignoreRefusal);
   revalidatePath(`/community/${threadId}`);
 }
 
 export async function toggleHelpfulAction(threadId: string) {
   available();
   const viewer = await requireViewer(`/community/${threadId}`);
-  await toggleCommunityHelpful(getDb(), viewer.id, threadId).catch(ignoreRateLimit);
+  await toggleCommunityHelpful(getDb(), viewer.id, threadId).catch(ignoreRefusal);
   showChange(threadId);
 }
 
@@ -182,41 +179,4 @@ export async function markNotificationsReadAction() {
   const viewer = await requireViewer("/community/notifications");
   await markCommunityNotificationsRead(getDb(), viewer.id);
   revalidatePath("/community/notifications");
-}
-
-export async function moderateReportAction(reportId: string, data: FormData) {
-  available();
-  const viewer = await requireViewer("/community/moderation");
-  const action = formString(data, "decision");
-  if (action !== "dismiss" && action !== "hide" && action !== "lock") notFound();
-  await moderateCommunityReport(getDb(), viewer.id, reportId, action);
-  if (action !== "dismiss") clearAllCopies();
-  revalidatePath("/community/moderation");
-}
-
-export async function moderateCommentReportAction(reportId: string, data: FormData) {
-  available();
-  const viewer = await requireViewer("/community/moderation");
-  const action = formString(data, "decision");
-  if (action !== "dismiss" && action !== "hide") notFound();
-  await moderateCommentReport(getDb(), viewer.id, reportId, action);
-  if (action === "hide") clearAllCopies();
-  revalidatePath("/community/moderation");
-}
-
-export async function moderateContentReportAction(reportId: string, data: FormData) {
-  available();
-  const viewer = await requireViewer("/community/moderation");
-  const action = formString(data, "decision");
-  if (action !== "dismiss" && action !== "hide") notFound();
-  const { removedImage, ownerId } = await moderateContentReport(
-    getDb(),
-    viewer.id,
-    reportId,
-    action,
-  );
-  // A reset profile's uploaded picture would stay reachable at its address otherwise.
-  if (ownerId) await deleteStoredAvatar(ownerId, removedImage);
-  if (action === "hide") clearAllCopies();
-  revalidatePath("/", "layout");
 }

@@ -1,11 +1,12 @@
 import "server-only";
-import { needsEmailVerification } from "@memcard/core";
+import { getSuspension, needsEmailVerification } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { getAuth } from "./auth";
 import { emailAvailable } from "./email";
+import { socialAvailable } from "./social-availability";
 
 export interface Viewer {
   id: string;
@@ -40,6 +41,22 @@ export const getPendingVerification = cache(async (): Promise<{ email: string } 
     ? { email: session.user.email }
     : null;
 });
+
+/** The suspension the signed-in player is under (until when, and the notice that says why), or null. */
+export const getViewerSuspension = cache(async () => {
+  if (!socialAvailable()) return null;
+  const viewer = await getViewer();
+  return viewer ? getSuspension(getDb(), viewer.id) : null;
+});
+
+/** Why the signed-in player can't write a review now, for the forms to say so, or null. */
+export async function reviewLock(): Promise<"unverified" | "suspended" | null> {
+  const [suspension, pending] = await Promise.all([
+    getViewerSuspension(),
+    getPendingVerification(),
+  ]);
+  return suspension ? "suspended" : pending ? "unverified" : null;
+}
 
 /**
  * Re-reads the session from the database and rewrites the cached session cookie,

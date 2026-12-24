@@ -221,6 +221,19 @@ account that follows someone who logged a game this week, then
 `curl -H "Authorization: Bearer $CRON_SECRET" localhost:3000/api/cron/digest`; the email lands in
 the outbox folder as JSON.
 
+## Moderators
+
+Reports and appeals wait at `/community/moderation`, which only moderators can open; their bell counts
+them. There is no screen to choose moderators. In Neon's SQL editor (Vercel → Storage → your database →
+Open in Neon), with the player's handle:
+
+```sql
+update users set role = 'admin' where lower(handle) = lower('<handle>');
+```
+
+`role = 'member'` takes it back. Choose at least two if you can: nobody can answer an appeal about
+themselves, and a second person is a fairer judge of a colleague's decision.
+
 ## Optional settings
 
 Add these under **Settings → Environment Variables**, then redeploy:

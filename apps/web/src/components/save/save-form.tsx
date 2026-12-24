@@ -30,14 +30,14 @@ export function SaveForm({
   platforms,
   initial = {},
   onCancel,
-  reviewLocked = false,
+  reviewLocked = null,
 }: {
   action: (state: FormState, data: FormData) => Promise<FormState>;
   platforms: { id: string; name: string }[];
   initial?: SaveFormValues;
   onCancel?: () => void;
-  /** The account hasn't verified its email yet: reviews are public, so they wait. */
-  reviewLocked?: boolean;
+  /** Reviews are public: they wait until the email is verified, or a suspension is over. */
+  reviewLocked?: "unverified" | "suspended" | null;
 }) {
   const [state, formAction] = useActionState(action, null);
   const [status, setStatus] = useState<SaveStatus>(initial.status ?? "finished");
@@ -131,7 +131,24 @@ export function SaveForm({
       {reviewLocked ? (
         <div>
           <p className="text-sm font-semibold">{t("save.review")}</p>
-          <p className="mt-1 text-sm text-ink-muted">{t("verify.reviewLocked")}</p>
+          <p className="mt-1 text-sm text-ink-muted">
+            {t(
+              reviewLocked === "unverified"
+                ? "verify.reviewLocked"
+                : initial.review
+                  ? "decision.reviewLockedEdit"
+                  : "decision.reviewLocked",
+            )}
+          </p>
+          {/* The review they already have goes along unchanged, or saving would remove it. */}
+          {initial.review ? (
+            <>
+              <input type="hidden" name="review" value={initial.review.body} />
+              {initial.review.hasSpoilers ? (
+                <input type="hidden" name="hasSpoilers" value="on" />
+              ) : null}
+            </>
+          ) : null}
         </div>
       ) : (
         <div>

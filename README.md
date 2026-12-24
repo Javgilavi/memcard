@@ -69,7 +69,8 @@ finish date.
 - **Share** any game, review, shelf or profile, with its own preview card.
 
 **Safe and yours**
-- **Report** reviews, comments, shelves and profiles; moderators act, and writers are told why.
+- **Report** reviews, comments, shelves and profiles; moderators act, writers are told why, and can
+  appeal. Accounts that keep breaking the rules can be suspended.
 - **Block** players: neither of you sees the other's activity.
 - **Limits** on how much one account can write in an hour; new email accounts verify their
   address before posting publicly.

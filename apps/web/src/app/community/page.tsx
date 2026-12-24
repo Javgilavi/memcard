@@ -1,6 +1,7 @@
 import {
   COMMUNITY_KINDS,
   COMMUNITY_TOPICS,
+  countModerationWork,
   isCommunityModerator,
   listCommunityNotifications,
   listCommunityThreads,
@@ -63,7 +64,7 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
   const sort = raw.sort === "recent" || raw.sort === "helpful" ? raw.sort : "active";
   const scope = viewer && (raw.scope === "following" || raw.scope === "saved") ? raw.scope : "all";
   const page = Math.max(1, Number.parseInt(raw.page ?? "1", 10) || 1);
-  const [list, notifications, admin] = await Promise.all([
+  const [list, notifications, admin, moderation] = await Promise.all([
     listCommunityThreads(db, {
       gameId: game?.id,
       authorId: author?.id,
@@ -77,6 +78,7 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
     }),
     viewer ? listCommunityNotifications(db, viewer.id) : Promise.resolve([]),
     viewer ? isCommunityModerator(db, viewer.id) : Promise.resolve(false),
+    viewer ? countModerationWork(db, viewer.id) : Promise.resolve(0),
   ]);
   const filters: Search = {
     game: game?.slug,
@@ -118,6 +120,7 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
               {admin ? (
                 <Link href="/community/moderation" className="community-quiet-button">
                   {t("community.moderation")}
+                  {moderation ? <span className="community-unread">{moderation}</span> : null}
                 </Link>
               ) : null}
             </div>

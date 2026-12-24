@@ -14,12 +14,12 @@ import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { assertNotBlocked, notBlockedWith } from "./blocks.ts";
 import { isCommunityModerator } from "./community.ts";
-import { assertCanPostPublicly } from "./email-verification.ts";
 import { CoreError, forbidden, isCoreError, notFound } from "./errors.ts";
 import { assertWithinLimit } from "./limits.ts";
 import { tellWriter } from "./notices.ts";
 import { notify } from "./notifications.ts";
 import { shelfNameFor, shelfShown } from "./safety.ts";
+import { assertCanPostPublicly } from "./standing.ts";
 import { parse } from "./validation.ts";
 
 /**
@@ -296,6 +296,7 @@ export async function reportComment(
 export async function listCommentReports(db: DbOrTx, moderatorId: string) {
   if (!(await isCommunityModerator(db, moderatorId))) throw forbidden();
   const owner = alias(users, "owner");
+  const author = alias(users, "author");
   return db
     .select({
       id: reviewCommentReports.id,
@@ -312,10 +313,12 @@ export async function listCommentReports(db: DbOrTx, moderatorId: string) {
       /** Null too when the shelf is private now. */
       shelf: shelfNameFor(moderatorId),
       shelfOwner: owner.handle,
+      author: author.handle,
     })
     .from(reviewCommentReports)
     .innerJoin(users, eq(users.id, reviewCommentReports.reporterId))
     .innerJoin(reviewComments, eq(reviewComments.id, reviewCommentReports.commentId))
+    .innerJoin(author, eq(author.id, reviewComments.authorId))
     .leftJoin(saves, eq(saves.id, reviewComments.saveId))
     .leftJoin(games, eq(games.id, saves.gameId))
     .leftJoin(lists, eq(lists.id, reviewComments.listId))
@@ -381,6 +384,8 @@ export async function moderateCommentReport(
       if (hidden)
         await tellWriter(tx, {
           userId: hidden.authorId,
+          moderatorId,
+          targetId: report.commentId,
           reason: report.reason,
           ...(await whereItWas(tx, report.commentId)),
         });
