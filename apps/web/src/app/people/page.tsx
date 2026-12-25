@@ -163,7 +163,18 @@ export default async function PeoplePage({
             ) : null}
 
             <section>
-              <SectionTitle>{t("people.playingTitle")}</SectionTitle>
+              <SectionTitle
+                action={
+                  <Link
+                    href="/together"
+                    className="text-sm font-semibold text-signal-text hover:underline"
+                  >
+                    {t("together.title")} →
+                  </Link>
+                }
+              >
+                {t("people.playingTitle")}
+              </SectionTitle>
               {playing.length === 0 ? (
                 <p className="text-ink-muted">{t("people.playingEmpty")}</p>
               ) : (

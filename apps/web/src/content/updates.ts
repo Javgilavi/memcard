@@ -34,6 +34,20 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-25-together",
+    date: "2026-12-25",
+    title: "What can we play together?",
+    lines: [
+      "Pick one friend or up to seven, and see which games you all have and can play with each other.",
+      "Choose how: co-op, online, on the same screen or against each other. You'll also see the games only one of you is missing, and some that would be new to everyone.",
+      "Send the link around: it works for everyone in the group, and invites whoever isn't here yet.",
+    ],
+    links: [
+      { label: "Play together", href: "/together" },
+      { label: "Find friends", href: "/people" },
+    ],
+  },
+  {
     id: "2026-12-25-labels",
     date: "2026-12-25",
     title: "Games say how they play again",

@@ -94,8 +94,8 @@ export async function settle(page: Page) {
 }
 
 /**
- * Automated accessibility audit (WCAG 2.2 A/AA rules from axe-core). It can't
- * catch everything — keyboard flow and wording still need a human — but it
+ * Automated accessibility audit (WCAG 2.2 A/AA rules from axe-core), and whether the page fits the
+ * screen. It can't catch everything — keyboard flow and wording still need a human — but it
  * stops regressions like unlabeled inputs, missing alt text or low contrast.
  */
 export async function audit(page: Page) {
@@ -118,4 +118,10 @@ export async function audit(page: Page) {
           .join(", ")}`,
     );
   expect(serious, serious.join("\n")).toEqual([]);
+  // Nothing sticks out sideways, not even text that's only for screen readers.
+  const [width, screen] = await page.evaluate(() => {
+    const { scrollWidth, clientWidth } = document.documentElement;
+    return [scrollWidth, clientWidth] as const;
+  });
+  expect(width, `The page is wider than the screen: ${page.url()}`).toBeLessThanOrEqual(screen);
 }

@@ -32,7 +32,7 @@ export function ShareButton({
 
   function loadCard() {
     if (!card.current && typeof navigator.canShare === "function") {
-      card.current = fetch(`${path}/opengraph-image`)
+      card.current = fetch(`${path.split("?")[0]}/opengraph-image`)
         .then(async (response) => {
           if (!response.ok) return null;
           const file = new File([await response.blob()], "memcard.png", { type: "image/png" });

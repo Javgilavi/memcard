@@ -58,5 +58,6 @@ export * from "./suggestions.ts";
 export * from "./suspensions.ts";
 export * from "./tiers.ts";
 export * from "./to-rate.ts";
+export * from "./together.ts";
 export * from "./validation.ts";
 export * from "./wrapped.ts";

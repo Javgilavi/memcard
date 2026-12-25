@@ -51,8 +51,9 @@ const NOT_FOR_CRAWLING = [
   "/shelves?",
   "/community?",
   "/u/*?",
-  // How a player's taste compares with the reader's.
+  // How a player's taste compares with the reader's, and what they could play together.
   "/u/*/compare",
+  "/together",
   // They lead from game to game through the whole catalogue: crawlers would read it all, one page
   // at a time, day and night. The sitemap has the games worth reading.
   "/studios/",
