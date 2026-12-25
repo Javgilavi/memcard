@@ -124,6 +124,6 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 
 - [ ] N1 · Expo app skeleton sharing types and tokens — M · `UI`
 - [ ] N2 · Core screens: feed, search, game, log, diary, profile — L · `UI`
-- [ ] N3 · Push notifications — M · `DATA`
+- [x] N3 · Push notifications — M · `DATA` — *In the website itself (web push), on Android, computers and iPhones with memcard on the Home Screen; the store apps will need their own.*
 - [ ] N4 · In-app subscriptions synced to entitlements — L · `DATA`
 - [ ] N5 · Store listings, screenshots, review submission — M · `BOTH`

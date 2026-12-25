@@ -411,6 +411,23 @@ const placeOf = ({ kind }: InboxItem) => {
   return kind.startsWith("community_") ? "community" : "own";
 };
 
+/** Marks one notification read: the player opened it from outside the inbox (their phone). */
+export async function markNotificationRead(
+  db: DbOrTx,
+  userId: string,
+  id: string,
+  now = new Date(),
+) {
+  await Promise.all(
+    [notifications, communityNotifications, moderationNotices, reportAnswers].map((table) =>
+      db
+        .update(table)
+        .set({ readAt: now })
+        .where(and(eq(table.id, id), eq(table.userId, userId), isNull(table.readAt))),
+    ),
+  );
+}
+
 /** The ids of inbox items, split by where they're kept, for markInboxRead. */
 export function inboxIds(items: InboxItem[]) {
   const ids: Record<ReturnType<typeof placeOf>, string[]> = {

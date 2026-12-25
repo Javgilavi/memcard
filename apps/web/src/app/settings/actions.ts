@@ -10,6 +10,7 @@ import {
   listSavedGameIds,
   recomputeGameStatsFor,
   releaseDeleteAttempt,
+  removeAllPushDevices,
   requestEmailChange,
   reserveDeleteAttempt,
   setAvatar,
@@ -30,6 +31,7 @@ import { digestAvailable } from "@/lib/digest";
 import { emailAvailable, sendEmailChangeEmail } from "@/lib/email";
 import { t } from "@/lib/i18n";
 import { deleteStoredAvatar, storeAvatar, UploadError } from "@/lib/media";
+import { deviceHere, pushAvailable } from "@/lib/push";
 import { refreshViewer, requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 import { clearAllCopies } from "@/lib/visitor-copies";
@@ -195,8 +197,8 @@ export async function setWeeklyEmailAction(weekly: boolean) {
 
 /**
  * Changes the password: the current one first, checked against the same five
- * tries an hour as deleting the account. Every other device is signed out, and
- * AI assistants have to be connected again.
+ * tries an hour as deleting the account. Every other device is signed out and
+ * stops getting notifications, and AI assistants have to be connected again.
  */
 export async function changePasswordAction(_state: FormState, data: FormData): Promise<FormState> {
   const viewer = await requireViewer("/settings");
@@ -231,6 +233,7 @@ export async function changePasswordAction(_state: FormState, data: FormData): P
   }
   await releaseDeleteAttempt(db, attempt);
   await disconnectAllApps(db, viewer.id);
+  if (pushAvailable()) await removeAllPushDevices(db, viewer.id, await deviceHere());
   await clearEmailChange(db, viewer.id);
   return { ok: true };
 }

@@ -26,7 +26,7 @@ see [hosting-options.md](hosting-options.md).
    | Name | Value |
    |---|---|
    | `BETTER_AUTH_SECRET` | A long random string, 32+ characters. Any password generator works. Keep it secret. Don't change it: to replace it, add `BETTER_AUTH_SECRETS` below. |
-   | `BETTER_AUTH_SECRETS` | Only to replace the one above: `1:` followed by a new long random string without commas, leaving `BETTER_AUTH_SECRET` as it is. Everyone signs in again once; saved Steam keys, connected assistants and links in old emails keep working, except verification links: those players ask for a new one from the banner. |
+   | `BETTER_AUTH_SECRETS` | Only to replace the one above: `1:` followed by a new long random string without commas, leaving `BETTER_AUTH_SECRET` as it is. Everyone signs in again once; saved Steam keys, connected assistants, notifications on phones and links in old emails keep working, except verification links: those players ask for a new one from the banner. |
 
 5. Press **Deploy**. **This first build fails with "No database connected"**: that's expected,
    because the site can't build until it has a database. The next step adds it.

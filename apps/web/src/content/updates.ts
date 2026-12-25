@@ -34,6 +34,16 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-25-notifications",
+    date: "2026-12-25",
+    title: "Notifications on your phone",
+    lines: [
+      "Turn them on in Settings to hear about likes, comments, replies and new followers as they happen, even with memcard closed.",
+      "They work on Android and on computers, and on an iPhone once memcard is on your Home Screen (Share, then Add to Home Screen).",
+    ],
+    links: [{ label: "Turn them on", href: "/settings#notifications" }],
+  },
+  {
     id: "2026-12-25-shared-pages",
     date: "2026-12-25",
     title: "Links that open on what you shared",
@@ -428,7 +438,7 @@ export const roadmap: Record<RoadmapStage, RoadmapItem[]> = {
     },
     {
       title: "Phone apps",
-      body: "memcard on the App Store and Google Play, with push notifications.",
+      body: "memcard on the App Store and Google Play. Until then, add it to your home screen from the browser: it opens like an app, with notifications.",
     },
   ],
   notPlanned: [

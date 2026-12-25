@@ -1356,3 +1356,36 @@ export const emailDigests = pgTable(
     index("email_digests_sent_idx").on(t.sentAt),
   ],
 );
+
+// ---------------------------------------------------------------------------
+// Notifications on players' phones and computers with memcard closed (web push). Opt-in.
+
+/** The browsers where players get them (core/push.ts), one row each. */
+export const pushDevices = pgTable(
+  "push_devices",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Where its maker (Google, Apple, Mozilla, Microsoft) takes messages for it, and only it. */
+    endpoint: text("endpoint").notNull().unique(),
+    /** Its public key and secret, in base64url: only this browser opens what we seal with them. */
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    /** Like "Chrome on Android", for the player to tell them apart. */
+    name: text("name").notNull(),
+    /** How recent the last thing it was told is. */
+    newsAt: timestamp("news_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("push_devices_user_idx").on(t.userId, t.createdAt)],
+);
+
+/** Pairs of keys the server made for itself, the private one sealed with its secret. */
+export const serverKeys = pgTable("server_keys", {
+  name: text("name").primaryKey(),
+  publicKey: text("public_key").notNull(),
+  privateKey: text("private_key").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

@@ -1,4 +1,4 @@
-import { countModerationWork, type InboxItem, inboxIds, listInbox } from "@memcard/core";
+import { countModerationWork, inboxIds, listInbox } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -9,86 +9,15 @@ import Link from "@/components/ui/link";
 import { buttonClass } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { communityAvailable } from "@/lib/community-availability";
-import { describeAnswer, describeDecision } from "@/lib/decisions";
 import { formatRelative } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
+import { describeNews } from "@/lib/inbox";
+import { pushOnHere } from "@/lib/push";
 import { requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 import { markInboxReadAction } from "./actions";
 
 export const metadata: Metadata = { title: t("inbox.title"), robots: { index: false } };
-
-const shelfPath = (shelf: { id: string; owner: string }) =>
-  `/u/${encodeURIComponent(shelf.owner)}/shelves/${shelf.id}`;
-
-/** Where a notification leads, what it says, and what it's about if that needs a line of its own. */
-function describe(item: InboxItem): { href: string; text: string; about?: string } {
-  if (item.kind === "report")
-    return { href: `/notifications/reports/${item.id}`, text: describeAnswer(item) };
-  if (item.kind === "moderation") {
-    const href = `/notifications/${item.id}`;
-    const decision = describeDecision(item);
-    if (item.state === "decided") return { href, text: decision };
-    // The one that replaced it has its own notification: that's the news.
-    if (item.state === "replaced")
-      return { href, text: decision, about: t("inbox.moderationReplaced") };
-    return {
-      href,
-      text: t(item.state === "kept" ? "inbox.moderationKept" : "inbox.moderationUndone"),
-      about: decision,
-    };
-  }
-  const name = item.actor.name;
-  switch (item.kind) {
-    case "review_like":
-      return {
-        href: `/saves/${item.saveId}`,
-        text: t("inbox.reviewLike", { name, title: item.game.title }),
-      };
-    case "review_comment":
-      return {
-        href: `/saves/${item.saveId}#comments`,
-        text: t("inbox.reviewComment", { name, title: item.game.title }),
-      };
-    case "comment_reply":
-      return {
-        href: `/saves/${item.saveId}#comments`,
-        text: t("inbox.commentReply", { name, title: item.game.title }),
-      };
-    case "shelf_like":
-      return {
-        href: shelfPath(item.shelf),
-        text: t("inbox.shelfLike", { name, title: item.shelf.title }),
-      };
-    case "shelf_comment":
-      return {
-        href: `${shelfPath(item.shelf)}#comments`,
-        text: t("inbox.shelfComment", { name, title: item.shelf.title }),
-      };
-    case "shelf_comment_reply":
-      return {
-        href: `${shelfPath(item.shelf)}#comments`,
-        text: t("inbox.shelfCommentReply", { name, title: item.shelf.title }),
-      };
-    case "follow":
-      return {
-        href: `/u/${encodeURIComponent(item.actor.handle)}`,
-        text: t("inbox.follow", { name }),
-      };
-    case "community_reply":
-      return {
-        href: `/community/${item.threadId}`,
-        text: item.threadTitle
-          ? t("inbox.communityReply", { name, title: item.threadTitle })
-          : t("inbox.communityReplySpoiler", { name }),
-      };
-    case "community_accepted":
-      return {
-        href: `/community/${item.threadId}`,
-        text: t("inbox.communityAccepted", { name }),
-      };
-  }
-}
 
 /** Everything that concerns the player: likes, comments, followers, replies, and what moderators decided. */
 export default async function NotificationsPage() {
@@ -96,9 +25,10 @@ export default async function NotificationsPage() {
   const viewer = await requireViewer("/notifications");
   const db = getDb();
   const community = communityAvailable();
-  const [items, waiting] = await Promise.all([
+  const [items, waiting, push] = await Promise.all([
     listInbox(db, viewer.id, { community }),
     community ? countModerationWork(db, viewer.id) : 0,
+    pushOnHere(),
   ]);
   const unread = items.filter((item) => !item.read);
 
@@ -130,7 +60,7 @@ export default async function NotificationsPage() {
         ) : (
           <ol className="divide-y divide-line border border-line bg-surface">
             {items.map((item) => {
-              const { href, text, about } = describe(item);
+              const { href, text, about } = describeNews(item);
               // Moderators stay unnamed.
               const actor = "actor" in item ? item.actor : null;
               return (
@@ -178,6 +108,17 @@ export default async function NotificationsPage() {
             })}
           </ol>
         )}
+        {push === false ? (
+          <p className="text-sm text-ink-muted">
+            {t("push.inboxHint")}{" "}
+            <Link
+              href="/settings#notifications"
+              className="font-semibold text-signal-text underline"
+            >
+              {t("push.turnOn")}
+            </Link>
+          </p>
+        ) : null}
         {unread.length > 0 ? (
           <MarkInboxRead shown={inboxIds(unread)} action={markInboxReadAction} />
         ) : null}

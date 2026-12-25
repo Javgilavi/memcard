@@ -4,6 +4,7 @@ import { follow, isCoreError, unfollow } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { revalidatePath } from "next/cache";
 import { coreErrorMessage } from "@/lib/actions";
+import { pushNewsAfter } from "@/lib/push";
 import { requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 
@@ -18,6 +19,7 @@ export async function followPersonAction(targetId: string, following: boolean) {
     if (isCoreError(error)) return { ok: false, message: coreErrorMessage(error) };
     throw error;
   }
+  if (following) pushNewsAfter();
   revalidatePath("/people");
   revalidatePath("/");
   return { ok: true };

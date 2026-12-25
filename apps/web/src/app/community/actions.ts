@@ -27,6 +27,7 @@ import {
   toReportState,
 } from "@/lib/actions";
 import { communityAvailable } from "@/lib/community-availability";
+import { pushNewsAfter } from "@/lib/push";
 import { requireViewer } from "@/lib/session";
 import { clearCopies } from "@/lib/visitor-copies";
 
@@ -107,7 +108,10 @@ export async function createReplyAction(
       hasSpoilers: data.get("hasSpoilers") === "on",
     }),
   );
-  if (state?.ok) showChange(threadId);
+  if (state?.ok) {
+    pushNewsAfter();
+    showChange(threadId);
+  }
   return state;
 }
 
@@ -161,6 +165,7 @@ export async function acceptReplyAction(threadId: string, replyId: string) {
   available();
   const viewer = await requireViewer(`/community/${threadId}`);
   await acceptCommunityReply(getDb(), viewer.id, threadId, replyId);
+  pushNewsAfter();
   showChange(threadId);
 }
 

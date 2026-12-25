@@ -46,23 +46,30 @@ export function parseSender(value: string): EmailSender | null {
   return /^[^\s@<>]+@[^\s@<>]+$/.test(email) ? { email, name: name || "memcard" } : null;
 }
 
+const hasKey = (env: Env) => Boolean(env.BREVO_API_KEY || env.RESEND_API_KEY);
+
+/**
+ * Where development and tests keep what they'd send, if set. It's ignored on Vercel and whenever a
+ * real provider key is set, so a copied .env can't silently stop real emails.
+ */
+export const outboxDir = (env: Env = process.env) =>
+  hasKey(env) || env.VERCEL ? null : env.EMAIL_OUTBOX_DIR || null;
+
 /**
  * The configured way to send email, or null when there's none (resets are
- * then switched off). The outbox is for development and tests only: it's
- * ignored on Vercel and whenever a real provider key is set, so a copied
- * .env can't silently stop real emails.
+ * then switched off).
  */
 export function emailConfigFromEnv(env: Env = process.env): EmailConfig | null {
-  const hasKey = Boolean(env.BREVO_API_KEY || env.RESEND_API_KEY);
   const from = parseSender(env.EMAIL_FROM ?? "");
-  if (env.EMAIL_OUTBOX_DIR && !hasKey && !env.VERCEL) {
+  const outbox = outboxDir(env);
+  if (outbox) {
     return {
       provider: "outbox",
-      dir: env.EMAIL_OUTBOX_DIR,
+      dir: outbox,
       from: from ?? { email: "noreply@memcard.test", name: "memcard" },
     };
   }
-  if (!hasKey) return null;
+  if (!hasKey(env)) return null;
   if (!from) {
     console.warn("EMAIL_FROM is missing or not an email address, so emails are switched off.");
     return null;
@@ -71,17 +78,20 @@ export function emailConfigFromEnv(env: Env = process.env): EmailConfig | null {
   return { provider: "resend", apiKey: env.RESEND_API_KEY as string, from };
 }
 
+/** Writes a message to a file of its own, named so that they sort by when they were sent. */
+export async function keepInOutbox(dir: string, message: object) {
+  await mkdir(dir, { recursive: true });
+  const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.json`;
+  await writeFile(join(dir, name), JSON.stringify(message));
+}
+
 export async function sendEmail(
   config: EmailConfig,
   message: EmailMessage,
   options: { fetch?: typeof fetch } = {},
 ): Promise<void> {
-  if (config.provider === "outbox") {
-    await mkdir(config.dir, { recursive: true });
-    const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.json`;
-    await writeFile(join(config.dir, name), JSON.stringify({ from: config.from, ...message }));
-    return;
-  }
+  if (config.provider === "outbox")
+    return keepInOutbox(config.dir, { from: config.from, ...message });
 
   const doFetch = options.fetch ?? fetch;
   const request =

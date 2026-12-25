@@ -35,6 +35,7 @@ export const privacy: LegalSection[] = [
         "AI assistants you connect: which ones, and what you let them do.",
         "To keep you signed in and safe: a session cookie, and for each session the IP address and browser it came from. Short-lived counters limit how often an account or address can do some things, such as sign-in attempts and password checks.",
         "Emails we send you: whether you turned the weekly email on, and when we last sent it.",
+        "Notifications outside memcard, if you turn them on: each browser or phone where you did, and the address and keys it gave us to reach it.",
       ],
     ],
   },
@@ -52,7 +53,7 @@ export const privacy: LegalSection[] = [
       [
         "To run memcard for you (the contract you agree to by signing up): your diary, profile, feed, suggestions, imports and notifications.",
         "To keep the site safe (our legitimate interest): stopping spam and abuse, handling reports, and keeping accounts secure.",
-        "The weekly email only because you turned it on (your consent); you can turn it off from any email or from Settings.",
+        "The weekly email, and notifications on your phone or computer, only because you turned them on (your consent); you can turn them off in Settings, and the email from any of them.",
       ],
       "The games we suggest you are the ones most like those you rated highest, pinned, finished or played most, by genre, style and setting, better-known games first; and those that people you follow rated 4 blocks or more. Each says why it's there, and nobody can pay to be in them.",
       "We don't use your data for advertising, and we don't make automated decisions about you.",
@@ -69,6 +70,7 @@ export const privacy: LegalSection[] = [
         "Brevo (or Resend): sends our emails.",
         "Google and Discord: only if you choose to sign in with them; they tell us your name, email and picture.",
         "Steam (Valve) and Riot Games: only if you connect an account; we ask them for your games and matches.",
+        "Google, Apple, Mozilla or Microsoft: only if you turn on notifications; whoever makes your browser delivers them, sealed so that only your browser can read them.",
         "Steam (Valve) and IGDB (Twitch): most game covers load straight from their servers, so they see your IP address, as with any picture on the web. They aren't told which page you're on.",
       ],
       "Some of them are in the United States; they transfer data under the EU's standard contractual clauses or the EU–US Data Privacy Framework.",
@@ -78,14 +80,14 @@ export const privacy: LegalSection[] = [
     id: "cookies",
     title: "Cookies",
     body: [
-      "Only cookies the site needs to work: the ones that keep you signed in, a ten-minute one while you connect Steam, one that remembers you closed the daily puzzle's banner, and one that remembers, until you close your browser, that you're not a program copying the site. Your browser also remembers, in its own storage, when you last read What's new; that never leaves your device. No tracking or advertising cookies, so there's no cookie banner.",
+      "Only cookies the site needs to work: the ones that keep you signed in, a ten-minute one while you connect Steam, one that remembers you closed the daily puzzle's banner, one that tells which of your devices this is if you turn on notifications, and one that remembers, until you close your browser, that you're not a program copying the site. Your browser also remembers, in its own storage, when you last read What's new; that never leaves your device. No tracking or advertising cookies, so there's no cookie banner.",
     ],
   },
   {
     id: "keep",
     title: "How long we keep it",
     body: [
-      "Until you delete it or your account. When you disconnect Steam or Riot you can also remove what it brought in. Deleting your account removes your profile and everything you logged or wrote, including pictures, from the site at once. Our database host keeps backups for up to 30 days, only to recover from a failure; deleted data goes from them as they expire. Sessions end after a week without use, password-reset and change-of-email links after an hour, and verification links after a day. Our host keeps request logs, which include IP addresses, for a short time to keep the site running.",
+      "Until you delete it or your account. When you disconnect Steam or Riot you can also remove what it brought in. Deleting your account removes your profile and everything you logged or wrote, including pictures, from the site at once. Our database host keeps backups for up to 30 days, only to recover from a failure; deleted data goes from them as they expire. Sessions end after a week without use, password-reset and change-of-email links after an hour, and verification links after a day. A device stops getting notifications, and we forget it, when you turn them off or sign out there, or when its browser says it's gone. Our host keeps request logs, which include IP addresses, for a short time to keep the site running.",
     ],
   },
   {

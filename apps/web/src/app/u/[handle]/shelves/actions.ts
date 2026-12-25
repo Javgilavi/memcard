@@ -24,6 +24,7 @@ import {
   toFormState,
   toReportState,
 } from "@/lib/actions";
+import { pushNewsAfter } from "@/lib/push";
 import { getViewer, requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 import { clearAllCopies, clearCopies } from "@/lib/visitor-copies";
@@ -156,6 +157,7 @@ export async function setShelfLikedAction(listId: string, liked: boolean) {
     if (isCoreError(error)) return { ok: false, message: coreErrorMessage(error) };
     throw error;
   }
+  if (liked) pushNewsAfter();
   clearCopies();
   return { ok: true };
 }

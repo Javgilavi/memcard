@@ -11,6 +11,7 @@ import {
 import { getDb } from "@memcard/db";
 import { revalidatePath } from "next/cache";
 import { coreErrorMessage, type ReportState, toReportState } from "@/lib/actions";
+import { pushNewsAfter } from "@/lib/push";
 import { requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 
@@ -24,6 +25,7 @@ export async function setFollowingAction(targetId: string, handle: string, follo
     if (isCoreError(error)) return { ok: false, message: coreErrorMessage(error) };
     throw error;
   }
+  if (following) pushNewsAfter();
   revalidatePath(`/u/${handle}`, "layout");
   return { ok: true };
 }

@@ -14,6 +14,7 @@ import { notFound } from "next/navigation";
 import { type DraftState, type FormState, formString, toFormState } from "@/lib/actions";
 import { communityAvailable } from "@/lib/community-availability";
 import { deleteStoredAvatar } from "@/lib/media";
+import { pushNewsAfter } from "@/lib/push";
 import { requireViewer } from "@/lib/session";
 import { clearAllCopies } from "@/lib/visitor-copies";
 
@@ -25,8 +26,11 @@ async function moderator() {
   return requireViewer(PAGE);
 }
 
-/** The moderation page and players' records. */
-const showChange = () => revalidatePath(PAGE, "layout");
+/** After a decision: whoever it's about hears, and the moderation page and players' records show it. */
+function showChange() {
+  pushNewsAfter();
+  revalidatePath(PAGE, "layout");
+}
 
 type Decision = "dismiss" | "hide" | "lock";
 

@@ -61,7 +61,8 @@ finish date.
 - **Follow friends** and see what they finish and what they thought, in your home feed.
 - **Find other players' shelves:** the most liked, the latest, by people you follow, or with a
   certain game.
-- **Like and comment on reviews and shelves**, with notifications, and an optional **weekly email**.
+- **Like and comment on reviews and shelves**, with **notifications** on your phone or computer if you
+  want them, and an optional **weekly email**.
 - **Community:** discussions about each game (debates, questions, guides), with accepted answers
   and spoiler covers.
 - **Daily games:** guess the game from a word, written clues or a hidden cover, and climb the

@@ -30,6 +30,21 @@ for (const { out, size, scale } of icons) {
   await page.close();
   console.log(out);
 }
+
+// Android's status bar only keeps the shape of a notification's icon and paints it itself: the
+// mark filled in, with its label cut out, on nothing.
+const badge = await browser.newPage({ viewport: { width: 96, height: 96 } });
+const shape = svg
+  .replace(/<rect[^>]*>/, "")
+  .replace(
+    /d="([^"]+)" fill="[^"]+"/,
+    'd="$1 M21 66H57a3 3 0 0 1 3 3V77a3 3 0 0 1-3 3H21a3 3 0 0 1-3-3V69a3 3 0 0 1 3-3Z" fill="#fff" fill-rule="evenodd"',
+  );
+await badge.setContent(
+  `<body style="margin:0;height:96px;display:grid;place-items:center"><div style="height:88px">${shape}</div></body>`,
+);
+await badge.screenshot({ path: "public/icons/badge-96.png", omitBackground: true });
+console.log("public/icons/badge-96.png");
 await browser.close();
 
 // The old favicon.ico, for programs that ask for it without reading the page (which names the
