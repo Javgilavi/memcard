@@ -31,8 +31,8 @@ export default async function RatePage() {
               title={t("rate.emptyTitle")}
               body={t(skipped > 0 ? "rate.emptySkipped" : "rate.emptyBody")}
               action={
-                <Link href="/games" className={buttonClass("primary")}>
-                  {t("home.heroBrowse")}
+                <Link href="/start" className={buttonClass("primary")}>
+                  {t("start.link")}
                 </Link>
               }
             />

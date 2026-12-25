@@ -123,7 +123,7 @@ export function SearchBox({
       autoComplete="off"
       // biome-ignore lint/a11y/noAutofocus: only right after the user asked to search (a dialog, a "pick another game" button)
       autoFocus={autoFocus}
-      className="w-full rounded-sm border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-ink-muted"
+      className="w-full rounded-sm border border-line bg-surface px-3 py-2 text-sm text-ellipsis text-ink placeholder:text-ink-muted focus:border-ink-muted"
     />
   );
 

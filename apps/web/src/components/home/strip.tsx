@@ -10,17 +10,19 @@ const never = () => () => {};
  * A line at the top of Home that can be closed: today's puzzle, the year's goal, Wrapped. The page
  * leaves it out after that (app/page.tsx). The browser remembers the closing by itself, so there's
  * no request to wait for, or to lose by reloading. It's still a form, for a click before the
- * page's script has loaded. Without `closing`, it stays.
+ * page's script has loaded. Without `closing`, it stays. A `tall` one has more than a line.
  */
 export function Strip({
   label,
   closing,
+  tall = false,
   className = "",
   children,
 }: {
   label: string;
   /** What is closed (lib/home-strips.ts) and what its button says. */
   closing?: { strip: HomeStrip; value: string; label: string };
+  tall?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -37,7 +39,7 @@ export function Strip({
   return (
     <section
       aria-label={label}
-      className={`notch relative flex items-center gap-3 border border-line bg-surface py-3 pl-3 sm:gap-4 sm:pl-4 ${closing ? "pr-11" : "pr-4"} ${className}`}
+      className={`notch relative border border-line bg-surface ${tall ? "p-4" : `flex items-center gap-3 py-3 pl-3 sm:gap-4 sm:pl-4 ${closing ? "pr-11" : "pr-4"}`} ${className}`}
     >
       {children}
       {closing ? (
@@ -49,7 +51,7 @@ export function Strip({
             document.cookie = `${cookie}; Path=/; Max-Age=${HOME_STRIPS[closing.strip].seconds}; SameSite=Lax`;
             setClosed(true);
           }}
-          className="absolute top-1/2 right-1.5 -translate-y-1/2"
+          className={`absolute right-1.5 ${tall ? "top-1.5" : "top-1/2 -translate-y-1/2"}`}
         >
           <button
             type="submit"

@@ -30,6 +30,7 @@ const PRIVATE_AND_THIN = [
   "/goals",
   "/rate",
   "/search",
+  "/start",
   "/sign-in",
   "/sign-up",
   "/community/new",

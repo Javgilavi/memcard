@@ -14,8 +14,8 @@ export function AddYourGames() {
           <Link href="/settings#connections" className={buttonClass("primary")}>
             {t("together.newSteam")}
           </Link>
-          <Link href="/games?tag=co-op" className={buttonClass("secondary")}>
-            {t("home.heroBrowse")}
+          <Link href="/start" className={buttonClass("secondary")}>
+            {t("start.link")}
           </Link>
         </div>
       }

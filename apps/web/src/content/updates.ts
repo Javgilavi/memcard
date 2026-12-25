@@ -34,6 +34,17 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-25-start",
+    date: "2026-12-25",
+    title: "Fill your card in a minute",
+    lines: [
+      "Tap the covers of the games you've played and they're all in your library at once. The more you tap, the better we guess the next ones.",
+      "Then rate them one after another: five are enough for us to suggest what to play next.",
+      "New here? The front page now says where to start.",
+    ],
+    links: [{ label: "Pick games you've played", href: "/start" }],
+  },
+  {
     id: "2026-12-25-recommend",
     date: "2026-12-25",
     title: "Recommend a game to a friend",

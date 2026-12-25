@@ -6,6 +6,7 @@ import {
   compareWith,
   type FindAlike,
   getWikidataId,
+  type KnownGame,
   listBrowseFilters,
   listKnownGames,
   listNewReleases,
@@ -86,26 +87,32 @@ const keptKnownGames = shared(
   86_400,
 );
 const HOUR = 3_600_000;
-let comparing: { until: number; findAlike: Promise<FindAlike> } | undefined;
+let comparing:
+  | { until: number; known: Promise<KnownGame[]>; findAlike: Promise<FindAlike> }
+  | undefined;
 
 /**
- * Finds the games like another, for game pages and each player's suggestions. Reading what the
- * best-known ones are like takes the database a second, so that's kept for a day, and in this
- * server's memory for an hour: from there it's a few milliseconds a game.
+ * The best-known games, and what finds the ones like another: for game pages, each player's
+ * suggestions and the games a new player starts from. Reading what they're like takes the database
+ * a second, so that's kept for a day, and in this server's memory for an hour: from there it's a
+ * few milliseconds a game.
  */
-export function alikeFinder(): Promise<FindAlike> {
+export function knownGames() {
   if (!comparing || comparing.until < Date.now()) {
-    const findAlike = keptKnownGames().then((packed) =>
-      compareWith(JSON.parse(gunzipSync(Buffer.from(packed, "base64")).toString())),
+    const known = keptKnownGames().then((packed): KnownGame[] =>
+      JSON.parse(gunzipSync(Buffer.from(packed, "base64")).toString()),
     );
+    const findAlike = known.then(compareWith);
     // After a failure, the next visitor asks again.
     findAlike.catch(() => {
       comparing = undefined;
     });
-    comparing = { until: Date.now() + HOUR, findAlike };
+    comparing = { until: Date.now() + HOUR, known, findAlike };
   }
-  return comparing.findAlike;
+  return comparing;
 }
+
+export const alikeFinder = () => knownGames().findAlike;
 
 /** "You might also like" on a game page. */
 export const similarGames = (gameId: string) =>

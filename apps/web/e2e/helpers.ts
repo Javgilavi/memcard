@@ -124,4 +124,14 @@ export async function audit(page: Page) {
     return [scrollWidth, clientWidth] as const;
   });
   expect(width, `The page is wider than the screen: ${page.url()}`).toBeLessThanOrEqual(screen);
+  // An iPhone zooms the page into a field with smaller text than this, and leaves it like that.
+  const small = await page.evaluate(() =>
+    matchMedia("(pointer: coarse)").matches
+      ? [...document.querySelectorAll("input, select, textarea")]
+          .filter((field) => !field.matches("[type=checkbox], [type=radio], [type=hidden]"))
+          .filter((field) => Number.parseFloat(getComputedStyle(field).fontSize) < 16)
+          .map((field) => field.outerHTML.slice(0, 120))
+      : [],
+  );
+  expect(small, `Fields that an iPhone would zoom into: ${page.url()}`).toEqual([]);
 }

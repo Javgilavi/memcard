@@ -4,9 +4,11 @@ const DAY = 24 * HOUR;
 /**
  * What Home shows at its top until the player closes it. A cookie remembers each, and its value
  * says which one was closed: the puzzle of a day (YYYY-MM-DD, UTC), the goal or the Wrapped of a
- * year. The next one shows again. They last longer than what they hide.
+ * year, the first steps of a player. The next one shows again. They last longer than what they
+ * hide.
  */
 export const HOME_STRIPS = {
+  steps: { cookie: "memcard-steps-hidden", seconds: 365 * DAY },
   daily: { cookie: "memcard-daily-hidden", seconds: 26 * HOUR },
   goal: { cookie: "memcard-goal-hidden", seconds: 60 * DAY },
   wrapped: { cookie: "memcard-wrapped-hidden", seconds: 70 * DAY },

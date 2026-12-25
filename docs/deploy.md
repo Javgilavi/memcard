@@ -151,7 +151,7 @@ Wikidata) and keep it current, let GitHub do it on a schedule:
    and adds cover art and labels to the 30,000 most notable games; after that it refreshes Wikidata
    every Sunday and fills in more games every day.
 
-The whole catalogue uses about 500 MB of Neon's free 1 GB. Each run ends its log with the size.
+The whole catalogue uses about 390 MB of Neon's free 1 GB. Each run ends its log with the size.
 
 ## Get found on Google (optional)
 

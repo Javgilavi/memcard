@@ -19,6 +19,7 @@ export * from "./email-change.ts";
 export * from "./email-verification.ts";
 export * from "./errors.ts";
 export * from "./feed.ts";
+export * from "./first-steps.ts";
 export * from "./follows.ts";
 export * from "./games.ts";
 export * from "./genres.ts";

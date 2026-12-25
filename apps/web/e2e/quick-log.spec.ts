@@ -43,7 +43,7 @@ test("the daily banner hides once closed for the day", async ({ page }) => {
   await banner.getByRole("button", { name: "Hide for today" }).click();
   await expect(banner).toBeHidden();
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Now playing" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "First steps" })).toBeVisible();
   await expect(banner).toBeHidden();
   expect(posts).toEqual([]);
 

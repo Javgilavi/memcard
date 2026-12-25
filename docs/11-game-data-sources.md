@@ -31,8 +31,8 @@ flowchart LR
 - **`pnpm catalogue:wikidata`** imports every game in Wikidata: title, first release date,
   platforms (45 mapped, from the PDP-era to Switch 2), genres and labels (≈ 40 genre items mapped),
   developers, publishers, its Steam page and a notability score (how many Wikipedias have an article
-  on it). About **3 minutes** and **~300 MB** for the whole catalogue in Postgres, or **~500 MB**
-  once Steam has added art and a dozen labels a game: half of Neon's free 1 GB.
+  on it). About **3 minutes** and **~300 MB** for the whole catalogue in Postgres, or **~390 MB**
+  once Steam has added art and a dozen labels a game, of Neon's free 1 GB.
 - **`pnpm catalogue:covers`** fills cover art, a summary, genres and labels from Steam for games
   that have a Steam page but no art, or none of the labels Steam gives nearly every game
   (single-player, co-op, split screen): ≈ 1,000 games per 10 s. It only *adds*: titles, dates and

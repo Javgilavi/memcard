@@ -1824,5 +1824,51 @@
     "seeAll": "See every game",
     "emptyTitle": "No ratings yet",
     "emptyBody": "Games show up here as they're rated, from five blocks down."
+  },
+  "start": {
+    "title": "Which of these have you played?",
+    "lead": "Tap the ones you know. They go in your library all at once, and then you can rate them: with five or so we can already tell you what to play next.",
+    "steam": "Play on Steam?",
+    "steamAction": "Connect it and your games come by themselves",
+    "search": "Looking for a particular game?",
+    "games": "Games",
+    "played": "I've played {title}",
+    "how": "How it went with {title}",
+    "none": "None yet",
+    "chosen": "{count} games",
+    "chosenOne": "1 game",
+    "save": "Add to my card",
+    "skip": "Skip for now",
+    "more": "More games",
+    "loading": "Finding more…",
+    "added": "{count} more games",
+    "addedOne": "1 more game",
+    "found": "{count} games found",
+    "foundOne": "1 game found",
+    "nothing": "Nothing found for “{text}”.",
+    "offline": "That didn't work. Check your connection and try again.",
+    "link": "Pick games you've played",
+    "stepsTitle": "First steps",
+    "stepsDone": "{done} of {total}",
+    "stepsClose": "Hide the first steps",
+    "stepDone": "(done)",
+    "step": {
+      "games": {
+        "title": "Pick games you've played",
+        "body": "Tap five or more covers."
+      },
+      "rate": {
+        "title": "Rate them",
+        "body": "Five ratings and we'll know what to suggest."
+      },
+      "follow": {
+        "title": "Follow someone",
+        "body": "See what they play and compare tastes."
+      },
+      "connect": {
+        "title": "Connect Steam or LoL",
+        "body": "If you play there, your games come by themselves."
+      }
+    }
   }
 }
