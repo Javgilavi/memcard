@@ -260,6 +260,13 @@
       "when": 1798197661931,
       "tag": "0036_play_timers",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798205978831,
+      "tag": "0037_discord_channels",
+      "breakpoints": true
     }
   ]
 }

@@ -11,6 +11,7 @@ import {
   formString,
   toFormState,
 } from "@/lib/actions";
+import { tellDiscordAfter } from "@/lib/discord";
 import { t } from "@/lib/i18n";
 import { requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
@@ -55,9 +56,9 @@ export async function setFinishDateAction(
   const viewer = await requireViewer("/goals");
   if (!z.uuid().safeParse(gameId).success) return { ok: false, message: t("errors.generic") };
   const state = await toFormState(async () => {
-    clearReviewCopies(
-      await setFinishDate(getDb(), viewer.id, gameId, formString(data, "finishedOn")),
-    );
+    const save = await setFinishDate(getDb(), viewer.id, gameId, formString(data, "finishedOn"));
+    clearReviewCopies(save);
+    tellDiscordAfter(viewer.id, save.news);
   });
   if (state?.ok) refresh();
   return state;

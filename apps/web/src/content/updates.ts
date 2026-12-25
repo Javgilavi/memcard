@@ -34,6 +34,19 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-25-discord",
+    date: "2026-12-25",
+    title: "Your Discord server hears what you finish",
+    lines: [
+      "Connect a channel of your Discord server, and what you finish and review is posted in it: the cover, your rating and a link.",
+      "All it takes is the address of a webhook, which Discord gives you in your server's settings. Stop whenever you like.",
+    ],
+    links: [
+      { label: "Connect a channel", href: "/settings/connections#discord" },
+      { label: "Find friends", href: "/people" },
+    ],
+  },
+  {
     id: "2026-12-25-shorter-pages",
     date: "2026-12-25",
     title: "Shorter pages on a phone",

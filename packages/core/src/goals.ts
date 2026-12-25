@@ -206,8 +206,8 @@ export async function setFinishDate(
     .orderBy(desc(saves.createdAt))
     .limit(1);
   if (save) return updateSave(db, userId, save.id, { finishedOn, status: "finished" });
-  await logSave(db, userId, { gameId, finishedOn });
-  return { gameId };
+  const { news } = await logSave(db, userId, { gameId, finishedOn });
+  return { gameId, news };
 }
 
 /** The goals for a year of the people a player follows, the closest to reached first. */

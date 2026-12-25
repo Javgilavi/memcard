@@ -31,6 +31,7 @@ Production (https://thememcard.com) runs on Vercel with a Neon database (`docs/d
   and tested with a fake `fetch` — tests never touch the network.
 - User-facing text goes through `t()` and `apps/web/src/messages/en.json`.
 - An action that notifies a player ends with `pushNewsAfter()` (`lib/push.ts`), for those who want it on their phone.
+  One that writes in the player's own diary hands its `news` to `tellDiscordAfter()` (`lib/discord.ts`).
 - Secrets only in `.env` (gitignored). Users' API keys are stored encrypted (`encryptSecret`).
 - Never scrape sites without an API meant for it (Epic, PlayStation, Xbox, Backloggd). See `docs/10-risks-legal.md`.
 - Imports never overwrite what a user chose: statuses, ratings, reviews.
@@ -55,7 +56,7 @@ Production (https://thememcard.com) runs on Vercel with a Neon database (`docs/d
 - **A quiet site sleeps,** and the first visit waits for everything its page imports. Heavy parts stay out of pages
   (`e2e/waking-up.spec.ts`): Better Auth comes from `loadAuth()` (setting it up wakes the database, which visitors don't
   need), `sharp` and `next/og` are imported where something gets drawn, and one part of integrations from
-  `@memcard/integrations/{crypto,email,push-keys,web-push}`. Route globs in `next.config.ts` read brackets as
+  `@memcard/integrations/{crypto,discord,email,push-keys,web-push}`. Route globs in `next.config.ts` read brackets as
   wildcards: `/**/opengraph-image` works, `/games/[slug]/opengraph-image` matches nothing and says nothing.
 - **Vercel's free limits** (they paused the site in Nov 2026): links come from `@/components/ui/link` (Next's own
   asks the server for every link on screen) and covers from `CoverImage` (next/image bills every size of every

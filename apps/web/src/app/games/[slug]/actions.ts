@@ -15,6 +15,7 @@ import { getDb } from "@memcard/db";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { coreErrorMessage, type FormState, saveFieldsFromForm, toFormState } from "@/lib/actions";
+import { tellDiscordAfter } from "@/lib/discord";
 import { pushNewsAfter } from "@/lib/push";
 import { requireViewer } from "@/lib/session";
 import { clearCopies } from "@/lib/visitor-copies";
@@ -41,6 +42,7 @@ export async function logSaveAction(
   const state = await toFormState(async () => {
     const save = await logSave(getDb(), viewer.id, { gameId, ...saveFieldsFromForm(data) });
     saveId = save.id;
+    tellDiscordAfter(viewer.id, save.news);
   });
   if (!state?.ok) return state;
   clearCopies({ gameId });

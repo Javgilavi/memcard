@@ -36,8 +36,8 @@ export default defineConfig({
       // As if a store were connected to the project (backup.spec.ts).
       BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_e2e_nothing",
       // Writes down which copies of pages Vercel would clear, for visitor-copies.spec.ts, and
-      // answers for Steam (steam-friends.spec.ts) and Vercel's storage.
-      NODE_OPTIONS: ["cleared-copies", "fake-steam", "fake-storage"]
+      // answers for Steam (steam-friends.spec.ts), Vercel's storage and Discord.
+      NODE_OPTIONS: ["cleared-copies", "fake-steam", "fake-services"]
         .map((name) => `--require ./e2e/${name}.cjs`)
         .join(" "),
     },

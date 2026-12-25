@@ -1494,6 +1494,22 @@ export const pushDevices = pgTable(
   (t) => [index("push_devices_user_idx").on(t.userId, t.createdAt)],
 );
 
+/**
+ * The channel of a Discord server where a player wants what they finish and review posted, through
+ * a webhook they made there. Whoever has its address can post, so it's sealed with our secret.
+ */
+export const discordChannels = pgTable("discord_channels", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  sealedAddress: text("sealed_address").notNull(),
+  /** What the webhook is called in Discord, for the player to know which one it is. */
+  name: text("name").notNull(),
+  /** When Discord said it isn't there any more: nothing is sent since. */
+  goneAt: timestamp("gone_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 /** Pairs of keys the server made for itself, the private one sealed with its secret. */
 export const serverKeys = pgTable("server_keys", {
   name: text("name").primaryKey(),

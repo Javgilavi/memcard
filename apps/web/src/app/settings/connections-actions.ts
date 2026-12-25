@@ -5,6 +5,7 @@ import {
   assertWithinLimit,
   connectAccount,
   disconnectAccount,
+  disconnectDiscord,
   isCoreError,
   isRateLimited,
   setAccountApiKey,
@@ -25,8 +26,10 @@ import {
   syncRiotAccount,
   syncSteamAccount,
 } from "@memcard/integrations";
-import { revalidatePath } from "next/cache";
+import { parseDiscordWebhook } from "@memcard/integrations/discord";
+import { refresh, revalidatePath } from "next/cache";
 import { type FormState, formString } from "@/lib/actions";
+import { connectChannel, discordAvailable } from "@/lib/discord";
 import { t, tn } from "@/lib/i18n";
 import { syncConfig } from "@/lib/integrations";
 import { requireViewer } from "@/lib/session";
@@ -137,6 +140,32 @@ export async function removeSteamKeyAction(): Promise<FormState> {
   await setAccountApiKey(getDb(), viewer.id, "steam", null);
   revalidatePath("/settings/connections");
   return { ok: true, message: t("connections.keyRemoved") };
+}
+
+/** A channel of their Discord server, for what they finish and review. */
+export async function connectDiscordAction(_state: FormState, data: FormData): Promise<FormState> {
+  const viewer = await requireViewer("/settings/connections");
+  if (!discordAvailable()) return { ok: false, message: t("errors.generic") };
+  const webhook = parseDiscordWebhook(formString(data, "address") ?? "");
+  if (!webhook) return { ok: false, message: t("discord.badAddress") };
+  const limited = await syncLimitReached(viewer.id);
+  if (limited) return limited;
+  try {
+    if (!(await connectChannel(viewer, webhook)))
+      return { ok: false, message: t("discord.unknown") };
+  } catch (error) {
+    console.error("[discord]", error);
+    return { ok: false, message: t("discord.refused") };
+  }
+  refresh();
+  return { ok: true, message: t("discord.connected") };
+}
+
+export async function disconnectDiscordAction(): Promise<FormState> {
+  const viewer = await requireViewer("/settings/connections");
+  if (discordAvailable()) await disconnectDiscord(getDb(), viewer.id);
+  refresh();
+  return { ok: true, message: t("discord.stopped") };
 }
 
 export async function connectRiotAction(_state: FormState, data: FormData): Promise<FormState> {

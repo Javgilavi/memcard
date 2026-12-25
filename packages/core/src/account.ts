@@ -43,6 +43,7 @@ import {
 import { type AnyColumn, and, asc, count, eq, gt, isNotNull, like, lt, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { disconnectAllApps, listConnectedApps } from "./connected-apps.ts";
+import { getDiscordChannel } from "./discord.ts";
 import { clearEmailChange } from "./email-change.ts";
 import { clearEmailVerification } from "./email-verification.ts";
 import { notFound } from "./errors.ts";
@@ -490,7 +491,7 @@ export async function exportAccountData(
       ])
     : [[], [], [], []];
   // The weekly email's setting (migration 0017; previews may not have it, like the social tables).
-  const [[digest], [sales], timer] = social
+  const [[digest], [sales], timer, discord] = social
     ? await Promise.all([
         db
           .select({ weekly: emailDigests.weekly, lastSentAt: emailDigests.sentAt })
@@ -501,8 +502,9 @@ export async function exportAccountData(
           .from(saleAlerts)
           .where(eq(saleAlerts.userId, userId)),
         getPlayTimer(db, userId),
+        getDiscordChannel(db, userId),
       ])
-    : [[], [], null];
+    : [[], [], null, null];
 
   const sessionsBySave = new Map<string, Omit<(typeof sessionRows)[number], "saveId">[]>();
   for (const { saveId, ...session } of sessionRows) {
@@ -524,6 +526,8 @@ export async function exportAccountData(
     playTimer: timer
       ? { game: timer.game.slug, since: timer.startedAt, seenByPeopleYouFollow: timer.shared }
       : null,
+    /** Where what they finish and review is posted. Not its address: whoever has it can post. */
+    discordChannel: discord ? { webhook: discord.name, since: discord.since } : null,
     /** Where they get notifications with memcard closed. */
     notificationDevices: pushDevices.map(({ name, since }) => ({ name, since })),
     saves: saveRows.map((s) => ({
