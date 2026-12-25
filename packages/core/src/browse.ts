@@ -48,9 +48,11 @@ export const browseOrder = (sort: BrowseSort): SQL[] =>
   ({
     popular: [desc(sql`coalesce(${gameStats.saveCount}, 0)`), desc(games.popularity)],
     newest: [sql`${games.firstReleasedOn} desc nulls last`, desc(games.popularity)],
-    // One announced only for a year comes after those with a day in it.
+    // Those with a day first. One announced only for a year may be a week away or two years, and in
+    // December there are hundreds that still say this one.
     upcoming: [
-      sql`case when ${hasOnlyYear} then make_date(extract(year from ${games.firstReleasedOn})::int, 12, 31)
+      hasOnlyYear,
+      sql`case when ${hasOnlyYear} then date_trunc('year', ${games.firstReleasedOn})
             else ${games.firstReleasedOn} end asc`,
       desc(games.popularity),
     ],
