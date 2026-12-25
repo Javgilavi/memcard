@@ -10,10 +10,11 @@
  *   with the same rules as search engines.
  * - **Link previews** (WhatsApp, Discord…): see app/robots.ts. They alone need the share
  *   pictures, the most expensive thing the site draws.
- * - **Meta's search crawler** (`meta-webindexer`) goes through the catalogue one game at a time,
- *   day and night, and asks for the share pictures too. The CDN has no copy of nearly any of
- *   those, so each one is made for it alone, and it sends next to no players: vercel.json keeps
- *   it out of game pages and pictures. It may read the rest.
+ * - **Meta's search crawler** (`meta-webindexer`) goes through the catalogue one page at a time,
+ *   day and night: every game and, once kept out of those, every mix of filters in the lists of
+ *   them. It asks for the share pictures too. The CDN has no copy of nearly any of that, so each
+ *   one is made for it alone, and it sends next to no players: vercel.json keeps it out of the
+ *   catalogue (games, lists, search and the API behind them) and the pictures. It may read the rest.
  * - **Programs that pose as a browser** to copy the site, from thousands of addresses and under
  *   changing names. They say each page was reached by clicking a link of ours, but ask for it in
  *   a way our pages never make a browser ask: Next fetches the next page from inside this one,
