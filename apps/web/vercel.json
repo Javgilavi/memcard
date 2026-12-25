@@ -18,7 +18,7 @@
       }
     },
     {
-      "src": "/(?:games/|(?:.*/)?opengraph-image).*",
+      "src": "/(?:(?:games|search|api)(?:/.*)?|(?:.*/)?opengraph-image.*)",
       "has": [
         {
           "type": "header",

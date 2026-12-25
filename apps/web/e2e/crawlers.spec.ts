@@ -83,11 +83,11 @@ test("robots.txt names the welcome and the blocked", async ({ request }) => {
   expect(assistants).toMatch(/User-Agent: PerplexityBot/i);
   expect(assistants).toMatch(/Allow: \/$/m);
   expect(assistants).not.toMatch(/Disallow: \/$/m);
-  // One game after another is what Meta's search crawler is asked not to read, and only it.
+  // The catalogue is what Meta's search crawler is asked not to read, and only it.
   const meta = groups.find((g) => /User-Agent: meta-webindexer/i.test(g)) ?? "";
   expect(meta).toMatch(/Allow: \/$/m);
-  expect(meta).toMatch(/Disallow: \/games\/$/m);
-  expect(robots.match(/Disallow: \/games\/$/gm)).toHaveLength(1);
+  expect(meta).toMatch(/Disallow: \/games$/m);
+  expect(robots.match(/Disallow: \/games\/?$/gm)).toHaveLength(1);
 });
 
 test("Vercel refuses the crawlers the site refuses, and nobody else", () => {
@@ -96,18 +96,18 @@ test("Vercel refuses the crawlers the site refuses, and nobody else", () => {
     expect(verdict("/games/hades", agent), agent).toBe("deny");
     expect(verdict("/robots.txt", agent), agent).toBeUndefined();
   }
-  const picture = "/games/hades/opengraph-image";
   for (const agent of Object.values(welcome))
-    for (const path of ["/", "/games", "/community", "/shelves", "/robots.txt"])
+    for (const path of ["/", "/community", "/shelves", "/u/ana", "/robots.txt"])
       expect(verdict(path, agent), `${agent} ${path}`).toBeUndefined();
-  // Meta's search crawler reads the catalogue one game at a time and keeps the database awake.
+  // Meta's search crawler reads the catalogue one page at a time and keeps the database awake.
   const { metaSearch, ...others } = welcome;
-  for (const path of ["/games/hades", "/games/hades.md", picture, "/u/ana/opengraph-image"])
+  const picture = "/games/hades/opengraph-image";
+  const catalogue = ["/games", "/games/hades", "/games/hades.md", picture, "/api/v1/games"];
+  for (const path of [...catalogue, "/search", "/u/ana/opengraph-image"])
     expect(verdict(path, metaSearch), path).toBe("deny");
-  // Everyone else reads game pages, and the apps that show link previews get their pictures.
+  // Everyone else reads it, and the apps that show link previews get their pictures.
   for (const agent of Object.values(others))
-    for (const path of ["/games/hades", picture])
-      expect(verdict(path, agent), `${agent} ${path}`).toBeUndefined();
+    for (const path of catalogue) expect(verdict(path, agent), `${agent} ${path}`).toBeUndefined();
 });
 
 // Programs that copy the site while posing as a browser say they clicked a link of ours, but no

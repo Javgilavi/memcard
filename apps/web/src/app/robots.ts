@@ -63,9 +63,9 @@ export default function robots(): MetadataRoute.Robots {
       // AI search and agents acting for a person: the same rules as search engines, named so
       // the welcome is explicit.
       { userAgent: AI_ASSISTANTS, allow: "/", disallow: NOT_FOR_CRAWLING },
-      // Meta's search crawler reads game pages one by one, all day; the rest is welcome to it
-      // (lib/crawlers.ts, vercel.json).
-      { userAgent: "meta-webindexer", allow: "/", disallow: [...NOT_FOR_CRAWLING, "/games/"] },
+      // Meta's search crawler reads the catalogue one page at a time, all day; the rest is welcome
+      // to it (lib/crawlers.ts, vercel.json).
+      { userAgent: "meta-webindexer", allow: "/", disallow: [...NOT_FOR_CRAWLING, "/games"] },
       // Link previews need the share images, so they may read them.
       { userAgent: LINK_PREVIEWS, allow: "/", disallow: PRIVATE_AND_THIN },
       { userAgent: "*", allow: "/", disallow: NOT_FOR_CRAWLING },
