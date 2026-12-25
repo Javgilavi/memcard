@@ -1,4 +1,4 @@
-import { games } from "@memcard/db/schema";
+import { games, gameTags, tags } from "@memcard/db/schema";
 import { createTestDb, resetDb } from "@memcard/db/testing";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -161,6 +161,41 @@ describe("storing games", () => {
       summary: "From Steam.",
       popularity: 3,
     });
+  });
+
+  it("only takes labels away when nobody else has described the game", async () => {
+    const [seedGame] = SEED_GAMES;
+    const label = (slug: string) => ({ slug, name: slug, category: "style" as const });
+    const game: CatalogueGame = {
+      ...seedGame!,
+      externalId: "1",
+      slug: "shared",
+      title: "Shared",
+      genres: [],
+      tags: [label("soulslike"), label("stealth")],
+      links: [{ kind: "steam", url: "https://store.steampowered.com/app/1/" }],
+    };
+    const labels = async () => {
+      const rows = await db
+        .select({ slug: tags.slug })
+        .from(gameTags)
+        .innerJoin(tags, eq(tags.id, gameTags.tagId));
+      return rows.map((row) => row.slug).sort();
+    };
+    // On its own, a source has the last word on what it said before.
+    await storeGames(db, "igdb", [game]);
+    await storeGames(db, "igdb", [{ ...game, tags: [label("soulslike")] }]);
+    expect(await labels()).toEqual(["soulslike"]);
+
+    // IGDB doesn't know who else's labels are wrong, only which ones it doesn't have itself.
+    await db.delete(games);
+    await storeGames(db, "steam", [game]);
+    await storeGames(db, "igdb", [{ ...game, tags: [label("horror")] }]);
+    expect(await labels()).toEqual(["horror", "soulslike", "stealth"]);
+
+    // The curated seed knows every label, and which ones a game shouldn't have.
+    await storeGames(db, "seed", [{ ...game, tags: [label("horror")] }]);
+    expect(await labels()).toEqual(["horror"]);
   });
 
   it("gives a different game with a colliding slug a suffix", async () => {

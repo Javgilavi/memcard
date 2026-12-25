@@ -163,7 +163,7 @@ Then create the database and load the games:
 pnpm bootstrap             # starts Postgres in Docker, creates the tables, imports 169 curated games
 pnpm catalogue:discover    # optional: ~700 popular games from Steam's charts (about 15 seconds)
 pnpm catalogue:wikidata    # optional: every known video game, ~175,000 (about 3 minutes)
-pnpm catalogue:covers      # then: cover art from Steam (~20 minutes for all; --limit 5000 to try)
+pnpm catalogue:covers      # then: cover art and labels from Steam (~20 minutes for all; --limit 5000 to try)
 ```
 
 ### 3. Start it
@@ -223,7 +223,7 @@ Stop it with `Ctrl + C`. Next time, start Docker, then `pnpm dev` is all you nee
 | `pnpm db:size` / `pnpm db:compact` | The database's size and largest tables / give back the space dead rows hold |
 | `pnpm catalogue:discover` | Popular games from Steam's charts (no key; nightly in the worker) |
 | `pnpm catalogue:wikidata` | Every video game in Wikidata, ~175,000 (no key; weekly in the worker) |
-| `pnpm catalogue:covers` | Cover art, summaries and labels from Steam for games without art (`--limit N`) |
+| `pnpm catalogue:covers` | Cover art, summaries and labels from Steam for games without them (`--limit N`) |
 | `pnpm catalogue:import` | Import from IGDB when `TWITCH_CLIENT_ID`/`SECRET` are set, else the seed |
 
 | Path | What lives there |

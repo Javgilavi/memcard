@@ -2,7 +2,7 @@ name: Catalogue
 
 # Keeps the deployed site's game catalogue current without a worker server:
 # every Sunday the full Wikidata refresh (~175,000 games, new announcements),
-# every day cover art from Steam for games still missing it.
+# every day cover art and labels from Steam for games still missing them.
 # Does nothing until a CATALOGUE_DATABASE_URL secret is added (Settings →
 # Secrets and variables → Actions): the production database's direct
 # (unpooled) connection string, e.g. Neon's DATABASE_URL_UNPOOLED.
@@ -17,7 +17,7 @@ on:
         type: boolean
         default: true
       covers:
-        description: "How many games to add cover art for"
+        description: "How many games to add cover art and labels to"
         type: number
         default: 30000
 
@@ -52,6 +52,10 @@ jobs:
           ((github.event_name == 'schedule' && github.event.schedule == '0 5 * * 0') ||
            (github.event_name == 'workflow_dispatch' && inputs.wikidata))
         run: pnpm catalogue:wikidata
-      - name: Cover art from Steam
+      - name: Cover art and labels from Steam
         if: steps.db.outputs.present == 'true'
         run: pnpm catalogue:covers --limit ${{ inputs.covers || 30000 }}
+      # Anyone can read this log: the size as a whole, not each table's.
+      - name: How much the database holds
+        if: steps.db.outputs.present == 'true'
+        run: pnpm db:size 0

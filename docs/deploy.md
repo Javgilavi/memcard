@@ -148,10 +148,10 @@ Wikidata) and keep it current, let GitHub do it on a schedule:
 2. In GitHub, open the repository's **Settings → Secrets and variables → Actions → New repository
    secret**, name it `CATALOGUE_DATABASE_URL` and paste the value.
 3. Open **Actions → Catalogue → Run workflow**. The first run imports everything (a few minutes)
-   and adds cover art to the 30,000 most notable games; after that it refreshes Wikidata every
-   Sunday and adds more art every day.
+   and adds cover art and labels to the 30,000 most notable games; after that it refreshes Wikidata
+   every Sunday and fills in more games every day.
 
-The whole catalogue uses about 170 MB of Neon's free 1 GB.
+The whole catalogue uses about 500 MB of Neon's free 1 GB. Each run ends its log with the size.
 
 ## Get found on Google (optional)
 

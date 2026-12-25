@@ -34,6 +34,19 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-25-labels",
+    date: "2026-12-25",
+    title: "Games say how they play again",
+    lines: [
+      "Alone, co-op, online, first person, cozy, open world: most games had lost their labels, and they're getting them back, the best known first.",
+      "So Browse finds many more games by label, and “You might also like” knows better what a game is like.",
+    ],
+    links: [
+      { label: "Co-op games", href: "/games?tag=co-op" },
+      { label: "Browse games", href: "/games" },
+    ],
+  },
+  {
     id: "2026-12-25-easier-to-use",
     date: "2026-12-25",
     title: "Easier with a keyboard, big letters or high contrast",

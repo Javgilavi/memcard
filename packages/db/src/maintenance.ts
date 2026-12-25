@@ -3,7 +3,8 @@ import postgres from "postgres";
 /**
  * Database upkeep for small plans: past 1 GB, Neon's free plan refuses whatever adds data.
  *
- *   tsx src/maintenance.ts size      the database's size, its largest tables, and since when it's awake
+ *   tsx src/maintenance.ts size      the database's size, its largest tables (8, or as many as you
+ *                                    say: size 20), and since when it's awake
  *   tsx src/maintenance.ts compact   rewrite every table without its dead rows
  *
  * Postgres keeps the old copy of every updated or deleted row until VACUUM, and
@@ -79,8 +80,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (!url) throw new Error("DATABASE_URL is not set");
   const sql = postgres(url, { max: 1, onnotice: () => {} });
   try {
-    if (process.argv[2] === "compact") await compact(sql);
-    await printSize(sql);
+    const [, , command, tables] = process.argv;
+    if (command === "compact") await compact(sql);
+    await printSize(sql, tables === undefined ? undefined : Number(tables));
   } finally {
     await sql.end();
   }
