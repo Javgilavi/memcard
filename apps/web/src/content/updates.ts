@@ -34,6 +34,19 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-25-year-ready",
+    date: "2026-12-25",
+    title: "On 1 January, your 2026",
+    lines: [
+      "When the year is over, a notification tells you that your year in games is ready to look back on and share, on your phone too.",
+      "All of January, your Wrapped opens on the year that just ended.",
+    ],
+    links: [
+      { label: "Your Wrapped so far", href: "me:/wrapped" },
+      { label: "Notifications on your phone", href: "/settings#notifications" },
+    ],
+  },
+  {
     id: "2026-12-25-playing-now",
     date: "2026-12-25",
     title: "I'm playing now",

@@ -55,10 +55,7 @@ test("a goal for the year fills its card with the games finished", async ({ page
   await expect(page.getByText("1 of 2 games finished.")).toBeVisible();
   await page.goto("/games/celeste");
   await page.getByRole("button", { name: "Finished", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Finished", exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(page.getByText("Marked as finished")).toBeVisible();
   await page.goto(goalPage);
   await expect(page.getByLabel("When you finished Celeste")).toHaveValue(today);
   await audit(page);

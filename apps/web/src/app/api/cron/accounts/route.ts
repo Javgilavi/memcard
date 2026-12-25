@@ -1,4 +1,10 @@
-import { type AskSteam, checkSales, tellRecommenders, tellReleases } from "@memcard/core";
+import {
+  type AskSteam,
+  checkSales,
+  tellRecommenders,
+  tellReleases,
+  tellYearEnded,
+} from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { syncDueAccounts } from "@memcard/integrations";
 import { NextResponse } from "next/server";
@@ -20,8 +26,8 @@ const askSteam: AskSteam = async (appIds) => {
  * Refreshes connected Steam and League accounts, hourly: that often, Steam's totals tell when
  * someone played, not just on which day (core/playtime.ts). Then tells players who followed their
  * recommendations, which games they were waiting for are out and, once a day, which ones on their
- * wishlist are on sale. The worker does the same where it runs. Accounts it doesn't reach go first
- * next time.
+ * wishlist are on sale; and on 1 January, that their year in games is ready. The worker does the
+ * same where it runs. Accounts it doesn't reach go first next time.
  */
 export async function GET(request: Request) {
   if (!fromScheduler(request)) return new NextResponse("Unauthorized", { status: 401 });
@@ -35,6 +41,8 @@ export async function GET(request: Request) {
   );
   await tellRecommenders(getDb());
   await tellReleases(getDb(), askSteam);
+  const years = await tellYearEnded(getDb());
+  if (years > 0) console.log(`[year] ${years} told that theirs is ready`);
   const sales = await checkSales(getDb(), askSales, { deadline: started + 45_000 });
   if (sales.players + sales.left > 0)
     console.log(`[sales] ${sales.players} players, ${sales.told} told, ${sales.left} left`);

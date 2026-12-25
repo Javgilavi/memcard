@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { rateGames } from "./database";
+import { endYear, rateGames } from "./database";
 import { audit, logFinished, signUp } from "./helpers";
 
 const today = new Date().toISOString().slice(0, 10);
@@ -56,6 +56,20 @@ test("Wrapped sums up the year from the player's saves", async ({ page }) => {
   expect((await page.request.get(`/u/${handle}/wrapped/${year + 1}`)).status()).toBe(404);
 });
 
+test("a year that's over is news, and leads to it", async ({ page }) => {
+  const past = year - 1;
+  const handle = await signUp(page, "newyear");
+  await rateGames(handle, { hades: 10, celeste: 9, "hollow-knight": 8 }, `${past}-06-20`);
+  await endYear(handle, past);
+  await page.goto("/notifications");
+  const news = page.getByRole("link", { name: `Unread: Your ${past} in games is ready` });
+  await expect(news).toBeVisible();
+  await audit(page);
+  await news.click();
+  await expect(page).toHaveURL(new RegExp(`/u/${handle}/wrapped/${past}$`));
+  await expect(page.getByText("Played 3 · Finished 3")).toBeVisible();
+});
+
 test("Home looks back on the year around New Year, until you close it", async ({ page }) => {
   const handle = await signUp(page, "lookback");
   // In January, people still look back on the year before.
@@ -106,10 +120,10 @@ test("a year with many ratings is a tier list, next to the years of who you foll
       limbo: 7,
       inside: null,
     },
-    `${year}-01-10`,
+    `${year}-01-01`,
   );
   await rateGames(handle, { "stardew-valley": 2 }, `${year - 1}-05-10`);
-  await rateGames(friend, { hades: 6, celeste: 7 }, `${year}-01-11`);
+  await rateGames(friend, { hades: 6, celeste: 7 }, `${year}-01-01`);
   await page.goto(`/u/${friend}`);
   await page.getByRole("button", { name: "Follow", exact: true }).click();
   await expect(page.getByRole("button", { name: "Following" })).toBeEnabled();
@@ -155,7 +169,7 @@ test("the year as a picture for stories: look at it, save it, send it to an app"
   const handle = await signUp(page, "story");
   const picture = `/u/${handle}/wrapped/${year}/story`;
   expect((await page.request.get(picture)).status()).toBe(404);
-  await rateGames(handle, { hades: 10, celeste: 9 }, `${year}-01-10`);
+  await rateGames(handle, { hades: 10, celeste: 9 }, `${year}-01-01`);
   await page.goto(`/u/${handle}/wrapped/${year}`);
 
   // The first try fails: it says so, and asks again.

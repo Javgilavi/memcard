@@ -40,7 +40,7 @@ finish date.
 - **Shelves:** your own lists of games, ranked or not, with a note on each; public, or for your eyes
   only.
 - **Stats, badges and Wrapped:** your years, genres, platforms and ratings; milestone badges; and a
-  yearly summary to share, with a tall picture for stories.
+  yearly summary to share, with a tall picture for stories. On 1 January you hear that it's ready.
 - **Rate your games in a row:** the ones you've played and never rated, a tap each, longest played
   first.
 - **Your games by rating:** a tier list that makes itself, with a picture to share.

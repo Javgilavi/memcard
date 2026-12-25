@@ -76,6 +76,7 @@ const TITLES: Record<InboxItem["kind"], MessageKey> = {
   recommendation_played: "push.recommendationPlayed",
   release: "push.release",
   sale: "push.sale",
+  year: "push.year",
   moderation: "inbox.moderationFrom",
   report: "inbox.moderationFrom",
 };

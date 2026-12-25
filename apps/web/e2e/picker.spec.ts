@@ -13,6 +13,7 @@ test("the picker offers queued games one at a time, then starts one", async ({ p
     await openGame(page, query, title);
     const queued = page.getByRole("button", { name: "Queued", exact: true });
     await queued.click();
+    await expect(page.getByText("Added to your queue")).toBeVisible();
     await expect(queued).toHaveAttribute("aria-pressed", "true");
   }
 

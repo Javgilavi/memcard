@@ -3,6 +3,7 @@ import {
   follows,
   games,
   genres,
+  notifications,
   platforms,
   playSessions,
   reviews,
@@ -23,6 +24,7 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
+import { utcDay } from "./daily.ts";
 import { type GameSummary, summaryColumns } from "./games.ts";
 import { notBlocked, type SafetyOptions, shownReview } from "./safety.ts";
 import { listRatingTiers, type RatingTier } from "./tiers.ts";
@@ -86,6 +88,9 @@ function mainGenre<T extends { count: number }>(rows: T[]): T | null {
 export function isWrappedYear(year: number, today = new Date()) {
   return Number.isInteger(year) && year >= 2000 && year <= today.getUTCFullYear();
 }
+
+/** From this many games on, a year is worth looking back on. */
+export const WRAPPED_FROM = 3;
 
 /** The year people look back on around `today` (YYYY-MM-DD): from December until the end of January. */
 export function wrappedSeason(today: string): number | null {
@@ -379,4 +384,42 @@ export async function listWrappedYears(
     .map((r) => Number(r.year))
     .filter((y) => isWrappedYear(y, today))
     .sort((a, b) => b - a);
+}
+
+/**
+ * The year to open when none is asked for, of those listWrappedYears gives: the latest, except in
+ * January, when it's the one that just ended and not the few days there are of the new one.
+ */
+export function wrappedYearToShow(years: number[], today = utcDay()): number | undefined {
+  const season = wrappedSeason(today);
+  return season !== null && years.includes(season) ? season : years[0];
+}
+
+/** By this hour (UTC) of 1 January the old year is over everywhere, and it's morning in Europe. */
+const YEAR_OVER_AT = 10;
+/** It's no longer news after this many days. */
+const YEAR_NEWS_DAYS = 14;
+
+/**
+ * When a year has ended, tells everyone who has something to look back on in it, once: it's safe
+ * to run every hour. Whoever completes their year in those first days hears of it then. Returns
+ * how many it told.
+ */
+export async function tellYearEnded(db: DbOrTx, now = new Date()): Promise<number> {
+  const newYear = Date.UTC(now.getUTCFullYear(), 0, 1);
+  const from = newYear + YEAR_OVER_AT * 3_600_000;
+  if (now.getTime() < from || now.getTime() > from + YEAR_NEWS_DAYS * 86_400_000) return 0;
+  // A player has one of these: last year's gives way to it.
+  const told = await db.execute(sql`
+    insert into ${notifications} (user_id, kind, created_at)
+    select ${saves.userId}, 'year', ${now.toISOString()}::timestamptz
+      from ${saves}
+     where ${inYear(now.getUTCFullYear() - 1)}
+     group by ${saves.userId}
+    having count(distinct ${saves.gameId}) >= ${WRAPPED_FROM}
+        on conflict on constraint notifications_once do update
+       set created_at = excluded.created_at, read_at = null
+     where ${notifications.createdAt} < ${new Date(newYear).toISOString()}::timestamptz
+    returning ${notifications.userId}`);
+  return told.length;
 }

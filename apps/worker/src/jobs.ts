@@ -15,6 +15,7 @@ import {
   refreshReleases,
   tellRecommenders,
   tellReleases,
+  tellYearEnded,
 } from "@memcard/core";
 import type { Db } from "@memcard/db";
 import { serverSecrets, syncDueAccounts } from "@memcard/integrations";
@@ -80,7 +81,8 @@ export async function catalogueReleases(db: Db) {
 
 /**
  * Re-reads every connected Steam and Riot account so diaries fill themselves. Then says who played
- * what was recommended to them, which games someone was waiting for are out and which are on sale.
+ * what was recommended to them, which games someone was waiting for are out and which are on sale,
+ * and in the first days of a year, whose last one is ready to look back on.
  */
 export async function accountsSync(db: Db) {
   const { results } = await syncDueAccounts(db, {
@@ -92,5 +94,6 @@ export async function accountsSync(db: Db) {
   console.log(`[accounts-sync] ${results.length} accounts, ${failed} need attention`);
   await tellRecommenders(db);
   await tellReleases(db, steamReleases);
+  await tellYearEnded(db);
   await checkSales(db, steamSales);
 }
