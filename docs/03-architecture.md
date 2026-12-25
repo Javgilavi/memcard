@@ -226,6 +226,8 @@ We do not build a game database. We mirror public ones. The full comparison of s
   word: "x" finds Final Fantasy X); exact title first, then main games, art, prefix, popularity.
   Only when that leaves the page short does a second query add titles close in spelling to the
   query or part of one ("holow knigt"), by closeness. ~2–150 ms at 175k games.
+  A pasted or shared link (`core/game-link.ts`) goes by the game's number on Steam, or else by the
+  name in its address.
 - **Our own IDs.** A mapping table from our game ID to each provider's ID, so a change of provider
   does not break user data or URLs.
 

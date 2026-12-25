@@ -14,6 +14,7 @@ import {
   tags,
 } from "@memcard/db/schema";
 import { and, asc, desc, eq, getTableColumns, inArray, isNotNull, or, sql } from "drizzle-orm";
+import { type GameLink, readLink, steamPage } from "./game-link.ts";
 
 export type GameSummary = Pick<
   typeof games.$inferSelect,
@@ -123,7 +124,8 @@ export const escapeLike = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${
  * Title search over the whole catalogue, games without cover art included
  * (they used to be hidden, and with them whole series that only appear on
  * consoles). Words match in any order, ignoring case, accents and
- * punctuation; a misspelled query still finds close titles.
+ * punctuation; a misspelled query still finds close titles. A link to a
+ * game's page on Steam finds that game, and any other what its address says.
  *
  * Order: the exact title; then games containing every word, ahead of those
  * that only look similar (those by how close they are); main games before
@@ -131,7 +133,19 @@ export const escapeLike = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${
  * popularity.
  */
 export async function searchGames(db: DbOrTx, query: string, limit = 10): Promise<GameSummary[]> {
-  const text = normalizeSearchText(query.slice(0, 100));
+  const link = readLink(query);
+  if (link?.steamId) {
+    const [game] = await db
+      .select(summaryColumns)
+      .from(games)
+      .where(
+        sql`${games.id} in (select game_id from ${gameLinks}
+             where kind = 'steam' and url = ${steamPage(link.steamId)})`,
+      )
+      .limit(1);
+    if (game) return [game];
+  }
+  const text = normalizeSearchText((link?.words ?? query).slice(0, 100));
   if (text.length === 0) return [];
   const max = Math.min(Math.max(limit, 1), 50);
   const words = [...new Set(text.split(" "))].slice(0, 8);
@@ -168,6 +182,15 @@ export async function searchGames(db: DbOrTx, query: string, limit = 10): Promis
     .orderBy(desc(sql`word_similarity(${text}, ${searchText})`), ...tail)
     .limit(max - found.length);
   return [...found, ...similar];
+}
+
+/** Which of the games found for a link is the one it leads to, when there's no doubt. */
+export function linkedGame({ steamId, words }: GameLink, found: GameSummary[]) {
+  const itself = steamId && found.find((game) => game.steamUrl === steamPage(steamId));
+  if (itself) return itself;
+  const name = normalizeSearchText(words);
+  const called = found.filter((game) => normalizeSearchText(game.title) === name);
+  return called.length === 1 ? called[0] : undefined;
 }
 
 export async function getGameBySlug(db: DbOrTx, slug: string) {

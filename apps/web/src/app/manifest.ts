@@ -26,6 +26,12 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: "maskable",
       },
     ],
+    // On Android, memcard is among the apps to share a game's page with.
+    share_target: {
+      action: "/search",
+      method: "GET",
+      params: { title: "title", text: "q", url: "url" },
+    },
     shortcuts: [
       { name: t("app.shortcutPlaying"), url: "/playing" },
       { name: t("app.shortcutBrowse"), url: "/games" },

@@ -270,6 +270,10 @@
     "series": "Series",
     "studios": "Studios",
     "noResultsHint": "Check the spelling, or browse the catalogue instead.",
+    "start": "Games, series, studios and players. You can also paste the link of a game on Steam or in another shop.",
+    "byGenre": "Or start with a genre",
+    "unknownLink": "We don't know the game of that link.",
+    "unknownLinkHint": "New games arrive every day. Try searching for it by name.",
     "gotyHint": "Game of the Year",
     "wholeSeries": "Series · {count} games",
     "seeAll": "See all results for “{query}”"

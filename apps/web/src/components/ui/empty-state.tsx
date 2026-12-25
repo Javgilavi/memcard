@@ -22,7 +22,7 @@ export function EmptyState({
         <rect x="4" y="8" width="1" height="2" fill="currentColor" />
         <rect x="6" y="8" width="1" height="2" fill="currentColor" />
       </svg>
-      <p className="font-display text-lg font-bold">{title}</p>
+      <p className="font-display text-lg font-bold wrap-anywhere">{title}</p>
       {body ? <p className="max-w-sm text-sm text-ink-muted">{body}</p> : null}
       {action ? <div className="mt-2">{action}</div> : null}
     </div>
