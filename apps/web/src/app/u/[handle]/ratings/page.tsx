@@ -9,9 +9,9 @@ import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
-import { GameCard, GameGrid } from "@/components/game/game-card";
+import { GameGrid } from "@/components/game/game-card";
 import { RateNudge } from "@/components/game/rate-nudge";
-import { RatingBlocks } from "@/components/game/rating-blocks";
+import { RatingRows } from "@/components/game/rating-rows";
 import { DiaryViews } from "@/components/profile/diary-views";
 import { ProfileBar } from "@/components/profile/profile-bar";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -103,63 +103,11 @@ export default async function RatingsPage({ params, searchParams }: Props) {
             page={Math.max(1, Math.min(1000, Math.trunc(Number(query.page)) || 1))}
           />
         ) : (
-          <ol className="border border-line bg-surface">
-            {tiers.map((tier) => (
-              <li
-                key={tier.rating}
-                className="grid grid-cols-[4rem_minmax(0,1fr)] border-line not-last:border-b sm:grid-cols-[7rem_minmax(0,1fr)]"
-              >
-                <Tier rating={tier.rating} total={tier.total} />
-                <ul className="grid grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] gap-2 p-2 sm:grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] sm:gap-3 sm:p-3">
-                  {tier.games.map((game) => (
-                    <li key={game.id}>
-                      <GameCard game={game} size="tile" />
-                    </li>
-                  ))}
-                  {tier.total > tier.games.length ? (
-                    <li className="flex">
-                      <Link
-                        href={`?blocks=${tier.rating / 2}`}
-                        aria-label={t("ratings.moreLabel", { blocks: formatBlocks(tier.rating) })}
-                        className="notch-sm flex min-h-16 flex-1 items-center justify-center border border-line bg-paper font-mono text-sm font-semibold hover:border-signal hover:text-signal-text"
-                      >
-                        {t("ratings.more", { count: tier.total - tier.games.length })}
-                      </Link>
-                    </li>
-                  ) : null}
-                </ul>
-              </li>
-            ))}
-          </ol>
+          <RatingRows tiers={tiers} moreHref={(rating) => `?blocks=${rating / 2}`} />
         )}
         {rating ? null : <RateNudge count={toRate} />}
       </article>
     </PageTransition>
-  );
-}
-
-/** What a row holds, in a colour that fades with the rating; it stays in sight along a tall row. */
-function Tier({ rating, total }: { rating: number; total: number }) {
-  return (
-    <div className="relative border-r border-line">
-      <span
-        aria-hidden="true"
-        className="absolute inset-0 bg-signal/20"
-        style={{ opacity: rating / 10 }}
-      />
-      <div className="sticky top-16 flex flex-col items-center gap-1 px-1 py-5 text-center sm:py-9">
-        <h2 className="flex flex-col items-center gap-1">
-          <span
-            aria-hidden="true"
-            className="font-display text-2xl leading-none font-bold sm:text-4xl"
-          >
-            {formatBlocks(rating)}
-          </span>
-          <RatingBlocks rating={rating} size="xs" />
-        </h2>
-        <span className="font-mono text-[11px]">{tn("ratings.games", total)}</span>
-      </div>
-    </div>
   );
 }
 

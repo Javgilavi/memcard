@@ -4,6 +4,7 @@ import {
   type GameSummary,
   getPlayWeek,
   getReviewLikes,
+  getYearSummary,
   listAwaitedReleases,
   listCommunityThreads,
   listFeed,
@@ -12,6 +13,7 @@ import {
   listRecentShelves,
   listYearGoals,
   utcDay,
+  wrappedSeason,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
@@ -24,6 +26,7 @@ import { GameRow } from "@/components/game/game-row";
 import { PickedForYou } from "@/components/game/picked-for-you";
 import { GoalInvite } from "@/components/goals/goal-invite";
 import { GoalStrip } from "@/components/goals/goal-strip";
+import { WrappedStrip } from "@/components/home/wrapped-strip";
 import { ListCard } from "@/components/list/list-card";
 import { FriendsPlaying } from "@/components/people/friends-playing";
 import { PlayWeekCard } from "@/components/profile/play-week";
@@ -37,9 +40,8 @@ import { PageTransition } from "@/components/ui/transitions";
 import { cachedHomeRows } from "@/lib/catalogue-cache";
 import { communityAvailable } from "@/lib/community-availability";
 import { dailyAvailable } from "@/lib/daily-availability";
-import { DAILY_HIDDEN_COOKIE } from "@/lib/daily-banner";
-import { GOAL_HIDDEN_COOKIE } from "@/lib/goal-invite";
 import { goalPath, goalYearToSet, inGoalSeason } from "@/lib/goals";
+import { HOME_STRIPS, type HomeStrip } from "@/lib/home-strips";
 import { t } from "@/lib/i18n";
 import { refreshAccountsAfter } from "@/lib/integrations";
 import { getViewer } from "@/lib/session";
@@ -51,6 +53,9 @@ export const metadata: Metadata = {
   description: t("home.metaDescription"),
   alternates: { canonical: "/" },
 };
+
+/** With fewer games, a year in games is a short story. */
+const WRAPPED_FROM = 3;
 
 /** A titled, scrollable row of cards; the first few load immediately. */
 function CardRow({ title, games, href }: { title: string; games: GameSummary[]; href?: string }) {
@@ -190,6 +195,9 @@ export default async function HomePage() {
   if (viewer) refreshAccountsAfter(viewer.id);
   const safety = socialAvailable();
   const today = utcDay();
+  const closed = async (strip: HomeStrip, value: string | number) =>
+    (await cookies()).get(HOME_STRIPS[strip].cookie)?.value === String(value);
+  const lookBack = viewer ? wrappedSeason(today) : null;
   const [
     { popular, fresh, topRated },
     reviews,
@@ -202,6 +210,7 @@ export default async function HomePage() {
     week,
     picked,
     goals,
+    wrapped,
   ] = await Promise.all([
     cachedHomeRows(),
     listFrontPageReviews(db, 6, { viewerId: viewer?.id, safety }),
@@ -217,21 +226,28 @@ export default async function HomePage() {
     viewer ? getPlayWeek(db, viewer.id) : Promise.resolve(null),
     viewer ? pickedForHome(viewer.id) : Promise.resolve([]),
     viewer && safety ? listYearGoals(db, viewer.id) : Promise.resolve([]),
+    viewer && lookBack && !(await closed("wrapped", lookBack))
+      ? getYearSummary(db, viewer.id, lookBack)
+      : Promise.resolve(null),
   ]);
   const goal = goals.find(({ year }) => year === Number(today.slice(0, 4)));
-  // Around New Year, an invitation to set the goal for the year ahead, until they do or close it.
+  // Around New Year, the year that ends, for whoever has something to look back on.
+  const showWrapped = wrapped !== null && wrapped.games >= WRAPPED_FROM;
+  // Then, an invitation to set the goal for the year ahead, until they do or close it. Wrapped ends
+  // with it too.
   const goalYear = goalYearToSet(today);
   const inviteToGoal =
     viewer &&
     safety &&
+    !showWrapped &&
     inGoalSeason(today) &&
     !goals.some(({ year }) => year === goalYear) &&
-    (await cookies()).get(GOAL_HIDDEN_COOKIE)?.value !== String(goalYear);
+    !(await closed("goal", goalYear));
   // Today's puzzle, until it's played or closed for the day.
   const showDaily =
     viewer &&
     dailyAvailable() &&
-    (await cookies()).get(DAILY_HIDDEN_COOKIE)?.value !== today &&
+    !(await closed("daily", today)) &&
     !(await finishedDaily(db, viewer.id, today));
   const likes = safety
     ? await getReviewLikes(
@@ -245,8 +261,11 @@ export default async function HomePage() {
     <PageTransition>
       <div className="space-y-9 sm:space-y-12">
         {viewer ? <h1 className="sr-only">{t("home.heading")}</h1> : null}
-        {showDaily || goal || inviteToGoal ? (
+        {showWrapped || showDaily || goal || inviteToGoal ? (
           <div className="space-y-3">
+            {viewer && showWrapped ? (
+              <WrappedStrip wrapped={wrapped} handle={viewer.handle} />
+            ) : null}
             {showDaily ? <DailyBanner day={today} /> : null}
             {viewer && goal ? <GoalStrip goal={goal} handle={viewer.handle} /> : null}
             {viewer && inviteToGoal ? (

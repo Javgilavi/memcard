@@ -3,7 +3,6 @@
 import { removeYearGoal, setFinishDate, setYearGoal } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
 import { z } from "zod";
 import {
   type DraftState,
@@ -12,7 +11,6 @@ import {
   formString,
   toFormState,
 } from "@/lib/actions";
-import { GOAL_HIDDEN_COOKIE, GOAL_HIDDEN_SECONDS } from "@/lib/goal-invite";
 import { t } from "@/lib/i18n";
 import { requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
@@ -63,17 +61,4 @@ export async function setFinishDateAction(
   });
   if (state?.ok) refresh();
   return state;
-}
-
-/**
- * Hides Home's invitation to set a goal for that year, for a click before the page's script has
- * loaded. After that, GoalInvite writes the same cookie in the browser.
- */
-export async function hideGoalInviteAction(year: number) {
-  if (!isYear(year)) return;
-  (await cookies()).set(GOAL_HIDDEN_COOKIE, String(year), {
-    path: "/",
-    maxAge: GOAL_HIDDEN_SECONDS,
-    sameSite: "lax",
-  });
 }

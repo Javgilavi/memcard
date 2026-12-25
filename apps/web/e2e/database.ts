@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { applyPlaytime, connectAccount, rateGame, recordSyncResult } from "@memcard/core";
+import { applyPlaytime, connectAccount, logSave, rateGame, recordSyncResult } from "@memcard/core";
 import { createDb } from "@memcard/db";
 import { games, users } from "@memcard/db/schema";
 import { eq, inArray } from "drizzle-orm";
@@ -94,8 +94,15 @@ export async function ownOnSteam(handle: string, library: Record<string, number>
   });
 }
 
-/** A player who has rated these games, by slug, from 1 to 10. */
-export async function rateGames(handle: string, ratings: Record<string, number>) {
+/**
+ * A player who has rated these games, by slug, from 1 to 10. With a date, it's when they finished
+ * them, and a game may go without a rating.
+ */
+export async function rateGames(
+  handle: string,
+  ratings: Record<string, number | null>,
+  finishedOn?: string,
+) {
   await withLocalDb(async (db) => {
     const [user] = await db.select().from(users).where(eq(users.handle, handle));
     const rated = await db
@@ -104,8 +111,12 @@ export async function rateGames(handle: string, ratings: Record<string, number>)
       .where(inArray(games.slug, Object.keys(ratings)));
     if (!user || rated.length !== Object.keys(ratings).length)
       throw new Error(`No player ${handle}, or some of these games: ${Object.keys(ratings)}`);
-    for (const game of rated)
-      await rateGame(db, user.id, game.id, ratings[game.slug] ?? null, { played: true });
+    for (const game of rated) {
+      const rating = ratings[game.slug] ?? null;
+      if (finishedOn)
+        await logSave(db, user.id, { gameId: game.id, finishedOn, rating: rating ?? undefined });
+      else await rateGame(db, user.id, game.id, rating, { played: true });
+    }
   });
 }
 

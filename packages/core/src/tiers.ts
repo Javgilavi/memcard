@@ -3,6 +3,7 @@ import { games } from "@memcard/db/schema";
 import { desc, sql } from "drizzle-orm";
 import { lastRatings } from "./compare.ts";
 import { type GameSummary, getGamesByIds, summaryColumns } from "./games.ts";
+import { ratedIn } from "./years.ts";
 
 /** Every game a player has rated, by how much they liked it: each one's last rating counts. */
 
@@ -15,17 +16,18 @@ export interface RatingTier {
   games: GameSummary[];
 }
 
-/** The ratings a player has given, the highest first, with the best-known games of each. */
+/** The ratings a player has given (in a `year`), the highest first, with the best-known games of each. */
 export async function listRatingTiers(
   db: DbOrTx,
   userId: string,
-  { each = 24 }: { each?: number } = {},
+  { each = 24, year }: { each?: number; year?: number } = {},
 ): Promise<RatingTier[]> {
+  const rated = lastRatings([userId], year ? ratedIn(year) : undefined);
   const rows = await db.execute<{ id: string; rating: number; total: number }>(sql`
     select id, rating, total from (
       select g.id, last.rating, (count(*) over (partition by last.rating))::int as total,
              row_number() over (partition by last.rating order by g.popularity desc, g.id) as place
-        from ${lastRatings([userId])} last join ${games} g on g.id = last.game_id
+        from ${rated} last join ${games} g on g.id = last.game_id
     ) ranked
      where place <= ${each}
      order by rating desc, place`);
