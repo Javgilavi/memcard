@@ -34,6 +34,20 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-25-rate",
+    date: "2026-12-25",
+    title: "Rate your games in a row",
+    lines: [
+      "The games you've played and never rated, one after another: tap a block and the next one comes up. The ones you played most go first.",
+      "Made for a library that just arrived from Steam. The more you rate, the better your suggestions.",
+      "Games you imported without dates are now at the end of your diary, instead of on the day you imported them.",
+    ],
+    links: [
+      { label: "Rate your games", href: "/rate" },
+      { label: "Your suggestions", href: "/for-you" },
+    ],
+  },
+  {
     id: "2026-12-25-goals",
     date: "2026-12-25",
     title: "A goal for the year",

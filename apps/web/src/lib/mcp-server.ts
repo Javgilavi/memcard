@@ -160,7 +160,7 @@ function registerPersonalTools(server: McpServer, viewer: AssistantViewer) {
     {
       title: "My diary",
       description:
-        "The signed-in player's diary on memcard: the games they logged, newest first, with dates, ratings out of 5 and whether they wrote a review.",
+        "The signed-in player's diary on memcard: the games they logged, newest first, with dates (null when it isn't known), ratings out of 5 and whether they wrote a review.",
       inputSchema: z.object({
         limit: z.number().int().min(1).max(50).optional().describe("How many entries (default 20)"),
       }),
@@ -183,7 +183,7 @@ function registerPersonalTools(server: McpServer, viewer: AssistantViewer) {
         ? diary
             .map(
               (d) =>
-                `- ${d.date}: ${d.game.title}${d.rating === null ? "" : `, ${d.rating} / 5`}${d.replay ? " (replay)" : ""}${d.reviewed ? ", reviewed" : ""}`,
+                `- ${d.date ?? "No date"}: ${d.game.title}${d.rating === null ? "" : `, ${d.rating} / 5`}${d.replay ? " (replay)" : ""}${d.reviewed ? ", reviewed" : ""}`,
             )
             .join("\n")
         : "The diary is empty so far.";

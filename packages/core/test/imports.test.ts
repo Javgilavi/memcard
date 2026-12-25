@@ -173,8 +173,14 @@ describe("importRows", () => {
     );
     expect((await getUserStats(db, user.id)).byYear).toEqual([]);
 
-    // All sixty share one day: the diary still reaches every one, 50 then 10.
-    const first = await listDiary(db, user.id, { limit: 50 });
+    // Nor a day in the diary, after everything that has one. It still reaches all sixty.
+    const dated = await insertGame(db);
+    await logSave(db, user.id, { gameId: dated.id, finishedOn: "2019-05-04" });
+    const [latest] = await listDiary(db, user.id, { limit: 1 });
+    expect(latest).toMatchObject({ day: "2019-05-04", game: { id: dated.id } });
+    const first = await listDiary(db, user.id, { after: latest?.id, limit: 50 });
+    expect(first.every((e) => e.day === null)).toBe(true);
+    expect(await listDiary(db, user.id, { before: "2019-05-04" })).toHaveLength(60);
     const rest = await listDiary(db, user.id, { after: first[first.length - 1]?.id, limit: 50 });
     expect(first).toHaveLength(50);
     expect(rest).toHaveLength(10);

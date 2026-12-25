@@ -323,7 +323,9 @@ describe("sessions from Steam, read every so often", () => {
     expect(await listDiary(db, user.id)).toEqual([]);
     expect(await listFeed(db, friend.id)).toEqual([]);
     await read(user.id, game.id, 130, at("19:00"));
-    expect(await listDiary(db, user.id)).toHaveLength(1);
+    // On the day it was played, not the one the library came in.
+    await db.update(saves).set({ createdAt: new Date("2026-09-01T12:00:00Z") });
+    expect(await listDiary(db, user.id)).toMatchObject([{ day: "2026-10-01" }]);
   });
 
   it("shows the hours only to their player", async () => {

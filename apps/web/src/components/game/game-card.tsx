@@ -43,6 +43,7 @@ export const coverTransitionName = (slug: string) => `cover-${slug}`;
 const CARD_SIZES = {
   sm: "56px",
   md: "(min-width: 640px) 144px, 128px",
+  pile: "(min-width: 640px) 208px, 176px",
   fill: "(min-width: 1024px) 170px, (min-width: 640px) 22vw, 45vw",
 } as const;
 
@@ -164,13 +165,19 @@ function metaLine(game: CardGame, genre: string) {
   return [genre, year].filter(Boolean).join(" · ");
 }
 
-const widths = { sm: "w-14", md: "w-32 sm:w-36", fill: "w-full" } as const;
+const widths = {
+  sm: "w-14",
+  md: "w-32 sm:w-36",
+  pile: "w-44 sm:w-52 [@media(max-height:700px)]:w-36",
+  fill: "w-full",
+} as const;
 
 /**
  * A game as a memory card: a thick frame in its genre's colour (foil for Game
  * of the Year winners), the cover art inset with the same notch, and a label
  * with title, genre and year. Clicking it morphs the card into the game
  * page's cover (see MorphLink). Pass `eager` for cards visible on first paint.
+ * The small one and those in the pile to rate (RateDeck) go without the label.
  */
 export function GameCard({
   game,
@@ -187,20 +194,21 @@ export function GameCard({
 }) {
   const frame = frameFor(game);
   const small = size === "sm";
+  const label = !small && size !== "pile";
   const body = (
     <div
-      className={`relative ${frame.className} ${small ? "notch-sm p-[3px]" : "notch p-[7px] pb-0"}`}
+      className={`relative ${frame.className} ${small ? "notch-sm p-[3px]" : `notch p-[7px] ${label ? "pb-0" : ""}`}`}
       style={frame.style}
     >
       <Artwork game={game} small={small} eager={eager} sizes={CARD_SIZES[size]} />
-      {small ? null : (
+      {label ? (
         <div className="px-0.5 pt-2 pb-2">
           <span className="block truncate font-game text-[15px] leading-tight">{game.title}</span>
           <span className="mt-0.5 block truncate font-mono text-[10px] tracking-tight">
             {metaLine(game, frame.genre)}
           </span>
         </div>
-      )}
+      ) : null}
     </div>
   );
 

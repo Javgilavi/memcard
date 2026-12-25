@@ -1,6 +1,6 @@
 import type { DbOrTx } from "@memcard/db";
 import { games, platforms, playSessions, reviews, saves, users } from "@memcard/db/schema";
-import { and, asc, desc, eq, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, lt, type SQL, sql } from "drizzle-orm";
 import { forbidden, notFound } from "./errors.ts";
 import { isGoty, primaryGenreSlug } from "./games.ts";
 import { assertWithinLimit } from "./limits.ts";
@@ -193,21 +193,31 @@ export async function getSave(
 export type SaveDetail = NonNullable<Awaited<ReturnType<typeof getSave>>>;
 
 /**
- * The diary: a user's saves, newest first by the date they happened
- * (finish date, else start date, else when logged). Pages end on whole days
- * (`before`, a date) unless one day holds more than a page (an import logs
- * hundreds at once): then `after`, a save id, continues right after that
- * entry. The cursor's own row is read in SQL, so its exact time is used.
+ * The day a save has in the diary: finished, else started, else logged. An import without dates
+ * wasn't played the day it came in: it goes by its last session or, without any, comes after
+ * everything else.
+ */
+const diaryDay = (save: SQL) => sql<string>`coalesce(
+  ${save}.finished_on, ${save}.started_on,
+  case when ${save}.imported_at is null then ${save}.created_at::date
+    else (select max(ps.played_on) from ${playSessions} ps where ps.save_id = ${save}.id) end,
+  '-infinity')`;
+
+/**
+ * The diary: a user's saves, newest first by the day they happened, which is null for those that
+ * don't have one. Pages end on whole days (`before`, a date) unless one day holds more than a page:
+ * then `after`, a save id, continues right after that entry. The cursor's own row is read in SQL,
+ * so its exact time is used.
  */
 export async function listDiary(
   db: DbOrTx,
   userId: string,
   options: { before?: string; after?: string; limit?: number } & SafetyOptions = {},
 ) {
-  const day = sql<string>`coalesce(${saves.finishedOn}, ${saves.startedOn}, ${saves.createdAt}::date)`;
+  const day = diaryDay(sql`${saves}`);
   const after = options.after
     ? sql`(${day}, ${saves.createdAt}, ${saves.id}) < (
-        select coalesce(c.finished_on, c.started_on, c.created_at::date), c.created_at, c.id
+        select ${diaryDay(sql`c`)}, c.created_at, c.id
           from ${saves} c where c.id = ${options.after} and c.user_id = ${userId})`
     : undefined;
   const rows = await db
@@ -231,7 +241,11 @@ export async function listDiary(
     )
     .orderBy(desc(day), desc(saves.createdAt), desc(saves.id))
     .limit(options.limit ?? 100);
-  return rows.map((r) => ({ ...r, review: r.review?.body ? r.review : null }));
+  return rows.map((r) => ({
+    ...r,
+    day: r.day === "-infinity" ? null : r.day,
+    review: r.review?.body ? r.review : null,
+  }));
 }
 
 export type DiaryEntry = Awaited<ReturnType<typeof listDiary>>[number];

@@ -39,6 +39,8 @@ finish date.
   only.
 - **Stats, badges and Wrapped:** your years, genres, platforms and ratings; milestone badges; and a
   yearly summary to share.
+- **Rate your games in a row:** the ones you've played and never rated, a tap each, longest played
+  first.
 - **A goal for the year:** say how many games you want to finish, and a memory card fills with
   their covers as you do.
 
