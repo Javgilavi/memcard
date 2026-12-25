@@ -2,7 +2,7 @@ import type { ListPreview } from "@memcard/core";
 import Link from "@/components/ui/link";
 import { formatDate } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
-import { MiniCard } from "../game/game-card";
+import { MiniCard, PHONE_THUMB } from "../game/game-card";
 import { Avatar } from "../profile/avatar";
 import { Mono } from "../ui/primitives";
 
@@ -34,8 +34,7 @@ export function ListCard({
               key={game.id}
               game={game}
               className="w-full"
-              // A quarter of the card: about 80px on a phone, less in wider grids.
-              sizes="(min-width: 640px) 64px, 25vw"
+              sizes={`(min-width: 640px) 64px, ${PHONE_THUMB}`}
             />
           ) : (
             // biome-ignore lint/suspicious/noArrayIndexKey: empty slots have nothing else to key on

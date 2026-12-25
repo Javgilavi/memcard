@@ -37,23 +37,36 @@ export function frameFor(game: Pick<CardGame, "primaryGenre" | "goty">) {
 export const coverTransitionName = (slug: string) => `cover-${slug}`;
 
 /**
+ * How wide a cover is on phones, as told to the browser, which picks the file from it. It's less than
+ * the truth: phones have up to three dots to a pixel, but in a picture nobody tells them from two, and
+ * the file for three weighs four times as much. So every card gets the one of 320, a game's own page
+ * too: after a tap, the cover is there already.
+ */
+const PHONE_COVER = "88px";
+/** The same for the small ones, which then get the file of 160. */
+export const PHONE_THUMB = "53px";
+
+/** How wide each card is, for `sizes`. */
+const CARD_SIZES = {
+  sm: PHONE_THUMB,
+  md: `(min-width: 640px) 144px, ${PHONE_COVER}`,
+  pile: `(min-width: 640px) 208px, ${PHONE_COVER}`,
+  tile: `(min-width: 640px) 96px, ${PHONE_THUMB}`,
+  pick: `(min-width: 1024px) 180px, (min-width: 640px) 22vw, ${PHONE_COVER}`,
+  fill: `(min-width: 1024px) 170px, (min-width: 640px) 22vw, ${PHONE_COVER}`,
+} as const;
+
+/**
+ * How many covers at the top of a page load at once, in a grid and in a row that scrolls sideways: the
+ * ones a phone shows. The others load when they're about to be seen, on wide screens right after these.
+ */
+export const EAGER_IN_GRID = 6;
+export const EAGER_IN_ROW = 3;
+
+/**
  * The cover art in a thin black border, cut with the same diagonal corner as
  * the card around it.
  */
-/**
- * What each card size really measures, for `sizes`, so the browser downloads
- * a cover close to the size shown (a phone's home rows were fetching covers
- * more than twice their drawn width).
- */
-const CARD_SIZES = {
-  sm: "56px",
-  md: "(min-width: 640px) 144px, 128px",
-  pile: "(min-width: 640px) 208px, 176px",
-  tile: "(min-width: 640px) 96px, 64px",
-  pick: "(min-width: 1024px) 180px, (min-width: 640px) 22vw, 30vw",
-  fill: "(min-width: 1024px) 170px, (min-width: 640px) 22vw, 45vw",
-} as const;
-
 function Artwork({
   game,
   native = false,
@@ -78,7 +91,7 @@ function Artwork({
             <CoverImage
               src={game.coverUrl}
               alt={game.title}
-              sizes="(min-width: 768px) 208px, 192px"
+              sizes={`(min-width: 768px) 208px, ${PHONE_COVER}`}
               priority="high"
               className="block h-auto w-full"
             />
@@ -277,16 +290,14 @@ export function GameCard({
 export function MiniCard({
   game,
   className = "w-9",
-  sizes,
+  sizes = PHONE_THUMB,
 }: {
   game: CardGame;
   className?: string;
-  /** How wide it's drawn, for a width class that isn't a fixed size (`w-1/4`). */
+  /** How wide it's drawn, where that's more than 56 pixels. */
   sizes?: string;
 }) {
   const frame = frameFor(game);
-  // A fixed width class says how big it's drawn (w-9 is 36px), so the cover isn't fetched too small.
-  const fixed = className.match(/\bw-(\d+)(?![\d/])/)?.[1];
   return (
     <div
       aria-hidden="true"
@@ -297,7 +308,7 @@ export function MiniCard({
         // The thumbnail is hidden from screen readers; the title still picks the placeholder colour.
         game={game}
         small
-        sizes={sizes ?? `${fixed ? Number(fixed) * 4 : 56}px`}
+        sizes={sizes}
       />
     </div>
   );
@@ -320,9 +331,6 @@ export function GameCover({ game }: { game: CardGame }) {
     </ViewTransition>
   );
 }
-
-/** The first rows load immediately; the rest lazily as you scroll. */
-const EAGER_CARDS = 12;
 
 /**
  * `played` is what the reader has played of them, by id, with their ratings: those get a mark.
@@ -351,7 +359,7 @@ export function GameGrid({
             <GameCard
               game={g}
               size="fill"
-              eager={i < EAGER_CARDS}
+              eager={i < EAGER_IN_GRID}
               mark={played?.has(g.id) ? <PlayedMark rating={played.get(g.id) ?? null} /> : null}
               within={within}
             />

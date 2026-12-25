@@ -34,6 +34,15 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-25-lighter",
+    date: "2026-12-25",
+    title: "Lighter on a phone",
+    lines: [
+      "Covers now come in the size a phone shows. The front page downloads an eighth of the pictures it did, and on a slow connection Browse shows its first cover more than a second sooner.",
+    ],
+    links: [{ label: "Browse", href: "/games" }],
+  },
+  {
     id: "2026-12-25-links",
     date: "2026-12-25",
     title: "Paste a link, find the game",

@@ -12,6 +12,8 @@ const BUDGET = {
   largestPaintMs: 2500,
   scriptKB: 650,
   imageKB: 250,
+  /** All the pictures of a page on a phone, before scrolling. Browse: ~230 KB (Dec 2026). */
+  phoneImagesKB: 450,
 };
 
 async function measure(page: Page, path: string) {
@@ -68,5 +70,11 @@ for (const path of ["/", "/games", "/games/hades", "/releases", "/search?q=zelda
       .filter((i) => i.kb > BUDGET.imageKB)
       .map((i) => `${i.url} ${Math.round(i.kb)} KB`);
     expect(heavy, `images over ${BUDGET.imageKB} KB`).toEqual([]);
+    if (test.info().project.name === "mobile") {
+      const allKB = m.images.reduce((sum, { kb }) => sum + kb, 0);
+      expect(allKB, `${path}: ${Math.round(allKB)} KB of images`).toBeLessThan(
+        BUDGET.phoneImagesKB,
+      );
+    }
   });
 }

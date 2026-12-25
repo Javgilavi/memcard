@@ -6,7 +6,7 @@ import { useEffect, useState, useTransition } from "react";
 import { moreStartersAction, type PlayedAs, savePlayedAction } from "@/app/start/actions";
 import Link from "@/components/ui/link";
 import { t, tn } from "@/lib/i18n";
-import { GameCard } from "../game/game-card";
+import { EAGER_IN_GRID, GameCard } from "../game/game-card";
 import { buttonClass, Input, Label } from "../ui/primitives";
 import { useToast } from "../ui/toast";
 
@@ -121,7 +121,7 @@ export function PickPlayed({ first }: { first: GameSummary[] }) {
             game={game}
             as={played.get(game.id) ?? null}
             onChange={(as) => set(game.id, as)}
-            eager={place < 12}
+            eager={place < EAGER_IN_GRID}
           />
         ))}
       </ul>
