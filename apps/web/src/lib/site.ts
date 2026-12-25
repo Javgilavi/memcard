@@ -1,5 +1,27 @@
+import "server-only";
 import { t } from "./i18n";
-import { configuredSiteUrl } from "./integrations";
+
+/**
+ * The site's public address: BETTER_AUTH_URL, else the production address
+ * Vercel provides, so a Vercel deploy works without setting it by hand.
+ */
+export function configuredSiteUrl(): string | undefined {
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const url = process.env.BETTER_AUTH_URL || (vercel ? `https://${vercel}` : undefined);
+  return url?.replace(/\/$/, "");
+}
+
+/** Vercel preview addresses, which may also sign people in. */
+export function previewOrigins(): string[] {
+  return [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL]
+    .filter((host): host is string => Boolean(host))
+    .map((host) => `https://${host}`);
+}
+
+/** The public base URL of the site, for return addresses sent to Steam. */
+export function siteUrl(request: Request): string {
+  return configuredSiteUrl() ?? new URL(request.url).origin;
+}
 
 /**
  * The site's public origin for absolute links in sitemaps, share cards and

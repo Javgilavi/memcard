@@ -46,7 +46,8 @@
           "options": {
             "paths": {
               "next/link": "Use @/components/ui/link: Next's own link asks the server for every link on screen.",
-              "next/image": "Use CoverImage or <img>: next/image has the host resize every picture."
+              "next/image": "Use CoverImage or <img>: next/image has the host resize every picture.",
+              "@/lib/auth": "Use loadAuth() from @/lib/session: pages would load Better Auth, and wake the database, for visitors too."
             }
           }
         }
@@ -62,7 +63,7 @@
   },
   "overrides": [
     {
-      "includes": ["apps/web/src/components/ui/link.tsx"],
+      "includes": ["apps/web/src/components/ui/link.tsx", "apps/web/src/app/api/auth/**"],
       "linter": {
         "rules": {
           "style": {

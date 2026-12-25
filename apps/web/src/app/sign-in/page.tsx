@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthForm } from "@/components/auth/auth-form";
-import { enabledSocialProviders } from "@/lib/auth";
 import { emailAvailable } from "@/lib/email";
 import { t } from "@/lib/i18n";
 import { firstValues } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
+import { enabledSocialProviders } from "@/lib/social-providers";
 
 export const metadata: Metadata = { title: t("auth.signInTitle") };
 

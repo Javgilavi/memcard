@@ -2,7 +2,7 @@
 
 import { addPushDevice, isCoreError, removePushDevice } from "@memcard/core";
 import { getDb } from "@memcard/db";
-import { isPushAddress, type PushAddress } from "@memcard/integrations";
+import { isPushAddress, type PushAddress } from "@memcard/integrations/web-push";
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { z } from "zod";

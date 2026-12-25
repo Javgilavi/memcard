@@ -11,7 +11,7 @@ import Link from "@/components/ui/link";
 import { buttonClass } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
-import { refreshAccountsAfter } from "@/lib/integrations";
+import { refreshAccountsAfter } from "@/lib/refresh-accounts";
 import { firstValues } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";

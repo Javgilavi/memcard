@@ -9,14 +9,10 @@ import {
   removePushDevice,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
-import {
-  outboxDir,
-  type PushConfig,
-  type PushKeys,
-  pushKeys,
-  sendPush,
-  serverSecrets,
-} from "@memcard/integrations";
+import { serverSecrets } from "@memcard/integrations/crypto";
+import { outboxDir } from "@memcard/integrations/email";
+import { pushKeys } from "@memcard/integrations/push-keys";
+import { type PushConfig, type PushKeys, sendPush } from "@memcard/integrations/web-push";
 import { cookies } from "next/headers";
 import { after } from "next/server";
 import { z } from "zod";

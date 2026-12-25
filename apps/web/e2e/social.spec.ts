@@ -12,7 +12,7 @@ test("following someone puts their saves in your feed", async ({ browser }) => {
   await signUp(reader, "reader");
   await reader.goto(`/u/${authorHandle}`);
   await reader.getByRole("button", { name: "Follow" }).click();
-  await expect(reader.getByRole("button", { name: "Following" })).toBeVisible();
+  await expect(reader.getByRole("button", { name: "Following" })).toBeEnabled();
   // The button flips instantly; the toast confirms the server saved it.
   await expect(reader.getByText(/You're following/)).toBeVisible();
 

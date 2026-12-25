@@ -4,7 +4,11 @@
   "version": "0.0.0",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./crypto": "./src/crypto.ts",
+    "./email": "./src/email.ts",
+    "./push-keys": "./src/push-keys.ts",
+    "./web-push": "./src/web-push.ts"
   },
   "scripts": {
     "typecheck": "tsc",

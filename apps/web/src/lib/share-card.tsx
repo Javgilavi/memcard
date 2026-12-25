@@ -2,9 +2,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import { join, normalize, sep } from "node:path";
 import { genreStyle } from "@memcard/core/genres";
-import { ImageResponse } from "next/og";
 import type { ReactElement, ReactNode } from "react";
-import sharp from "sharp";
 import { CARD_PATH, WORDMARK_PATH, WORDMARK_VIEWBOX } from "@/components/layout/logo";
 import { t } from "./i18n";
 import { truncate } from "./text";
@@ -16,6 +14,10 @@ export { truncate };
  * X…): the brand's paper, the game's cover in its genre frame, the title in
  * the pixel face and the rating as blocks. Rendered on demand by the
  * opengraph-image routes and cached by the CDN.
+ *
+ * Every page loads this file too, for its picture's size and words (that's how Next fills in the
+ * page's metadata). So what draws, `next/og` and `sharp`, loads when there's something to draw, and
+ * the fonts and covers travel only with the routes that `next.config.ts` lists.
  */
 export const CARD_SIZE = { width: 1200, height: 630 };
 /** A picture that fills a phone's screen, for the stories of Instagram, WhatsApp and the like. */
@@ -29,7 +31,7 @@ const LINE = "#ddd5c7";
 export const SIGNAL = "#cf3c22";
 
 // Fonts ship with the app (assets/fonts, OFL licensed), so cards never wait on a font host.
-const fontsDir = join(process.cwd(), "assets/fonts");
+const fontsDir = join(/* turbopackIgnore: true */ process.cwd(), "assets/fonts");
 let fonts: Promise<{ name: string; data: Buffer; weight: 400 | 600 | 700 }[]> | undefined;
 function loadFonts() {
   fonts ??= Promise.all([
@@ -58,7 +60,7 @@ const COVER_HOSTS = new Set([
   "cdn.akamai.steamstatic.com",
   "images.igdb.com",
 ]);
-const publicDir = join(process.cwd(), "public");
+const publicDir = join(/* turbopackIgnore: true */ process.cwd(), "public");
 const MAX_COVER_BYTES = 5 * 1024 * 1024;
 
 async function coverBytes(url: string): Promise<Buffer | null> {
@@ -95,6 +97,7 @@ export async function coverForCard(url: string | null, width: number): Promise<s
   try {
     const bytes = await coverBytes(url);
     if (!bytes) return null;
+    const { default: sharp } = await import("sharp");
     const png = await sharp(bytes)
       .resize({ width, height: Math.round((width * 4) / 3), fit: "cover" })
       .png()
@@ -343,7 +346,7 @@ export async function renderCard(
   headers: Record<string, string> = {},
   size = CARD_SIZE,
 ) {
-  const fontList = await loadFonts();
+  const [{ ImageResponse }, fontList] = await Promise.all([import("next/og"), loadFonts()]);
   for (const text of [asIs, bundledGlyphsOnly]) {
     try {
       // Reading the body here makes drawing happen now, inside the try.

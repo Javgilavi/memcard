@@ -44,7 +44,7 @@ import { dailyAvailable } from "@/lib/daily-availability";
 import { goalPath, goalYearToSet, inGoalSeason } from "@/lib/goals";
 import { HOME_STRIPS, type HomeStrip } from "@/lib/home-strips";
 import { t } from "@/lib/i18n";
-import { refreshAccountsAfter } from "@/lib/integrations";
+import { refreshAccountsAfter } from "@/lib/refresh-accounts";
 import { getViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 import { pickedForHome } from "@/lib/suggestions";

@@ -1,10 +1,9 @@
 import "server-only";
 import { getSuspension, needsEmailVerification } from "@memcard/core";
 import { getDb } from "@memcard/db";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { getAuth } from "./auth";
 import { emailAvailable } from "./email";
 import { socialAvailable } from "./social-availability";
 
@@ -15,7 +14,19 @@ export interface Viewer {
   image: string | null;
 }
 
-const getSession = cache(async () => getAuth().api.getSession({ headers: await headers() }));
+/**
+ * Better Auth, for pages and actions. It's the biggest thing the server loads and setting it up
+ * asks the database, so it stays asleep until something needs it.
+ */
+export const loadAuth = async () => (await import("./auth")).getAuth();
+
+const getSession = cache(async () => {
+  // Nobody is signed in without this cookie, which is most requests: visitors and crawlers. Better
+  // Auth would say the same, but after a quiet while they would wait for it and the database.
+  const names = (await cookies()).getAll().map((cookie) => cookie.name);
+  if (!names.some((name) => name.endsWith("better-auth.session_token"))) return null;
+  return (await loadAuth()).api.getSession({ headers: await headers() });
+});
 
 /** The signed-in user for this request, or null. Cached per request. */
 export const getViewer = cache(async (): Promise<Viewer | null> => {
@@ -63,7 +74,8 @@ export async function reviewLock(): Promise<"unverified" | "suspended" | null> {
  * so a new name, handle or picture shows at once instead of after the cache expires.
  */
 export async function refreshViewer() {
-  await getAuth().api.getSession({ headers: await headers(), query: { disableCookieCache: true } });
+  const auth = await loadAuth();
+  await auth.api.getSession({ headers: await headers(), query: { disableCookieCache: true } });
 }
 
 /** For pages and actions that need a signed-in user. */

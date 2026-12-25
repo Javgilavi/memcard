@@ -41,22 +41,12 @@ import { z } from "zod";
 import { ASSISTANT_SCOPES, mcpAccountUrl } from "./assistants";
 import { emailAvailable, sendPasswordResetEmail, sendVerificationEmail } from "./email";
 import { t } from "./i18n";
-import { configuredSiteUrl, previewOrigins } from "./integrations";
 import { deleteAllAvatars } from "./media";
 import { PUSH_COOKIE, pushAvailable } from "./push";
+import { configuredSiteUrl, previewOrigins } from "./site";
+import { socialProviders } from "./social-providers";
 
 const env = process.env;
-
-const socialProviders = {
-  ...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
-    ? { google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } }
-    : {}),
-  ...(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET
-    ? { discord: { clientId: env.DISCORD_CLIENT_ID, clientSecret: env.DISCORD_CLIENT_SECRET } }
-    : {}),
-};
-
-export const enabledSocialProviders = Object.keys(socialProviders) as ("google" | "discord")[];
 
 const createAuth = () =>
   betterAuth({
@@ -319,6 +309,8 @@ let shared: ReturnType<typeof createAuth> | undefined;
  * Better Auth, set up on first use. Creating it already queries the database (it registers the
  * address assistants connect to), so it must not run while the module loads: on Vercel that can
  * happen with no request to wait for it, and the query dies when the function is frozen.
+ *
+ * Pages and actions get it from `loadAuth()` in session.ts, which loads this file only then.
  */
 export function getAuth() {
   shared ??= createAuth();

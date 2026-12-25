@@ -36,14 +36,17 @@ let failures = 0;
 /** Tries `test` three times, some seconds apart: a new version takes a moment to reach everyone. */
 async function check(name, test) {
   for (let attempt = 1; ; attempt++) {
+    const started = performance.now();
     const problem = await test().then(
       (found) => (found === true ? null : String(found)),
       (error) => error.message,
     );
-    if (!problem) return console.log(`ok    ${name}`);
+    // How long it took tells a page kept ready from one that had to wake the server up.
+    const took = `${Math.round(performance.now() - started)} ms`;
+    if (!problem) return console.log(`ok    ${took.padStart(8)}  ${name}`);
     if (attempt === 3) {
       failures++;
-      return console.log(`FAIL  ${name}: ${problem}`);
+      return console.log(`FAIL  ${took.padStart(8)}  ${name}: ${problem}`);
     }
     await new Promise((wait) => setTimeout(wait, 5000));
   }
@@ -63,6 +66,8 @@ for (const [path, words] of [
   ["/", "memcard"],
   ["/games", "Browse"],
   ["/games/hades", "Hades"],
+  ["/studios/fromsoftware", "FromSoftware"],
+  ["/shelves", "Shelves"],
   ["/community", "Community"],
   ["/search?q=zelda", "Zelda"],
   ["/sign-in", "Sign in"],
@@ -74,11 +79,12 @@ await check("the database answers", async () => {
   const answer = await get("/api/v1/games?limit=1");
   return answer.status === 200 ? JSON.parse(answer.text).games.length === 1 : describe(answer);
 });
-await check("links have a picture", async () => {
-  const { status, headers } = await get("/games/hades/opengraph-image");
+await check("links have a picture, with the game's cover", async () => {
+  const { status, headers, body } = await get("/games/hades/opengraph-image");
+  // Words alone take 50 KB; a cover adds hundreds.
   return (
-    (status === 200 && headers["content-type"] === "image/png") ||
-    `${status} ${headers["content-type"]}`
+    (status === 200 && headers["content-type"] === "image/png" && body.length > 150_000) ||
+    `${status} ${headers["content-type"]}, ${body.length} bytes`
   );
 });
 await check("search engines find the sitemap", async () => {

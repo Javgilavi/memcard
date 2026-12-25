@@ -63,7 +63,7 @@ test("two players see how close their tastes are", async ({ browser, page }) => 
   await page.goto(`/u/${ana}`);
   await expect(page.getByRole("link", { name: "72% match" })).toBeVisible();
   await page.getByRole("button", { name: "Follow", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Following" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Following" })).toBeEnabled();
   await page.goto(`/u/${me}/following`);
   await expect(page.locator("main").getByText("72% match")).toBeVisible();
   await page.goto(`/u/${me}/compare`);

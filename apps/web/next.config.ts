@@ -105,18 +105,8 @@ const nextConfig: NextConfig = {
   // Share cards (lib/share-card.tsx) read these from disk at request time; serverless
   // bundles only contain files that are listed or imported.
   outputFileTracingIncludes: {
-    "/games/[slug]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
-    "/saves/[id]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
-    "/studios/[slug]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
-    "/u/[handle]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
-    "/u/[handle]/compare/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
-    "/u/[handle]/goals/[year]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
-    "/u/[handle]/ratings/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
-    "/u/[handle]/wrapped/[year]/opengraph-image": [
-      "./assets/fonts/*.ttf",
-      "./public/covers/*.webp",
-    ],
-    "/u/[handle]/wrapped/[year]/story": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
+    "/**/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
+    "/**/story": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
   },
   async redirects() {
     const site = process.env.BETTER_AUTH_URL;

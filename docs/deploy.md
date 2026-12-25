@@ -73,7 +73,8 @@ use, so what you see is always current.
   first page after that takes a second or two longer. Neon counts the time it's awake (the free
   plan includes 100 compute hours a month; its dashboard shows how many are used), so we let it
   rest: visitors' copies of pages last for hours (below), `/robots.txt` and `/sitemap-index.xml`
-  ask it nothing, and the hourly job wakes it for a few minutes at most.
+  ask it nothing, nor does a page that shows nothing from it to someone who isn't signed in, and the hourly job wakes
+  it for a few minutes at most.
 - **Free limits:** going over most of Vercel's monthly allowances pauses the site (it happened once), and it emails
   you at 75%. Nearly all the traffic is crawlers, and the allowances they use up are processor time, function runs, the
   time functions stay awake, and answers kept in Vercel's cache. What the code does about it:
@@ -93,11 +94,14 @@ use, so what you see is always current.
     it lets them in all the same. Vercel has a check of its own (the `challenge` action), but it can refuse a real
     browser for good, so we don't use it.
   - **Functions go back to sleep quickly:** few database connections, closed after half a second (`packages/db`).
+  - **And wake up quickly:** a page loads only what it needs. Sign-in is set up when there's a session to read
+    (`loadAuth` in `lib/session.ts`), what draws pictures when there's one to draw, and the covers travel only with the
+    routes that draw them (`outputFileTracingIncludes` in `next.config.ts`).
   - **Vercel's cache keeps only what's asked for again:** not every game's page data (`lib/catalogue-cache.ts`).
   - **No pictures are resized by Vercel**, and links ask for their page only when someone is about to use them.
 
-  `e2e/hosting-costs.spec.ts`, `anonymous-cache.spec.ts` and `crawlers.spec.ts` fail if any of this comes undone. To see
-  what's using the allowance, open **Observability** in Vercel and group function runs by route or user agent; what
+  `e2e/hosting-costs.spec.ts`, `waking-up.spec.ts`, `anonymous-cache.spec.ts` and `crawlers.spec.ts` fail if any of this
+  comes undone. To see what's using the allowance, open **Observability** in Vercel and group function runs by route or user agent; what
   Vercel itself refused is under **Firewall**.
 - **Is it still up?** GitHub tries the live site after every deployment and once a day
   (`.github/workflows/live-check.yml`): pages, the database, link pictures and the rules for crawlers. A failure after a

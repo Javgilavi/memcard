@@ -11,7 +11,6 @@ import {
   putMediaFile,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
-import sharp from "sharp";
 
 /**
  * Storage for user-uploaded files (avatars for now). The app only talks to
@@ -120,6 +119,8 @@ export async function storeAvatar(userId: string, file: File): Promise<string> {
   if (!AVATAR_TYPES.has(file.type))
     throw new UploadError("Use a JPEG, PNG, WebP, GIF or AVIF image.");
   if (file.size > MAX_AVATAR_BYTES) throw new UploadError("That picture is over 4 MB.");
+  // Loaded for an upload only: it's big, and pages with nothing to resize import this file too.
+  const { default: sharp } = await import("sharp");
   let data: Buffer;
   try {
     data = await sharp(Buffer.from(await file.arrayBuffer()), { limitInputPixels: 40_000_000 })

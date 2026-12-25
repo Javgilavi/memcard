@@ -1,6 +1,6 @@
 import { remindModerators, sendWeeklyDigests } from "@memcard/core";
 import { getDb } from "@memcard/db";
-import { sendEmail } from "@memcard/integrations";
+import { sendEmail } from "@memcard/integrations/email";
 import { NextResponse } from "next/server";
 import { communityAvailable } from "@/lib/community-availability";
 import { digestAvailable, digestDailyLimit, digestEmail } from "@/lib/digest";

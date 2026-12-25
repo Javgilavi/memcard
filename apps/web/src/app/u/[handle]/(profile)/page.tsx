@@ -31,7 +31,7 @@ import { communityAvailable } from "@/lib/community-availability";
 import { formatDate } from "@/lib/format";
 import { goalPath, goalYearToSet } from "@/lib/goals";
 import { t } from "@/lib/i18n";
-import { refreshAccountsAfter } from "@/lib/integrations";
+import { refreshAccountsAfter } from "@/lib/refresh-accounts";
 import { getViewer } from "@/lib/session";
 import { openGraphBase } from "@/lib/site";
 import { socialAvailable } from "@/lib/social-availability";
