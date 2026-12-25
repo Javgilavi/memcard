@@ -97,7 +97,7 @@ export function ThreadEditor({
             minLength={8}
             maxLength={140}
             defaultValue={initial?.title}
-            placeholder="What should people talk about?"
+            placeholder={t("community.titlePlaceholder")}
           />
           <p className="community-field-hint">{t("community.titleHint")}</p>
           {state?.fields?.title ? (
@@ -114,7 +114,7 @@ export function ThreadEditor({
             maxLength={20000}
             rows={10}
             defaultValue={initial?.body}
-            placeholder="Set the scene, then tell us what you think or what you found…"
+            placeholder={t("community.bodyPlaceholder")}
           />
           <p className="community-field-hint">{t("community.bodyHint")}</p>
           {state?.fields?.body ? <p className="community-form-error">{state.fields.body}</p> : null}

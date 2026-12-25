@@ -35,9 +35,7 @@ export async function ProfileBar({
           href={`/u/${encodeURIComponent(profile.handle)}`}
           className="group flex min-w-0 items-center gap-3"
         >
-          <span aria-hidden="true" className="shrink-0">
-            <Avatar user={profile} size={40} />
-          </span>
+          <Avatar user={profile} size={40} />
           <span className="min-w-0 leading-tight">
             <span className="block truncate font-semibold group-hover:text-signal-text">
               {profile.name}

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { submitDailyGuessAction } from "@/app/daily/actions";
 import { t } from "@/lib/i18n";
-import { DailyKeyboard, letterStates } from "./daily-keyboard";
+import { DailyKeyboard, LETTER_LABELS, letterStates } from "./daily-keyboard";
 import { DailyShare } from "./daily-share";
 
 type Puzzle = Awaited<ReturnType<typeof getDailyState>>;
@@ -210,23 +210,19 @@ export function DailyGame({ puzzle }: { puzzle: Puzzle }) {
                 <span className="daily-history-index">{String(index + 1).padStart(2, "0")}</span>
                 {item.marks ? (
                   <div className="daily-word-tiles">
-                    {wordPositions.map((position) => (
-                      <span
-                        key={position.id}
-                        className={
-                          "daily-word-tile " +
-                          (item.marks?.[position.index] === "correct"
-                            ? "is-correct"
-                            : item.marks?.[position.index] === "present"
-                              ? "is-present"
-                              : "is-absent")
-                        }
-                        role="img"
-                        aria-label={`${item.value[position.index]}: ${item.marks?.[position.index]}`}
-                      >
-                        {item.value[position.index]}
-                      </span>
-                    ))}
+                    {item.marks.map((mark, at) => {
+                      const letter = item.value[at] ?? "";
+                      return (
+                        <span
+                          key={wordPositions[at]?.id}
+                          className={`daily-word-tile is-${mark}`}
+                          role="img"
+                          aria-label={t(LETTER_LABELS[mark], { letter: letter.toUpperCase() })}
+                        >
+                          {letter}
+                        </span>
+                      );
+                    })}
                   </div>
                 ) : (
                   <span className="daily-history-answer">{item.value}</span>

@@ -34,6 +34,21 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-25-easier-to-use",
+    date: "2026-12-25",
+    title: "Easier with a keyboard, big letters or high contrast",
+    lines: [
+      "Moving with the Tab key no longer takes you behind the bars on small screens, and rows that scroll sideways follow you.",
+      "Windows' high contrast shows ratings, charts and the option you chose, which it used to leave blank.",
+      "Screen readers say each player's name once, and what every letter of the puzzle turned out to be.",
+      "Nothing makes a page scroll sideways any more, however big the letters: not even a long link in a review.",
+    ],
+    links: [
+      { label: "Browse games", href: "/games" },
+      { label: "Today's puzzle", href: "/daily" },
+    ],
+  },
+  {
     id: "2026-12-25-studios",
     date: "2026-12-25",
     title: "Every studio has its page",

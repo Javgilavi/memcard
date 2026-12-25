@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { t } from "@/lib/i18n";
+import { showFocused } from "@/lib/show-focused";
 
 export interface SettingsNavGroup {
   label: string;
@@ -58,7 +59,10 @@ export function SettingsNav({ groups }: { groups: SettingsNavGroup[] }) {
 
   return (
     <nav aria-label={t("settings.sections")} className="lg:sticky lg:top-24 lg:self-start">
-      <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 lg:mx-0 lg:block lg:space-y-5 lg:overflow-visible lg:p-0">
+      <ul
+        onFocus={showFocused}
+        className="-mx-4 flex scroll-px-4 gap-2 overflow-x-auto px-4 pb-2 lg:mx-0 lg:block lg:space-y-5 lg:overflow-visible lg:p-0"
+      >
         {groups.map((group) => (
           <li key={group.label} className="contents lg:block">
             <p className="mb-1.5 hidden font-mono text-xs tracking-widest text-ink-muted uppercase lg:block">

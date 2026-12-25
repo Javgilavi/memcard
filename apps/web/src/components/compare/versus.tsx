@@ -31,12 +31,12 @@ export function Versus({
       </p>
       <h1 className="mt-2 text-2xl font-bold text-balance sm:text-3xl">{title}</h1>
       <div className="mt-6 flex items-center justify-center gap-3 sm:gap-8">
-        <Avatar user={player} size={96} className={face} />
+        <Avatar user={player} size={96} className={face} named />
         <p className="min-w-24 font-display text-5xl leading-none font-bold tracking-tight text-signal-text tabular-nums min-[380px]:text-6xl sm:min-w-44 sm:text-8xl">
           {percent === null ? <span aria-hidden="true">?</span> : t("compare.percent", { percent })}
         </p>
         {viewer ? (
-          <Avatar user={viewer} size={96} className={face} />
+          <Avatar user={viewer} size={96} className={face} named />
         ) : (
           <span
             aria-hidden="true"

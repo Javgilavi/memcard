@@ -80,7 +80,7 @@ flowchart LR
 | Unit | Vitest | `packages/core` rules: permissions, rating maths, feed queries |
 | Integration | Vitest + a real Postgres in Docker | Database queries and migrations |
 | End-to-end | Playwright | User flows (sign up, search, log, review, follow, queue, avatars, browse, connected accounts) on phone and desktop |
-| Accessibility | Playwright + axe-core | WCAG 2.2 A/AA rules on key pages, light and dark; genre colour contrast is also unit-tested |
+| Accessibility | Playwright + axe-core | WCAG 2.2 A/AA rules on key pages, light and dark; nothing scrolls sideways at 320 pixels, not even with names that have no spaces; the keyboard never stops behind the fixed bars, and high contrast keeps what fills say; genre colour contrast is also unit-tested |
 | Performance | Playwright | Speed budgets per page (`e2e/performance.spec.ts`) |
 | Live sources | Nightly workflow | Steam discovery still returns games with covers |
 

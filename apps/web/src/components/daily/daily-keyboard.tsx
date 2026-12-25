@@ -22,7 +22,8 @@ export function letterStates(guesses: { value: string; marks: LetterState[] | nu
   return states;
 }
 
-const LABELS = {
+/** What a letter turned out to be, in words. */
+export const LETTER_LABELS = {
   correct: "daily.keyCorrect",
   present: "daily.keyPresent",
   absent: "daily.keyAbsent",
@@ -70,7 +71,7 @@ export function DailyKeyboard({
                 className={`daily-key${state ? ` is-${state}` : ""}`}
                 onClick={() => onLetter(letter)}
                 disabled={disabled}
-                aria-label={state ? t(LABELS[state], { letter }) : letter}
+                aria-label={state ? t(LETTER_LABELS[state], { letter }) : letter}
               >
                 {letter}
               </button>

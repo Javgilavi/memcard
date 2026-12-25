@@ -2,6 +2,7 @@
 
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { t } from "@/lib/i18n";
+import { showFocused } from "@/lib/show-focused";
 
 /**
  * A horizontal row that scrolls, with ‹ › buttons that appear only when
@@ -44,11 +45,11 @@ export function ScrollRow({ label, children }: { label: string; children: ReactN
 
   const fade = `${edges.start ? "" : "scroll-fade-start"} ${edges.end ? "" : "scroll-fade-end"}`;
   return (
-    <nav aria-label={label} className="relative">
+    <nav aria-label={label} onFocus={showFocused} className="relative">
       <div
         ref={scroller}
         onScroll={update}
-        className={`overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${fade}`}
+        className={`scroll-px-12 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${fade}`}
       >
         {children}
       </div>

@@ -15,7 +15,7 @@ interface Player {
 function RatingBy({ player, rating }: { player: Player; rating: number }) {
   return (
     <span className="mt-1.5 flex items-center gap-2">
-      <Avatar user={player} size={20} />
+      <Avatar user={player} size={20} named />
       <RatingBlocks rating={rating} size="sm" />
     </span>
   );

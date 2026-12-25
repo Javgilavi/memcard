@@ -17,9 +17,7 @@ export function FollowedYears({ year, years }: { year: number; years: FollowedYe
               href={wrappedPath(user.handle, year)}
               className="group flex items-center gap-3 border border-line bg-surface p-3 transition hover:border-signal"
             >
-              <span aria-hidden="true" className="shrink-0">
-                <Avatar user={user} size={36} />
-              </span>
+              <Avatar user={user} size={36} />
               <span className="min-w-0 flex-1 truncate text-sm font-semibold group-hover:text-signal-text">
                 {user.name}
               </span>

@@ -112,7 +112,7 @@ export default async function QueuePage({ params, searchParams }: Props) {
                 autoComplete="off"
                 aria-label={t("queue.search")}
                 placeholder={t("queue.search")}
-                className="min-h-10 min-w-0 flex-1 border border-line bg-surface px-3 text-ink placeholder:text-ink-muted focus:border-signal focus:outline-none"
+                className="min-h-10 min-w-0 flex-1 border border-line bg-surface px-3 text-ink placeholder:text-ink-muted focus:border-ink-muted"
               />
               <button type="submit" className={buttonClass("secondary")}>
                 {t("queue.searchButton")}

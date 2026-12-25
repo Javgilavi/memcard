@@ -74,7 +74,7 @@ Light by default. Every competitor defaults to dark; a warm paper-like page with
 
 Status colours: Playing = teal, Finished = signal, Queued = ink-muted, Dropped = line with strikethrough, Paused = amber.
 
-**Accessibility:** `signal` on `paper` is below 4.5:1, so use it for fills, icons and large type only; small accent text uses `signal-text`. Check every pair with a contrast tool when building the tokens. Never signal status by colour alone — pair it with an icon or label.
+**Accessibility:** `signal` on `paper` is below 4.5:1, so use it for fills, icons and large type only; small accent text uses `signal-text`. Check every pair with a contrast tool when building the tokens. Never signal status by colour alone — pair it with an icon or label. Windows' high contrast replaces every background by the reader's own colour: a fill that says something (a rating's blocks, a bar, the chosen option) gets one of the system's at the end of `globals.css`.
 
 ## Typography
 

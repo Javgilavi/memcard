@@ -215,6 +215,10 @@
   border-radius: 0.3rem;
   background: var(--surface);
 }
+.community-search-form:focus-within {
+  border-color: var(--signal);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--signal) 13%, transparent);
+}
 .community-search-form > span {
   color: var(--signal-text);
   font-size: 1.4rem;
@@ -405,16 +409,6 @@
   gap: 0.38rem;
   color: var(--ink-muted);
   font-size: 0.73rem;
-}
-.community-author {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: var(--ink);
-  font-weight: 700;
-}
-.community-author:hover {
-  color: var(--signal-text);
 }
 .community-thread-arrow {
   align-self: stretch;
@@ -735,6 +729,9 @@
 .community-detail-hero-cover {
   width: 8rem;
   flex: none;
+}
+.community-detail-heading {
+  min-width: 0;
 }
 .community-detail-heading h1 {
   overflow-wrap: anywhere;

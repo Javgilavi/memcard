@@ -4,7 +4,7 @@ import { formatDate } from "@/lib/format";
 import { tn } from "@/lib/i18n";
 import { GameCard } from "../game/game-card";
 import { RatingBlocks } from "../game/rating-blocks";
-import { Avatar } from "../profile/avatar";
+import { PlayerLink } from "../profile/player-link";
 import { Spoiler } from "./spoiler";
 
 export interface ReviewCardData {
@@ -40,13 +40,7 @@ export function ReviewCard({
               {review.game.title}
             </Link>
           ) : null}
-          <Link
-            href={`/u/${review.author.handle}`}
-            className="flex items-center gap-2 font-semibold text-ink-muted hover:text-ink"
-          >
-            <Avatar user={review.author} size={22} />
-            {review.author.name}
-          </Link>
+          <PlayerLink player={review.author} className="text-ink-muted hover:text-ink" />
           <RatingBlocks rating={review.rating} size="sm" />
         </header>
         <div className="mt-2 line-clamp-6 text-[0.95rem] leading-relaxed whitespace-pre-line">

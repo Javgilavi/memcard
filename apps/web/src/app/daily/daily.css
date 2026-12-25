@@ -845,3 +845,12 @@
     transition: none;
   }
 }
+
+/* The colours are the answer: they stay in Windows' high contrast too. */
+@media (forced-colors: active) {
+  .daily-word-tile,
+  .daily-mini-cell,
+  .daily-key:is(.is-correct, .is-present, .is-absent) {
+    forced-color-adjust: none;
+  }
+}

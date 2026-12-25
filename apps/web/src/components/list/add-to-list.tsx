@@ -24,7 +24,7 @@ export function AddToList({
         {lists.length === 0 ? <p className="text-ink-muted">{t("lists.noListsYet")}</p> : null}
         <ul className="flex flex-wrap gap-2">
           {lists.map((list) => (
-            <li key={list.id}>
+            <li key={list.id} className="max-w-full">
               <form
                 action={toggleGameInListAction.bind(null, list.id, game.id, game.slug, !list.has)}
               >
@@ -33,14 +33,14 @@ export function AddToList({
                   aria-pressed={list.has}
                   // A full list can still let the game go, but takes no more.
                   disabled={!list.has && list.count >= MAX_LIST_ITEMS}
-                  className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 transition disabled:opacity-60 ${
+                  className={`inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-2xl text-left border px-3 py-1 transition disabled:opacity-60 ${
                     list.has
                       ? "border-signal bg-signal text-on-signal"
                       : "border-line bg-surface hover:border-ink-muted"
                   }`}
                 >
                   <span aria-hidden="true">{list.has ? "✓" : "+"}</span>
-                  {list.title}
+                  <span className="min-w-0">{list.title}</span>
                   {!list.has && list.count >= MAX_LIST_ITEMS ? (
                     <span className="font-mono text-xs">{t("lists.fullChip")}</span>
                   ) : null}

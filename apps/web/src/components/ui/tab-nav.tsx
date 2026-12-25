@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import Link from "@/components/ui/link";
+import { showFocused } from "@/lib/show-focused";
 import { TAB_TRANSITION } from "./transitions";
 
 export interface TabItem {
@@ -44,7 +45,11 @@ export function TabNav({
 
   const pill = variant === "pill";
   return (
-    <nav aria-label={label} className="relative -mx-1 overflow-x-auto [scrollbar-width:none]">
+    <nav
+      aria-label={label}
+      onFocus={showFocused}
+      className="relative -mx-1 scroll-px-4 overflow-x-auto [scrollbar-width:none]"
+    >
       <div className="relative flex w-max gap-1 px-1">
         {indicator ? (
           <span

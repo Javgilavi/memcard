@@ -33,6 +33,7 @@ import { PlayWeekCard } from "@/components/profile/play-week";
 import { ActivityCard } from "@/components/save/activity-card";
 import { ReviewCard } from "@/components/save/review-card";
 import { ReviewLike } from "@/components/save/review-like";
+import { CardScroller } from "@/components/ui/card-scroller";
 import { EmptyState } from "@/components/ui/empty-state";
 import Link from "@/components/ui/link";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
@@ -305,7 +306,7 @@ export default async function HomePage() {
                   }
                 />
               ) : (
-                <ul className="flex gap-4 overflow-x-auto pb-2">
+                <CardScroller>
                   {playing.map((g) => (
                     <li key={g.id} className="w-32 shrink-0 sm:w-36">
                       <GameCard game={g} />
@@ -317,7 +318,7 @@ export default async function HomePage() {
                       </Link>
                     </li>
                   ))}
-                </ul>
+                </CardScroller>
               )}
             </section>
 

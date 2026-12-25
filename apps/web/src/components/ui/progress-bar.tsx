@@ -15,7 +15,7 @@ export function ProgressBar({
   return (
     <span
       aria-hidden="true"
-      className={`block h-2.5 overflow-hidden rounded-full bg-ink/10 ${className}`}
+      className={`block h-2.5 overflow-hidden rounded-full bg-ink/10 forced-colors:border ${className}`}
     >
       <span
         className={`badge-progress relative block h-full rounded-full ${share === 1 ? "holo" : "bg-signal"}`}

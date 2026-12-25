@@ -6,7 +6,7 @@ import { ReplyEditor } from "@/components/community/reply-editor";
 import { SpoilerTitle } from "@/components/community/spoiler-title";
 import { ThreadKind, threadGame } from "@/components/community/thread-card";
 import { GameCard } from "@/components/game/game-card";
-import { Avatar } from "@/components/profile/avatar";
+import { PlayerLink } from "@/components/profile/player-link";
 import { Spoiler } from "@/components/save/spoiler";
 import Link from "@/components/ui/link";
 import { ReportForm } from "@/components/ui/report-form";
@@ -63,7 +63,7 @@ export default async function ThreadPage({ params }: Props) {
   return (
     <PageTransition>
       <article className="community-detail">
-        <nav className="community-breadcrumb" aria-label="Breadcrumb">
+        <nav className="community-breadcrumb" aria-label={t("community.breadcrumb")}>
           <Link href="/community">{t("community.title")}</Link>
           <span>/</span>
           <Link href={`/games/${thread.gameSlug}`}>{thread.gameTitle}</Link>
@@ -84,10 +84,14 @@ export default async function ThreadPage({ params }: Props) {
               <SpoilerTitle title={thread.title} hidden={thread.hasSpoilers} />
             </h1>
             <div className="community-thread-meta">
-              <Link href={`/u/${thread.authorHandle}`} className="community-author">
-                <Avatar user={{ name: thread.authorName, image: thread.authorImage }} size={24} />
-                {thread.authorName}
-              </Link>
+              <PlayerLink
+                player={{
+                  handle: thread.authorHandle,
+                  name: thread.authorName,
+                  image: thread.authorImage,
+                }}
+                size={24}
+              />
               <span aria-hidden="true">·</span>
               <time dateTime={thread.createdAt.toISOString()}>
                 {formatDate(thread.createdAt, "short")}
@@ -160,13 +164,14 @@ export default async function ThreadPage({ params }: Props) {
                       className={reply.isAccepted ? "is-accepted" : ""}
                     >
                       <div className="community-reply-head">
-                        <Link href={`/u/${reply.authorHandle}`} className="community-author">
-                          <Avatar
-                            user={{ name: reply.authorName, image: reply.authorImage }}
-                            size={28}
-                          />
-                          {reply.authorName}
-                        </Link>
+                        <PlayerLink
+                          player={{
+                            handle: reply.authorHandle,
+                            name: reply.authorName,
+                            image: reply.authorImage,
+                          }}
+                          size={28}
+                        />
                         <time dateTime={reply.createdAt.toISOString()}>
                           {formatDate(reply.createdAt, "short")}
                         </time>

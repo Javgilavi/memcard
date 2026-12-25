@@ -75,10 +75,26 @@
 @layer base {
   html {
     background: var(--paper);
+    /*
+     * What scrolls into view (the section a link leads to, whatever Tab moves the focus to) stops
+     * clear of the bars that stay on screen: the header and, on phones, the tabs at the bottom.
+     */
+    scroll-padding-block: 5.5rem calc(5.5rem + env(safe-area-inset-bottom));
+  }
+  @media (width >= 64rem) {
+    html {
+      scroll-padding-bottom: 1.5rem;
+    }
+  }
+  /* A grid's only column on a phone is as wide as the grid, not as its longest name. */
+  .grid {
+    grid-auto-columns: minmax(0, 1fr);
   }
   body {
     color: var(--ink);
     font-family: var(--font-sans);
+    /* A pasted link or a name without spaces breaks over lines; it never widens the page. */
+    overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
     isolation: isolate;
   }
@@ -1077,4 +1093,35 @@ dialog[open]::backdrop {
 /* A play streak of two days or more glows faintly, like a lit fuse. */
 .streak-on {
   text-shadow: 0 0 12px color-mix(in srgb, var(--signal) 45%, transparent);
+}
+
+/*
+ * Windows' high contrast paints everything in the reader's own few colours and drops shadows, so
+ * what only a fill or a glow says needs one of those: a rating's blocks, a bar, a dot, the chosen
+ * tab or option, the field one is typing in.
+ */
+@media (forced-colors: active) {
+  .bg-signal,
+  .bg-ink,
+  .bg-ink-muted,
+  .bg-teal,
+  .bg-amber,
+  .text-on-signal,
+  .text-paper,
+  [aria-pressed="true"] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+  [aria-pressed="true"] * {
+    color: HighlightText;
+  }
+  /* Longer play is a stronger shade: the calendar says nothing without its own colours. */
+  .activity-day {
+    forced-color-adjust: none;
+  }
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+  }
 }

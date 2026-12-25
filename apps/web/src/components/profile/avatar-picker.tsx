@@ -62,6 +62,7 @@ export function AvatarPicker({
           user={{ name: user.name, image: current }}
           size={88}
           className={current === user.image ? "" : "avatar-land"}
+          named
         />
         <p className="text-sm text-ink-muted">{t("settings.avatarHint")}</p>
       </div>

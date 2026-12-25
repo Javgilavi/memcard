@@ -4,7 +4,7 @@ import { formatRelative } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { GameCard } from "../game/game-card";
 import { RatingBlocks } from "../game/rating-blocks";
-import { Avatar } from "../profile/avatar";
+import { PlayerLink } from "../profile/player-link";
 import { Spoiler } from "./spoiler";
 
 /** One entry in the friends feed: who played what, how they rated it, and what they wrote. */
@@ -19,13 +19,7 @@ export function ActivityCard({ item }: { item: FeedItem }) {
       <GameCard game={item.game} size="sm" />
       <div className="min-w-0 flex-1 space-y-1.5">
         <p className="flex flex-wrap items-center gap-x-2 text-sm">
-          <Link
-            href={`/u/${item.author.handle}`}
-            className="flex min-h-6 items-center gap-2 font-semibold hover:text-signal-text"
-          >
-            <Avatar user={item.author} size={22} />
-            {item.author.name}
-          </Link>
+          <PlayerLink player={item.author} />
           <span className="text-ink-muted">{verb}</span>
           <Link
             href={`/games/${item.game.slug}`}

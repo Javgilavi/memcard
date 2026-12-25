@@ -21,11 +21,7 @@ export function ChangeEmailForm({
   const [state, formAction] = useActionState(action, null);
   const errors = state?.fields ?? {};
   return (
-    <details
-      id="change-email"
-      open={open}
-      className="scroll-mt-24 border border-line bg-surface/70 p-4"
-    >
+    <details id="change-email" open={open} className="border border-line bg-surface/70 p-4">
       <summary className="cursor-pointer font-semibold">{t("account.changeEmailOpen")}</summary>
       <form action={formAction} className="mt-4 space-y-4">
         <p className="text-sm break-words text-ink-muted">

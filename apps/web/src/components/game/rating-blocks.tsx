@@ -44,7 +44,7 @@ export function RatingHistogram({ histogram }: { histogram: number[] }) {
         <span
           // biome-ignore lint/suspicious/noArrayIndexKey: fixed ten buckets
           key={i}
-          className="w-3 bg-ink-muted/40"
+          className="w-3 bg-ink-muted/40 forced-colors:bg-[CanvasText]"
           style={{ height: `${Math.max(4, (count / max) * 100)}%` }}
           title={`${formatBlocks(i + 1)}: ${count}`}
         />

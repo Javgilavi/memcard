@@ -49,9 +49,7 @@ export function ListCard({
         </h3>
         {owner ? (
           <p className="mt-1 flex min-w-0 items-center gap-1.5 text-sm text-ink-muted">
-            <span aria-hidden="true" className="shrink-0">
-              <Avatar user={owner} size={20} />
-            </span>
+            <Avatar user={owner} size={20} />
             <span className="truncate">{t("lists.by", { name: owner.name })}</span>
           </p>
         ) : null}
