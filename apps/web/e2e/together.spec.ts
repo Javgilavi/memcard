@@ -120,7 +120,7 @@ test("one link works for everyone it names, and invites whoever isn't here yet",
   );
   await expect(gameCardLinks(visitor)).toHaveCount(1);
   // Some apps turn the plus of a link into a space.
-  await visitor.goto(link.replace("+", "%20"));
+  await visitor.goto(link.replaceAll("+", "%20"));
   await expect(gameCardLinks(visitor)).toHaveCount(1);
   await expect(visitor.getByRole("link", { name: "Create your free card" })).toHaveAttribute(
     "href",
