@@ -97,7 +97,7 @@ Aim for thorough tests on `core` and a handful of end-to-end flows. Do not chase
 
 | Concern | Approach |
 |---------|----------|
-| Backups | Provider's point-in-time recovery plus a nightly `pg_dump` to R2. Do one full test restore before public launch. |
+| Backups | Neon's point-in-time recovery, plus a daily copy of what players made to a private Vercel Blob store, kept a month ([deploy.md](deploy.md), "Backups"). An own server makes a nightly `pg_dump`. A test restores one on every change. |
 | Monitoring | Sentry for errors; an uptime check (Better Stack or UptimeRobot, free tier) that emails both of us |
 | Logs | The host's built-in logs are enough at first |
 | Secrets | Host environment settings; a shared password manager between us; nothing in git |

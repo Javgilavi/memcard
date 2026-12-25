@@ -43,6 +43,9 @@ importers:
       '@modelcontextprotocol/server':
         specifier: 2.5.0
         version: 2.5.0
+      '@vercel/blob':
+        specifier: 3.0.1
+        version: 3.0.1
       '@vercel/functions':
         specifier: 4.0.7
         version: 4.0.7
@@ -1254,6 +1257,10 @@ packages:
 
   '@types/react@19.3.4':
     resolution: {integrity: sha512-T+yZThgNTZ3fbdj82vUZZMO8JtHd6YiHXHhd65LkIyi8wrWmc3rMXgQsFM0M7AqNqkr+A0Yvvg9+Do6MlK5GbA==}
+
+  '@vercel/blob@3.0.1':
+    resolution: {integrity: sha512-UbVK+kefM/ViozGFO1KKEDmICC/6o/LNTYdS+yIbf3sM/S39Z54idEmqt7wgd58qXaIhbABha8T5b0y8hsSjyA==}
+    engines: {node: '>=22.0.0'}
 
   '@vercel/cli-config@0.6.3':
     resolution: {integrity: sha512-dnXAmYu1qQwAorYnPvD/8A1RwAabbwBlbd1PZv/xwuc/NG1k95DecHoQG/3VT0IMiPNuD00Y0IafNwPUGzWw7w==}
@@ -2718,6 +2725,10 @@ snapshots:
   '@types/react@19.3.4':
     dependencies:
       csstype: 3.2.3
+
+  '@vercel/blob@3.0.1':
+    dependencies:
+      '@vercel/oidc': 6.0.7
 
   '@vercel/cli-config@0.6.3':
     dependencies:

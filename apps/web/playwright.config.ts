@@ -33,9 +33,13 @@ export default defineConfig({
       CRON_SECRET: "e2e-cron-secret",
       // Earlier local runs' subscribers count towards the daily cap too.
       DIGEST_DAILY_LIMIT: "100000",
+      // As if a store were connected to the project (backup.spec.ts).
+      BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_e2e_nothing",
       // Writes down which copies of pages Vercel would clear, for visitor-copies.spec.ts, and
-      // answers for Steam (steam-friends.spec.ts).
-      NODE_OPTIONS: "--require ./e2e/cleared-copies.cjs --require ./e2e/fake-steam.cjs",
+      // answers for Steam (steam-friends.spec.ts) and Vercel's storage.
+      NODE_OPTIONS: ["cleared-copies", "fake-steam", "fake-storage"]
+        .map((name) => `--require ./e2e/${name}.cjs`)
+        .join(" "),
     },
   },
 });

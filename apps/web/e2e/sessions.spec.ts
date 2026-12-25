@@ -79,7 +79,7 @@ test("scheduled jobs only answer to the scheduler", async ({ request }) => {
   const { schedules } = JSON.parse(
     readFileSync(new URL("../vercel.json", import.meta.url), "utf8"),
   ) as { schedules: Record<string, { path: string; requestMethod: string }> };
-  expect(Object.keys(schedules)).toEqual(["accounts-sync", "weekly-digest"]);
+  expect(Object.keys(schedules)).toEqual(["accounts-sync", "weekly-digest", "players-backup"]);
   for (const { path, requestMethod } of Object.values(schedules)) {
     // Vercel would send POST otherwise, and nobody would notice the job never runs.
     expect(requestMethod).toBe("GET");

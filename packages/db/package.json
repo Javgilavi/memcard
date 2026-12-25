@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./backup": "./src/backup.ts",
     "./schema": "./src/schema.ts",
     "./testing": "./src/testing.ts"
   },
@@ -14,7 +15,9 @@
     "typecheck": "tsc",
     "migrate:test": "tsx --env-file-if-exists=../../.env src/migrate.ts --test",
     "size": "tsx --env-file-if-exists=../../.env src/maintenance.ts size",
-    "compact": "tsx --env-file-if-exists=../../.env src/maintenance.ts compact"
+    "compact": "tsx --env-file-if-exists=../../.env src/maintenance.ts compact",
+    "backup": "tsx --env-file-if-exists=../../.env src/backup-cli.ts make",
+    "restore": "tsx --env-file-if-exists=../../.env src/backup-cli.ts restore"
   },
   "dependencies": {
     "@opentelemetry/api": "1.9.1",
