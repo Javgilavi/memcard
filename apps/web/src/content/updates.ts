@@ -34,6 +34,20 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-25-compare",
+    date: "2026-12-25",
+    title: "How close are your tastes?",
+    lines: [
+      "Open another player's profile to see how well your tastes match, in per cent, going by the games you've both rated.",
+      "Compare them to see what you both love, what you don't agree on, and what each of you could play next.",
+      "Send your own link around: a friend who has just joined rates a few of your games right there and sees your match.",
+    ],
+    links: [
+      { label: "Who shares your taste?", href: "me:/compare" },
+      { label: "Find friends", href: "/people" },
+    ],
+  },
+  {
     id: "2026-12-25-rate",
     date: "2026-12-25",
     title: "Rate your games in a row",

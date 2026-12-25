@@ -13,6 +13,7 @@ import { t } from "@/lib/i18n";
 import { firstValues } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
+import { viewerMatches } from "@/lib/taste";
 import { followPersonAction } from "./actions";
 
 export const metadata: Metadata = {
@@ -45,6 +46,7 @@ export default async function PeoplePage({
     viewer ? friendsPlaying(db, viewer.id, { limit: 24, safety }) : Promise.resolve([]),
     viewer ? suggestPeople(db, viewer.id, { limit: 12, safety }) : Promise.resolve([]),
   ]);
+  const matches = await viewerMatches([...found, ...suggested]);
   const followButton = (person: { id: string; name: string; following: boolean }) =>
     viewer ? (
       <FollowButton
@@ -98,7 +100,11 @@ export default async function PeoplePage({
               <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {found.map((person) => (
                   <li key={person.id}>
-                    <PersonCard person={person} action={followButton(person)} />
+                    <PersonCard
+                      person={person}
+                      match={matches?.get(person.id)}
+                      action={followButton(person)}
+                    />
                   </li>
                 ))}
               </ul>
@@ -121,6 +127,9 @@ export default async function PeoplePage({
                 />
                 <Link href={`/u/${viewer.handle}/following`} className={buttonClass("secondary")}>
                   {t("people.yourFollowing")}
+                </Link>
+                <Link href={`/u/${viewer.handle}/compare`} className={buttonClass("secondary")}>
+                  {t("compare.kicker")}
                 </Link>
               </div>
             </section>
@@ -145,6 +154,7 @@ export default async function PeoplePage({
                       <PersonCard
                         person={person}
                         reason={reasonFor(person)}
+                        match={matches?.get(person.id)}
                         action={followButton(person)}
                       />
                     </li>

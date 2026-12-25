@@ -279,7 +279,7 @@ export async function suggestInRows(
 }
 
 /** The game isn't in the player's library or diary, in any edition, and they didn't say it's not for them. */
-const isNewTo = (userId: string, { safety }: SafetyOptions) => sql`
+export const isNewTo = (userId: string, { safety }: SafetyOptions) => sql`
   ${family} not in (
     select coalesce(own.parent_game_id, own.id) from games own where own.id in (
       select game_id from ${libraryEntries} where user_id = ${userId}
@@ -287,7 +287,7 @@ const isNewTo = (userId: string, { safety }: SafetyOptions) => sql`
       ${safety === false ? sql`` : sql`union all select game_id from ${hiddenSuggestions} where user_id = ${userId}`}))`;
 
 /** From 4 blocks up, a game was loved. */
-const LOVED = 8;
+export const LOVED = 8;
 
 /**
  * Games the people a player follows rated 4 blocks or more and the player doesn't have, most loved

@@ -14,6 +14,7 @@ export function RatingSlider({
   onPick = onChange,
   onEnter,
   onHover,
+  label = t("save.rating"),
   large = false,
 }: {
   value: number;
@@ -24,6 +25,8 @@ export function RatingSlider({
   onEnter?: () => void;
   /** What the pointer is over, or null. */
   onHover?: (value: number | null) => void;
+  /** Says what is rated, on a page with several. */
+  label?: string;
   large?: boolean;
 }) {
   const [hover, setHover] = useState<number | null>(null);
@@ -69,7 +72,7 @@ export function RatingSlider({
     <div
       role="slider"
       tabIndex={0}
-      aria-label={t("save.rating")}
+      aria-label={label}
       aria-valuemin={0}
       aria-valuemax={10}
       aria-valuenow={value}

@@ -2,6 +2,7 @@ import { getFollowCounts, hasBlocked, isCommunityModerator, isFollowing } from "
 import { avatarPresetFor } from "@memcard/core/avatars";
 import { getDb } from "@memcard/db";
 import { notFound } from "next/navigation";
+import { MatchLink } from "@/components/compare/match-link";
 import { recordPath } from "@/components/moderation/labels";
 import { Avatar } from "@/components/profile/avatar";
 import { BlockButton } from "@/components/profile/block-button";
@@ -15,6 +16,7 @@ import { formatDate } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
+import { viewerMatches } from "@/lib/taste";
 import { reportProfileAction, setBlockedAction, setFollowingAction } from "../actions";
 import { loadCounts, loadProfile } from "../load";
 
@@ -36,7 +38,7 @@ export default async function ProfileLayout({
   const viewer = await getViewer();
   const other = viewer && viewer.id !== profile.id ? viewer : null;
   const social = socialAvailable();
-  const [counts, network, following, followsYou, blocked, moderator] = await Promise.all([
+  const [counts, network, following, followsYou, blocked, moderator, matches] = await Promise.all([
     loadCounts(profile.id),
     getFollowCounts(db, profile.id),
     other ? isFollowing(db, other.id, profile.id) : Promise.resolve(false),
@@ -44,6 +46,7 @@ export default async function ProfileLayout({
     // Only whether the viewer blocked them: being blocked is never shown.
     other && social ? hasBlocked(db, other.id, profile.id) : Promise.resolve(false),
     other && social ? isCommunityModerator(db, other.id) : Promise.resolve(false),
+    viewerMatches([profile]),
   ]);
   const base = `/u/${profile.handle}`;
   // The band behind the avatar takes its colours; an uploaded picture gets the brand's.
@@ -89,6 +92,8 @@ export default async function ProfileLayout({
                     <Link href="/people" className="font-semibold text-signal-text hover:underline">
                       {t("people.homeLink")}
                     </Link>
+                  ) : other && !blocked ? (
+                    <MatchLink handle={profile.handle} match={matches?.get(profile.id)} />
                   ) : null}
                 </p>
               </div>

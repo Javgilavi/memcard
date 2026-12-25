@@ -41,6 +41,8 @@ finish date.
   yearly summary to share.
 - **Rate your games in a row:** the ones you've played and never rated, a tap each, longest played
   first.
+- **Taste match:** how close your ratings are to someone else's, what you both love, what you don't agree
+  on and what to play next. Your own link lets a friend find out in a minute.
 - **A goal for the year:** say how many games you want to finish, and a memory card fills with
   their covers as you do.
 

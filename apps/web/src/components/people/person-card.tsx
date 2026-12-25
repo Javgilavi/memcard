@@ -1,6 +1,8 @@
+import type { TasteMatch } from "@memcard/core";
 import type { ReactNode } from "react";
 import Link from "@/components/ui/link";
 import { t } from "@/lib/i18n";
+import { MatchChip } from "../compare/match-link";
 import { Avatar } from "../profile/avatar";
 
 export interface PersonCardData {
@@ -15,10 +17,13 @@ export interface PersonCardData {
 export function PersonCard({
   person,
   reason,
+  match,
   action,
 }: {
   person: PersonCardData;
   reason?: string;
+  /** How well the viewer's taste matches theirs. */
+  match?: TasteMatch;
   action?: ReactNode;
 }) {
   return (
@@ -35,6 +40,11 @@ export function PersonCard({
         </Link>
         <span className="block truncate font-mono text-xs text-ink-muted">@{person.handle}</span>
         {reason ? <span className="mt-1 block text-xs text-ink-muted">{reason}</span> : null}
+        {match?.percent == null ? null : (
+          <span className="mt-1.5 block">
+            <MatchChip match={match} />
+          </span>
+        )}
         {person.playing ? (
           <span className="mt-1 block truncate text-sm">
             <span className="text-ink-muted">{t("people.playingLabel")} </span>
