@@ -82,7 +82,7 @@ test("the front page says what's left to do, until it's done or closed", async (
     hades: "finished",
     celeste: "finished",
     "portal-2": "playing",
-    valheim: "queued",
+    valheim: "paused",
     "stardew-valley": "dropped",
   });
   await followPeople(handle, 1);
