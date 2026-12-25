@@ -111,14 +111,15 @@ const rateSchema = z.object({ gameId: z.uuid(), rating: ratingSchema.nullable() 
  * Rates a game a player has played, or takes the rating back (null), and leaves everything else as
  * it is. The rating goes on their latest save of it. A game that only has a status gets a save,
  * marked like an imported one, since they played it some time ago: rating a hundred old games
- * mustn't fill their followers' feeds or this year's numbers.
+ * mustn't fill their followers' feeds or this year's numbers. With `played`, so does a game that
+ * isn't in their library: rating it is how they say they've played it.
  */
 export async function rateGame(
   db: DbOrTx,
   userId: string,
   gameId: string,
   rating: number | null,
-  now = new Date(),
+  { played = false, now = new Date() }: { played?: boolean; now?: Date } = {},
 ) {
   const data = parse(rateSchema, { gameId, rating });
   await assertWithinLimit(db, userId, "rate");
@@ -137,9 +138,11 @@ export async function rateGame(
         .select({ status: libraryEntries.status })
         .from(libraryEntries)
         .where(and(eq(libraryEntries.userId, userId), eq(libraryEntries.gameId, data.gameId)));
-      if (!entry || entry.status === "queued" || entry.status === "wishlist")
+      if (entry ? entry.status === "queued" || entry.status === "wishlist" : !played)
         throw notFound("Game");
       if (data.rating === null) return;
+      const [game] = await tx.select({ id: games.id }).from(games).where(eq(games.id, data.gameId));
+      if (!game) throw notFound("Game");
       await tx
         .insert(saves)
         .values({ userId, gameId: data.gameId, rating: data.rating, importedAt: now });

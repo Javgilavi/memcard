@@ -106,6 +106,7 @@ const nextConfig: NextConfig = {
     "/games/[slug]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
     "/saves/[id]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
     "/u/[handle]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
+    "/u/[handle]/compare/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
     "/u/[handle]/goals/[year]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
     "/u/[handle]/wrapped/[year]/opengraph-image": [
       "./assets/fonts/*.ttf",

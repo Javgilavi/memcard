@@ -152,8 +152,8 @@ describe("rateGame", () => {
     await rateGame(db, user.id, game.id, null);
     expect(await db.select().from(saves)).toEqual([]);
 
-    await rateGame(db, user.id, game.id, 3, NOW);
-    await rateGame(db, user.id, game.id, 4, NOW);
+    await rateGame(db, user.id, game.id, 3, { now: NOW });
+    await rateGame(db, user.id, game.id, 4, { now: NOW });
     expect(await db.select().from(saves)).toMatchObject([
       { rating: 4, importedAt: NOW, finishedOn: null, startedOn: null },
     ]);

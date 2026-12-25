@@ -624,6 +624,17 @@ dialog[open]::backdrop {
   transition-delay: 0ms, 140ms;
 }
 
+/* The blocks of a taste match (MatchBlocks) fill one after another. */
+@keyframes match-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+.match-fill {
+  transform-origin: left;
+  animation: match-fill 240ms var(--ease-out) calc(var(--i) * 45ms) both;
+}
+
 /* Skeleton shimmer for loading states. */
 @keyframes shimmer {
   to {

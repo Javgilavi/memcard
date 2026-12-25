@@ -13,16 +13,11 @@ import { EmptyState } from "../ui/empty-state";
 import { buttonClass } from "../ui/primitives";
 import { useToast } from "../ui/toast";
 import { GameCard } from "./game-card";
+import { ratedEarlier as earlier, ratedKey } from "./rated-earlier";
 import { RatingSlider } from "./rating-input";
 
 /** How many of the next cards peek out from behind the one to rate. */
 const BEHIND = 2;
-
-/**
- * What this browser has rated (or skipped: 0) since the site was loaded, by player and game. Coming
- * back to the page with the browser's Back shows the games it came with the first time.
- */
-const earlier = new Map<string, number>();
 
 /** Leaves the skipped game out for a while. */
 function rememberSkip(gameId: string) {
@@ -48,7 +43,7 @@ export function RateDeck({
   total: number;
   handle: string;
 }) {
-  const key = (game: GameToRate) => `${handle}/${game.id}`;
+  const key = (game: GameToRate) => ratedKey(handle, game.id);
   const [place, setPlace] = useState(() => {
     const first = games.findIndex((game) => !earlier.has(key(game)));
     return first === -1 ? games.length : first;

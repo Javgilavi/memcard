@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { applyPlaytime, connectAccount, recordSyncResult } from "@memcard/core";
+import { applyPlaytime, connectAccount, rateGame, recordSyncResult } from "@memcard/core";
 import { createDb } from "@memcard/db";
 import { games, users } from "@memcard/db/schema";
 import { eq, inArray } from "drizzle-orm";
@@ -78,6 +78,21 @@ export async function ownOnSteam(handle: string, library: Record<string, number>
         lastPlayedAt: new Date("2024-03-01T12:00:00Z"),
       })),
     );
+  });
+}
+
+/** A player who has rated these games, by slug, from 1 to 10. */
+export async function rateGames(handle: string, ratings: Record<string, number>) {
+  await withLocalDb(async (db) => {
+    const [user] = await db.select().from(users).where(eq(users.handle, handle));
+    const rated = await db
+      .select()
+      .from(games)
+      .where(inArray(games.slug, Object.keys(ratings)));
+    if (!user || rated.length !== Object.keys(ratings).length)
+      throw new Error(`No player ${handle}, or some of these games: ${Object.keys(ratings)}`);
+    for (const game of rated)
+      await rateGame(db, user.id, game.id, ratings[game.slug] ?? null, { played: true });
   });
 }
 

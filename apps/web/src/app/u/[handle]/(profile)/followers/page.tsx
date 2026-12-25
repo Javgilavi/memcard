@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { PeopleList } from "@/components/profile/people-list";
 import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
+import { viewerMatches } from "@/lib/taste";
 import { loadProfile } from "../../load";
 
 type Props = { params: Promise<{ handle: string }> };
@@ -18,11 +19,12 @@ export default async function FollowersPage({ params }: Props) {
   const profile = await loadProfile((await params).handle);
   if (!profile) notFound();
   const people = await listFollowers(getDb(), profile.id);
+  const matches = await viewerMatches(people);
   return (
     <PageTransition>
       <section className="space-y-4">
         <h2 className="text-xl font-bold">{t("profile.followersOf", { name: profile.name })}</h2>
-        <PeopleList people={people} emptyTitle={t("profile.noFollowers")} />
+        <PeopleList people={people} matches={matches} emptyTitle={t("profile.noFollowers")} />
       </section>
     </PageTransition>
   );
