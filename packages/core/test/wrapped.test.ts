@@ -4,14 +4,20 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   addSession,
   blockUser,
+  countUnread,
   follow,
   getYearInReview,
   getYearSummary,
   isWrappedYear,
   listFollowedYears,
+  listInbox,
   listWrappedYears,
   logSave,
+  markInboxRead,
+  summarizeUnread,
+  tellYearEnded,
   wrappedSeason,
+  wrappedYearToShow,
   type YearInReview,
 } from "../src/index.ts";
 
@@ -279,5 +285,68 @@ describe("getYearInReview", () => {
     expect(isWrappedYear(2027, today)).toBe(false);
     expect(isWrappedYear(1999, today)).toBe(false);
     expect(isWrappedYear(2025.5, today)).toBe(false);
+  });
+});
+
+describe("a year that ends", () => {
+  /** Finishes so many games in a year. */
+  async function finish(userId: string, year: number, games: number) {
+    for (let day = 1; day <= games; day++) {
+      const game = await insertGame(db);
+      await logSave(db, userId, { gameId: game.id, finishedOn: `${year}-06-0${day}` });
+    }
+  }
+  const inbox = (userId: string) => listInbox(db, userId, { community: false });
+
+  it("tells whoever played enough in it, once, when it's over everywhere", async () => {
+    const [ana, luis, eva] = [await insertUser(db), await insertUser(db), await insertUser(db)];
+    await finish(ana.id, 2025, 3);
+    await finish(luis.id, 2025, 2);
+    await finish(eva.id, 2024, 4);
+
+    expect(await tellYearEnded(db, new Date("2025-12-31T23:17:00Z"))).toBe(0);
+    // Still the last evening of the year in Hawaii.
+    expect(await tellYearEnded(db, new Date("2026-01-01T09:17:00Z"))).toBe(0);
+    expect(await tellYearEnded(db, new Date("2026-01-01T10:17:00Z"))).toBe(1);
+    expect(await tellYearEnded(db, new Date("2026-01-01T11:17:00Z"))).toBe(0);
+    expect(await inbox(ana.id)).toEqual([
+      expect.objectContaining({ kind: "year", year: 2025, owner: ana.handle, read: false }),
+    ]);
+    expect([await inbox(luis.id), await inbox(eva.id)]).toEqual([[], []]);
+    expect(await countUnread(db, ana.id, { community: false })).toBe(1);
+    const since = new Date("2025-12-29T00:00:00Z");
+    expect(await summarizeUnread(db, ana.id, { since, community: false })).toMatchObject({
+      years: 1,
+      releases: 0,
+    });
+
+    // One more game of last year, logged days later, makes it a year. Weeks later it's no news.
+    await finish(luis.id, 2025, 1);
+    expect(await tellYearEnded(db, new Date("2026-01-05T08:17:00Z"))).toBe(1);
+    expect(await inbox(luis.id)).toHaveLength(1);
+    await finish(eva.id, 2025, 3);
+    expect(await tellYearEnded(db, new Date("2026-01-16T08:17:00Z"))).toBe(0);
+  });
+
+  it("leaves one of these in the inbox, the last", async () => {
+    const ana = await insertUser(db);
+    await finish(ana.id, 2025, 3);
+    await tellYearEnded(db, new Date("2026-01-01T10:17:00Z"));
+    const [first] = await inbox(ana.id);
+    await markInboxRead(db, ana.id, { own: [first!.id] });
+    // Nothing in 2026 yet: what they read stays as it was.
+    await tellYearEnded(db, new Date("2027-01-01T10:17:00Z"));
+    expect(await inbox(ana.id)).toMatchObject([{ year: 2025, read: true }]);
+    await finish(ana.id, 2026, 3);
+    expect(await tellYearEnded(db, new Date("2027-01-02T10:17:00Z"))).toBe(1);
+    expect(await inbox(ana.id)).toMatchObject([{ year: 2026, read: false }]);
+  });
+
+  it("opens the one that just ended in January, and the latest the rest of the year", () => {
+    expect(wrappedYearToShow([2026, 2025], "2026-01-05")).toBe(2025);
+    expect(wrappedYearToShow([2026, 2024], "2026-01-05")).toBe(2026);
+    expect(wrappedYearToShow([2026, 2025], "2026-02-01")).toBe(2026);
+    expect(wrappedYearToShow([2025, 2024], "2026-12-05")).toBe(2025);
+    expect(wrappedYearToShow([], "2026-01-05")).toBeUndefined();
   });
 });

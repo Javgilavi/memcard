@@ -1,15 +1,16 @@
-import { listWrappedYears } from "@memcard/core";
+import { listWrappedYears, wrappedYearToShow } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { notFound, redirect } from "next/navigation";
+import { wrappedPath } from "@/lib/wrapped";
 import { loadProfile } from "../load";
 
-/** /u/<handle>/wrapped opens the latest year with saves (this year when there are none yet). */
+/**
+ * /u/<handle>/wrapped opens the latest year with games in it, or in January the one that just
+ * ended (this year when there are none yet).
+ */
 export default async function WrappedIndex({ params }: { params: Promise<{ handle: string }> }) {
   const profile = await loadProfile((await params).handle);
   if (!profile) notFound();
-  const [latest] = await listWrappedYears(getDb(), profile.id);
-  const thisYear = new Date().getUTCFullYear();
-  redirect(
-    `/u/${encodeURIComponent(profile.handle)}/wrapped/${Math.min(latest ?? thisYear, thisYear)}`,
-  );
+  const year = wrappedYearToShow(await listWrappedYears(getDb(), profile.id));
+  redirect(wrappedPath(profile.handle, year ?? new Date().getUTCFullYear()));
 }

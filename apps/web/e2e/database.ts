@@ -23,6 +23,7 @@ import {
   games,
   genres,
   libraryEntries,
+  notifications,
   platforms,
   saleAlerts,
   series,
@@ -143,6 +144,16 @@ export async function rateGames(
         await logSave(db, user.id, { gameId: game.id, finishedOn, rating: rating ?? undefined });
       else await rateGame(db, user.id, game.id, rating, { played: true });
     }
+  });
+}
+
+/** Tells a player that a year is over, as the hourly job tells everyone on 1 January. */
+export async function endYear(handle: string, year: number) {
+  await withLocalDb(async (db) => {
+    const [user] = await db.select().from(users).where(eq(users.handle, handle));
+    if (!user) throw new Error(`No player ${handle}`);
+    const createdAt = new Date(Date.UTC(year + 1, 0, 1, 10, 17));
+    await db.insert(notifications).values({ userId: user.id, kind: "year", createdAt });
   });
 }
 

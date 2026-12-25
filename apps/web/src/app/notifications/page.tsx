@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: t("inbox.title"), robots: { index: fa
 
 /**
  * Everything that concerns the player: likes, comments, followers, replies, games they were waiting
- * for or that are on sale, and what moderators decided.
+ * for or that are on sale, their year when it's over, and what moderators decided.
  */
 export default async function NotificationsPage() {
   if (!socialAvailable()) notFound();
@@ -69,6 +69,7 @@ export default async function NotificationsPage() {
               const actor = "actor" in item ? item.actor : null;
               const game =
                 item.kind === "release" ? item.game : item.kind === "sale" ? item.games[0] : null;
+              const year = item.kind === "year" ? `’${String(item.year).slice(2)}` : null;
               return (
                 <li
                   key={`${item.kind}-${item.id}`}
@@ -80,6 +81,10 @@ export default async function NotificationsPage() {
                       <Avatar user={actor} size={36} />
                     ) : game ? (
                       <MiniCard game={game} />
+                    ) : year ? (
+                      <span className="grid size-9 place-items-center bg-signal font-mono text-sm font-semibold text-on-signal">
+                        {year}
+                      </span>
                     ) : (
                       <span className="grid size-9 place-items-center rounded-full border border-line font-mono text-sm">
                         !
@@ -87,7 +92,7 @@ export default async function NotificationsPage() {
                     )}
                   </span>
                   <div className="min-w-0 flex-1">
-                    {actor || game ? null : (
+                    {actor || game || year ? null : (
                       <p className="font-mono text-xs text-ink-muted">
                         {t("inbox.moderationFrom")}
                       </p>

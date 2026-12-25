@@ -1,4 +1,10 @@
-import { formatAverage, formatBlocks, getUserStats, listWrappedYears } from "@memcard/core";
+import {
+  formatAverage,
+  formatBlocks,
+  getUserStats,
+  listWrappedYears,
+  wrappedYearToShow,
+} from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -11,6 +17,7 @@ import { PageTransition } from "@/components/ui/transitions";
 import { t, tn } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
 import { countViewerToRate } from "@/lib/to-rate";
+import { wrappedPath } from "@/lib/wrapped";
 import { loadProfile } from "../../load";
 
 type Props = { params: Promise<{ handle: string }> };
@@ -39,7 +46,7 @@ export default async function StatsPage({ params }: Props) {
     listWrappedYears(getDb(), profile.id),
     getViewer().then((viewer) => (viewer?.id === profile.id ? countViewerToRate(viewer.id) : 0)),
   ]);
-  const wrappedYear = wrappedYears[0];
+  const wrappedYear = wrappedYearToShow(wrappedYears);
   const { totals } = stats;
   const hours = Math.round(totals.minutes / 6) / 10;
 
@@ -51,7 +58,7 @@ export default async function StatsPage({ params }: Props) {
           <EmptyState title={t("stats.emptyTitle")} body={t("stats.emptyBody")} />
         ) : (
           <>
-            {/* Wrapped, for the latest year with saves. */}
+            {/* Wrapped, for the latest year with games, or the one that just ended. */}
             {wrappedYear ? (
               <section className="notch flex flex-wrap items-center justify-between gap-4 border border-line bg-surface px-5 py-4">
                 <div className="min-w-0">
@@ -64,7 +71,7 @@ export default async function StatsPage({ params }: Props) {
                   <p className="text-sm text-ink-muted">{t("wrapped.statsBannerBody")}</p>
                 </div>
                 <Link
-                  href={`/u/${encodeURIComponent(profile.handle)}/wrapped/${wrappedYear}`}
+                  href={wrappedPath(profile.handle, wrappedYear)}
                   className={buttonClass("primary")}
                 >
                   {t("wrapped.statsBannerCta")}

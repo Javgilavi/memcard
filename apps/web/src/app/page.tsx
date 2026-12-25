@@ -16,6 +16,7 @@ import {
   listStatusesSince,
   listYearGoals,
   utcDay,
+  WRAPPED_FROM,
   wrappedSeason,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
@@ -61,9 +62,6 @@ export const metadata: Metadata = {
   description: t("home.metaDescription"),
   alternates: { canonical: "/" },
 };
-
-/** With fewer games, a year in games is a short story. */
-const WRAPPED_FROM = 3;
 
 /** A titled, scrollable row of cards; the first few load immediately. */
 function CardRow({ title, games, href }: { title: string; games: GameSummary[]; href?: string }) {

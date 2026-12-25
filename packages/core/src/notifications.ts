@@ -38,7 +38,8 @@ import { listSaleNews, unreadSales } from "./sales.ts";
  * where they commented (what moderators hid: left out), new followers,
  * friends from Steam who are here now, games people recommend and who played
  * the ones they recommended, games they waited for that came out
- * (core/releases.ts) or are on sale (core/sales.ts), what moderators decided about them and
+ * (core/releases.ts) or are on sale (core/sales.ts), their year in games once
+ * it's over (core/wrapped.ts), what moderators decided about them and
  * why (unread again when they answer an appeal or take it back) or about what
  * they reported (unread again when that's taken back), and, where the
  * community is on, replies in threads they follow (hidden by moderators: left
@@ -90,6 +91,7 @@ const KINDS: Kind[] = [
   "recommendation",
   "recommendation_played",
   "release",
+  "year",
 ];
 const visibleOwn = and(
   inArray(notifications.kind, KINDS),
@@ -168,6 +170,13 @@ export type InboxItem = { id: string; createdAt: Date; read: boolean } & (
       owner: string;
     }
   | {
+      /** The year is over: theirs is there to look back on. */
+      kind: "year";
+      year: number;
+      /** The player's handle: it leads to a page of theirs. */
+      owner: string;
+    }
+  | {
       kind: "community_reply" | "community_accepted";
       actor: Actor;
       threadId: string;
@@ -202,6 +211,7 @@ export async function listInbox(
 ): Promise<InboxItem[]> {
   const limit = options.limit ?? 40;
   const shelfOwner = alias(users, "shelf_owner");
+  const player = alias(users, "player");
   const [own, community, notices, answers, sales] = await Promise.all([
     db
       .select({
@@ -223,8 +233,10 @@ export async function listInbox(
         shelf: lists.title,
         shelfOwner: shelfOwner.handle,
         reason: recommendations.reason,
+        owner: player.handle,
       })
       .from(notifications)
+      .innerJoin(player, eq(player.id, notifications.userId))
       .leftJoin(users, eq(users.id, notifications.actorId))
       .leftJoin(saves, eq(saves.id, notifications.saveId))
       .leftJoin(recommendations, eq(recommendations.id, notifications.recommendationId))
@@ -308,6 +320,12 @@ export async function listInbox(
     const news = { id, createdAt, read: !!row.readAt };
     if (row.kind === "release") {
       if (row.game) items.push({ ...news, kind: row.kind, game: row.game });
+      continue;
+    }
+    if (row.kind === "year") {
+      // They're told in the first days of the next one.
+      const year = createdAt.getUTCFullYear() - 1;
+      items.push({ ...news, kind: row.kind, year, owner: row.owner });
       continue;
     }
     if (!actor) continue;
@@ -448,6 +466,8 @@ export interface UnreadSummary {
   releases: number;
   /** Games on their wishlist that are on sale. */
   sales: number;
+  /** Their year in games: one, when it's over. */
+  years: number;
   community: number;
   notices: number;
   /** What was decided about what they reported. */
@@ -486,6 +506,7 @@ export async function summarizeUnread(
     recommendationsPlayed: of("recommendation_played"),
     releases: of("release"),
     sales: sales?.games ?? 0,
+    years: of("year"),
     community: community?.n ?? 0,
     notices: notices?.n ?? 0,
     answers: answers?.n ?? 0,

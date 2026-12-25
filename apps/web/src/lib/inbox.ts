@@ -2,6 +2,7 @@ import type { InboxItem } from "@memcard/core";
 import { describeAnswer, describeDecision } from "./decisions";
 import { t, tn } from "./i18n";
 import { describePrice } from "./sale-text";
+import { wrappedPath } from "./wrapped";
 
 const shelfPath = (shelf: { id: string; owner: string }) =>
   `/u/${encodeURIComponent(shelf.owner)}/shelves/${shelf.id}`;
@@ -28,6 +29,12 @@ export function describeNews(item: InboxItem): { href: string; text: string; abo
       href: `/games/${item.game.slug}`,
       text: t("inbox.release", { title: item.game.title }),
       about: t("inbox.releaseAbout"),
+    };
+  if (item.kind === "year")
+    return {
+      href: wrappedPath(item.owner, item.year),
+      text: t("inbox.year", { year: item.year }),
+      about: t("inbox.yearAbout"),
     };
   if (item.kind === "sale") {
     const { games, total, owner } = item;
