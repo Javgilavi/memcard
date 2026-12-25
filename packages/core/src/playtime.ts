@@ -33,6 +33,8 @@ export async function listConnectedAccounts(db: DbOrTx, userId: string) {
       timeZone: connectedAccounts.timeZone,
       /** Their friends there who look for theirs can find them here (steam-friends.ts). */
       findable: sql<boolean>`${connectedAccounts.findableSince} is not null`,
+      /** Their wishlist there is brought to theirs here (steam-wishlist.ts). */
+      wishlist: sql<boolean>`${connectedAccounts.wishlistUntil} is not null`,
     })
     .from(connectedAccounts)
     .where(eq(connectedAccounts.userId, userId));
@@ -119,8 +121,9 @@ export async function connectAccount(
               encryptedApiKey: null,
               lastSyncedAt: null,
               playtimeSyncedAt: null,
-              // Another account has other friends.
+              // Another account has other friends, and another wishlist.
               findableSince: null,
+              wishlistUntil: null,
             }
           : { ...values, ...(given ? { timeZone: given } : {}) },
       })
@@ -158,10 +161,10 @@ export async function disconnectAccount(
 }
 
 /**
- * Deletes what an account brought in: its sessions (but those with the player's own note), and
- * the saves its syncs made that hold nothing else: no rating, review, dates or platform the player
- * gave, no session typed by hand. The status a sync gave those games goes too, not one that was
- * there before.
+ * Deletes what an account brought in: its sessions (but those with the player's own note), the
+ * wishlist, and the saves its syncs made that hold nothing else: no rating, review, dates or
+ * platform the player gave, no session typed by hand. The status a sync gave those games goes too,
+ * not one that was there before.
  */
 async function deleteImported(tx: DbOrTx, userId: string, provider: AccountProvider) {
   // Riot's notes are the day's results, written by the sync.
@@ -202,11 +205,22 @@ async function deleteImported(tx: DbOrTx, userId: string, provider: AccountProvi
        where ${some} and ${libraryEntries.userId} = ${saves.userId}
          and ${libraryEntries.gameId} = ${saves.gameId}
          and ${libraryEntries.status} in ('playing', 'paused')
-         and ${libraryEntries.createdAt} >= ${saves.createdAt}
+         and (${libraryEntries.createdAt} >= ${saves.createdAt}
+              or ${libraryEntries.syncedFrom} = ${provider})
          and not exists (select 1 from saves other where other.user_id = ${saves.userId}
                             and other.game_id = ${saves.gameId} and other.id <> ${saves.id})`);
     await tx.delete(saves).where(some);
   }
+  // What they wished for there, unless they've chosen a status for it here or logged it since.
+  await tx.delete(libraryEntries).where(
+    and(
+      eq(libraryEntries.userId, userId),
+      sql`${libraryEntries.syncedFrom} = ${provider}`,
+      inArray(libraryEntries.status, ["wishlist", "queued"]),
+      sql`not exists (select 1 from ${saves} s
+            where s.user_id = ${userId} and s.game_id = ${libraryEntries.gameId})`,
+    ),
+  );
   await recomputeGameStatsFor(tx, [
     ...new Set([...bare.map((s) => s.gameId), ...touched.map((t) => t.game_id)]),
   ]);

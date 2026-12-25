@@ -34,6 +34,20 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-25-steam-wishlist",
+    date: "2026-12-25",
+    title: "Your Steam wishlist, here too",
+    lines: [
+      "With Steam connected, bring your wishlist with a tap: games that aren't out yet come too, and we'll tell you when they are.",
+      "From then on, what you add there shows up here within a day, and what you buy moves to your queue.",
+      "It never changes a game you've already given a status or logged.",
+    ],
+    links: [
+      { label: "Bring it in Settings", href: "/settings#connections" },
+      { label: "Your wishlist", href: "me:/queue?status=wishlist" },
+    ],
+  },
+  {
     id: "2026-12-25-releases",
     date: "2026-12-25",
     title: "Hear when a game you're waiting for is out",

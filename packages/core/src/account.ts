@@ -127,7 +127,12 @@ export async function exportAccountData(
       .where(eq(saves.userId, userId))
       .orderBy(asc(playSessions.playedOn)),
     db
-      .select({ game: gameRef, status: libraryEntries.status, updatedAt: libraryEntries.updatedAt })
+      .select({
+        game: gameRef,
+        status: libraryEntries.status,
+        syncedFrom: libraryEntries.syncedFrom,
+        updatedAt: libraryEntries.updatedAt,
+      })
       .from(libraryEntries)
       .innerJoin(games, eq(games.id, libraryEntries.gameId))
       .where(eq(libraryEntries.userId, userId))
@@ -209,6 +214,7 @@ export async function exportAccountData(
         connectedAt: connectedAccounts.createdAt,
         lastSyncedAt: connectedAccounts.lastSyncedAt,
         friendsCanFindYouSince: connectedAccounts.findableSince,
+        wishlistBroughtUntil: connectedAccounts.wishlistUntil,
       })
       .from(connectedAccounts)
       .where(eq(connectedAccounts.userId, userId)),

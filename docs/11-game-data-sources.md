@@ -42,6 +42,8 @@ flowchart LR
   Steam shows an exact day or a delay long before Wikidata does. Run it after Wikidata's import; it
   takes seconds. A date that says more is never replaced by one that says less, nor a release on a
   console by a later one on Steam (`betterDate` in `core/releases.ts`).
+- **Players' own games:** what someone has on Steam, or on their wishlist there if they bring it, is
+  looked up in Steam's store when we don't know it: out yet or not, and however few reviews it has.
 - **Trust order** when sources overlap: curated seed > IGDB > Steam > Wikidata. Wikidata never
   overwrites a richer description; it only records that it knows the game. Platforms accumulate
   across sources, so a Steam refresh can't erase a game's consoles.

@@ -12,6 +12,12 @@ export interface OwnedGame {
   rtime_last_played?: number;
 }
 
+export interface WishedApp {
+  appid: number;
+  /** Unix time. */
+  date_added?: number;
+}
+
 export class SteamWebApi {
   constructor(
     private readonly key: string,
@@ -54,6 +60,18 @@ export class SteamWebApi {
       },
     );
     return body.response.games ?? null;
+  }
+
+  /**
+   * The apps on a player's wishlist. Null when Steam shows none: it's empty or private (with their
+   * game details), and the answer is the same.
+   */
+  async wishlist(steamId: string): Promise<WishedApp[] | null> {
+    const body = await this.get<{ response: { items?: WishedApp[] } }>(
+      "IWishlistService/GetWishlist/v1/",
+      { steamid: steamId },
+    );
+    return body.response.items?.length ? body.response.items : null;
   }
 
   /**

@@ -34,13 +34,22 @@ export function TabNav({
 
   useLayoutEffect(() => {
     const el = refs.current[activeIndex];
-    setIndicator(el ? { left: el.offsetLeft, width: el.offsetWidth } : null);
+    if (!el) return setIndicator(null);
+    const mark = () => {
+      const { offsetLeft: left, offsetWidth: width } = el;
+      setIndicator((now) => (now?.left === left && now.width === width ? now : { left, width }));
+    };
+    mark();
     // On a narrow screen the active tab can sit past the edge of the row: bring it into view.
-    const row = el?.closest("nav");
-    if (el && row && row.scrollWidth > row.clientWidth) {
+    const row = el.closest("nav");
+    if (row && row.scrollWidth > row.clientWidth) {
       const target = el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2;
       row.scrollTo({ left: Math.max(0, target), behavior: "instant" });
     }
+    // Tabs grow and shrink in place: a count that changes, the font arriving.
+    const sizes = new ResizeObserver(mark);
+    for (const tab of refs.current) if (tab) sizes.observe(tab);
+    return () => sizes.disconnect();
   }, [activeIndex]);
 
   const pill = variant === "pill";

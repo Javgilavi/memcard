@@ -75,6 +75,9 @@ describe("SteamProvider", () => {
     expect(provider.accepts(item(1), false)).toBe(true);
     expect(provider.accepts(item(1, { item_type: 4 }), true)).toBe(false);
     expect(provider.accepts(item(1, { release: { is_coming_soon: true } }), true)).toBe(false);
+    // Unless someone's waiting for it.
+    const wished = new SteamProvider({ appIds: [1] });
+    expect(wished.accepts(item(1, { release: { is_coming_soon: true } }), true)).toBe(true);
     expect(provider.accepts(item(1, { content_descriptorids: [3] }), true)).toBe(false);
     expect(provider.accepts(item(1, { assets: {} }), true)).toBe(false);
     const obscure = item(1, {

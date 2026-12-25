@@ -3,12 +3,15 @@ import {
   type LibrarySort,
   type LibraryStatus,
   listByStatus,
+  listConnectedAccounts,
   statusSchema,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { bringWishlistAction } from "@/app/settings/connections-actions";
 import { GameGrid } from "@/components/game/game-card";
+import { SteamWishlist } from "@/components/profile/steam-wishlist";
 import { EmptyState } from "@/components/ui/empty-state";
 import Link from "@/components/ui/link";
 import { Pager } from "@/components/ui/pager";
@@ -29,6 +32,8 @@ const SORTS: { value: LibrarySort; label: string }[] = [
 ];
 
 const PAGE_SIZE = 60;
+/** A list this long fits on a couple of screens. */
+const SHORT_LIST = 12;
 
 type Props = {
   params: Promise<{ handle: string }>;
@@ -58,6 +63,12 @@ export default async function QueuePage({ params, searchParams }: Props) {
   const games = found.slice(0, PAGE_SIZE);
   const more = found.length > PAGE_SIZE;
   const isMe = viewer?.id === profile.id;
+  // Their wishlist may be on Steam: it can come here (Settings turns it off again). Not offered on
+  // top of a long one, which they've made here themselves; Settings still does.
+  const wishing = isMe && status === "wishlist" && !search && page === 1;
+  const steam = wishing
+    ? (await listConnectedAccounts(getDb(), profile.id)).find((a) => a.provider === "steam")
+    : undefined;
   // Changing the status, sort or search starts again at the first page.
   const href = (next: { status?: string; sort?: string; q?: string; page?: string }) => {
     const params = { status, sort, q: search, ...next };
@@ -98,8 +109,11 @@ export default async function QueuePage({ params, searchParams }: Props) {
             {t("picker.link")}
           </Link>
         ) : null}
-        {/* Worth a search box once the list no longer fits on a couple of screens. */}
-        {counts[status] > 12 || search ? (
+        {steam?.status === "ok" && !steam.wishlist && counts.wishlist <= SHORT_LIST ? (
+          <SteamWishlist on={false} act={bringWishlistAction} />
+        ) : null}
+        {/* Worth a search box when it's long. */}
+        {counts[status] > SHORT_LIST || search ? (
           <search className="block max-w-md">
             <form className="flex gap-2">
               <input type="hidden" name="status" value={status} />
@@ -134,7 +148,21 @@ export default async function QueuePage({ params, searchParams }: Props) {
             }
           />
         ) : (
-          <EmptyState title={t("queue.empty")} body={t("queue.emptyHint")} />
+          <EmptyState
+            title={t("queue.empty")}
+            body={
+              wishing && !steam
+                ? `${t("queue.emptyHint")} ${t("queue.steamOffer")}`
+                : t("queue.emptyHint")
+            }
+            action={
+              wishing && !steam ? (
+                <Link href="/settings#connections" className={buttonClass("secondary")}>
+                  {t("queue.steamConnect")}
+                </Link>
+              ) : undefined
+            }
+          />
         )}
         <Pager
           page={page}

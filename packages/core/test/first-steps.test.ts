@@ -59,12 +59,13 @@ describe("first steps", () => {
     const some = [];
     for (let i = 0; i < ENOUGH_GAMES + 2; i++) some.push(await insertGame(db));
     const [first, second, third, ...others] = some;
+    // One they want isn't one they've played.
     await setStatus(db, ana.id, first!.id, "wishlist");
     // In the library and in the diary, twice: one game.
     await logSave(db, ana.id, { gameId: second!.id, status: "finished", rating: 8 });
     await logSave(db, ana.id, { gameId: second!.id, status: "finished", rating: 9 });
     await rateGame(db, ana.id, third!.id, 7, { played: true });
-    expect(await getFirstSteps(db, ana.id)).toMatchObject({ games: 3, rated: 2 });
+    expect(await getFirstSteps(db, ana.id)).toMatchObject({ games: 2, rated: 2 });
 
     for (const { id } of others) await rateGame(db, ana.id, id, 6, { played: true });
     await rateGame(db, ana.id, first!.id, 6, { played: true }).catch(() => {});

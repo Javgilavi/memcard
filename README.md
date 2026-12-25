@@ -48,10 +48,13 @@ finish date.
   shelves by other players tell you too.
 - **A goal for the year:** say how many games you want to finish, and a memory card fills with
   their covers as you do.
+- **A wishlist that waits for you:** hear when a game you wanted is out, on your phone too, with
+  dates checked on Steam every day.
 
 **Bring your games with you**
 - **Steam:** sign in through Steam and every game you've played arrives with its hours. After that,
-  each sync (every hour, or *Sync now*) turns new playtime into dated diary sessions.
+  each sync (every hour, or *Sync now*) turns new playtime into dated diary sessions. Your wishlist
+  there can come too, and keep coming.
 - **League of Legends:** connect a Riot ID and your matches become daily sessions ("3 matches ·
   2 wins · Jinx, Ahri").
 - **CSV import** from other trackers (Backloggd, spreadsheets…): a preview, close-match checks, and

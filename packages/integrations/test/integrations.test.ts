@@ -2,16 +2,19 @@ import { SeedProvider, SteamStoreClient, syncCatalogue } from "@memcard/catalogu
 import {
   connectAccount,
   getStatus,
+  listByStatus,
   listConnectedAccounts,
   listDiary,
   listPlaySessions,
   setAccountApiKey,
+  setStatus,
 } from "@memcard/core";
 import { connectedAccounts, games } from "@memcard/db/schema";
 import { createTestDb, insertUser, resetDb } from "@memcard/db/testing";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
+  bringSteamWishlist,
   decryptSecret,
   encryptSecret,
   parseRiotId,
@@ -259,6 +262,169 @@ describe("Steam sync", () => {
     await setAccountApiKey(db, user.id, "steam", encryptSecret("PERSONAL", SECRET));
     await syncSteamAccount(db, user.id, { steamApiKey: "site", secret: SECRET, fetch: fetchFn });
     expect(usedKey).toBe("PERSONAL");
+  });
+
+  describe("wishlist", () => {
+    const at = (iso: string) => Date.parse(iso) / 1000;
+    const dayBefore = new Date(Date.now() - 86_400_000);
+
+    /** A player with Steam connected, what's on Steam for them, and its store. */
+    async function wishing() {
+      await syncCatalogue(db, new SeedProvider());
+      const user = await insertUser(db);
+      await connectAccount(db, user.id, {
+        provider: "steam",
+        externalId: "76561198000000001",
+        displayName: "ana",
+      });
+      const there = {
+        wished: undefined as { appid: number; date_added: number; priority: number }[] | undefined,
+        owned: [] as { appid: number; playtime_forever: number }[],
+        storeDown: false,
+        lookedUp: [] as number[],
+      };
+      const fetchFn = (async (input: string | URL) => {
+        const url = new URL(String(input));
+        if (url.pathname.includes("GetWishlist"))
+          return json({ response: there.wished ? { items: there.wished } : {} });
+        if (url.pathname.includes("GetOwnedGames"))
+          return json({ response: { games: there.owned } });
+        if (there.storeDown) return new Response("", { status: 400 });
+        if (url.pathname.includes("populartags")) return json([]);
+        const asked = JSON.parse(url.searchParams.get("input_json") ?? "{}");
+        const ids: number[] = asked.ids.map((one: { appid: number }) => one.appid);
+        if (asked.context.country_code === "US") there.lookedUp.push(...ids);
+        const items = ids.map((appid) => ({
+          appid,
+          // Soundtracks and other extras can be wished for too.
+          item_type: appid === 902 ? 4 : 0,
+          success: 1,
+          visible: true,
+          name: `Game ${appid}`,
+          assets: {
+            asset_url_format: `steam/apps/${appid}/${"$"}{FILENAME}`,
+            library_capsule: "c.jpg",
+          },
+          release: {
+            is_coming_soon: true,
+            steam_release_date: at("2199-05-20T17:00:00Z"),
+            coming_soon_display: appid === 901 ? "date_full" : "date_year",
+          },
+        }));
+        return json({ response: { store_items: items } });
+      }) as typeof fetch;
+      const config = {
+        steamApiKey: "k",
+        secret: SECRET,
+        fetch: fetchFn,
+        storeClient: new SteamStoreClient({ fetch: fetchFn, sleep: async () => {}, intervalMs: 0 }),
+      };
+      const list = async (status: "wishlist" | "queued" = "wishlist") =>
+        (await listByStatus(db, user.id, status)).map((game) => game.title);
+      return { userId: user.id, there, config, list };
+    }
+
+    const HADES = 1145360;
+    const HOLLOW_KNIGHT = 367520;
+    const CELESTE = 504230;
+
+    it("comes when they ask, with the games we didn't have, out or not", async () => {
+      const { userId, there, config, list } = await wishing();
+      expect(await bringSteamWishlist(db, (await insertUser(db)).id, config)).toMatchObject({
+        status: "error",
+      });
+      // Empty or private: nothing changes, and it isn't brought from now on either.
+      expect(await bringSteamWishlist(db, userId, config)).toEqual({ status: "hidden" });
+      expect(await listConnectedAccounts(db, userId)).toMatchObject([{ wishlist: false }]);
+
+      there.wished = [
+        { appid: HADES, date_added: at("2020-01-01T00:00:00Z"), priority: 1 },
+        { appid: 901, date_added: at("2026-05-01T00:00:00Z"), priority: 0 },
+        { appid: 902, date_added: at("2026-04-01T00:00:00Z"), priority: 0 },
+        { appid: 903, date_added: at("2026-03-01T00:00:00Z"), priority: 0 },
+      ];
+      expect(await bringSteamWishlist(db, userId, config)).toEqual({
+        status: "ok",
+        added: 3,
+        missing: 1,
+      });
+      // The last they added there first.
+      expect(await list()).toEqual(["Game 901", "Game 903", "Hades"]);
+      const dates = await db
+        .select({ title: games.title, on: games.firstReleasedOn })
+        .from(games)
+        .where(inArray(games.title, ["Game 901", "Game 903"]))
+        .orderBy(games.title);
+      expect(dates).toEqual([
+        { title: "Game 901", on: "2199-05-20" },
+        { title: "Game 903", on: "2199-12-31" },
+      ]);
+    });
+
+    it("keeps coming once a day or when they sync, and what they buy goes to their queue", async () => {
+      const { userId, there, config, list } = await wishing();
+      const first = { appid: HADES, date_added: at("2026-12-01T00:00:00Z"), priority: 0 };
+      const second = { appid: HOLLOW_KNIGHT, date_added: at("2026-12-02T00:00:00Z"), priority: 0 };
+      there.wished = [first, second];
+      // They hadn't asked for it: a sync doesn't look.
+      expect(await syncSteamAccount(db, userId, config)).toEqual({
+        status: "ok",
+        games: 0,
+        minutes: 0,
+      });
+      expect(await list()).toEqual([]);
+      await bringSteamWishlist(db, userId, config);
+      expect(await list()).toEqual(["Hollow Knight", "Hades"]);
+
+      // One they take off here stays off. A new one waits for tomorrow's first sync…
+      const [hades] = await db.select().from(games).where(eq(games.slug, "hades"));
+      await setStatus(db, userId, hades!.id, null);
+      there.wished.push({ appid: CELESTE, date_added: at("2026-12-03T00:00:00Z"), priority: 0 });
+      expect(await syncSteamAccount(db, userId, config)).toMatchObject({ status: "ok" });
+      expect(await list()).toEqual(["Hollow Knight"]);
+      await db.update(connectedAccounts).set({ playtimeSyncedAt: dayBefore });
+      expect(await syncSteamAccount(db, userId, config)).toMatchObject({ wished: 1 });
+      expect(await list()).toEqual(["Celeste", "Hollow Knight"]);
+      // …or for them to press the button.
+      there.wished.push({ appid: 901, date_added: at("2026-12-04T00:00:00Z"), priority: 0 });
+      expect(await syncSteamAccount(db, userId, config, { wishlist: true })).toMatchObject({
+        wished: 1,
+      });
+      expect(await list()).toEqual(["Game 901", "Celeste", "Hollow Knight"]);
+
+      there.wished = there.wished.filter((one) => one !== second);
+      there.owned = [{ appid: HOLLOW_KNIGHT, playtime_forever: 0 }];
+      await syncSteamAccount(db, userId, config);
+      expect(await list()).toEqual(["Game 901", "Celeste"]);
+      expect(await list("queued")).toEqual(["Hollow Knight"]);
+      // A wishlist that turns private takes nothing away.
+      there.wished = undefined;
+      expect(await syncSteamAccount(db, userId, config, { wishlist: true })).toMatchObject({
+        status: "ok",
+      });
+      expect(await list()).toHaveLength(2);
+    });
+
+    it("brings the games we know when the store doesn't answer, and the others later", async () => {
+      const { userId, there, config, list } = await wishing();
+      there.wished = [
+        { appid: HADES, date_added: at("2026-12-01T00:00:00Z"), priority: 0 },
+        { appid: 901, date_added: at("2026-12-02T00:00:00Z"), priority: 0 },
+      ];
+      there.storeDown = true;
+      expect(await bringSteamWishlist(db, userId, config)).toEqual({
+        status: "ok",
+        added: 1,
+        missing: 1,
+      });
+      expect(await list()).toEqual(["Hades"]);
+      there.storeDown = false;
+      expect(await syncSteamAccount(db, userId, config, { wishlist: true })).toMatchObject({
+        wished: 1,
+      });
+      expect((await list()).sort()).toEqual(["Game 901", "Hades"]);
+      expect(there.lookedUp).toEqual([901]);
+    });
   });
 
   it("reads who their friends are, and says when the list is private or Steam won't answer", async () => {

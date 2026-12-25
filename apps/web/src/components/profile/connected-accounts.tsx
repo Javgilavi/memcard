@@ -10,6 +10,7 @@ import { PasswordInput } from "../ui/password-input";
 import { buttonClass, Input, Select } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
 import { useToast } from "../ui/toast";
+import { SteamWishlist } from "./steam-wishlist";
 import { TimeZoneSync } from "./time-zone-sync";
 
 type Provider = "steam" | "riot";
@@ -21,6 +22,8 @@ interface Actions {
   saveSteamKey: (state: FormState, data: FormData) => Promise<FormState>;
   removeSteamKey: () => Promise<FormState>;
   connectRiot: (state: FormState, data: FormData) => Promise<FormState>;
+  bringWishlist: () => Promise<FormState>;
+  stopWishlist: () => Promise<FormState>;
 }
 
 function Card({
@@ -297,6 +300,12 @@ export function ConnectedAccounts({
                   {tn("rate.nudgeAction", toRate)}
                 </Link>
               </p>
+            ) : null}
+            {steam.wishlist || steam.status === "ok" ? (
+              <SteamWishlist
+                on={steam.wishlist}
+                act={steam.wishlist ? actions.stopWishlist : actions.bringWishlist}
+              />
             ) : null}
             <p className="text-sm">
               <Link

@@ -13,6 +13,7 @@ import {
   playerLabels,
   STEAM_TAG_LABELS,
 } from "./mapping.ts";
+import { releaseOf } from "./releases.ts";
 
 export interface SteamDiscoveryOptions {
   /** Pages of SteamSpy's full catalogue to scan (1,000 games each, most owned first). */
@@ -21,7 +22,10 @@ export interface SteamDiscoveryOptions {
   minReviews?: number;
   /** Skip games rated below this share of positive reviews. */
   minPositive?: number;
-  /** Explicit app ids to import, e.g. from a user's library (no quality filter). */
+  /**
+   * Explicit app ids to import, from a user's library or wishlist: no quality filter, and games
+   * that aren't out yet too.
+   */
   appIds?: number[];
   client?: SteamStoreClient;
 }
@@ -144,7 +148,7 @@ export class SteamProvider implements GameProvider {
 
   /** Whether a store item is a real, reasonably popular, non-adult game with art. */
   accepts(item: SteamItem, charted: boolean, tagNames?: string[]): boolean {
-    if (item.release?.is_coming_soon) return false;
+    if (item.release?.is_coming_soon && !this.options.appIds) return false;
     if (!isSuitableSteamItem(item, tagNames)) return false;
     const reviews = item.reviews?.summary_filtered;
     if (charted) return true;
@@ -171,7 +175,6 @@ export class SteamProvider implements GameProvider {
       const t = tagRef(slug);
       return t ? [t] : ([] as TagRef[]);
     });
-    const released = item.release?.original_release_date ?? item.release?.steam_release_date;
     const reviews = item.reviews?.summary_filtered?.review_count ?? 0;
     const title = cleanTitle(item.name);
     return {
@@ -184,7 +187,7 @@ export class SteamProvider implements GameProvider {
         item,
         item.assets?.library_capsule ?? item.assets?.library_capsule_2x,
       ),
-      firstReleasedOn: released ? new Date(released * 1000).toISOString().slice(0, 10) : null,
+      firstReleasedOn: releaseOf(item)?.on ?? null,
       kind: "main",
       parentExternalId: null,
       popularity: reviews > 0 ? Math.min(100, Math.round(20 * Math.log10(reviews) * 10) / 10) : 0,

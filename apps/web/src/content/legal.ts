@@ -31,7 +31,7 @@ export const privacy: LegalSection[] = [
         "Your account: email address, display name, handle, password (stored only as a one-way hash), bio and picture.",
         "What you log and write: saves, ratings, reviews, play sessions and notes, statuses, shelves, yearly goals, comments, likes, follows, discussions, daily-game results, games you recommend to people and they to you, suggested games you said aren't for you, reports you send and players you block.",
         "What moderators decide, if they ever do: about you (what it was, why, your appeal and their answer), and about what you reported.",
-        "Accounts you connect: your Steam ID, name and picture there, your games, the hours played and when you last played each, from which we work out your play sessions; or your Riot ID and League matches. Also your time zone, so a session lands on the right day. If you add your own Steam Web API key, it is stored encrypted. If you look for your Steam friends, we ask Steam for your list of friends that time and don't keep it, only that you looked.",
+        "Accounts you connect: your Steam ID, name and picture there, your games, the hours played and when you last played each, from which we work out your play sessions; or your Riot ID and League matches. Also your time zone, so a session lands on the right day. If you add your own Steam Web API key, it is stored encrypted. If you ask us to bring your Steam wishlist, the games on it. If you look for your Steam friends, we ask Steam for your list of friends that time and don't keep it, only that you looked.",
         "AI assistants you connect: which ones, and what you let them do.",
         "To keep you signed in and safe: a session cookie, and for each session the IP address and browser it came from. Short-lived counters limit how often an account or address can do some things, such as sign-in attempts and password checks.",
         "Emails we send you: whether you turned the weekly email on, and when we last sent it.",
@@ -43,7 +43,7 @@ export const privacy: LegalSection[] = [
     id: "public",
     title: "What other people see",
     body: [
-      "Your profile, saves, ratings, reviews, shelves, yearly goals, comments, discussions, follows and badges are public, including to people who aren't signed in and to search engines. So are the games, hours and play days a connected Steam or Riot account brings in, even if they're private there. The hours of the day you played at and the shelves you mark as private are shown only to you. Your email, password, sessions, notifications, blocks and connected-account IDs and keys are never shown to anyone. If you look for your Steam friends, those who looked for theirs too can see that you're here and what you're called on Steam, until you stop it in Find friends. Only our moderators see the reports you send, and nobody is told who sent them. What they decide about you is between you and them, except that whoever reported something hears whether it was hidden.",
+      "Your profile, saves, ratings, reviews, shelves, yearly goals, comments, discussions, follows and badges are public, including to people who aren't signed in and to search engines. So are the games, hours and play days a connected Steam or Riot account brings in, and your Steam wishlist if you bring it, even if they're private there. The hours of the day you played at and the shelves you mark as private are shown only to you. Your email, password, sessions, notifications, blocks and connected-account IDs and keys are never shown to anyone. If you look for your Steam friends, those who looked for theirs too can see that you're here and what you're called on Steam, until you stop it in Find friends. Only our moderators see the reports you send, and nobody is told who sent them. What they decide about you is between you and them, except that whoever reported something hears whether it was hidden.",
     ],
   },
   {
@@ -69,7 +69,7 @@ export const privacy: LegalSection[] = [
         "Neon: hosts the database, including uploaded pictures.",
         "Brevo (or Resend): sends our emails.",
         "Google and Discord: only if you choose to sign in with them; they tell us your name, email and picture.",
-        "Steam (Valve) and Riot Games: only if you connect an account; we ask them for your games and matches, and Steam for your friends when you look for them.",
+        "Steam (Valve) and Riot Games: only if you connect an account; we ask them for your games and matches, and Steam for your wishlist if you bring it and for your friends when you look for them.",
         "Google, Apple, Mozilla or Microsoft: only if you turn on notifications; whoever makes your browser delivers them, sealed so that only your browser can read them.",
         "Steam (Valve) and IGDB (Twitch): most game covers load straight from their servers, so they see your IP address, as with any picture on the web. They aren't told which page you're on.",
       ],

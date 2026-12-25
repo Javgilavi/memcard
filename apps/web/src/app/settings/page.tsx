@@ -49,11 +49,13 @@ import {
 } from "./actions";
 import { disconnectAssistantAction } from "./assistant-actions";
 import {
+  bringWishlistAction,
   connectRiotAction,
   disconnectAccountAction,
   rememberTimeZoneAction,
   removeSteamKeyAction,
   saveSteamKeyAction,
+  stopWishlistAction,
   syncAccountAction,
 } from "./connections-actions";
 import { turnOffPushAction, turnOnPushAction } from "./push-actions";
@@ -181,6 +183,8 @@ export default async function SettingsPage({
                   saveSteamKey: saveSteamKeyAction,
                   removeSteamKey: removeSteamKeyAction,
                   connectRiot: connectRiotAction,
+                  bringWishlist: bringWishlistAction,
+                  stopWishlist: stopWishlistAction,
                 }}
               />
             </section>
