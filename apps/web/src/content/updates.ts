@@ -41,10 +41,12 @@ export const changelog: ChangelogEntry[] = [
       "When a friend logs a whole evening of games, Home shows it as one entry with its covers. Their reviews still stand by themselves.",
       "On a phone, shelves and reviews sit side by side: swipe to see the next. Your week comes right after what you're playing.",
       "A game's page starts with your saves and your friends', then its platforms, series and studio, and then the reviews.",
+      "Settings is four short pages: Profile, Connections, Notifications and Account.",
     ],
     links: [
       { label: "Home", href: "/" },
       { label: "Friends' activity", href: "/feed" },
+      { label: "Settings", href: "/settings" },
     ],
   },
   {
@@ -57,7 +59,7 @@ export const changelog: ChangelogEntry[] = [
     ],
     links: [
       { label: "Your Wrapped so far", href: "me:/wrapped" },
-      { label: "Notifications on your phone", href: "/settings#notifications" },
+      { label: "Notifications on your phone", href: "/settings/notifications" },
     ],
   },
   {
@@ -82,7 +84,7 @@ export const changelog: ChangelogEntry[] = [
     ],
     links: [
       { label: "Your wishlist", href: "me:/queue?status=wishlist" },
-      { label: "Settings", href: "/settings#sales" },
+      { label: "Settings", href: "/settings/notifications#sales" },
     ],
   },
   {
@@ -120,7 +122,7 @@ export const changelog: ChangelogEntry[] = [
       "It never changes a game you've already given a status or logged.",
     ],
     links: [
-      { label: "Bring it in Settings", href: "/settings#connections" },
+      { label: "Bring it in Settings", href: "/settings/connections" },
       { label: "Your wishlist", href: "me:/queue?status=wishlist" },
     ],
   },
@@ -303,7 +305,7 @@ export const changelog: ChangelogEntry[] = [
       "Turn them on in Settings to hear about likes, comments, replies and new followers as they happen, even with memcard closed.",
       "They work on Android and on computers, and on an iPhone once memcard is on your Home Screen (Share, then Add to Home Screen).",
     ],
-    links: [{ label: "Turn them on", href: "/settings#notifications" }],
+    links: [{ label: "Turn them on", href: "/settings/notifications" }],
   },
   {
     id: "2026-12-25-shared-pages",
@@ -367,7 +369,7 @@ export const changelog: ChangelogEntry[] = [
       "Friends without an account see what you post, rate or put on a shelf right away, not a few minutes later.",
     ],
     links: [
-      { label: "Connect Steam", href: "/settings#connections" },
+      { label: "Connect Steam", href: "/settings/connections" },
       { label: "Your sessions", href: "me:/diary?view=sessions" },
     ],
   },
@@ -413,7 +415,7 @@ export const changelog: ChangelogEntry[] = [
     ],
     links: [
       { label: "Your sessions", href: "me:/diary?view=sessions" },
-      { label: "Settings", href: "/settings#data" },
+      { label: "Settings", href: "/settings/account#data" },
     ],
   },
   {
@@ -428,7 +430,7 @@ export const changelog: ChangelogEntry[] = [
       "When you disconnect Steam or League you can also remove what they brought in.",
     ],
     links: [
-      { label: "Connect Steam", href: "/settings#connections" },
+      { label: "Connect Steam", href: "/settings/connections" },
       { label: "Your sessions", href: "me:/diary?view=sessions" },
     ],
   },
@@ -470,7 +472,7 @@ export const changelog: ChangelogEntry[] = [
       "You sign in on memcard and choose what it can do: read your diary, or also log plays and set statuses.",
       "It never sees your email or password. Disconnect it any time in Settings.",
     ],
-    links: [{ label: "Connected assistants", href: "/settings#assistants" }],
+    links: [{ label: "Connected assistants", href: "/settings/connections#assistants" }],
   },
   {
     id: "2026-12-09-assistants",
@@ -521,7 +523,7 @@ export const changelog: ChangelogEntry[] = [
       "It's off until you turn it on, nothing is sent in a quiet week, and every email has an unsubscribe link.",
       "New accounts confirm their email address before posting reviews, comments or shelves.",
     ],
-    links: [{ label: "Turn it on in Settings", href: "/settings#email" }],
+    links: [{ label: "Turn it on in Settings", href: "/settings/notifications#email" }],
   },
   {
     id: "2026-10-20-new-look",
@@ -543,7 +545,7 @@ export const changelog: ChangelogEntry[] = [
       "Block someone from their profile and you stop seeing each other's reviews, comments, shelves and discussions. They aren't told.",
       "If a moderator hides something you wrote, you get a note saying why.",
     ],
-    links: [{ label: "Blocked players in Settings", href: "/settings#blocked" }],
+    links: [{ label: "Blocked players in Settings", href: "/settings/account#blocked" }],
   },
   {
     id: "2026-10-16-front-page",
@@ -627,7 +629,7 @@ export const changelog: ChangelogEntry[] = [
       "Download everything you've logged as one file, any time.",
       "You can also delete your account for good, after confirming your handle and password.",
     ],
-    links: [{ label: "Your data in Settings", href: "/settings#data" }],
+    links: [{ label: "Your data in Settings", href: "/settings/account#data" }],
   },
   {
     id: "2026-10-15-likes",

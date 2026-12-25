@@ -335,29 +335,33 @@ export function ConnectedAccounts({
         )}
       </Card>
 
-      <Card title="League of Legends" badge={riot ? <StatusBadge account={riot} /> : null}>
-        {riot ? (
-          <Linked account={riot} provider="riot" actions={actions} />
-        ) : available.riot ? (
-          <>
-            <p className="text-sm text-ink-muted">{t("connections.riotHelp")}</p>
-            <RiotConnectForm actions={actions} />
-          </>
-        ) : (
-          <p className="text-sm text-ink-muted">{t("connections.riotUnavailable")}</p>
-        )}
-      </Card>
+      {riot || available.riot ? (
+        <Card title="League of Legends" badge={riot ? <StatusBadge account={riot} /> : null}>
+          {riot ? (
+            <Linked account={riot} provider="riot" actions={actions} />
+          ) : (
+            <>
+              <p className="text-sm text-ink-muted">{t("connections.riotHelp")}</p>
+              <RiotConnectForm actions={actions} />
+            </>
+          )}
+        </Card>
+      ) : null}
 
-      <Card
-        title="Epic Games"
-        badge={
-          <span className="font-mono text-[11px] text-ink-muted">
-            {t("connections.notAvailable")}
-          </span>
-        }
-      >
-        <p className="text-sm text-ink-muted">{t("connections.epicHelp")}</p>
-      </Card>
+      {/* What can't be connected takes a line, with the reasons for whoever asks. */}
+      <details className="text-sm">
+        <summary className="cursor-pointer py-0.5 font-semibold text-ink-muted hover:text-ink">
+          {t("connections.notYet", {
+            names: [...(riot || available.riot ? [] : ["League of Legends"]), "Epic Games"].join(
+              ", ",
+            ),
+          })}
+        </summary>
+        <div className="mt-2 space-y-2 text-ink-muted">
+          {riot || available.riot ? null : <p>{t("connections.riotUnavailable")}</p>}
+          <p>{t("connections.epicHelp")}</p>
+        </div>
+      </details>
     </div>
   );
 }

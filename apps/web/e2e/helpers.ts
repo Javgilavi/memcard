@@ -44,7 +44,7 @@ export async function verifyEmail(page: Page, address: string) {
  * games is the server's stand-in's (fake-steam.cjs).
  */
 export async function giveSteamKey(page: Page, says = "Your Steam game details are private.") {
-  await page.goto("/settings");
+  await page.goto("/settings/connections");
   await page.getByText("Private Steam profile? Use your own Web API key").click();
   await page.getByLabel("Steam Web API key", { exact: true }).fill("0123456789ABCDEF".repeat(2));
   await page.getByRole("button", { name: "Save key & sync" }).click();

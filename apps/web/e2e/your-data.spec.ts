@@ -8,7 +8,7 @@ test("download your data, then delete the account for good", async ({ page }) =>
   await openGame(page, "hades", "Hades");
   await logFinished(page, 4, `Kept for the export, ${handle}.`);
 
-  await page.goto("/settings");
+  await page.goto("/settings/account");
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("link", { name: "Download my data" }).click(),

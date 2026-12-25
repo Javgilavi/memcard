@@ -40,7 +40,7 @@ test("a Steam wishlist comes here when you ask, and stops when you say", async (
   await expect.poll(async () => (await width(mark)) - (await width(tab))).toBe(0);
   await audit(page);
 
-  await page.goto("/settings#connections");
+  await page.goto("/settings/connections");
   await expect(main).toContainText("Your Steam wishlist comes here too");
   await settle(page);
   await audit(page);

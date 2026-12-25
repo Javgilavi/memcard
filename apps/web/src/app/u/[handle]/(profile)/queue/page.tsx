@@ -204,7 +204,7 @@ export default async function QueuePage({ params, searchParams }: Props) {
             }
             action={
               wishing && !steam ? (
-                <Link href="/settings#connections" className={buttonClass("secondary")}>
+                <Link href="/settings/connections" className={buttonClass("secondary")}>
                   {t("queue.steamConnect")}
                 </Link>
               ) : undefined

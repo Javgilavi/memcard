@@ -14,7 +14,7 @@ export default async function ImportPage() {
   return (
     <PageTransition>
       <div className="mx-auto max-w-2xl space-y-6">
-        <Link href="/settings" className="text-sm text-ink-muted hover:text-ink">
+        <Link href="/settings/connections" className="text-sm text-ink-muted hover:text-ink">
           ← {t("settings.title")}
         </Link>
         <h1 className="text-4xl font-bold">{t("import.title")}</h1>

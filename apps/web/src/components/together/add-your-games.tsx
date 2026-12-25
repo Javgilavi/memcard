@@ -11,7 +11,7 @@ export function AddYourGames() {
       body={t("together.newBody")}
       action={
         <div className="flex flex-wrap justify-center gap-3">
-          <Link href="/settings#connections" className={buttonClass("primary")}>
+          <Link href="/settings/connections" className={buttonClass("primary")}>
             {t("together.newSteam")}
           </Link>
           <Link href="/start" className={buttonClass("secondary")}>

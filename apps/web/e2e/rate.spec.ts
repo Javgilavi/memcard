@@ -69,7 +69,7 @@ test("the games from Steam are rated one after another", async ({ page }) => {
   await page.goto("/rate");
   await expect(page.getByText("Nothing left to rate")).toBeVisible();
   await page.context().clearCookies({ name: "memcard-rate-skips" });
-  await page.goto("/settings");
+  await page.goto("/settings/connections");
   await expect(page.getByText("One game you've played has no rating")).toBeVisible();
   await page.goto(`/u/${handle}/stats`);
   await page.getByRole("link", { name: "Rate it" }).click();

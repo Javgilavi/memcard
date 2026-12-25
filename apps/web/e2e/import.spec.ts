@@ -3,7 +3,7 @@ import { audit, signUp } from "./helpers";
 
 test("import a games list from a CSV, checking what was found first", async ({ page }) => {
   const handle = await signUp(page, "importer");
-  await page.goto("/settings");
+  await page.goto("/settings/connections");
   await page.getByRole("link", { name: "Import a CSV file" }).click();
   await expect(page.getByRole("heading", { name: "Import your games" })).toBeVisible();
 

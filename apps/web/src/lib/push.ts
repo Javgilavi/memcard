@@ -134,7 +134,7 @@ export const sendWelcome = (device: PushDevice) =>
     {
       title: t("push.welcomeTitle"),
       body: t("push.welcomeBody"),
-      url: "/settings#notifications",
+      url: "/settings/notifications",
       tag: "welcome",
       unread: 0,
     },

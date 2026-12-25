@@ -152,7 +152,7 @@ export default async function PeoplePage({
                   <p className="text-ink-muted">
                     {t("people.steamConnectBody")}{" "}
                     <Link
-                      href="/settings#connections"
+                      href="/settings/connections"
                       className="font-semibold text-signal-text hover:underline"
                     >
                       {t("people.steamConnect")}

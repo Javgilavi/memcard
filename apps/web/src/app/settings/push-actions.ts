@@ -26,7 +26,7 @@ const COOKIE_DAYS = 400;
 
 /** Turns notifications on in this browser. It counts as on only once a first one has been sent. */
 export async function turnOnPushAction(raw: PushAddress): Promise<FormState> {
-  const viewer = await requireViewer("/settings");
+  const viewer = await requireViewer("/settings/notifications");
   const address = addressSchema.safeParse(raw);
   if (!pushAvailable() || !address.success) return { ok: false, message: t("push.failed") };
   const db = getDb();
@@ -47,15 +47,15 @@ export async function turnOnPushAction(raw: PushAddress): Promise<FormState> {
     if (isCoreError(error)) return { ok: false, message: coreErrorMessage(error) };
     throw error;
   }
-  revalidatePath("/settings");
+  revalidatePath("/settings/notifications");
   return { ok: true };
 }
 
 /** Turns them off on one of the player's devices: this browser, or another. */
 export async function turnOffPushAction(id: string) {
-  const viewer = await requireViewer("/settings");
+  const viewer = await requireViewer("/settings/notifications");
   if (!pushAvailable() || !z.uuid().safeParse(id).success) return;
   await removePushDevice(getDb(), viewer.id, id);
   if ((await deviceHere()) === id) (await cookies()).delete(PUSH_COOKIE);
-  revalidatePath("/settings");
+  revalidatePath("/settings/notifications");
 }

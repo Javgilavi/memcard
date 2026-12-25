@@ -66,7 +66,7 @@ async function sync(userId: string, provider: AccountProvider) {
 }
 
 export async function syncAccountAction(provider: AccountProvider): Promise<FormState> {
-  const viewer = await requireViewer("/settings");
+  const viewer = await requireViewer("/settings/connections");
   return (await syncLimitReached(viewer.id)) ?? sync(viewer.id, provider);
 }
 
@@ -74,7 +74,7 @@ export async function disconnectAccountAction(
   provider: AccountProvider,
   removeImported: boolean,
 ): Promise<FormState> {
-  const viewer = await requireViewer("/settings");
+  const viewer = await requireViewer("/settings/connections");
   await disconnectAccount(getDb(), viewer.id, provider, {
     removeImported: removeImported === true,
   });
@@ -87,7 +87,7 @@ export async function disconnectAccountAction(
 
 /** Their Steam wishlist, now and from now on (core/steam-wishlist.ts). */
 export async function bringWishlistAction(): Promise<FormState> {
-  const viewer = await requireViewer("/settings");
+  const viewer = await requireViewer("/settings/connections");
   const limited = await syncLimitReached(viewer.id);
   if (limited) return limited;
   const outcome = await bringSteamWishlist(getDb(), viewer.id, syncConfig());
@@ -109,21 +109,21 @@ export async function bringWishlistAction(): Promise<FormState> {
 }
 
 export async function stopWishlistAction(): Promise<FormState> {
-  const viewer = await requireViewer("/settings");
+  const viewer = await requireViewer("/settings/connections");
   await stopSteamWishlist(getDb(), viewer.id);
-  revalidatePath("/settings");
+  revalidatePath("/settings/connections");
   return { ok: true, message: t("connections.wishlistStopped") };
 }
 
 /** The browser's time zone, so a late night's play lands on the right day. */
 export async function rememberTimeZoneAction(timeZone: string) {
-  const viewer = await requireViewer("/settings");
+  const viewer = await requireViewer("/settings/connections");
   if (typeof timeZone === "string") await setAccountTimeZone(getDb(), viewer.id, timeZone);
 }
 
 /** A personal Steam Web API key: 32 hexadecimal characters. Lets us read a private library. */
 export async function saveSteamKeyAction(_state: FormState, data: FormData): Promise<FormState> {
-  const viewer = await requireViewer("/settings");
+  const viewer = await requireViewer("/settings/connections");
   const key = formString(data, "apiKey")?.toUpperCase() ?? "";
   if (!/^[0-9A-F]{32}$/.test(key)) return { ok: false, message: t("connections.badKey") };
   const limited = await syncLimitReached(viewer.id);
@@ -133,14 +133,14 @@ export async function saveSteamKeyAction(_state: FormState, data: FormData): Pro
 }
 
 export async function removeSteamKeyAction(): Promise<FormState> {
-  const viewer = await requireViewer("/settings");
+  const viewer = await requireViewer("/settings/connections");
   await setAccountApiKey(getDb(), viewer.id, "steam", null);
-  revalidatePath("/settings");
+  revalidatePath("/settings/connections");
   return { ok: true, message: t("connections.keyRemoved") };
 }
 
 export async function connectRiotAction(_state: FormState, data: FormData): Promise<FormState> {
-  const viewer = await requireViewer("/settings");
+  const viewer = await requireViewer("/settings/connections");
   const config = syncConfig();
   if (!config.riotApiKey) return { ok: false, message: t("connections.riotUnavailable") };
   const riotId = parseRiotId(formString(data, "riotId") ?? "");

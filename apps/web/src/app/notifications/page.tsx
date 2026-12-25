@@ -125,7 +125,7 @@ export default async function NotificationsPage() {
           <p className="text-sm text-ink-muted">
             {t("push.inboxHint")}{" "}
             <Link
-              href="/settings#notifications"
+              href="/settings/notifications"
               className="font-semibold text-signal-text underline"
             >
               {t("push.turnOn")}

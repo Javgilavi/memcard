@@ -8,7 +8,8 @@ import { siteUrl } from "@/lib/site";
 /** Starts "Link account" (Steam OpenID sign-in). A one-time state ties Steam's reply to this browser. */
 export async function GET(request: Request) {
   const base = siteUrl(request);
-  if (!(await getViewer())) return NextResponse.redirect(`${base}/sign-in?next=/settings`);
+  if (!(await getViewer()))
+    return NextResponse.redirect(`${base}/sign-in?next=/settings/connections`);
   const state = randomBytes(16).toString("hex");
   (await cookies()).set("steam_connect_state", state, {
     httpOnly: true,

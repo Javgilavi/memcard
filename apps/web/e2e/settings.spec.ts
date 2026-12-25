@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signUp } from "./helpers";
+import { audit, signUp } from "./helpers";
 
 // The session is cached in a cookie for speed (lib/auth.ts); saving the profile must refresh it.
 test("a new display name shows in the header at once", async ({ page }) => {
@@ -34,7 +34,7 @@ test("changing the password: the old one stops working, the new one signs in", a
 }) => {
   test.skip(isMobile, "signs out from the desktop header");
   const handle = await signUp(page, "rekey");
-  await page.goto("/settings#data");
+  await page.goto("/settings/account");
   await page.getByText("Change your password").click();
   await page.getByLabel("Current password").fill("not-my-password");
   await page.getByLabel("New password", { exact: true }).fill("battery-staple-horse");
@@ -58,23 +58,40 @@ test("changing the password: the old one stops working, the new one signs in", a
   await expect(page.locator('a[href="/log"]:visible').first()).toBeVisible();
 });
 
-test("the settings menu jumps to a section and marks it", async ({ page }) => {
+test("Settings is four short pages, and old links to its parts still find them", async ({
+  page,
+}) => {
+  test.slow(); // Four pages, each audited.
   await signUp(page, "menu");
   await page.goto("/settings");
-  const menu = page.getByRole("navigation", { name: "Settings sections" });
-  await menu.getByRole("link", { name: "Connected accounts" }).click();
-  await expect(page.getByRole("heading", { name: "Connected accounts" })).toBeInViewport();
-  await expect(menu.getByRole("link", { name: "Connected accounts" })).toHaveAttribute(
-    "aria-current",
-    "true",
-  );
-  await menu.getByRole("link", { name: "Your account and data" }).click();
-  await expect(page).toHaveURL(/#data$/);
-  await expect(page.getByRole("heading", { name: "Your account and data" })).toBeInViewport();
-  await expect(menu.getByRole("link", { name: "Your account and data" })).toHaveAttribute(
-    "aria-current",
-    "true",
-  );
+  const tabs = page.getByRole("navigation", { name: "Settings", exact: true });
+  for (const [tab, path, heading] of [
+    ["Connections", "/settings/connections", "Connected accounts"],
+    ["Notifications", "/settings/notifications", "Weekly email"],
+    ["Account", "/settings/account", "Your data"],
+    ["Profile", "/settings", "Slots"],
+  ] as const) {
+    await tabs.getByRole("link", { name: tab }).click();
+    await expect(page.getByRole("heading", { level: 2, name: heading })).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(tabs.getByRole("link", { name: tab })).toHaveAttribute("aria-current", "page");
+    await audit(page);
+  }
+  // It was one page, with an anchor for each part: emails and bookmarks still say so.
+  for (const [part, now] of [
+    ["connections", "connections"],
+    ["email", "notifications"],
+    ["change-email", "account"],
+    ["data", "account"],
+  ]) {
+    await page.goto(`/settings#${part}`);
+    await expect(page).toHaveURL(new RegExp(`/settings/${now}#${part}$`));
+    await expect(page.locator(`#${part}`)).toBeInViewport();
+  }
   await page.getByRole("link", { name: "View your profile" }).click();
   await expect(page).toHaveURL(/\/u\/menu_/);
+
+  await page.context().clearCookies();
+  await page.goto("/settings/notifications");
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Fsettings%2Fnotifications/);
 });

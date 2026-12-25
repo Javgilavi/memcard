@@ -109,7 +109,7 @@ export async function uploadAvatarAction(_state: FormState, data: FormData): Pro
  * Google or Discord need a session from the last day instead (Better Auth).
  */
 export async function deleteAccountAction(_state: FormState, data: FormData): Promise<FormState> {
-  const viewer = await requireViewer("/settings");
+  const viewer = await requireViewer("/settings/account");
   const typed = (formString(data, "confirm") ?? "").replace(/^@/, "").toLowerCase();
   if (typed !== viewer.handle.toLowerCase())
     return {
@@ -163,7 +163,7 @@ export async function deleteAccountAction(_state: FormState, data: FormData): Pr
  * need it to delete their account. Same path, and limits, as Forgot password.
  */
 export async function sendResetLinkAction(_state: FormState, _data: FormData): Promise<FormState> {
-  await requireViewer("/settings");
+  await requireViewer("/settings/account");
   const session = await (await loadAuth()).api.getSession({ headers: await headers() });
   if (!session) return { ok: false, message: t("auth.genericError") };
   try {
@@ -179,7 +179,7 @@ export async function sendResetLinkAction(_state: FormState, _data: FormData): P
 }
 
 export async function unblockAction(blockedId: string) {
-  const viewer = await requireViewer("/settings");
+  const viewer = await requireViewer("/settings/account");
   if (!socialAvailable()) return;
   await unblockUser(getDb(), viewer.id, blockedId);
   revalidatePath("/", "layout");
@@ -187,11 +187,11 @@ export async function unblockAction(blockedId: string) {
 
 /** The weekly email, on or off (opt-in: off until the player turns it on). */
 export async function setWeeklyEmailAction(weekly: boolean) {
-  const viewer = await requireViewer("/settings");
+  const viewer = await requireViewer("/settings/notifications");
   // Nothing could send it: don't store a subscription that never arrives.
   if (!digestAvailable() || !emailAvailable()) return;
   await setDigestPreference(getDb(), viewer.id, weekly);
-  revalidatePath("/settings");
+  revalidatePath("/settings/notifications");
 }
 
 /**
@@ -200,7 +200,7 @@ export async function setWeeklyEmailAction(weekly: boolean) {
  * stops getting notifications, and AI assistants have to be connected again.
  */
 export async function changePasswordAction(_state: FormState, data: FormData): Promise<FormState> {
-  const viewer = await requireViewer("/settings");
+  const viewer = await requireViewer("/settings/account");
   const db = getDb();
   if (!(await hasPassword(db, viewer.id))) return { ok: false, message: t("errors.generic") };
   const current = data.get("current");
@@ -247,7 +247,7 @@ export async function changeEmailAction(_state: DraftState, data: FormData): Pro
 }
 
 async function askEmailChange(data: FormData): Promise<FormState> {
-  const viewer = await requireViewer("/settings");
+  const viewer = await requireViewer("/settings/account");
   const db = getDb();
   if (!emailAvailable() || !(await hasPassword(db, viewer.id)))
     return { ok: false, message: t("errors.generic") };

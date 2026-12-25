@@ -59,7 +59,7 @@ const shown = (page: Page) =>
 const section = (page: Page) => page.locator("#notifications");
 
 async function turnOn(page: Page) {
-  await page.goto("/settings#notifications");
+  await page.goto("/settings/notifications");
   await expect(section(page).getByText("Off in this browser.")).toBeVisible();
   await section(page).getByRole("button", { name: "Turn on notifications" }).click();
   await expect(section(page).getByText("On in this browser.")).toBeVisible();
@@ -67,7 +67,7 @@ async function turnOn(page: Page) {
 
 /** Signs in and stays in Settings. */
 async function signIn(page: Page, handle: string) {
-  await page.goto("/sign-in?next=/settings");
+  await page.goto("/sign-in?next=/settings/notifications");
   await page.getByLabel("Email").fill(`${handle}@example.test`);
   await page.getByLabel("Password", { exact: true }).fill("correct-horse-battery");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -92,7 +92,7 @@ test("a player hears about a new follower with memcard closed", async ({ page, b
   const handle = await signUp(page, "notified");
   await page.goto("/notifications");
   await page.getByRole("link", { name: "Turn on notifications" }).click();
-  await expect(page).toHaveURL(/\/settings#notifications$/);
+  await expect(page).toHaveURL(/\/settings\/notifications$/);
   await section(page).getByRole("button", { name: "Turn on notifications" }).click();
   await expect(section(page).getByText("On in this browser.")).toBeVisible();
   // The first one comes at once, to show they arrive.
@@ -171,6 +171,7 @@ test("they stop from Settings, and where someone signs out or another player sig
   expect(await pushesTo(endpoint)).toHaveLength(3); // The third is the one for turning them on.
 
   // Signing out turns them off too.
+  await other.goto("/settings/account");
   await other.getByRole("button", { name: "Sign out" }).filter({ visible: true }).first().click();
   await expect(other).toHaveURL(/\/$/);
   await signIn(other, handle);
@@ -184,7 +185,7 @@ test("a browser that can't have them says why", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(Notification, "permission", { get: () => "denied" });
   });
-  await page.goto("/settings");
+  await page.goto("/settings/notifications");
   await expect(section(page).getByText(/is blocking memcard's notifications/)).toBeVisible();
   await expect(section(page).getByRole("button")).toHaveCount(0);
   // An iPhone's browser, before memcard is on the Home Screen.

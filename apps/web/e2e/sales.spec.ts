@@ -96,7 +96,7 @@ test("a sale that starts is told once, all of the day's in one", async ({ page }
 test("several at once are one notification, which leads to them", async ({ page }) => {
   const handle = await signUp(page, "sales");
   const main = page.getByRole("main");
-  await page.goto("/settings#sales");
+  await page.goto("/settings/notifications#sales");
   const section = page.locator("#sales");
   await section.getByRole("button", { name: "Turn on" }).click();
   await expect(section).toContainText("On. Prices: Spain.");
@@ -114,7 +114,7 @@ test("several at once are one notification, which leads to them", async ({ page 
 test("Settings chooses the country, and turns it off", async ({ page }) => {
   const handle = await signUp(page, "sales");
   await haveGames(handle, { hades: "wishlist" });
-  await page.goto("/settings#sales");
+  await page.goto("/settings/notifications#sales");
   const section = page.locator("#sales");
   await expect(section).toContainText("Off.");
   await expect(section.getByLabel("Country")).toHaveValue("ES");
@@ -130,14 +130,14 @@ test("Settings chooses the country, and turns it off", async ({ page }) => {
 
   await page.goto("/games/hades");
   await expect(page.getByRole("main")).toContainText("¥ 5.00 instead of ¥ 20.00");
-  await page.goto("/settings#sales");
+  await page.goto("/settings/notifications#sales");
   await section.getByLabel("Country").selectOption({ label: "United States" });
   await section.getByRole("button", { name: "Change country" }).click();
   await expect(section).toContainText("On. Prices: United States.");
   await page.goto("/games/hades");
   await expect(page.getByRole("main")).toContainText("$5.00 instead of $20.00");
 
-  await page.goto("/settings#sales");
+  await page.goto("/settings/notifications#sales");
   await section.getByRole("button", { name: "Turn off" }).click();
   await expect(section).toContainText("Off.");
   await page.goto("/games/hades");
