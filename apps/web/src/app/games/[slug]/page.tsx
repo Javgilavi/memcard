@@ -7,6 +7,7 @@ import {
   getGameBySlug,
   getListsForGame,
   getReviewLikes,
+  getSale,
   getStatus,
   listCommunityThreads,
   listGameReviews,
@@ -40,6 +41,7 @@ import { gameCount } from "@/components/list/list-card";
 import { FriendsOnGame } from "@/components/people/friends-on-game";
 import { RecommendButton } from "@/components/people/recommend-button";
 import { RecommendedBy } from "@/components/people/recommended-by";
+import { SaleLine } from "@/components/sales/sale-price";
 import { LogSaveDialog } from "@/components/save/log-save-dialog";
 import { ReviewCard } from "@/components/save/review-card";
 import { ReviewLike } from "@/components/save/review-like";
@@ -158,7 +160,7 @@ export default async function GamePage({ params }: Props) {
   // Said until they've played it: from then on it's their own rating that counts.
   const unplayed =
     mySaves.length === 0 && (!myStatus || myStatus === "queued" || myStatus === "wishlist");
-  const [likes, commentCounts, myLists, featuring, recommenders] = social
+  const [likes, commentCounts, myLists, featuring, recommenders, sale] = social
     ? await Promise.all([
         getReviewLikes(
           db,
@@ -170,8 +172,9 @@ export default async function GamePage({ params }: Props) {
         // One more than shown says whether there are others to see.
         listListsWithGame(db, game.id, { viewerId: viewer?.id, limit: SHELVES_SHOWN + 1 }),
         viewer && unplayed ? listRecommenders(db, viewer.id, game.id, 3) : Promise.resolve([]),
+        viewer && unplayed ? getSale(db, viewer.id, game.id) : Promise.resolve(null),
       ])
-    : [null, null, null, [], []];
+    : [null, null, null, [], [], null];
   const average = formatAverage(stats?.ratingAvg ?? null);
   const released = game.firstReleasedOn;
   // Not out yet, as far as its date says.
@@ -326,6 +329,7 @@ export default async function GamePage({ params }: Props) {
               {stores.length > 0 ? (
                 <div>
                   <h2 className="mb-2 text-sm font-semibold">{t("store.whereToPlay")}</h2>
+                  {sale ? <SaleLine sale={sale} /> : null}
                   <StoreLinks links={stores} />
                 </div>
               ) : null}

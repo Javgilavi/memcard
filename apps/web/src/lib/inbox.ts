@@ -1,6 +1,7 @@
 import type { InboxItem } from "@memcard/core";
 import { describeAnswer, describeDecision } from "./decisions";
-import { t } from "./i18n";
+import { t, tn } from "./i18n";
+import { describePrice } from "./sale-text";
 
 const shelfPath = (shelf: { id: string; owner: string }) =>
   `/u/${encodeURIComponent(shelf.owner)}/shelves/${shelf.id}`;
@@ -28,6 +29,33 @@ export function describeNews(item: InboxItem): { href: string; text: string; abo
       text: t("inbox.release", { title: item.game.title }),
       about: t("inbox.releaseAbout"),
     };
+  if (item.kind === "sale") {
+    const { games, total, owner } = item;
+    const [game] = games;
+    if (!game) return { href: "/notifications", text: "" }; // There's always one.
+    const { title, slug, sale } = game;
+    if (total > 1)
+      return {
+        href: `/u/${encodeURIComponent(owner)}/queue?status=wishlist&sale=1`,
+        text: tn("inbox.sales", total - 1, { title }),
+        about: t("inbox.salesAbout", {
+          games: games
+            .map(({ title, sale: { discount } }) => (discount ? `${title} −${discount}%` : title))
+            .join(", "),
+        }),
+      };
+    const { discount } = sale;
+    return {
+      href: `/games/${slug}`,
+      text:
+        discount === 100
+          ? t("inbox.saleFree", { title })
+          : discount
+            ? t("inbox.sale", { title, discount })
+            : t("inbox.saleAny", { title }),
+      about: describePrice(sale),
+    };
+  }
   const name = item.actor.name;
   switch (item.kind) {
     case "review_like":

@@ -38,6 +38,16 @@ export interface SteamItem {
   platforms?: { windows?: boolean; mac?: boolean; vr_support?: Record<string, unknown> };
   game_rating?: { rating?: string; descriptors?: string[]; agency?: number };
   content_descriptorids?: number[];
+  /** The cheapest way to buy it, in the country asked for. */
+  best_purchase_option?: {
+    /** As its store writes them: "$24.99". */
+    formatted_final_price?: string;
+    formatted_original_price?: string;
+    discount_pct?: number;
+    active_discounts?: { discount_description?: string; discount_end_date?: number }[];
+    should_suppress_discount_pct?: boolean;
+    hide_discount_pct_for_compliance?: boolean;
+  };
 }
 
 const STORE_API = "https://api.steampowered.com";
@@ -103,9 +113,14 @@ export class SteamStoreClient {
     return this.items(appids, "US", { include_release: true });
   }
 
+  /** With nothing but their names and what they cost in a country. */
+  getPrices(appids: number[], country: string): Promise<SteamItem[]> {
+    return this.items(appids, country, {});
+  }
+
   private async items(
     appids: number[],
-    country: "US" | "GB",
+    country: string,
     request: Record<string, boolean | number>,
   ): Promise<SteamItem[]> {
     const out: SteamItem[] = [];
@@ -141,14 +156,12 @@ export class SteamStoreClient {
     return (body.response.ranks ?? []).map((r) => r.appid);
   }
 
-  /** Top sellers and new releases from the store front page. */
-  async featured(): Promise<number[]> {
+  /** Top sellers and new releases from the store front page, or its other rows ("specials"). */
+  async featured(rows = ["top_sellers", "new_releases"]): Promise<number[]> {
     const body = await this.getJson<Record<string, { items?: { id: number }[] }>>(
       "https://store.steampowered.com/api/featuredcategories?cc=us&l=en",
     );
-    return ["top_sellers", "new_releases"].flatMap((key) =>
-      (body[key]?.items ?? []).map((i) => i.id),
-    );
+    return rows.flatMap((key) => (body[key]?.items ?? []).map((i) => i.id));
   }
 
   /**

@@ -31,6 +31,11 @@ export function formatMonth(isoDate: string): string {
   });
 }
 
+/** "4 January", for something soon enough not to need its year. */
+export function formatDay(date: Date): string {
+  return date.toLocaleDateString(LOCALE, { timeZone: "UTC", day: "numeric", month: "long" });
+}
+
 /** "January", for 1. */
 export function formatMonthName(month: number): string {
   return new Date(Date.UTC(2000, month - 1, 1)).toLocaleDateString(LOCALE, {

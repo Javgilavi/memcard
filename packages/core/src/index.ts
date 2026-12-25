@@ -51,6 +51,7 @@ export * from "./recommendations.ts";
 export * from "./release-dates.ts";
 export * from "./releases.ts";
 export * from "./reports.ts";
+export * from "./sales.ts";
 export * from "./saves.ts";
 export * from "./series.ts";
 export * from "./session-list.ts";

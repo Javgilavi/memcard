@@ -52,6 +52,8 @@ jobs:
             echo "::error::Steam discovery returned too few games — an endpoint may have changed. See packages/catalogue/src/steam."
             exit 1
           fi
+      - name: What's on sale on Steam, and for how much (live)
+        run: pnpm catalogue:sales ES
       # To try a change to Wikidata's queries before it goes live. Not every night: catalogue.yml asks
       # them on Sundays, and says so if they fail, and it's a university's server that answers.
       - name: Games and series from Wikidata (live, only when run by hand)

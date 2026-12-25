@@ -1,6 +1,7 @@
 import {
   getDigestPreference,
   getProfileByHandle,
+  getSaleAlerts,
   hasPassword,
   listBlockedUsers,
   listConnectedAccounts,
@@ -8,6 +9,7 @@ import {
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { SignOutButton } from "@/components/layout/sign-out-button";
 import { Avatar } from "@/components/profile/avatar";
@@ -20,17 +22,20 @@ import { ProfileForm } from "@/components/profile/profile-form";
 import { PushSettings } from "@/components/profile/push-settings";
 import { SettingsNav, type SettingsNavGroup } from "@/components/profile/settings-nav";
 import { SlotsForm } from "@/components/profile/slots-form";
+import { SaleSettings } from "@/components/sales/sale-settings";
 import Link from "@/components/ui/link";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { WhatsNewLink } from "@/components/updates/whats-new-link";
 import { latestChangelogId } from "@/content/updates";
+import { countryOptions, guessCountry } from "@/lib/countries";
 import { digestAvailable } from "@/lib/digest";
 import { emailAvailable } from "@/lib/email";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { integrationsAvailable } from "@/lib/integrations";
 import { pushSettings } from "@/lib/push";
+import { salesAvailable } from "@/lib/sales";
 import { firstValues } from "@/lib/search-params";
 import { getPendingVerification, getViewerEmail, requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
@@ -59,6 +64,7 @@ import {
   syncAccountAction,
 } from "./connections-actions";
 import { turnOffPushAction, turnOnPushAction } from "./push-actions";
+import { turnOffSalesAction, turnOnSalesAction } from "./sales-actions";
 
 import "./settings.css";
 
@@ -82,6 +88,7 @@ export default async function SettingsPage({
     push,
     assistants,
     toRate,
+    sales,
     { steam },
   ] = await Promise.all([
     getProfileByHandle(getDb(), viewer.handle),
@@ -92,6 +99,7 @@ export default async function SettingsPage({
     pushSettings(viewer.id),
     listConnectedApps(getDb(), viewer.id),
     countViewerToRate(viewer.id),
+    salesAvailable() ? getSaleAlerts(getDb(), viewer.id) : Promise.resolve(null),
     searchParams.then(firstValues),
   ]);
   if (!profile) notFound();
@@ -116,6 +124,7 @@ export default async function SettingsPage({
       label: t("settings.groupUpdates"),
       items: [
         ...(push ? [{ id: "notifications", label: t("push.title") }] : []),
+        ...(salesAvailable() ? [{ id: "sales", label: t("sales.title") }] : []),
         ...(digest ? [{ id: "email", label: t("digest.settingsTitle") }] : []),
         { id: "whats-new", label: t("updates.settingsTitle") },
       ],
@@ -243,6 +252,19 @@ export default async function SettingsPage({
                 <SectionTitle>{t("push.title")}</SectionTitle>
                 <p className="text-sm text-ink-muted">{t("push.hint")}</p>
                 <PushSettings {...push} turnOn={turnOnPushAction} turnOff={turnOffPushAction} />
+              </section>
+            ) : null}
+            {salesAvailable() ? (
+              <section id="sales" className="space-y-4">
+                <SectionTitle>{t("sales.title")}</SectionTitle>
+                <p className="text-sm text-ink-muted">{t("sales.hint")}</p>
+                <SaleSettings
+                  country={sales?.country}
+                  suggested={guessCountry(await headers())}
+                  countries={countryOptions()}
+                  turnOn={turnOnSalesAction}
+                  turnOff={turnOffSalesAction}
+                />
               </section>
             ) : null}
             {digest ? (

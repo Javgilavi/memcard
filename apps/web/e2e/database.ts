@@ -22,6 +22,7 @@ import {
   genres,
   libraryEntries,
   platforms,
+  saleAlerts,
   series,
   users,
 } from "@memcard/db/schema";
@@ -179,6 +180,18 @@ export async function haveGames(handle: string, statuses: Record<string, Library
       .from(games)
       .where(inArray(games.slug, Object.keys(statuses)));
     for (const game of found) await setStatus(db, user.id, game.id, statuses[game.slug] ?? null);
+  });
+}
+
+/** Steam was last asked about a player's wishlist two days ago: it's time to ask again. */
+export async function salesCheckedLongAgo(handle: string) {
+  await withLocalDb(async (db) => {
+    const [user] = await db.select().from(users).where(eq(users.handle, handle));
+    if (!user) throw new Error(`No player ${handle}`);
+    await db
+      .update(saleAlerts)
+      .set({ checkedAt: new Date(Date.now() - 2 * 86_400_000) })
+      .where(eq(saleAlerts.userId, user.id));
   });
 }
 

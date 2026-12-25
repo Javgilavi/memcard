@@ -49,6 +49,10 @@ flowchart LR
   console by a later one on Steam (`betterDate` in `core/releases.ts`).
 - **Players' own games:** what someone has on Steam, or on their wishlist there if they bring it, is
   looked up in Steam's store when we don't know it: out yet or not, and however few reviews it has.
+- **Prices** are only for players who asked what's on sale on their wishlist: once a day, about
+  those games and in those countries (`checkSales` in `core/sales.ts`). They come from the same place
+  as the rest of what Steam says of a game, `best_purchase_option`, which Valve doesn't document:
+  `pnpm catalogue:sales ES` says whether it's still as we read it, and runs every night.
 - **Trust order** when sources overlap: curated seed > IGDB > Steam > Wikidata. Wikidata never
   overwrites a richer description; it only records that it knows the game. Platforms accumulate
   across sources, so a Steam refresh can't erase a game's consoles.

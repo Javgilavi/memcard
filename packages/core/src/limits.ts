@@ -44,7 +44,7 @@ export const HOURLY_LIMITS = {
   push: 20,
   /** Confirmed imports (each one may add hundreds of games). */
   import: 20,
-  /** Syncing a connected account by hand, and connecting one. */
+  /** Syncing a connected account by hand, connecting one, and looking for sales right now. */
   sync: 30,
   /** Verification emails, the one sent at sign-up included. */
   "verify-email": 3,

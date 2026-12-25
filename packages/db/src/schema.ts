@@ -790,6 +790,7 @@ export const notifications = pgTable(
         "recommendation",
         "recommendation_played",
         "release",
+        "sale",
       ],
     }).notNull(),
     /** The review or shelf: removing it takes its notifications with it. */
@@ -800,7 +801,7 @@ export const notifications = pgTable(
     recommendationId: uuid("recommendation_id").references(() => recommendations.id, {
       onDelete: "cascade",
     }),
-    /** The game that came out. What the others are about says their game. */
+    /** The game that came out or is on sale. What the others are about says their game. */
     gameId: uuid("game_id").references(() => games.id, { onDelete: "cascade" }),
     readAt: timestamp("read_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -828,6 +829,37 @@ export const notifications = pgTable(
       )
       .nullsNotDistinct(),
   ],
+);
+
+/** Players who hear about the games on their wishlist that are cheaper on Steam (core/sales.ts). */
+export const saleAlerts = pgTable("sale_alerts", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  /** Whose prices they see: two letters, like "ES". The player says which. */
+  country: text("country").notNull(),
+  /** When Steam was last asked about their wishlist. */
+  checkedAt: timestamp("checked_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Games on sale on Steam, in the countries of the players who wish for them. */
+export const gameSales = pgTable(
+  "game_sales",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    country: text("country").notNull(),
+    /** Now and usually, the way Steam writes it there: "6,24€". */
+    price: text("price").notNull(),
+    fullPrice: text("full_price").notNull(),
+    /** In percent, when it's one Steam shows. */
+    discount: smallint("discount"),
+    until: timestamp("until", { withTimezone: true }),
+    checkedAt: timestamp("checked_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.gameId, t.country] })],
 );
 
 /** A player's own list of games: "Best roguelikes", "Played with my kids". Public, like the diary. */
