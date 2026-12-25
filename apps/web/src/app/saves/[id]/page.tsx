@@ -1,5 +1,6 @@
 import {
   getCommentCounts,
+  getGoalProgress,
   getReviewLikes,
   getSave,
   isBlockedEitherWay,
@@ -14,6 +15,7 @@ import { z } from "zod";
 import { Comments } from "@/components/comments/comments";
 import { GameCard } from "@/components/game/game-card";
 import { RatingBlocks } from "@/components/game/rating-blocks";
+import { GoalStrip } from "@/components/goals/goal-strip";
 import { Avatar } from "@/components/profile/avatar";
 import { SessionHours } from "@/components/profile/session-hours";
 import { ReviewLike } from "@/components/save/review-like";
@@ -112,6 +114,11 @@ export default async function SavePage({ params }: Props) {
         viewer && !isOwner ? isBlockedEitherWay(db, viewer.id, save.author.id) : false,
       ])
     : [null, null, null, false, false];
+  // To its owner, how finishing it left the goal of that year.
+  const goal =
+    isOwner && save.finishedOn && socialAvailable()
+      ? await getGoalProgress(db, save.author.id, Number(save.finishedOn.slice(0, 4)))
+      : null;
   const structured = reviewData(save);
 
   return (
@@ -173,6 +180,8 @@ export default async function SavePage({ params }: Props) {
             </div>
           </div>
         </header>
+
+        {goal ? <GoalStrip goal={goal} handle={save.author.handle} /> : null}
 
         {save.review ? (
           <section className="prose-review border-l-4 border-signal pl-4">

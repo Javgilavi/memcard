@@ -16,6 +16,7 @@ import {
 } from "drizzle-orm";
 import { type GameSummary, summaryColumns } from "./games.ts";
 import { shownReview } from "./safety.ts";
+import { finishedIn, yearBounds } from "./years.ts";
 
 /**
  * A player's year on memcard ("Wrapped"): what they played, finished, loved
@@ -36,20 +37,6 @@ import { shownReview } from "./safety.ts";
 
 /** The outer save's id, table-qualified so subqueries can't bind it to their own `id`. */
 const outerSaveId = sql.raw('"saves"."id"');
-
-function yearBounds(year: number) {
-  return {
-    from: `${year}-01-01`,
-    to: `${year + 1}-01-01`,
-    fromTs: new Date(Date.UTC(year, 0, 1)),
-    toTs: new Date(Date.UTC(year + 1, 0, 1)),
-  };
-}
-
-function finishedIn(year: number) {
-  const { from, to } = yearBounds(year);
-  return and(gte(saves.finishedOn, from), lt(saves.finishedOn, to)) as SQL;
-}
 
 function startedIn(year: number) {
   const { from, to } = yearBounds(year);

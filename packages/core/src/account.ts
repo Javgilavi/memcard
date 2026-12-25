@@ -36,6 +36,7 @@ import {
   userBlocks,
   userSuspensions,
   users,
+  yearGoals,
 } from "@memcard/db/schema";
 import { and, asc, count, eq, gt, isNotNull, like, lt, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -443,7 +444,21 @@ export async function exportAccountData(
           .orderBy(asc(hiddenSuggestions.createdAt)),
       ])
     : [[], [], [], [], []];
-  const pushDevices = social ? await listPushDevices(db, userId) : [];
+  const [pushDevices, goals] = social
+    ? await Promise.all([
+        listPushDevices(db, userId),
+        db
+          .select({
+            year: yearGoals.year,
+            target: yearGoals.target,
+            setAt: yearGoals.createdAt,
+            changedAt: yearGoals.updatedAt,
+          })
+          .from(yearGoals)
+          .where(eq(yearGoals.userId, userId))
+          .orderBy(asc(yearGoals.year)),
+      ])
+    : [[], []];
   // The weekly email's setting (migration 0017; previews may not have it, like the social tables).
   const [digest] = social
     ? await db
@@ -492,6 +507,8 @@ export async function exportAccountData(
     })),
     library,
     slots,
+    /** How many games they want to finish, per year. */
+    goals,
     /** Games they said aren't for them, so we don't suggest them. */
     notForMe: notForThem,
     lists: listRows.map(({ id, ...list }) => ({

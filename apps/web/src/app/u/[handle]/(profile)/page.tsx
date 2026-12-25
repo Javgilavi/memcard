@@ -7,6 +7,7 @@ import {
   listConnectedAccounts,
   listDiary,
   listPlaySessions,
+  listYearGoals,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata, ResolvingMetadata } from "next";
@@ -14,6 +15,8 @@ import { notFound } from "next/navigation";
 import { rememberTimeZoneAction } from "@/app/settings/connections-actions";
 import { ThreadCard } from "@/components/community/thread-card";
 import { GameCard } from "@/components/game/game-card";
+import { GoalInvite } from "@/components/goals/goal-invite";
+import { GoalStrip } from "@/components/goals/goal-strip";
 import { BadgeTile } from "@/components/profile/badge-tile";
 import { DiaryList } from "@/components/profile/diary-list";
 import { activityStart, PlayActivity } from "@/components/profile/play-activity";
@@ -25,6 +28,7 @@ import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { communityAvailable } from "@/lib/community-availability";
 import { formatDate } from "@/lib/format";
+import { goalPath, goalYearToSet } from "@/lib/goals";
 import { t } from "@/lib/i18n";
 import { refreshAccountsAfter } from "@/lib/integrations";
 import { getViewer } from "@/lib/session";
@@ -68,7 +72,7 @@ export default async function ProfilePage({ params }: Props) {
   const today = await getPlayerToday(getDb(), profile.id);
   // Until tomorrow: sessions typed by hand go by the day where they were typed.
   const tomorrow = new Date(Date.parse(today) + 86_400_000).toISOString().slice(0, 10);
-  const [activity, sessions, accounts, recent, viewer, discussions, badges, playing] =
+  const [activity, sessions, accounts, recent, viewer, discussions, badges, playing, goals] =
     await Promise.all([
       getPlayActivity(getDb(), profile.id, activityStart(today), tomorrow),
       getViewer().then((viewer) =>
@@ -86,6 +90,7 @@ export default async function ProfilePage({ params }: Props) {
         : Promise.resolve(null),
       getBadges(getDb(), profile.id),
       listByStatus(getDb(), profile.id, "playing", { limit: 12 }),
+      socialAvailable() ? listYearGoals(getDb(), profile.id) : Promise.resolve([]),
     ]);
   const earned = badges.filter((b) => b.earned);
   const slots = [1, 2, 3, 4].map((position) => profile.slots.find((s) => s.position === position));
@@ -93,12 +98,26 @@ export default async function ProfilePage({ params }: Props) {
   if (isMe && accounts.length > 0) refreshAccountsAfter(profile.id);
   const steam = accounts.some((a) => a.provider === "steam");
   const diary = `/u/${encodeURIComponent(profile.handle)}/diary`;
+  // This year's goal and, once it's set, the next one's.
+  const openGoals = goals.filter(({ year }) => year >= Number(today.slice(0, 4))).reverse();
+  const goalYear = goalYearToSet(today);
+  const inviteToGoal = isMe && socialAvailable() && !goals.some(({ year }) => year === goalYear);
 
   return (
     <PageTransition>
       <div className="space-y-10">
         {isMe && accounts[0] ? (
           <TimeZoneSync known={accounts.map((a) => a.timeZone)} remember={rememberTimeZoneAction} />
+        ) : null}
+        {openGoals.length > 0 || inviteToGoal ? (
+          <div className="space-y-3">
+            {openGoals.map((goal) => (
+              <GoalStrip key={goal.year} goal={goal} handle={profile.handle} />
+            ))}
+            {inviteToGoal ? (
+              <GoalInvite year={goalYear} href={goalPath(profile.handle, goalYear)} />
+            ) : null}
+          </div>
         ) : null}
         <div className={playing.length > 0 ? "grid gap-10 lg:grid-cols-[3fr_2fr]" : ""}>
           <section>

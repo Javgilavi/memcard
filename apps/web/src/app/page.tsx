@@ -10,6 +10,7 @@ import {
   listFrontPageReviews,
   listGamesToLog,
   listRecentShelves,
+  listYearGoals,
   utcDay,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
@@ -21,6 +22,8 @@ import { AwaitedGames } from "@/components/game/awaited-games";
 import { GameCard } from "@/components/game/game-card";
 import { GameRow } from "@/components/game/game-row";
 import { PickedForYou } from "@/components/game/picked-for-you";
+import { GoalInvite } from "@/components/goals/goal-invite";
+import { GoalStrip } from "@/components/goals/goal-strip";
 import { ListCard } from "@/components/list/list-card";
 import { FriendsPlaying } from "@/components/people/friends-playing";
 import { PlayWeekCard } from "@/components/profile/play-week";
@@ -35,6 +38,8 @@ import { cachedHomeRows } from "@/lib/catalogue-cache";
 import { communityAvailable } from "@/lib/community-availability";
 import { dailyAvailable } from "@/lib/daily-availability";
 import { DAILY_HIDDEN_COOKIE } from "@/lib/daily-banner";
+import { GOAL_HIDDEN_COOKIE } from "@/lib/goal-invite";
+import { goalPath, goalYearToSet, inGoalSeason } from "@/lib/goals";
 import { t } from "@/lib/i18n";
 import { refreshAccountsAfter } from "@/lib/integrations";
 import { getViewer } from "@/lib/session";
@@ -196,6 +201,7 @@ export default async function HomePage() {
     awaited,
     week,
     picked,
+    goals,
   ] = await Promise.all([
     cachedHomeRows(),
     listFrontPageReviews(db, 6, { viewerId: viewer?.id, safety }),
@@ -210,7 +216,17 @@ export default async function HomePage() {
     viewer ? listAwaitedReleases(db, viewer.id, today) : Promise.resolve([]),
     viewer ? getPlayWeek(db, viewer.id) : Promise.resolve(null),
     viewer ? pickedForHome(viewer.id) : Promise.resolve([]),
+    viewer && safety ? listYearGoals(db, viewer.id) : Promise.resolve([]),
   ]);
+  const goal = goals.find(({ year }) => year === Number(today.slice(0, 4)));
+  // Around New Year, an invitation to set the goal for the year ahead, until they do or close it.
+  const goalYear = goalYearToSet(today);
+  const inviteToGoal =
+    viewer &&
+    safety &&
+    inGoalSeason(today) &&
+    !goals.some(({ year }) => year === goalYear) &&
+    (await cookies()).get(GOAL_HIDDEN_COOKIE)?.value !== String(goalYear);
   // Today's puzzle, until it's played or closed for the day.
   const showDaily =
     viewer &&
@@ -229,7 +245,15 @@ export default async function HomePage() {
     <PageTransition>
       <div className="space-y-9 sm:space-y-12">
         {viewer ? <h1 className="sr-only">{t("home.heading")}</h1> : null}
-        {showDaily ? <DailyBanner day={today} /> : null}
+        {showDaily || goal || inviteToGoal ? (
+          <div className="space-y-3">
+            {showDaily ? <DailyBanner day={today} /> : null}
+            {viewer && goal ? <GoalStrip goal={goal} handle={viewer.handle} /> : null}
+            {viewer && inviteToGoal ? (
+              <GoalInvite year={goalYear} href={goalPath(viewer.handle, goalYear)} closable />
+            ) : null}
+          </div>
+        ) : null}
         {viewer ? (
           // Side by side on wide screens: what you're playing, and what friends are.
           <div className="grid gap-9 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-10">
