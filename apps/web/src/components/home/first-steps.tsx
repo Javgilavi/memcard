@@ -1,6 +1,7 @@
 import { ENOUGH_GAMES, type FirstSteps as Steps } from "@memcard/core";
 import Link from "@/components/ui/link";
 import { t } from "@/lib/i18n";
+import { integrationsAvailable } from "@/lib/integrations";
 import { Strip } from "./strip";
 
 /**
@@ -16,8 +17,9 @@ export function FirstSteps({ steps, closeAs }: { steps: Steps; closeAs: string }
       href: steps.games > 0 ? "/rate" : "/start",
     },
     { step: "follow", done: steps.following, href: "/people" },
-    { step: "connect", done: steps.connected, href: "/settings#connections" },
+    { step: "connect", done: steps.connected, href: "/settings/connections" },
   ] as const;
+  const { riot } = integrationsAvailable();
   const done = list.filter((one) => one.done).length;
   const next = list.find((one) => !one.done);
 
@@ -54,7 +56,9 @@ export function FirstSteps({ steps, closeAs }: { steps: Steps; closeAs: string }
                 href={one.href}
                 className="font-bold outline-none after:absolute after:inset-0 focus-visible:after:outline-2"
               >
-                {t(`start.step.${one.step}.title`)}
+                {one.step === "connect" && !riot
+                  ? t("start.step.connect.steam")
+                  : t(`start.step.${one.step}.title`)}
               </Link>
               {one.done ? <span className="sr-only"> {t("start.stepDone")}</span> : null}
               <span className="block text-ink-muted">{t(`start.step.${one.step}.body`)}</span>

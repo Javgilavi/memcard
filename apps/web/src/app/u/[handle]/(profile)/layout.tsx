@@ -114,7 +114,7 @@ export default async function ProfileLayout({
                 />
                 {isMe ? (
                   <Link href="/settings" className={buttonClass("secondary", "px-3 py-1.5")}>
-                    {t("profile.editProfile")}
+                    {t("settings.title")}
                   </Link>
                 ) : other ? (
                   <>

@@ -66,5 +66,5 @@ export async function stopBeingFoundAction() {
   const viewer = await requireViewer("/people");
   await stopBeingFound(getDb(), viewer.id);
   revalidatePath("/people");
-  revalidatePath("/settings");
+  revalidatePath("/settings/connections");
 }

@@ -60,7 +60,7 @@ export function WishlistSales({
       {offer}
       <p className="font-mono text-xs text-ink-muted">
         {t("sales.prices", { country: countryName(country) })}{" "}
-        <Link href="/settings#sales" className={linkClass}>
+        <Link href="/settings/notifications#sales" className={linkClass}>
           {t("sales.change")}
         </Link>
       </p>

@@ -443,7 +443,6 @@
       "reviewsOne": "review"
     },
     "joined": "Joined {date}",
-    "editProfile": "Edit profile",
     "sections": "Profile sections",
     "editSlots": "Edit slots",
     "slotsEmptyMine": "Pick four games that say something about you, in Settings.",
@@ -473,6 +472,7 @@
     "slotsHint": "The four games at the top of your profile.",
     "slot": "Slot {n}",
     "removeGame": "Remove",
+    "removeNamed": "Remove {title}",
     "saveSlots": "Save slots",
     "avatar": "Picture",
     "avatarHint": "Pick a pixel avatar, or upload a picture from this device.",
@@ -490,13 +490,15 @@
     "assistantsSince": "Connected {date}",
     "assistantsDisconnect": "Disconnect",
     "assistantsDisconnectName": "Disconnect {name}",
-    "sections": "Settings sections",
+    "sections": "Settings",
     "viewProfile": "View your profile",
     "signOutHint": "Sign out on this device. Your diary stays safe on memcard.",
-    "groupProfile": "Profile",
-    "groupConnections": "Games and apps",
-    "groupUpdates": "Updates",
-    "groupAccount": "Privacy and account"
+    "tabs": {
+      "profile": "Profile",
+      "connections": "Connections",
+      "notifications": "Notifications",
+      "account": "Account"
+    }
   },
   "auth": {
     "signInTitle": "Sign in",
@@ -840,11 +842,11 @@
     },
     "connect": "Connect",
     "connecting": "Connecting…",
-    "riotUnavailable": "League of Legends can't be connected yet. Steam and importing a file already work.",
+    "riotUnavailable": "League of Legends needs Riot's approval, which memcard doesn't have yet. Until then, log your sessions or use the clock.",
     "badRiotId": "Use your Riot ID with its tag, like Name#EUW.",
     "badRegion": "Choose your region.",
     "epicHelp": "Epic Games doesn't offer an API for player libraries or playtime, and the unofficial ways break its terms and can put your account at risk. We'll add Epic as soon as there's an official way.",
-    "notAvailable": "not available yet",
+    "notYet": "Not yet: {names}",
     "syncNow": "Sync now",
     "syncing": "Syncing…",
     "disconnect": "Disconnect",
@@ -951,7 +953,8 @@
     "bellWaiting": "Notifications, {count} waiting for you"
   },
   "account": {
-    "title": "Your account and data",
+    "signInTitle": "Signing in",
+    "dataTitle": "Your data",
     "exportHint": "Download everything you've logged on memcard as a JSON file: saves, ratings, reviews, sessions, your lists and Slots, who you follow, community activity, reports you sent and what was decided, who you blocked, connected accounts and where you're signed in.",
     "export": "Download my data",
     "deleteOpen": "Delete my account",
@@ -1563,9 +1566,7 @@
       "notPlanned": "Not planned"
     },
     "seeRoadmap": "See what's coming next",
-    "seeChangelog": "See what's new",
-    "settingsTitle": "What's new",
-    "settingsHint": "Recent changes to memcard, and what we're working on next."
+    "seeChangelog": "See what's new"
   },
   "legal": {
     "privacyTitle": "Privacy",
@@ -1660,7 +1661,7 @@
     "deny": "Cancel",
     "working": "Connecting…",
     "failed": "That didn't work. Start again from your assistant.",
-    "disconnectLater": "You can disconnect it any time in Settings → Connected assistants.",
+    "disconnectLater": "You can disconnect it any time in Settings → Connections.",
     "invalid": "This connection request isn't valid any more. Start again from your assistant.",
     "home": "Go to memcard",
     "unnamed": "An assistant"
@@ -1728,7 +1729,7 @@
     "doneTitle": "Email changed",
     "doneBody": "From now on, sign in with your new address.",
     "failedTitle": "That link didn't work",
-    "failedBody": "It has expired, was already used or isn't valid. Ask for a new one in Settings, under Your account and data.",
+    "failedBody": "It has expired, was already used or isn't valid. Ask for a new one in Settings, under Account.",
     "emailSubject": "Confirm your new memcard email",
     "emailIntro": "Someone, hopefully you, asked to use this address for their memcard account. Follow this link to confirm it.",
     "emailButton": "Confirm this address",
@@ -2002,6 +2003,7 @@
       },
       "connect": {
         "title": "Connect Steam or LoL",
+        "steam": "Connect Steam",
         "body": "If you play there, your games come by themselves."
       }
     }

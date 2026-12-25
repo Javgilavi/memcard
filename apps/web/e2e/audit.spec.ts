@@ -68,7 +68,15 @@ test("nothing a page loads is blocked by the content policy", async ({ page }) =
     if (/content security policy/i.test(message.text())) blocked.push(message.text());
   });
   const handle = await signUp(page);
-  for (const path of ["/", "/games/hades", "/daily", "/community/new", "/settings", `/u/${handle}`])
+  for (const path of [
+    "/",
+    "/games/hades",
+    "/daily",
+    "/community/new",
+    "/settings",
+    "/settings/notifications",
+    `/u/${handle}`,
+  ])
     await page.goto(path, { waitUntil: "networkidle" });
   expect(blocked).toEqual([]);
 });
@@ -76,7 +84,9 @@ test("nothing a page loads is blocked by the content policy", async ({ page }) =
 test("sign out from Settings on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 780 });
   await signUp(page);
-  await page.goto("/settings");
+  await page.getByRole("link", { name: "You", exact: true }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.getByRole("link", { name: "Account", exact: true }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("link", { name: "Sign in" }).first()).toBeVisible();
 });

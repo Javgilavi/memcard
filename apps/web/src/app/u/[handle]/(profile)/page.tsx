@@ -288,7 +288,7 @@ function ConnectSteam() {
         <p className="font-semibold">{t("activity.connectTitle")}</p>
         <p className="text-sm text-ink-muted">{t("activity.connectBody")}</p>
       </div>
-      <Link href="/settings#connections" className={buttonClass("secondary", "px-3 py-1.5")}>
+      <Link href="/settings/connections" className={buttonClass("secondary", "px-3 py-1.5")}>
         {t("activity.connectAction")}
       </Link>
     </div>

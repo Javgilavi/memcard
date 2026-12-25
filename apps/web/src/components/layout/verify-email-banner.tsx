@@ -21,7 +21,7 @@ export async function VerifyEmailBanner() {
           <p className="text-sm text-ink-muted">
             {t("verify.bannerBody", { email: pending.email })}{" "}
             <Link
-              href="/settings#change-email"
+              href="/settings/account#change-email"
               className="font-semibold text-signal-text underline hover:no-underline"
             >
               {t("verify.wrongAddress")}

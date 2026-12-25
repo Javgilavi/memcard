@@ -10,7 +10,7 @@ import { requireViewer } from "@/lib/session";
 
 /** Hears about sales with a country's prices from now on, and says what's on sale already. */
 export async function lookForSalesAction(country: string): Promise<FormState> {
-  const viewer = await requireViewer("/settings");
+  const viewer = await requireViewer("/settings/notifications");
   if (!salesAvailable()) return { ok: false, message: t("errors.generic") };
   const db = getDb();
   const set = await toFormState(() => setSaleAlerts(db, viewer.id, country));
@@ -32,7 +32,7 @@ export const turnOnSalesAction = async (_state: FormState, data: FormData) =>
   lookForSalesAction(formString(data, "country") ?? "");
 
 export async function turnOffSalesAction() {
-  const viewer = await requireViewer("/settings");
+  const viewer = await requireViewer("/settings/notifications");
   if (salesAvailable()) await stopSaleAlerts(getDb(), viewer.id);
   refresh();
 }

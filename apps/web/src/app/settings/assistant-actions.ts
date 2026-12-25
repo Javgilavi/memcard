@@ -7,7 +7,7 @@ import { requireViewer } from "@/lib/session";
 
 /** Disconnects an AI assistant: its tokens stop working at once (lib/assistant-tokens.ts). */
 export async function disconnectAssistantAction(clientId: string) {
-  const viewer = await requireViewer("/settings");
+  const viewer = await requireViewer("/settings/connections");
   await disconnectApp(getDb(), viewer.id, clientId);
-  revalidatePath("/settings");
+  revalidatePath("/settings/connections");
 }

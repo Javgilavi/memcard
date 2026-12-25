@@ -23,10 +23,13 @@ export function TabNav({
   items,
   label,
   variant = "underline",
+  compact = false,
 }: {
   items: TabItem[];
   label: string;
   variant?: "underline" | "pill";
+  /** Closer together on a phone, for a few long names to fit in it. */
+  compact?: boolean;
 }) {
   const refs = useRef<(HTMLAnchorElement | null)[]>([]);
   const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
@@ -59,7 +62,7 @@ export function TabNav({
       onFocus={showFocused}
       className="relative -mx-1 scroll-px-4 overflow-x-auto [scrollbar-width:none]"
     >
-      <div className="relative flex w-max gap-1 px-1">
+      <div className={`relative flex w-max px-1 ${compact ? "sm:gap-1" : "gap-1"}`}>
         {indicator ? (
           <span
             aria-hidden="true"
@@ -79,9 +82,9 @@ export function TabNav({
               refs.current[i] = el;
             }}
             aria-current={item.active ? "page" : undefined}
-            className={`relative z-10 px-3 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors ${
-              item.active ? (pill ? "text-paper" : "text-ink") : "text-ink-muted hover:text-ink"
-            }`}
+            className={`relative z-10 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors ${
+              compact ? "px-1.5 sm:px-3" : "px-3"
+            } ${item.active ? (pill ? "text-paper" : "text-ink") : "text-ink-muted hover:text-ink"}`}
           >
             {item.label}
             {item.count ? (

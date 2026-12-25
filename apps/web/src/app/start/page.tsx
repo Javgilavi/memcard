@@ -24,7 +24,7 @@ export default async function StartPage() {
         <p className="mt-2 text-sm">
           {t("start.steam")}{" "}
           <Link
-            href="/settings#connections"
+            href="/settings/connections"
             className="font-semibold text-signal-text underline underline-offset-2"
           >
             {t("start.steamAction")}

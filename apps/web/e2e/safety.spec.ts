@@ -165,7 +165,7 @@ test("blocking: no follows, likes or comments either way, and listed in settings
   await expect(them.page.getByText(text)).toHaveCount(0);
 
   // Settings lists who I blocked; unblocking takes them off.
-  await me.page.goto("/settings");
+  await me.page.goto("/settings/account");
   const blocked = me.page.locator("#blocked");
   await expect(blocked.getByRole("link", { name: `Player ${them.handle}` })).toBeVisible();
   await audit(me.page);

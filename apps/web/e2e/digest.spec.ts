@@ -20,7 +20,7 @@ test("the weekly email: opt in, receive the week, unsubscribe in one click", asy
   await expect(page.getByText(/You're following/)).toBeVisible();
 
   // Off until the player turns it on.
-  await page.goto("/settings#email");
+  await page.goto("/settings/notifications#email");
   const section = page.locator("section#email");
   await expect(section.getByRole("status")).toHaveText("The weekly email is off.");
   await audit(page);

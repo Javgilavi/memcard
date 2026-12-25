@@ -95,7 +95,7 @@ export const privacy: LegalSection[] = [
     id: "rights",
     title: "Your rights",
     body: [
-      "You can see, correct, download and delete your data yourself: edit your profile in Settings, download everything as a file under Your account and data, or delete the account there. You can also ask us to restrict or stop using your data, or ask anything about it, at the contact address below. If you think we've got it wrong, you can complain to your country's data protection authority.",
+      "You can see, correct, download and delete your data yourself: edit your profile in Settings, and under Account there, download everything as a file or delete the account. You can also ask us to restrict or stop using your data, or ask anything about it, at the contact address below. If you think we've got it wrong, you can complain to your country's data protection authority.",
     ],
   },
   {

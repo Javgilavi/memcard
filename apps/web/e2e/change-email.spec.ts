@@ -10,7 +10,7 @@ test("change the account's email: password, link to the new address, sign in wit
 }) => {
   const handle = await signUp(page, "mail");
   const [before, next] = [`${handle}@example.test`, `${handle}.new@example.test`];
-  await page.goto("/settings#change-email");
+  await page.goto("/settings/account#change-email");
   const form = page.locator("#change-email");
   await form.getByText("Change your email").click();
   await expect(form.getByText(`Your address now is ${before}.`)).toBeVisible();
@@ -37,7 +37,7 @@ test("change the account's email: password, link to the new address, sign in wit
   await latestEmailTo(before, "Your memcard email was changed");
   await page.goto(link);
   await expect(page.getByRole("heading", { name: "That link didn't work" })).toBeVisible();
-  await page.goto("/settings");
+  await page.goto("/settings/account");
   await expect(page.locator("#change-email")).toContainText(next);
 
   await page.context().clearCookies();
@@ -68,7 +68,7 @@ test("someone who mistyped their address can fix it from the banner", async ({ p
 test("a change that was waiting dies when the password changes", async ({ page }) => {
   const handle = await signUp(page, "moved");
   const next = `${handle}.new@example.test`;
-  await page.goto("/settings#change-email");
+  await page.goto("/settings/account#change-email");
   const form = page.locator("#change-email");
   await form.getByText("Change your email").click();
   await form.getByLabel("New email").fill(next);

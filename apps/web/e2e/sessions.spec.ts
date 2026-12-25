@@ -66,7 +66,7 @@ test("play on Steam becomes a session, with its hours only for the player", asyn
 test("disconnecting Steam can take back what it brought in", async ({ page }) => {
   const handle = await signUp(page, "ses");
   await playOnSteam(handle, "hades", 40);
-  await page.goto("/settings#connections");
+  await page.goto("/settings/connections");
   await page.getByRole("button", { name: "Disconnect", exact: true }).click();
   await audit(page);
   await page.getByRole("button", { name: "Disconnect and remove them" }).click();

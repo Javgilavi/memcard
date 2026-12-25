@@ -183,7 +183,7 @@ test("a player connects an assistant, which reads and writes their diary until d
     await client.close();
   }
 
-  await page.goto("/settings");
+  await page.goto("/settings/connections");
   const section = page.locator("#assistants");
   await expect(section.getByText("Test Assistant")).toBeVisible();
   await expect(section.getByText("Can read your diary and log plays")).toBeVisible();

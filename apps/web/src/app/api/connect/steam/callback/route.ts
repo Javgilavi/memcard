@@ -20,9 +20,9 @@ export const maxDuration = 60;
 export async function GET(request: Request) {
   const base = siteUrl(request);
   const back = (result: string) =>
-    NextResponse.redirect(`${base}/settings?steam=${result}#connections`);
+    NextResponse.redirect(`${base}/settings/connections?steam=${result}`);
   const viewer = await getViewer();
-  if (!viewer) return NextResponse.redirect(`${base}/sign-in?next=/settings`);
+  if (!viewer) return NextResponse.redirect(`${base}/sign-in?next=/settings/connections`);
 
   const url = new URL(request.url);
   const jar = await cookies();

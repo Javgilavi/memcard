@@ -53,10 +53,7 @@ test("signed-in players see a New dot until they open what's new", async ({ page
     footer.getByRole("link", { name: /What's new \(new since your last visit\)/ }),
   ).toBeVisible();
 
-  await page.goto("/settings");
-  const settingsLink = page.locator("#whats-new").getByRole("link", { name: /What's new/ });
-  await expect(settingsLink.getByTestId("whats-new-dot")).toBeVisible();
-  await settingsLink.click();
+  await footer.getByRole("link", { name: /What's new/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "What's new" })).toBeVisible();
   await expect(page.getByRole("link", { name: /^Your badges/ })).toHaveAttribute(
     "href",
