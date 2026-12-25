@@ -41,6 +41,7 @@ export * from "./password-reset.ts";
 export * from "./people.ts";
 export * from "./picker.ts";
 export * from "./play-log.ts";
+export * from "./play-timer.ts";
 export * from "./played.ts";
 export * from "./playtime.ts";
 export * from "./profiles.ts";

@@ -34,6 +34,17 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-25-playing-now",
+    date: "2026-12-25",
+    title: "I'm playing now",
+    lines: [
+      "Start the clock when you sit down to play and stop it when you get up: the session goes into your diary with its hours and the notes you took.",
+      "It's made for consoles, which tell us nothing. What Steam or League of Legends see you play still arrives by itself.",
+      "While it runs, the people you follow see what you're playing. You can turn that off next to the clock.",
+    ],
+    links: [{ label: "Start the clock", href: "/playing" }],
+  },
+  {
     id: "2026-12-25-sales",
     date: "2026-12-25",
     title: "Your wishlist, on sale",

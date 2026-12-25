@@ -613,8 +613,9 @@ export const playSessions = pgTable(
     playedOn: date("played_on").notNull(),
     minutes: integer("minutes"),
     /**
-     * When it was played, for sessions a connected account recorded: worked out from how often we
-     * look, so roughly right. Only its player ever sees these (the day and minutes are public).
+     * When it was played, for sessions that the play timer or a connected account recorded: the
+     * latter are worked out from how often we look, so roughly right. Only its player ever sees
+     * these (the day and minutes are public).
      */
     startedAt: timestamp("started_at", { withTimezone: true }),
     endedAt: timestamp("ended_at", { withTimezone: true }),
@@ -633,6 +634,20 @@ export const playSessions = pgTable(
     check("play_sessions_minutes_range", sql`${t.minutes} between 1 and 1440`),
   ],
 );
+
+/**
+ * What a player is playing right now, on a clock they start and stop (core/play-timer.ts). One each:
+ * without a game while nothing runs, so that it remembers whether they want it seen.
+ */
+export const playTimers = pgTable("play_timers", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  gameId: uuid("game_id").references(() => games.id, { onDelete: "set null" }),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+  /** Whether the people they follow see what they're playing while it runs. */
+  shared: boolean("shared").notNull().default(true),
+});
 
 export const reviews = pgTable(
   "reviews",

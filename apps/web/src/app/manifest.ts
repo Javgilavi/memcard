@@ -27,6 +27,7 @@ export default function manifest(): MetadataRoute.Manifest {
       },
     ],
     shortcuts: [
+      { name: t("app.shortcutPlaying"), url: "/playing" },
       { name: t("app.shortcutBrowse"), url: "/games" },
       { name: t("app.shortcutSearch"), url: "/search" },
     ],

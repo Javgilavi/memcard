@@ -5,6 +5,7 @@ import { dailyAvailable } from "@/lib/daily-availability";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
+import { PlayingStrip } from "../playing/playing-strip";
 import { Avatar } from "../profile/avatar";
 import { buttonClass } from "../ui/primitives";
 import { BROWSE_PATHS } from "./browse-paths";
@@ -111,6 +112,11 @@ export async function Header() {
             </div>
           ) : null}
         </div>
+        {viewer ? (
+          <Suspense fallback={null}>
+            <PlayingStrip />
+          </Suspense>
+        ) : null}
       </header>
       <MobileNav
         handle={viewer?.handle ?? null}

@@ -48,6 +48,7 @@ import { clearEmailVerification } from "./email-verification.ts";
 import { notFound } from "./errors.ts";
 import { clearLimits } from "./limits.ts";
 import { clearResetLinks } from "./password-reset.ts";
+import { getPlayTimer } from "./play-timer.ts";
 import { listPushDevices, removeAllPushDevices } from "./push.ts";
 import { shelfNameFor } from "./safety.ts";
 import { clearSuspensionMark } from "./standing.ts";
@@ -489,7 +490,7 @@ export async function exportAccountData(
       ])
     : [[], [], [], []];
   // The weekly email's setting (migration 0017; previews may not have it, like the social tables).
-  const [[digest], [sales]] = social
+  const [[digest], [sales], timer] = social
     ? await Promise.all([
         db
           .select({ weekly: emailDigests.weekly, lastSentAt: emailDigests.sentAt })
@@ -499,8 +500,9 @@ export async function exportAccountData(
           .select({ country: saleAlerts.country, since: saleAlerts.createdAt })
           .from(saleAlerts)
           .where(eq(saleAlerts.userId, userId)),
+        getPlayTimer(db, userId),
       ])
-    : [[], []];
+    : [[], [], null];
 
   const sessionsBySave = new Map<string, Omit<(typeof sessionRows)[number], "saveId">[]>();
   for (const { saveId, ...session } of sessionRows) {
@@ -518,6 +520,10 @@ export async function exportAccountData(
     weeklyEmail: { on: digest?.weekly ?? false, lastSentAt: digest?.lastSentAt ?? null },
     /** Whether they hear about sales on Steam, and whose prices they see. */
     saleAlerts: sales ?? null,
+    /** What they're playing right now, on a clock of theirs. */
+    playTimer: timer
+      ? { game: timer.game.slug, since: timer.startedAt, seenByPeopleYouFollow: timer.shared }
+      : null,
     /** Where they get notifications with memcard closed. */
     notificationDevices: pushDevices.map(({ name, since }) => ({ name, since })),
     saves: saveRows.map((s) => ({

@@ -3,6 +3,7 @@ import { CardScroller } from "@/components/ui/card-scroller";
 import Link from "@/components/ui/link";
 import { t } from "@/lib/i18n";
 import { GameCard } from "../game/game-card";
+import { LiveDot } from "../playing/live-dot";
 import { Avatar } from "../profile/avatar";
 
 /** "Ana", "Ana and Luis", "Ana and 2 others". */
@@ -36,8 +37,9 @@ export function FriendsUnderCard({ friends }: { friends: PersonBrief[] }) {
 }
 
 /**
- * Games the people you follow are playing right now, each card with who is
- * playing it underneath. Scrolls sideways like the other rows.
+ * Games the people you follow are playing these days, each card with who is
+ * playing it underneath; first, with a light, those that somebody is at right
+ * now. Scrolls sideways like the other rows.
  */
 export function FriendsPlaying({ rows }: { rows: GameWithFriends[] }) {
   return (
@@ -46,6 +48,11 @@ export function FriendsPlaying({ rows }: { rows: GameWithFriends[] }) {
         <li key={game.id} className="w-32 shrink-0 sm:w-36">
           <GameCard game={game} />
           <FriendsUnderCard friends={friends} />
+          {friends.some(({ live }) => live) ? (
+            <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold">
+              <LiveDot /> {t("playing.friend")}
+            </p>
+          ) : null}
         </li>
       ))}
     </CardScroller>

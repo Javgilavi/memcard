@@ -4,6 +4,7 @@ import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { notFound } from "./errors.ts";
 import { outerGameId, summaryColumns } from "./games.ts";
 import { assertWithinLimit } from "./limits.ts";
+import { trackedGame } from "./playtime.ts";
 import { assertCanPostPublicly } from "./standing.ts";
 import { recomputeGameStats } from "./stats.ts";
 import { writeStatus } from "./status.ts";
@@ -49,6 +50,8 @@ export async function listGamesToLog(db: DbOrTx, userId: string, limit = 12) {
       minutes: sql<number>`(select coalesce(sum(ps.minutes), 0)::int ${mine})`,
       sessions: sql<number>`(select count(*)::int ${mine})`,
       playing,
+      /** Its sessions come by themselves. */
+      tracked: trackedGame(userId),
     })
     .from(games)
     .where(inArray(games.id, candidates))

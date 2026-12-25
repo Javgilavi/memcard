@@ -8,6 +8,7 @@ import { formatMinutes } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { MiniCard } from "../game/game-card";
 import { SearchBox, type SearchHit } from "../layout/search-box";
+import { PlayIcon, StartTimer } from "../playing/start-timer";
 import { FieldError, Input, Label } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
 import { useToast } from "../ui/toast";
@@ -16,7 +17,7 @@ type Pickable = Pick<
   GameToLog,
   "id" | "slug" | "title" | "coverUrl" | "firstReleasedOn" | "primaryGenre" | "goty"
 > &
-  Partial<Pick<GameToLog, "lastPlayedOn" | "minutes" | "sessions">>;
+  Partial<Pick<GameToLog, "lastPlayedOn" | "minutes" | "sessions" | "tracked">>;
 
 /** The player's own calendar day, which is what "today" means to them. */
 const localDay = (offset = 0) =>
@@ -41,11 +42,14 @@ export function QuickLog({
   games,
   initial,
   handle,
+  canStart,
 }: {
   games: GameToLog[];
   /** A game to start with (from ?game=), in progress or not. */
   initial: Pickable | null;
   handle: string;
+  /** Whether to offer the clock instead: none is running already. */
+  canStart: boolean;
 }) {
   const start = initial ? (games.find((g) => g.id === initial.id) ?? initial) : (games[0] ?? null);
   const [picked, setPicked] = useState<Pickable | null>(start);
@@ -125,9 +129,19 @@ export function QuickLog({
           <input type="hidden" name="gameId" value={picked.id} />
           <input type="hidden" name="playedOn" value={day} />
           <input type="hidden" name="hours" value={minutes ? String(minutes / 60) : ""} />
-          <p className="text-lg font-bold">
-            {t("log.sessionOf")} <span className="font-game">{picked.title}</span>
-          </p>
+          <div>
+            <p className="text-lg font-bold">
+              {t("log.sessionOf")} <span className="font-game">{picked.title}</span>
+            </p>
+            {canStart && !picked.tracked ? (
+              <StartTimer
+                gameId={picked.id}
+                className="mt-1 inline-flex min-h-6 items-center gap-1.5 text-sm font-semibold text-signal-text hover:underline"
+              >
+                <PlayIcon className="size-3" /> {t("playing.startInstead")}
+              </StartTimer>
+            ) : null}
+          </div>
 
           <fieldset>
             <legend className="mb-2 text-sm font-semibold">{t("log.when")}</legend>

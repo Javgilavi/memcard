@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { giveLongName, makeShelf, rateGames } from "./database";
+import { giveLongName, makeShelf, rateGames, startedPlaying } from "./database";
 import { audit, settle, signUp } from "./helpers";
 
 /** A player with something on every page: ratings, saves and a shelf with games. */
@@ -95,6 +95,7 @@ test.describe("accessibility", () => {
       "/community",
       "/daily",
       "/people",
+      "/playing",
       "/settings",
       profile,
       `${profile}/ratings`,
@@ -108,11 +109,26 @@ test.describe("accessibility", () => {
       const width = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(width, `${path} is ${width} pixels wide`).toBeLessThanOrEqual(320);
     }
+    // With the clock running, which shows on every page.
+    await startedPlaying(handle, "the-legend-of-zelda-breath-of-the-wild", 83);
+    for (const path of ["/", "/playing"]) {
+      await page.goto(path);
+      await settle(page);
+      const width = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(width, `${path} is ${width} pixels wide`).toBeLessThanOrEqual(320);
+    }
   });
 
   test("the keyboard never stops behind the bars that stay on screen", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     for (const path of ["/games", "/games/hades"]) {
+      await page.goto(path);
+      await settle(page);
+      expect(await hiddenStops(page), path).toEqual([]);
+    }
+    // The strip that says what they're playing makes the top bar taller.
+    await startedPlaying(await signUp(page, "a11y"), "celeste", 5);
+    for (const path of ["/games", "/playing"]) {
       await page.goto(path);
       await settle(page);
       expect(await hiddenStops(page), path).toEqual([]);

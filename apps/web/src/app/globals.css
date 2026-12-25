@@ -79,7 +79,12 @@
      * What scrolls into view (the section a link leads to, whatever Tab moves the focus to) stops
      * clear of the bars that stay on screen: the header and, on phones, the tabs at the bottom.
      */
-    scroll-padding-block: 5.5rem calc(5.5rem + env(safe-area-inset-bottom));
+    scroll-padding-block: calc(var(--header) + 1.5rem) calc(5.5rem + env(safe-area-inset-bottom));
+    --header: 4rem;
+  }
+  /* With the strip that says what they're playing now under it. */
+  html:has(.playing-strip) {
+    --header: 6.25rem;
   }
   @media (width >= 64rem) {
     html {
@@ -1110,6 +1115,31 @@ dialog[open]::backdrop {
 /* A play streak of two days or more glows faintly, like a lit fuse. */
 .streak-on {
   text-shadow: 0 0 12px color-mix(in srgb, var(--signal) 45%, transparent);
+}
+
+/* Somebody is playing right now: rings go out from the dot. Only what's cheap to draw moves. */
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: live-ring 2.4s var(--ease-out) infinite;
+}
+@keyframes live-ring {
+  from {
+    opacity: 0.6;
+  }
+  70%,
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-dot::after {
+    content: none;
+  }
 }
 
 /*

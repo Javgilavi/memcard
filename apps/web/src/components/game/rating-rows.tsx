@@ -124,7 +124,7 @@ function Label({
         className="absolute inset-0 bg-signal/20"
         style={{ opacity: tint }}
       />
-      <div className="sticky top-16 flex flex-col items-center gap-1 px-1 py-5 text-center sm:py-9">
+      <div className="sticky top-(--header) flex flex-col items-center gap-1 px-1 py-5 text-center sm:py-9">
         <Heading className="flex flex-col items-center gap-1">{children}</Heading>
         <span className="font-mono text-[11px]">{tn("ratings.games", count)}</span>
       </div>
