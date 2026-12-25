@@ -7,6 +7,7 @@ import { getViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 import { Avatar } from "../profile/avatar";
 import { buttonClass } from "../ui/primitives";
+import { BROWSE_PATHS } from "./browse-paths";
 import { HeaderTabs } from "./header-tabs";
 import { InboxBell } from "./inbox-bell";
 import { Logo } from "./logo";
@@ -40,7 +41,7 @@ export async function Header() {
               <>
                 <HeaderTabs
                   tabs={[
-                    { href: "/games", label: t("nav.browse"), also: ["/shelves", "/for-you"] },
+                    { href: "/games", label: t("nav.browse"), also: BROWSE_PATHS },
                     ...(dailyAvailable() ? [{ href: "/daily", label: t("nav.daily") }] : []),
                     ...(communityAvailable()
                       ? [{ href: "/community", label: t("nav.community") }]
@@ -65,7 +66,7 @@ export async function Header() {
               <>
                 <HeaderTabs
                   tabs={[
-                    { href: "/games", label: t("nav.browse"), also: ["/shelves", "/for-you"] },
+                    { href: "/games", label: t("nav.browse"), also: BROWSE_PATHS },
                     ...(dailyAvailable() ? [{ href: "/daily", label: t("nav.daily") }] : []),
                     ...(communityAvailable()
                       ? [{ href: "/community", label: t("nav.community") }]

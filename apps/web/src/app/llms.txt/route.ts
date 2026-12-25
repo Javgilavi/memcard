@@ -20,6 +20,7 @@ export function GET() {
 - A request for a game page with \`Accept: text/markdown\` gets the Markdown version.
 - [Sitemap](${absoluteUrl("/sitemap-index.xml")}): every game page.
 - [Browse games](${absoluteUrl("/games")})
+- [Release calendar](${absoluteUrl("/releases")}): what's coming out, day by day. Every month since 1971 has a page of its own, ${siteOrigin()}/releases/<YYYY-MM>.
 - [Shelves](${absoluteUrl("/shelves")}): lists of games that players put together.
 
 ## MCP server

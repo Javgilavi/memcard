@@ -30,7 +30,9 @@ export function HeaderTabs({ tabs }: { tabs: HeaderTab[] }) {
   const items: TabItem[] = tabs.map((tab) => ({
     href: tab.href,
     match: (p) =>
-      p === tab.href || tab.also?.includes(p) || (!tab.exact && p.startsWith(`${tab.href}/`)),
+      [tab.href, ...(tab.also ?? [])].some(
+        (part) => p === part || (!tab.exact && p.startsWith(`${part}/`)),
+      ),
   }));
   const { active, onNavigate } = useActiveTab(items);
   const listRef = useRef<HTMLDivElement>(null);

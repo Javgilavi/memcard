@@ -2,6 +2,7 @@ import type { DbOrTx } from "@memcard/db";
 import { games, type tagCategory } from "@memcard/db/schema";
 import { inArray, type SQL, sql } from "drizzle-orm";
 import { listed } from "./browse.ts";
+import { toCome } from "./calendar.ts";
 import { family, type GameSummary, getGamesInOrder, hasCover } from "./games.ts";
 
 /**
@@ -67,6 +68,8 @@ export interface AlikeOption {
 
 /** How many games are the best known. From here down, few people know the names. */
 const KNOWN = 5000;
+/** How many games to come are compared, the best known first. */
+const TO_COME = 1000;
 /** How many like a game are found: enough to suggest some the player doesn't have (suggestions.ts). */
 const FOUND = 60;
 /**
@@ -109,6 +112,18 @@ export async function listKnownGames(db: DbOrTx): Promise<KnownGame[]> {
     db,
     sql`where ${listed} and ${hasCover} order by ${games.popularity} desc, ${games.id} limit ${KNOWN}`,
   );
+}
+
+/**
+ * The games to come that can be suggested, best known first. Few people know them yet, so how well
+ * known one is counts for a quarter of what it does with those that are out.
+ */
+export async function listGamesToCome(db: DbOrTx, today: string): Promise<KnownGame[]> {
+  const coming = await readLikeness(
+    db,
+    sql`where ${toCome(today)} order by ${games.popularity} desc, ${games.id} limit ${TO_COME}`,
+  );
+  return coming.map((game) => ({ ...game, known: 1 - (1 - game.known) / 4 }));
 }
 
 /**

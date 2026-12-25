@@ -6,7 +6,7 @@ import { t, tn } from "@/lib/i18n";
 import { buttonClass } from "../ui/primitives";
 import { CardGridSkeleton } from "../ui/skeletons";
 import { GameCard } from "./game-card";
-import { ReleaseDay } from "./release-day";
+import { GameToCome, type Wishes } from "./game-to-come";
 
 interface Page {
   games: GameSummary[];
@@ -18,7 +18,16 @@ interface Page {
  * load from /api/v1/games as the end of the list comes into view. A "Load
  * more" button stays as a fallback (and for keyboard users).
  */
-export function BrowseGrid({ first, query }: { first: Page; query: Record<string, string> }) {
+export function BrowseGrid({
+  first,
+  query,
+  wishes = null,
+}: {
+  first: Page;
+  query: Record<string, string>;
+  /** For games to come: what the reader wishes for among them all. */
+  wishes?: Wishes;
+}) {
   const queryKey = JSON.stringify(query);
   const [shown, setShown] = useState({
     queryKey,
@@ -72,10 +81,11 @@ export function BrowseGrid({ first, query }: { first: Page; query: Record<string
       <ul className="appear grid grid-cols-2 gap-4 min-[420px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
         {games.map((game, i) => (
           <li key={game.id}>
-            <GameCard game={game} size="fill" eager={i < 12} />
-            {query.sort === "upcoming" && game.firstReleasedOn ? (
-              <ReleaseDay date={game.firstReleasedOn} />
-            ) : null}
+            {query.sort === "upcoming" ? (
+              <GameToCome game={game} wishes={wishes} eager={i < 12} />
+            ) : (
+              <GameCard game={game} size="fill" eager={i < 12} />
+            )}
           </li>
         ))}
       </ul>

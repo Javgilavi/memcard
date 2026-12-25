@@ -543,6 +543,7 @@
     "title": "Browse",
     "sections": "Browse",
     "games": "Games",
+    "releases": "Releases",
     "shelves": "Shelves",
     "subtitle": "Every game in the catalogue. Scroll to keep going.",
     "subtitleGenre": "{genre} games, all of them.",
@@ -1895,5 +1896,30 @@
         "body": "If you play there, your games come by themselves."
       }
     }
+  },
+  "calendar": {
+    "title": "Release calendar",
+    "lead": "What's coming out, day by day. Wish for a game and we'll tell you the day it's out.",
+    "description": "Every game coming out, day by day and month by month. Put the ones you want on your wishlist and hear about it the day they're out.",
+    "cardLine": "What's coming out, day by day",
+    "months": "Months",
+    "next": "Coming up",
+    "awaited": "Most awaited",
+    "monthTitle": "Games out in {month}",
+    "monthDescription": "{games} and every other game out in {month}, day by day. Hear about the ones you want the day they're out.",
+    "pastDescription": "{games} and the other games that came out in {month}. Which ones have you played?",
+    "count": "{count} games.",
+    "countOne": "1 game.",
+    "wishHint": "Wish for one and we'll tell you the day it's out.",
+    "someOf": "The {shown} best known of {total}.",
+    "emptyTitle": "Nothing with a date yet",
+    "emptyBody": "Games show up here as soon as they say which day they come out.",
+    "emptyPastTitle": "Nothing we know of",
+    "emptyPastBody": "No game in our catalogue says it came out that month.",
+    "pastTitle": "What came out the month you were born?",
+    "pastBody": "Pick any month since 1971.",
+    "pastMonth": "Month",
+    "pastYear": "Year",
+    "pastShow": "Show me"
   }
 }

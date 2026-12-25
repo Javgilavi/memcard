@@ -31,6 +31,32 @@ export function formatMonth(isoDate: string): string {
   });
 }
 
+/** "January", for 1. */
+export function formatMonthName(month: number): string {
+  return new Date(Date.UTC(2000, month - 1, 1)).toLocaleDateString(LOCALE, {
+    timeZone: "UTC",
+    month: "long",
+  });
+}
+
+/** "Jan", or "Jan 2027" with its year. */
+export function formatMonthShort(month: string, withYear: boolean): string {
+  return new Date(`${month}-01T00:00:00Z`).toLocaleDateString(LOCALE, {
+    timeZone: "UTC",
+    month: "short",
+    ...(withYear ? { year: "numeric" } : {}),
+  });
+}
+
+/** "Thu", or in full "Thursday 7 January". */
+export function formatWeekday(isoDate: string, style: "long" | "short"): string {
+  return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString(LOCALE, {
+    timeZone: "UTC",
+    weekday: style,
+    ...(style === "long" ? { day: "numeric", month: "long" } : {}),
+  });
+}
+
 export function formatDayShort(isoDate: string): string {
   return isoDate.slice(8, 10);
 }

@@ -43,6 +43,7 @@ test.describe("accessibility", () => {
       "/",
       "/games",
       "/games/hades",
+      "/releases",
       "/search?q=zelda",
       "/shelves",
       "/community",
@@ -55,7 +56,7 @@ test.describe("accessibility", () => {
 
   test("public pages in the dark theme", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
-    for (const path of ["/", "/games", "/games/hades", "/community", "/daily"]) {
+    for (const path of ["/", "/games", "/games/hades", "/releases", "/community", "/daily"]) {
       await page.goto(path);
       await audit(page);
     }
@@ -88,6 +89,7 @@ test.describe("accessibility", () => {
       "/",
       "/games",
       "/games/hades",
+      "/releases",
       "/community",
       "/daily",
       "/people",

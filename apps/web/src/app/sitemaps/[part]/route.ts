@@ -1,11 +1,14 @@
 import {
+  listCalendarMonths,
   listSitemapGames,
   listSitemapLists,
   listSitemapProfiles,
   listSitemapReviews,
+  utcDay,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { sortedChangelog } from "@/content/updates";
+import { monthPath } from "@/lib/calendar";
 import { absoluteUrl } from "@/lib/site";
 import { urlset, xmlResponse } from "@/lib/sitemap-xml";
 import { socialAvailable } from "@/lib/social-availability";
@@ -36,7 +39,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ par
     );
   }
 
-  const [profiles, reviews, lists] = await Promise.all([
+  const [months, profiles, reviews, lists] = await Promise.all([
+    listCalendarMonths(db, utcDay()),
     listSitemapProfiles(db),
     listSitemapReviews(db, { safety: socialAvailable() }),
     socialAvailable() ? listSitemapLists(db) : Promise.resolve([]),
@@ -45,6 +49,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ par
     urlset([
       { url: absoluteUrl("/") },
       { url: absoluteUrl("/games") },
+      { url: absoluteUrl("/releases") },
+      ...months.map(({ month }) => ({ url: absoluteUrl(monthPath(month)) })),
       ...(socialAvailable() ? [{ url: absoluteUrl("/shelves") }] : []),
       { url: absoluteUrl("/changelog"), lastModified: changelogUpdated() },
       { url: absoluteUrl("/roadmap") },

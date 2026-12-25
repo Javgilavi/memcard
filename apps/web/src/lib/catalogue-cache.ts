@@ -9,10 +9,12 @@ import {
   type KnownGame,
   listBrowseFilters,
   listKnownGames,
+  listMostAwaited,
   listNewReleases,
   listSimilarGames,
   listTopRated,
   popularThisWeek,
+  utcDay,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { waitUntil } from "@vercel/functions";
@@ -135,18 +137,20 @@ export function browsePage(input: BrowseInput) {
 
 /**
  * The home page's game rows: popular this week (all-time when the week is
- * quiet), new releases and top rated. Popularity moves slowly; kept 5 minutes.
+ * quiet), new releases, the most awaited and top rated. Popularity moves
+ * slowly; kept 5 minutes.
  */
 export const cachedHomeRows = shared(
   async () => {
     const db = getDb();
-    const [popular, fresh, topRated] = await Promise.all([
+    const [popular, fresh, coming, topRated] = await Promise.all([
       popularThisWeek(db, { limit: 18 }),
       listNewReleases(db, 18),
+      listMostAwaited(db, utcDay(), 12),
       listTopRated(db, 18),
     ]);
-    return { popular, fresh, topRated };
+    return { popular, fresh, coming, topRated };
   },
-  "home-rows-weekly",
+  "home-rows-coming",
   300,
 );
