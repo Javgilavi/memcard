@@ -18,6 +18,7 @@ import {
   toFormState,
   toReportState,
 } from "@/lib/actions";
+import { pushNewsAfter } from "@/lib/push";
 import { requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 import { clearCopies } from "@/lib/visitor-copies";
@@ -80,6 +81,7 @@ export async function addCommentAction(
   const input = commentFields(data);
   return write(place.path, input, async () => {
     await addComment(getDb(), viewer.id, place.subject, input);
+    pushNewsAfter();
     countChanged(place.subject);
   });
 }

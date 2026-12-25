@@ -16,13 +16,19 @@ interface OutboxEmail {
   headers?: Record<string, string>;
 }
 
-async function emailsTo(address: string, subject?: string): Promise<OutboxEmail[]> {
-  const dir = outboxDir();
+/** Everything in one of its folders, the oldest first. */
+async function readOutbox(dir: string) {
   const files = await readdir(dir).catch(() => [] as string[]);
-  const emails = await Promise.all(
-    files.sort().map(async (f) => JSON.parse(await readFile(join(dir, f), "utf8"))),
+  return Promise.all(
+    files
+      .filter((name) => name.endsWith(".json"))
+      .sort()
+      .map(async (name) => JSON.parse(await readFile(join(dir, name), "utf8"))),
   );
-  return emails.filter(
+}
+
+async function emailsTo(address: string, subject?: string): Promise<OutboxEmail[]> {
+  return (await readOutbox(outboxDir())).filter(
     (e: OutboxEmail) => e.to === address && (subject === undefined || e.subject === subject),
   );
 }
@@ -41,4 +47,12 @@ export async function latestEmailTo(address: string, subject?: string) {
 
 export async function countEmailsTo(address: string, subject?: string) {
   return (await emailsTo(address, subject)).length;
+}
+
+/** What the site would have sent to a browser as notifications (lib/push.ts), the oldest first. */
+export async function pushesTo(endpoint: string) {
+  const all: { endpoint: string; message: string }[] = await readOutbox(join(outboxDir(), "push"));
+  return all
+    .filter((sent) => sent.endpoint === endpoint)
+    .map((sent) => JSON.parse(sent.message) as Record<string, string | number>);
 }

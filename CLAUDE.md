@@ -30,6 +30,7 @@ Production (https://thememcard.com) runs on Vercel with a Neon database (`docs/d
 - External services (Steam, Riot, IGDB) are wrapped in `packages/catalogue` or `packages/integrations`
   and tested with a fake `fetch` — tests never touch the network.
 - User-facing text goes through `t()` and `apps/web/src/messages/en.json`.
+- An action that notifies a player ends with `pushNewsAfter()` (`lib/push.ts`), for those who want it on their phone.
 - Secrets only in `.env` (gitignored). Users' API keys are stored encrypted (`encryptSecret`).
 - Never scrape sites without an API meant for it (Epic, PlayStation, Xbox, Backloggd). See `docs/10-risks-legal.md`.
 - Imports never overwrite what a user chose: statuses, ratings, reviews.

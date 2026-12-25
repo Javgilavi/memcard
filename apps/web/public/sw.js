@@ -1,7 +1,8 @@
-// memcard's service worker: an offline page, nothing else. It never caches
-// pages, data or images, so nobody sees a stale diary. Page loads go to the
-// network as usual (with navigation preload, so starting this worker doesn't
-// delay them); only when the network fails does it answer with /offline.
+// memcard's service worker: an offline page, and the notifications of players
+// who turned them on (lib/push.ts sends them). It never caches pages, data or
+// images, so nobody sees a stale diary. Page loads go to the network as usual
+// (with navigation preload, so starting this worker doesn't delay them); only
+// when the network fails does it answer with /offline.
 // Registered by components/layout/service-worker.tsx. Bump VERSION to replace
 // the stored offline page. To retire the worker, ship a sw.js whose activate
 // handler calls self.registration.unregister(); browsers pick it up on their
@@ -61,4 +62,33 @@ self.addEventListener("fetch", (event) => {
       }
     })(),
   );
+});
+
+// A notification arrives, with memcard open or not. Browsers want each of them shown.
+self.addEventListener("push", (event) => {
+  const { title, body, url, tag, unread } = event.data.json();
+  event.waitUntil(
+    (async () => {
+      await self.registration.showNotification(title, {
+        body,
+        // Another one about the same takes its place, quietly.
+        tag,
+        data: { url },
+        icon: "/icons/icon-192.png",
+        // The small one in Android's status bar, which only keeps its shape.
+        badge: "/icons/badge-96.png",
+      });
+      // The number on the bell of the pages that are open, and on the app's icon.
+      for (const page of await self.clients.matchAll({ type: "window" })) {
+        page.postMessage({ unread });
+      }
+      await self.navigator.setAppBadge?.(unread).catch(() => {});
+    })(),
+  );
+});
+
+// Always a new page: the ones they have open may hold something half written.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow(event.notification.data.url));
 });

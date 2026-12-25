@@ -17,6 +17,7 @@ import { ChangePasswordForm } from "@/components/profile/change-password-form";
 import { ConnectedAccounts } from "@/components/profile/connected-accounts";
 import { DeleteAccountForm } from "@/components/profile/delete-account-form";
 import { ProfileForm } from "@/components/profile/profile-form";
+import { PushSettings } from "@/components/profile/push-settings";
 import { SettingsNav, type SettingsNavGroup } from "@/components/profile/settings-nav";
 import { SlotsForm } from "@/components/profile/slots-form";
 import Link from "@/components/ui/link";
@@ -29,6 +30,7 @@ import { emailAvailable } from "@/lib/email";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { integrationsAvailable } from "@/lib/integrations";
+import { pushSettings } from "@/lib/push";
 import { firstValues } from "@/lib/search-params";
 import { getPendingVerification, getViewerEmail, requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
@@ -53,6 +55,7 @@ import {
   saveSteamKeyAction,
   syncAccountAction,
 } from "./connections-actions";
+import { turnOffPushAction, turnOnPushAction } from "./push-actions";
 
 import "./settings.css";
 
@@ -67,13 +70,14 @@ export default async function SettingsPage({
   const social = socialAvailable();
   const digest = digestAvailable();
   const [email, pending] = await Promise.all([getViewerEmail(), getPendingVerification()]);
-  const [profile, accounts, needsPassword, blocked, weeklyEmail, assistants, { steam }] =
+  const [profile, accounts, needsPassword, blocked, weeklyEmail, push, assistants, { steam }] =
     await Promise.all([
       getProfileByHandle(getDb(), viewer.handle),
       listConnectedAccounts(getDb(), viewer.id),
       hasPassword(getDb(), viewer.id),
       social ? listBlockedUsers(getDb(), viewer.id) : Promise.resolve([]),
       digest ? getDigestPreference(getDb(), viewer.id) : Promise.resolve(false),
+      pushSettings(viewer.id),
       listConnectedApps(getDb(), viewer.id),
       searchParams.then(firstValues),
     ]);
@@ -98,6 +102,7 @@ export default async function SettingsPage({
     {
       label: t("settings.groupUpdates"),
       items: [
+        ...(push ? [{ id: "notifications", label: t("push.title") }] : []),
         ...(digest ? [{ id: "email", label: t("digest.settingsTitle") }] : []),
         { id: "whats-new", label: t("updates.settingsTitle") },
       ],
@@ -217,6 +222,13 @@ export default async function SettingsPage({
                 </ul>
               )}
             </section>
+            {push ? (
+              <section id="notifications" className="scroll-mt-24 space-y-4">
+                <SectionTitle>{t("push.title")}</SectionTitle>
+                <p className="text-sm text-ink-muted">{t("push.hint")}</p>
+                <PushSettings {...push} turnOn={turnOnPushAction} turnOff={turnOffPushAction} />
+              </section>
+            ) : null}
             {digest ? (
               <section id="email" className="scroll-mt-24 space-y-4">
                 <SectionTitle>{t("digest.settingsTitle")}</SectionTitle>

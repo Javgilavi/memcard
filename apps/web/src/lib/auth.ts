@@ -3,6 +3,7 @@ import { oauthProvider } from "@better-auth/oauth-provider";
 import {
   admitAppRegistration,
   assertWithinLimit,
+  claimPushDevice,
   clearEmailVerification,
   discardResetLink,
   isCoreError,
@@ -36,11 +37,13 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { jwt } from "better-auth/plugins";
 import { after } from "next/server";
+import { z } from "zod";
 import { ASSISTANT_SCOPES, mcpAccountUrl } from "./assistants";
 import { emailAvailable, sendPasswordResetEmail, sendVerificationEmail } from "./email";
 import { t } from "./i18n";
 import { configuredSiteUrl, previewOrigins } from "./integrations";
 import { deleteAllAvatars } from "./media";
+import { PUSH_COOKIE, pushAvailable } from "./push";
 
 const env = process.env;
 
@@ -238,6 +241,17 @@ const createAuth = () =>
       }),
     },
     databaseHooks: {
+      session: {
+        create: {
+          // Someone else signs in on this browser: whoever had notifications on in it, and didn't
+          // sign out, stops getting them here.
+          after: async (session, ctx) => {
+            const device = z.uuid().safeParse(ctx?.getCookie(PUSH_COOKIE));
+            if (device.success && pushAvailable())
+              await claimPushDevice(getDb(), session.userId, device.data);
+          },
+        },
+      },
       account: {
         create: {
           // Google or Discord linked to an existing account by its address: whoever set its

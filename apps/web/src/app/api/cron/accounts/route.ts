@@ -2,6 +2,7 @@ import { getDb } from "@memcard/db";
 import { syncDueAccounts } from "@memcard/integrations";
 import { NextResponse } from "next/server";
 import { syncConfig } from "@/lib/integrations";
+import { pushNewsAfter } from "@/lib/push";
 import { fromScheduler } from "@/lib/scheduler";
 
 /** Up to a minute on Vercel; no new account starts after 40 seconds. */
@@ -21,5 +22,7 @@ export async function GET(request: Request) {
   console.log(
     `[accounts-sync] ${results.length} synced, ${failed} need attention, ${skipped} left`,
   );
+  // In case a server stopped before it had told someone.
+  pushNewsAfter();
   return NextResponse.json({ synced: results.length, failed, skipped });
 }

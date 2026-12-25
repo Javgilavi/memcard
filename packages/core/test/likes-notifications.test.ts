@@ -22,6 +22,7 @@ import {
   listUserLists,
   logSave,
   markInboxRead,
+  markNotificationRead,
   notify,
   summarizeUnread,
   unfollow,
@@ -255,6 +256,32 @@ describe("the inbox", () => {
     // Someone else's ids do nothing.
     await markInboxRead(db, cy.id, inboxIds(await listInbox(db, ana.id, { community: false })));
     expect(await countUnread(db, ana.id, { community: false })).toBe(1);
+  });
+
+  it("marks one as read, of any kind, and only its player's", async () => {
+    const [ana, ben, cy] = [await insertUser(db), await insertUser(db), await insertUser(db)];
+    await follow(db, ben.id, ana.id);
+    await follow(db, cy.id, ana.id);
+    const game = await insertGame(db);
+    const thread = await createCommunityThread(db, ana.id, {
+      gameId: game.id,
+      kind: "question",
+      topic: "general",
+      title: "Is it worth it?",
+      body: "I liked the first one.",
+      hasSpoilers: false,
+    });
+    await createCommunityReply(db, ben.id, thread.id, { body: "It is.", hasSpoilers: false });
+    const unread = async () =>
+      (await listInbox(db, ana.id, { community: true })).filter((item) => !item.read);
+    const [reply, latest] = await unread();
+    expect(reply?.kind).toBe("community_reply");
+
+    await markNotificationRead(db, cy.id, reply!.id);
+    expect(await unread()).toHaveLength(3);
+    await markNotificationRead(db, ana.id, reply!.id);
+    await markNotificationRead(db, ana.id, latest!.id);
+    expect(await unread()).toMatchObject([{ kind: "follow", actor: { handle: ben.handle } }]);
   });
 
   it("clears unread notifications past the end of the list too", async () => {

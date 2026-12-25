@@ -36,6 +36,8 @@ export const HOURLY_LIMITS = {
   profile: 60,
   /** Picture uploads. */
   upload: 20,
+  /** Turning on notifications in a browser: each time sends one to try it. */
+  push: 20,
   /** Confirmed imports (each one may add hundreds of games). */
   import: 20,
   /** Syncing a connected account by hand, and connecting one. */

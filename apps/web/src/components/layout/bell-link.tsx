@@ -15,9 +15,24 @@ export function BellLink({ unread, waiting }: { unread: number; waiting: number 
   useEffect(() => setLeft(unread), [unread]);
   useEffect(() => {
     const clear = () => setLeft(0);
+    // A notification came in while the page was open (public/sw.js).
+    const hear = ({ data }: MessageEvent) => {
+      if (typeof data?.unread === "number") setLeft(data.unread);
+    };
+    const worker = navigator.serviceWorker as ServiceWorkerContainer | undefined;
     window.addEventListener(INBOX_READ_EVENT, clear);
-    return () => window.removeEventListener(INBOX_READ_EVENT, clear);
+    worker?.addEventListener("message", hear);
+    return () => {
+      window.removeEventListener(INBOX_READ_EVENT, clear);
+      worker?.removeEventListener("message", hear);
+    };
   }, []);
+  // The same number on the app's icon, where memcard is installed, until they sign out.
+  useEffect(() => {
+    if (!("setAppBadge" in navigator)) return;
+    navigator.setAppBadge(left).catch(() => {});
+    return () => void navigator.clearAppBadge().catch(() => {});
+  }, [left]);
   return (
     <Link
       href="/notifications"

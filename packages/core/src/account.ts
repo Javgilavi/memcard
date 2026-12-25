@@ -45,6 +45,7 @@ import { clearEmailVerification } from "./email-verification.ts";
 import { notFound } from "./errors.ts";
 import { clearLimits } from "./limits.ts";
 import { clearResetLinks } from "./password-reset.ts";
+import { listPushDevices, removeAllPushDevices } from "./push.ts";
 import { shelfNameFor } from "./safety.ts";
 import { clearSuspensionMark } from "./standing.ts";
 
@@ -442,6 +443,7 @@ export async function exportAccountData(
           .orderBy(asc(hiddenSuggestions.createdAt)),
       ])
     : [[], [], [], [], []];
+  const pushDevices = social ? await listPushDevices(db, userId) : [];
   // The weekly email's setting (migration 0017; previews may not have it, like the social tables).
   const [digest] = social
     ? await db
@@ -464,6 +466,8 @@ export async function exportAccountData(
     profile: user,
     signInMethods: signIns.map((s) => s.method),
     weeklyEmail: { on: digest?.weekly ?? false, lastSentAt: digest?.lastSentAt ?? null },
+    /** Where they get notifications with memcard closed. */
+    notificationDevices: pushDevices.map(({ name, since }) => ({ name, since })),
     saves: saveRows.map((s) => ({
       game: s.game,
       platform: s.platform,
@@ -532,10 +536,9 @@ export type AccountExport = Awaited<ReturnType<typeof exportAccountData>>;
  * email address. That provider has proven the address, but a password on the
  * account may have been set by someone else: anyone can sign up with another
  * person's address, and once its owner verifies it (or signs in with Google),
- * the account becomes theirs. So the password goes, with every session and
- * assistant, and
- * the owner can set a new one with "Forgot your password?". Returns whether a
- * password was removed.
+ * the account becomes theirs. So the password goes, with every session,
+ * assistant and device that gets notifications, and the owner can set a new one
+ * with "Forgot your password?". Returns whether a password was removed.
  */
 export async function secureLinkedAccount(db: DbOrTx, userId: string) {
   return db.transaction(async (tx) => {
@@ -546,6 +549,7 @@ export async function secureLinkedAccount(db: DbOrTx, userId: string) {
     if (removed.length === 0) return false;
     await tx.delete(authSessions).where(eq(authSessions.userId, userId));
     await disconnectAllApps(tx, userId);
+    await removeAllPushDevices(tx, userId);
     await clearEmailChange(tx, userId);
     // The provider vouched for the address, so it no longer waits to be verified.
     await clearEmailVerification(tx, userId);
@@ -556,14 +560,15 @@ export async function secureLinkedAccount(db: DbOrTx, userId: string) {
 /**
  * A new password was set through a link sent to the account's address. What
  * the old password had left open goes: other links, a change of address that
- * was waiting, connected assistants. Following the link also proves the
- * address, so it no longer waits to be verified.
+ * was waiting, connected assistants, notifications on other devices. Following
+ * the link also proves the address, so it no longer waits to be verified.
  */
 export async function secureResetAccount(db: DbOrTx, userId: string) {
   await db.transaction(async (tx) => {
     await clearResetLinks(tx, userId);
     await clearEmailChange(tx, userId);
     await disconnectAllApps(tx, userId);
+    await removeAllPushDevices(tx, userId);
     await tx.update(users).set({ emailVerified: true }).where(eq(users.id, userId));
     await clearEmailVerification(tx, userId);
   });

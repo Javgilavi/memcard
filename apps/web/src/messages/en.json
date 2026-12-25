@@ -466,7 +466,7 @@
     "signOutHint": "Sign out on this device. Your diary stays safe on memcard.",
     "groupProfile": "Profile",
     "groupConnections": "Games and apps",
-    "groupUpdates": "Email and news",
+    "groupUpdates": "Updates",
     "groupAccount": "Privacy and account"
   },
   "auth": {
@@ -1473,5 +1473,34 @@
     "noticeIntro": "Your memcard account now uses another email address, so you can't sign in with this one and your password any more. If you made the change, there's nothing to do. If you didn't, write to us straight away.",
     "noticeButton": "How to reach us",
     "noticeFootnote": "You get this email because this was your account's address until now."
+  },
+  "push": {
+    "title": "Notifications",
+    "hint": "Likes, comments, replies and new followers as they happen, even with memcard closed. They're turned on separately in each browser and phone.",
+    "on": "On in this browser.",
+    "off": "Off in this browser.",
+    "turnOn": "Turn on notifications",
+    "turningOn": "Turning on…",
+    "turnOff": "Turn them off here",
+    "blocked": "This browser is blocking memcard's notifications. Allow them in its settings for this site, then come back here.",
+    "unsupported": "This browser can't show notifications from websites.",
+    "homeScreen": "On an iPhone or iPad, first add memcard to your Home Screen: tap Share, then Add to Home Screen. Open it from there and turn them on here.",
+    "failed": "This browser couldn't turn them on. Try again in a moment, or in another browser.",
+    "others": "Also on",
+    "since": "Since {date}",
+    "remove": "Turn off",
+    "removeName": "Turn off notifications on {name}",
+    "deviceName": "{browser} on {system}",
+    "unknownDevice": "A browser",
+    "welcomeTitle": "Notifications are on",
+    "welcomeBody": "You'll hear about likes, comments, replies and new followers here.",
+    "like": "New like",
+    "comment": "New comment",
+    "reply": "New reply",
+    "accepted": "Your reply was accepted",
+    "follow": "New follower",
+    "many": "{count} notifications are waiting for you.",
+    "manyOne": "1 notification is waiting for you.",
+    "inboxHint": "Hear about these on your phone or computer, even with memcard closed."
   }
 }

@@ -27,6 +27,7 @@ import {
   toReportState,
 } from "@/lib/actions";
 import { t } from "@/lib/i18n";
+import { pushNewsAfter } from "@/lib/push";
 import { getViewer, requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 import { clearCopies, clearReviewCopies } from "@/lib/visitor-copies";
@@ -102,6 +103,7 @@ export async function setReviewLikedAction(saveId: string, liked: boolean) {
     if (isCoreError(error)) return { ok: false, message: coreErrorMessage(error) };
     throw error;
   }
+  if (liked) pushNewsAfter();
   clearCopies({ saveId });
   return { ok: true };
 }
