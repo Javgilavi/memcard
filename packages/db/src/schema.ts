@@ -1389,3 +1389,20 @@ export const serverKeys = pgTable("server_keys", {
   privateKey: text("private_key").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** How many games a player wants to finish in a year. core/goals.ts counts the ones they have. */
+export const yearGoals = pgTable(
+  "year_goals",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    year: smallint("year").notNull(),
+    target: smallint("target").notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.year] }),
+    check("year_goals_target_positive", sql`${t.target} > 0`),
+  ],
+);

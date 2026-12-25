@@ -27,6 +27,7 @@ const PRIVATE_AND_THIN = [
   "/notifications",
   "/next",
   "/for-you",
+  "/goals",
   "/search",
   "/sign-in",
   "/sign-up",

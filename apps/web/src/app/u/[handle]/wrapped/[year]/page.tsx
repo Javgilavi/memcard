@@ -1,6 +1,7 @@
 import {
   formatAverage,
   formatBlocks,
+  getGoalProgress,
   getYearInReview,
   isWrappedYear,
   listWrappedYears,
@@ -11,6 +12,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { GameCard } from "@/components/game/game-card";
 import { RatingBlocks } from "@/components/game/rating-blocks";
+import { GoalStrip } from "@/components/goals/goal-strip";
 import { ProfileBar } from "@/components/profile/profile-bar";
 import { StartYours } from "@/components/profile/start-yours";
 import { ColumnChart, StatTile } from "@/components/profile/stat-charts";
@@ -23,6 +25,7 @@ import { PageTransition, TAB_TRANSITION } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
 import { openGraphBase } from "@/lib/site";
+import { socialAvailable } from "@/lib/social-availability";
 import { loadProfile } from "../../load";
 
 type Props = { params: Promise<{ handle: string; year: string }> };
@@ -71,10 +74,11 @@ export default async function WrappedPage({ params }: Props) {
   if (!found) notFound();
   const { profile, year } = found;
   const db = getDb();
-  const [viewer, wrapped, years] = await Promise.all([
+  const [viewer, wrapped, years, goal] = await Promise.all([
     getViewer(),
     getYearInReview(db, profile.id, year),
     listWrappedYears(db, profile.id),
+    socialAvailable() ? getGoalProgress(db, profile.id, year) : null,
   ]);
   const base = `/u/${encodeURIComponent(profile.handle)}/wrapped`;
   // A busiest month only when one clearly stands out.
@@ -176,6 +180,8 @@ export default async function WrappedPage({ params }: Props) {
                 hint={wrapped.ratingAvg !== null ? t("wrapped.averageHint") : undefined}
               />
             </dl>
+
+            {goal ? <GoalStrip goal={goal} handle={profile.handle} /> : null}
 
             <div className="appear grid gap-4 md:grid-cols-2">
               {wrapped.favourite ? (

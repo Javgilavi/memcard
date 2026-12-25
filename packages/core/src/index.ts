@@ -21,6 +21,7 @@ export * from "./feed.ts";
 export * from "./follows.ts";
 export * from "./games.ts";
 export * from "./genres.ts";
+export * from "./goals.ts";
 export * from "./home.ts";
 export * from "./import-file.ts";
 export * from "./imports.ts";

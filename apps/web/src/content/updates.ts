@@ -34,6 +34,16 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-25-goals",
+    date: "2026-12-25",
+    title: "A goal for the year",
+    lines: [
+      "How many games will you finish in 2027? Set a goal and your memory card fills with their covers, one slot at a time. It turns to foil when you get there.",
+      "See how the people you follow are doing with theirs, and share yours like any other card.",
+    ],
+    links: [{ label: "Set your goal", href: "/goals" }],
+  },
+  {
     id: "2026-12-25-notifications",
     date: "2026-12-25",
     title: "Notifications on your phone",

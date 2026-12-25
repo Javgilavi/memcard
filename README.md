@@ -39,6 +39,8 @@ finish date.
   only.
 - **Stats, badges and Wrapped:** your years, genres, platforms and ratings; milestone badges; and a
   yearly summary to share.
+- **A goal for the year:** say how many games you want to finish, and a memory card fills with
+  their covers as you do.
 
 **Bring your games with you**
 - **Steam:** sign in through Steam and every game you've played arrives with its hours. After that,

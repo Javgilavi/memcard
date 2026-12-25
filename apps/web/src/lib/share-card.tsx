@@ -310,8 +310,10 @@ export async function renderCard(
  * A card of something a player made. Its tag lets what they take back, or moderators hide, leave
  * the CDN at once (lib/visitor-copies.ts).
  */
-export const renderPlayerCard = (build: (text: CardText) => ReactElement) =>
-  renderCard(build, { "Vercel-Cache-Tag": "player-cards" });
+export const renderPlayerCard = (
+  build: (text: CardText) => ReactElement,
+  headers: Record<string, string> = {},
+) => renderCard(build, { "Vercel-Cache-Tag": "player-cards", ...headers });
 
 /** For an unknown game, save or profile: nothing for the CDN to keep. */
 export const cardNotFound = () => new Response("Not found", { status: 404 });
