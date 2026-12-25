@@ -124,14 +124,15 @@ async function Sessions({
 /**
  * Pages end on a whole day, so a day's entries are never split across pages
  * (`before` is exclusive, hence the day after the cut). A day longer than a
- * page (an import) continues after its last shown entry instead.
+ * page, and the entries without a day, continue after the last shown one instead.
  */
-function paginate<T extends { id: string; day: string }>(entries: T[]) {
+function paginate<T extends { id: string; day: string | null }>(entries: T[]) {
   const firstHidden = entries[PAGE_SIZE];
   if (!firstHidden) return { page: entries, next: undefined };
   const shown = entries.slice(0, PAGE_SIZE);
   const whole = shown.filter((e) => e.day !== firstHidden.day);
-  if (whole.length === 0) return { page: shown, next: `after=${shown[shown.length - 1]?.id}` };
+  if (whole.length === 0) return { page: shown, next: `after=${shown.at(-1)?.id}` };
+  if (firstHidden.day === null) return { page: whole, next: `after=${whole.at(-1)?.id}` };
   const next = new Date(`${firstHidden.day}T00:00:00Z`);
   next.setUTCDate(next.getUTCDate() + 1);
   return { page: whole, next: `before=${next.toISOString().slice(0, 10)}` };

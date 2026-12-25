@@ -34,6 +34,7 @@ import { pushSettings } from "@/lib/push";
 import { firstValues } from "@/lib/search-params";
 import { getPendingVerification, getViewerEmail, requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
+import { countViewerToRate } from "@/lib/to-rate";
 import {
   changeEmailAction,
   changePasswordAction,
@@ -70,17 +71,27 @@ export default async function SettingsPage({
   const social = socialAvailable();
   const digest = digestAvailable();
   const [email, pending] = await Promise.all([getViewerEmail(), getPendingVerification()]);
-  const [profile, accounts, needsPassword, blocked, weeklyEmail, push, assistants, { steam }] =
-    await Promise.all([
-      getProfileByHandle(getDb(), viewer.handle),
-      listConnectedAccounts(getDb(), viewer.id),
-      hasPassword(getDb(), viewer.id),
-      social ? listBlockedUsers(getDb(), viewer.id) : Promise.resolve([]),
-      digest ? getDigestPreference(getDb(), viewer.id) : Promise.resolve(false),
-      pushSettings(viewer.id),
-      listConnectedApps(getDb(), viewer.id),
-      searchParams.then(firstValues),
-    ]);
+  const [
+    profile,
+    accounts,
+    needsPassword,
+    blocked,
+    weeklyEmail,
+    push,
+    assistants,
+    toRate,
+    { steam },
+  ] = await Promise.all([
+    getProfileByHandle(getDb(), viewer.handle),
+    listConnectedAccounts(getDb(), viewer.id),
+    hasPassword(getDb(), viewer.id),
+    social ? listBlockedUsers(getDb(), viewer.id) : Promise.resolve([]),
+    digest ? getDigestPreference(getDb(), viewer.id) : Promise.resolve(false),
+    pushSettings(viewer.id),
+    listConnectedApps(getDb(), viewer.id),
+    countViewerToRate(viewer.id),
+    searchParams.then(firstValues),
+  ]);
   if (!profile) notFound();
   const navGroups: SettingsNavGroup[] = [
     {
@@ -162,6 +173,7 @@ export default async function SettingsPage({
                 accounts={accounts}
                 available={integrationsAvailable()}
                 steamResult={steam ?? null}
+                toRate={toRate}
                 actions={{
                   sync: syncAccountAction,
                   disconnect: disconnectAccountAction,

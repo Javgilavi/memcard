@@ -595,6 +595,35 @@ dialog[open]::backdrop {
   animation: block-pop 260ms var(--ease-spring);
 }
 
+/* The pile of games to rate (RateDeck): the next ones peek out from behind. The one on top drops
+   onto the blocks when it's rated, as if saved there, or slides away when it's skipped. */
+.rate-deck > li {
+  transform-origin: top;
+  transition:
+    transform 340ms var(--ease-out),
+    opacity 200ms linear;
+}
+.rate-deck > [data-depth="0"] {
+  z-index: 3;
+}
+.rate-deck > [data-depth="1"] {
+  z-index: 2;
+  transform: translateY(-10px) scale(0.92);
+}
+.rate-deck > [data-depth="2"] {
+  z-index: 1;
+  transform: translateY(-19px) scale(0.84);
+}
+.rate-deck > [data-depth="-1"] {
+  z-index: 4;
+  opacity: 0;
+  transform: translateX(-70%) rotate(-8deg);
+}
+.rate-deck > [data-depth="-1"][data-rated] {
+  transform: translateY(135%) scale(0.2);
+  transition-delay: 0ms, 140ms;
+}
+
 /* Skeleton shimmer for loading states. */
 @keyframes shimmer {
   to {
@@ -790,6 +819,7 @@ dialog[open]::backdrop {
     animation-duration: 0.01ms !important;
     animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
   ::view-transition-old(*),
   ::view-transition-new(*),

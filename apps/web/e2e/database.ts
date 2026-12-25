@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { applyPlaytime, connectAccount, recordSyncResult } from "@memcard/core";
 import { createDb } from "@memcard/db";
 import { games, users } from "@memcard/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 // The same .env the app reads (CI sets DATABASE_URL itself).
 const rootEnv = new URL("../../../.env", import.meta.url);
@@ -48,6 +48,36 @@ export async function playOnSteam(handle: string, slug: string, minutes: number)
         [{ gameId: game.id, externalGameId: "1", minutesTotal: total, lastPlayedAt: null }],
         at,
       );
+  });
+}
+
+/** Connects a made-up Steam account that has these games, by slug, with the minutes played. */
+export async function ownOnSteam(handle: string, library: Record<string, number>) {
+  await withLocalDb(async (db) => {
+    const [user] = await db.select().from(users).where(eq(users.handle, handle));
+    const owned = await db
+      .select()
+      .from(games)
+      .where(inArray(games.slug, Object.keys(library)));
+    if (!user || owned.length !== Object.keys(library).length)
+      throw new Error(`No player ${handle}, or some of these games: ${Object.keys(library)}`);
+    await connectAccount(db, user.id, {
+      provider: "steam",
+      externalId: `e2e-${handle}`,
+      displayName: `Steam ${handle}`,
+    });
+    await recordSyncResult(db, user.id, "steam", { status: "ok" });
+    await applyPlaytime(
+      db,
+      user.id,
+      "steam",
+      owned.map((game, i) => ({
+        gameId: game.id,
+        externalGameId: String(i),
+        minutesTotal: library[game.slug] ?? 0,
+        lastPlayedAt: new Date("2024-03-01T12:00:00Z"),
+      })),
+    );
   });
 }
 

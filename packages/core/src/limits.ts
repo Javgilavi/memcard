@@ -21,6 +21,8 @@ export const HOURLY_LIMITS = {
   save: 200,
   /** Want to play / playing / shelved statuses. */
   status: 300,
+  /** Ratings given one after another (to-rate.ts), a few seconds each. */
+  rate: 800,
   like: 300,
   /** Following and unfollowing players. */
   follow: 200,

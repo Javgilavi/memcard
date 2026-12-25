@@ -2,12 +2,15 @@ import { formatAverage, formatBlocks, getUserStats, listWrappedYears } from "@me
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { RateNudge } from "@/components/game/rate-nudge";
 import { BarList, ColumnChart, StatTile } from "@/components/profile/stat-charts";
 import { EmptyState } from "@/components/ui/empty-state";
 import Link from "@/components/ui/link";
 import { buttonClass } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { t, tn } from "@/lib/i18n";
+import { getViewer } from "@/lib/session";
+import { countViewerToRate } from "@/lib/to-rate";
 import { loadProfile } from "../../load";
 
 type Props = { params: Promise<{ handle: string }> };
@@ -31,9 +34,10 @@ function continuousYears(rows: { year: number; count: number }[]) {
 export default async function StatsPage({ params }: Props) {
   const profile = await loadProfile((await params).handle);
   if (!profile) notFound();
-  const [stats, wrappedYears] = await Promise.all([
+  const [stats, wrappedYears, toRate] = await Promise.all([
     getUserStats(getDb(), profile.id),
     listWrappedYears(getDb(), profile.id),
+    getViewer().then((viewer) => (viewer?.id === profile.id ? countViewerToRate(viewer.id) : 0)),
   ]);
   const wrappedYear = wrappedYears[0];
   const { totals } = stats;
@@ -85,6 +89,7 @@ export default async function StatsPage({ params }: Props) {
                 hint={tn("stats.ratedHint", totals.rated)}
               />
             </dl>
+            <RateNudge count={toRate} />
             <div className="grid gap-4 md:grid-cols-2">
               <ColumnChart
                 title={t("stats.byYear")}

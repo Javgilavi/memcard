@@ -4,7 +4,8 @@ import type { ConnectedAccountView } from "@memcard/core"; // type-only: erased 
 import { type ReactNode, useActionState, useEffect, useId, useState, useTransition } from "react";
 import type { FormState } from "@/lib/actions";
 import { formatRelative } from "@/lib/format";
-import { t } from "@/lib/i18n";
+import { t, tn } from "@/lib/i18n";
+import Link from "../ui/link";
 import { PasswordInput } from "../ui/password-input";
 import { buttonClass, Input, Select } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
@@ -244,11 +245,14 @@ export function ConnectedAccounts({
   accounts,
   available,
   steamResult,
+  toRate,
   actions,
 }: {
   accounts: ConnectedAccountView[];
   available: { steamSiteKey: boolean; riot: boolean };
   steamResult: string | null;
+  /** Games the player has played and not rated: most of a library that has just arrived. */
+  toRate: number;
   actions: Actions;
 }) {
   const toast = useToast();
@@ -285,6 +289,14 @@ export function ConnectedAccounts({
             <Linked account={steam} provider="steam" actions={actions} />
             {steam.status === "ok" ? (
               <p className="text-sm text-ink-muted">{t("connections.steamSessions")}</p>
+            ) : null}
+            {toRate > 0 ? (
+              <p className="flex flex-wrap items-center justify-between gap-2 border-l-2 border-signal pl-3 text-sm font-semibold">
+                {tn("rate.nudge", toRate)}
+                <Link href="/rate" className={buttonClass("primary", "px-3 py-1.5")}>
+                  {tn("rate.nudgeAction", toRate)}
+                </Link>
+              </p>
             ) : null}
             <SteamKeyForm account={steam} actions={actions} />
           </>

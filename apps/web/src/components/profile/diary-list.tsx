@@ -6,13 +6,16 @@ import { GameCard } from "../game/game-card";
 import { RatingBlocks } from "../game/rating-blocks";
 import { Mono } from "../ui/primitives";
 
-/** Diary timeline: grouped by month, day number in mono down the left. */
+/**
+ * Diary timeline: grouped by month, day number in mono down the left. What was played nobody knows
+ * when (imported without dates) comes last, under a heading of its own.
+ */
 export function DiaryList({ entries, emptyLabel }: { entries: DiaryEntry[]; emptyLabel: string }) {
   if (entries.length === 0) return <p className="text-ink-muted">{emptyLabel}</p>;
 
   const months = new Map<string, DiaryEntry[]>();
   for (const entry of entries) {
-    const key = entry.day.slice(0, 7);
+    const key = entry.day?.slice(0, 7) ?? "";
     months.set(key, [...(months.get(key) ?? []), entry]);
   }
 
@@ -21,14 +24,16 @@ export function DiaryList({ entries, emptyLabel }: { entries: DiaryEntry[]; empt
       {[...months.entries()].map(([month, items]) => (
         <section key={month}>
           <h3 className="mb-2 font-mono text-xs tracking-widest text-ink-muted uppercase">
-            {formatMonth(`${month}-01`)}
+            {month ? formatMonth(`${month}-01`) : t("diary.noDate")}
           </h3>
           <ul className="divide-y divide-line border-y border-line">
             {items.map((entry) => (
               <li key={entry.id} className="flex items-center gap-4 py-2">
-                <span className="w-7 text-right font-mono text-lg text-ink-muted">
-                  {formatDayShort(entry.day)}
-                </span>
+                {entry.day ? (
+                  <span className="w-7 text-right font-mono text-lg text-ink-muted">
+                    {formatDayShort(entry.day)}
+                  </span>
+                ) : null}
                 <GameCard game={entry.game} size="sm" link={false} />
                 <div className="min-w-0 flex-1">
                   <Link

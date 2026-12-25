@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { GameCard } from "@/components/game/game-card";
 import { GameRow } from "@/components/game/game-row";
+import { RateNudge } from "@/components/game/rate-nudge";
 import { SuggestedGame } from "@/components/game/suggested-game";
 import { BrowseTabs } from "@/components/layout/browse-tabs";
 import { FriendsUnderCard } from "@/components/people/friends-playing";
@@ -16,15 +17,17 @@ import { t } from "@/lib/i18n";
 import { requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 import { becauseOf, pickedInRows } from "@/lib/suggestions";
+import { countViewerToRate } from "@/lib/to-rate";
 
 export const metadata: Metadata = { title: t("forYou.title"), robots: { index: false } };
 
 /** Games picked for the player: loved by people they follow, and like the ones they love. */
 export default async function ForYouPage() {
   const viewer = await requireViewer("/for-you");
-  const [loved, similar] = await Promise.all([
+  const [loved, similar, toRate] = await Promise.all([
     gamesFriendsLove(getDb(), viewer.id, { safety: socialAvailable() }),
     pickedInRows(viewer.id),
+    countViewerToRate(viewer.id),
   ]);
   // Each game once: one that friends love goes with them.
   const above = new Set(loved.map(({ game }) => game.id));
@@ -53,6 +56,7 @@ export default async function ForYouPage() {
             <h1 className="text-4xl font-bold">{t("forYou.title")}</h1>
             <p className="mt-1 max-w-2xl text-ink-muted">{t("forYou.lead")}</p>
           </header>
+          {nothing ? null : <RateNudge count={toRate} />}
         </div>
 
         {nothing ? (
@@ -61,8 +65,8 @@ export default async function ForYouPage() {
               title={t("forYou.emptyTitle")}
               body={t("forYou.emptyBody")}
               action={
-                <Link href="/log" className={buttonClass("primary")}>
-                  {t("log.cta")}
+                <Link href={toRate > 0 ? "/rate" : "/log"} className={buttonClass("primary")}>
+                  {toRate > 0 ? t("rate.title") : t("log.cta")}
                 </Link>
               }
             />
