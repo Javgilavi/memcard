@@ -361,7 +361,8 @@ describe("suggestions of games to come", () => {
     await logSave(db, ana.id, { gameId: spire.id, status: "finished", rating: 10 });
     const coming = { firstReleasedOn: "2027-03-26", popularity: 0 };
     const next = await game("Next one", "deckbuilder roguelike", coming);
-    await game("Some day", "deckbuilder roguelike sci-fi", {
+    // Far less alike: how alike two are changes a little from day to day, and by their ids.
+    await game("Some day", "deckbuilder sci-fi 2d", {
       ...coming,
       firstReleasedOn: "2027-12-31",
     });
