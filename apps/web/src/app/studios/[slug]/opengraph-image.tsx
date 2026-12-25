@@ -1,9 +1,10 @@
 import { listStudioGames } from "@memcard/core";
 import { getDb } from "@memcard/db";
+import { groupFacts } from "@/components/game/group-header";
 import { renderGamesCard } from "@/lib/games-card";
 import { t } from "@/lib/i18n";
 import { CARD_SIZE, cardNotFound } from "@/lib/share-card";
-import { loadStudio, studioFacts } from "./load";
+import { loadStudio } from "./load";
 
 export const size = CARD_SIZE;
 export const contentType = "image/png";
@@ -16,7 +17,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   return renderGamesCard({
     title: studio.name,
     plainTitle: studio.slug,
-    line: studioFacts(studio),
+    line: groupFacts(studio),
     games: await listStudioGames(getDb(), studio.id, { limit: 40 }),
   });
 }

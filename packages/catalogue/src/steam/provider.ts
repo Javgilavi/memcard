@@ -1,3 +1,4 @@
+import { slugify, studioSlug } from "../slug.ts";
 import { tagRef } from "../tags.ts";
 import type { CatalogueGame, GameProvider, NamedRef, TagRef } from "../types.ts";
 import { type SteamItem, SteamStoreClient, steamAssetUrl } from "./client.ts";
@@ -81,15 +82,7 @@ export function isSuitableSteamItem(item: SteamItem, tagNames?: string[]) {
   return Boolean(item.assets?.library_capsule || item.assets?.library_capsule_2x);
 }
 
-function slugify(text: string) {
-  return text
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-}
-
-const ref = (name: string): NamedRef => ({ slug: slugify(name), name });
+const ref = (name: string): NamedRef => ({ slug: studioSlug(name), name });
 
 /** An item's user tags as names, most voted first. */
 export function tagNamesOf(item: SteamItem, tagNames: Map<number, string>): string[] {

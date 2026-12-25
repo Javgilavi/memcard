@@ -1,29 +1,28 @@
 import {
   countPlayedOfStudio,
+  GROUP_SORTS,
+  type GroupSort,
   listPlayedAmong,
   listStudioGames,
   STUDIO_ROLES,
-  STUDIO_SORTS,
   type Studio,
   type StudioRole,
-  type StudioSort,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { GameGrid } from "@/components/game/game-card";
+import { GroupHeader } from "@/components/game/group-header";
 import { PlayedBar } from "@/components/game/played";
 import { StartYours } from "@/components/profile/start-yours";
 import { Pager } from "@/components/ui/pager";
-import { Mono } from "@/components/ui/primitives";
-import { ShareButton } from "@/components/ui/share-button";
 import { TabNav } from "@/components/ui/tab-nav";
 import { PageTransition } from "@/components/ui/transitions";
 import { type MessageKey, t } from "@/lib/i18n";
-import { firstValues } from "@/lib/search-params";
+import { firstValues, pageNumber } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
 import { openGraphBase } from "@/lib/site";
-import { loadStudio, studioFacts } from "./load";
+import { loadStudio } from "./load";
 
 type Search = { as?: string; sort?: string; page?: string };
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Search> };
@@ -34,7 +33,7 @@ const ROLE_LABELS: Record<StudioRole, MessageKey> = {
   developer: "studios.made",
   publisher: "studios.published",
 };
-const SORT_LABELS: Record<StudioSort, MessageKey> = {
+const SORT_LABELS: Record<GroupSort, MessageKey> = {
   popular: "studios.popular",
   newest: "studios.newest",
   oldest: "studios.oldest",
@@ -61,12 +60,12 @@ export default async function StudioPage({ params, searchParams }: Props) {
   if (!studio) notFound();
   const query = firstValues(await searchParams);
   const role = STUDIO_ROLES.find((known) => known === query.as);
-  const sort = STUDIO_SORTS.find((known) => known === query.sort) ?? "popular";
-  const page = Math.max(1, Math.min(1000, Math.trunc(Number(query.page)) || 1));
+  const sort = GROUP_SORTS.find((known) => known === query.sort) ?? "popular";
+  const page = pageNumber(query.page);
   const total = role === "developer" ? studio.made : role ? studio.published : studio.games;
   const offset = (page - 1) * PAGE_SIZE;
 
-  const href = (next: { as?: StudioRole; sort?: StudioSort; page?: number }) => {
+  const href = (next: { as?: StudioRole; sort?: GroupSort; page?: number }) => {
     const wanted = new URLSearchParams();
     if (next.as) wanted.set("as", next.as);
     if (next.sort && next.sort !== "popular") wanted.set("sort", next.sort);
@@ -100,18 +99,12 @@ export default async function StudioPage({ params, searchParams }: Props) {
   return (
     <PageTransition>
       <article className="space-y-6">
-        <header className="flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <p className="font-mono text-xs tracking-widest text-signal-text uppercase">
-              {t("studios.kicker")}
-            </p>
-            <h1 className="font-game text-4xl font-semibold tracking-tight break-words sm:text-5xl">
-              {studio.name}
-            </h1>
-            <Mono className="mt-1 block">{studioFacts(studio)}</Mono>
-          </div>
-          <ShareButton path={pathOf(studio)} text={t("studios.metaTitle", { name: studio.name })} />
-        </header>
+        <GroupHeader
+          kicker={t("studios.kicker")}
+          group={studio}
+          path={pathOf(studio)}
+          shareText={t("studios.metaTitle", { name: studio.name })}
+        />
         {count && total > 1 ? <PlayedBar count={count} total={total} /> : null}
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           {roles.length > 0 ? (
@@ -137,7 +130,7 @@ export default async function StudioPage({ params, searchParams }: Props) {
             <TabNav
               label={t("studios.sortLabel")}
               variant="pill"
-              items={STUDIO_SORTS.map((by) => ({
+              items={GROUP_SORTS.map((by) => ({
                 href: href({ as: role, sort: by }),
                 label: t(SORT_LABELS[by]),
                 active: by === sort,

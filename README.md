@@ -44,6 +44,7 @@ finish date.
 - **Your games by rating:** a tier list that makes itself, with a picture to share.
 - **Taste match:** how close your ratings are to someone else's, what you both love, what you don't agree
   on and what to play next. Your own link lets a friend find out in a minute.
+- **Series:** all of The Legend of Zelda in order, what's next, and how many you've played.
 - **Studios:** everything a developer or publisher has out, and how many of those games you've played;
   shelves by other players tell you too.
 - **A goal for the year:** say how many games you want to finish, and a memory card fills with
@@ -170,7 +171,8 @@ Then create the database and load the games:
 pnpm bootstrap             # starts Postgres in Docker, creates the tables, imports 169 curated games
 pnpm catalogue:discover    # optional: ~700 popular games from Steam's charts (about 15 seconds)
 pnpm catalogue:wikidata    # optional: every known video game, ~175,000 (about 3 minutes)
-pnpm catalogue:covers      # then: cover art and labels from Steam (~20 minutes for all; --limit 5000 to try)
+pnpm catalogue:series      # then: which of them belong to a series (seconds)
+pnpm catalogue:covers      # and: cover art and labels from Steam (~20 minutes for all; --limit 5000 to try)
 ```
 
 ### 3. Start it
@@ -230,6 +232,7 @@ Stop it with `Ctrl + C`. Next time, start Docker, then `pnpm dev` is all you nee
 | `pnpm db:size` / `pnpm db:compact` | The database's size and largest tables / give back the space dead rows hold |
 | `pnpm catalogue:discover` | Popular games from Steam's charts (no key; nightly in the worker) |
 | `pnpm catalogue:wikidata` | Every video game in Wikidata, ~175,000 (no key; weekly in the worker) |
+| `pnpm catalogue:series` | Which games belong to a series, from Wikidata (no key; weekly in the worker) |
 | `pnpm catalogue:covers` | Cover art, summaries and labels from Steam for games without them (`--limit N`) |
 | `pnpm catalogue:releases` | When the games to come are out, from Steam (no key; daily in the worker) |
 | `pnpm catalogue:import` | Import from IGDB when `TWITCH_CLIENT_ID`/`SECRET` are set, else the seed |

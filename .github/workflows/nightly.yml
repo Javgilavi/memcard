@@ -1,7 +1,8 @@
 name: Nightly
 
 # Things that can break without anyone pushing: Steam's public endpoints
-# changing shape, new vulnerabilities in dependencies, flaky tests.
+# changing shape, new vulnerabilities in dependencies, flaky tests. By hand, it
+# also tries a branch against the real sources: gh workflow run nightly.yml --ref <branch>
 on:
   schedule:
     - cron: "0 5 * * *"
@@ -49,6 +50,22 @@ jobs:
           echo "Steam games: $steam, with covers: $covers, tagged games: $tagged"
           if [ "$steam" -lt 300 ] || [ "$covers" -lt 300 ]; then
             echo "::error::Steam discovery returned too few games — an endpoint may have changed. See packages/catalogue/src/steam."
+            exit 1
+          fi
+      # To try a change to Wikidata's queries before it goes live. Not every night: catalogue.yml asks
+      # them on Sundays, and says so if they fail, and it's a university's server that answers.
+      - name: Games and series from Wikidata (live, only when run by hand)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          pnpm catalogue:wikidata --min-sitelinks 15
+          pnpm catalogue:series
+          count() { PGPASSWORD=memcard psql -h localhost -p 5433 -U memcard -d memcard -tAc "$1"; }
+          games=$(count "select count(*) from game_external_ids where provider = 'wikidata'")
+          series=$(count "select count(*) from series")
+          zelda=$(count "select count(*) from game_series g join series s on s.id = g.series_id where s.slug = 'the-legend-of-zelda'")
+          echo "Games: $games, series: $series, of The Legend of Zelda: $zelda"
+          if [ "$games" -lt 1000 ] || [ "$series" -lt 100 ] || [ "$zelda" -lt 10 ]; then
+            echo "::error::Wikidata returned too little. See packages/catalogue/src/wikidata."
             exit 1
           fi
 

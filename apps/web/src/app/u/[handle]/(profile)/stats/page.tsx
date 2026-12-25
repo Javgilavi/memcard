@@ -132,6 +132,17 @@ export default async function StatsPage({ params }: Props) {
                   data={stats.byPlatform.map((p) => ({ label: p.name, value: p.count }))}
                 />
               ) : null}
+              {stats.bySeries.length > 0 ? (
+                <BarList
+                  title={t("stats.bySeries")}
+                  unit={t("stats.unitGames")}
+                  data={stats.bySeries.map((series) => ({
+                    label: series.name,
+                    value: series.played,
+                    href: `/series/${series.slug}`,
+                  }))}
+                />
+              ) : null}
               {stats.byStudio.length > 0 ? (
                 <BarList
                   title={t("stats.byStudio")}

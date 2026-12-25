@@ -1,44 +1,33 @@
 import type { DbOrTx } from "@memcard/db";
-import { companies, gameCompanies, gameStats, games } from "@memcard/db/schema";
-import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
-import { browseOrder, listed } from "./browse.ts";
-import { type GameSummary, isOut, normalizeSearchText, summaryColumns } from "./games.ts";
+import { companies, gameCompanies, games } from "@memcard/db/schema";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { listed } from "./browse.ts";
+import {
+  countGames,
+  type GroupBrief,
+  type GroupSort,
+  type GroupYears,
+  groupYears,
+  listGroupGames,
+  searchGroups,
+} from "./game-groups.ts";
 import { countPlayed, playedGames } from "./played.ts";
 
-/**
- * A studio is anyone credited on a game: who made it (developer) or brought it out (publisher).
- * Their pages show every game we know of, cover art or not: whoever counts how many they've played
- * needs them all. DLC and expansions are part of their game, like everywhere else.
- */
+/** A studio is anyone credited on a game: who made it (developer) or brought it out (publisher). */
 
 export const STUDIO_ROLES = ["developer", "publisher"] as const;
 export type StudioRole = (typeof STUDIO_ROLES)[number];
 
-export const STUDIO_SORTS = ["popular", "newest", "oldest"] as const;
-export type StudioSort = (typeof STUDIO_SORTS)[number];
-
-export interface StudioBrief {
-  slug: string;
-  name: string;
-  /** Games they're credited on. One they both made and brought out counts once. */
-  games: number;
-}
-
-export interface Studio extends StudioBrief {
+/** `games` are those they're credited on. One they both made and brought out counts once. */
+export interface Studio extends GroupBrief, GroupYears {
   id: string;
   /** Of those, the ones they made and the ones they brought out. */
   made: number;
   published: number;
-  /** The years their first and last games came out, when we know any date. */
-  from: number | null;
-  to: number | null;
 }
 
-const countGames = sql<number>`(count(distinct ${games.id}))::int`;
 const countAs = (role: StudioRole) =>
   sql<number>`(count(distinct ${games.id}) filter (where ${gameCompanies.role} = ${role}))::int`;
-const yearOut = (of: "min" | "max") => sql<number | null>`extract(year from ${sql.raw(of)}(
-  ${games.firstReleasedOn}) filter (where ${isOut}))::int`;
 
 /** A studio by the last part of its address, or null when there's none with a game to show. */
 export async function getStudio(db: DbOrTx, slug: string): Promise<Studio | null> {
@@ -50,8 +39,7 @@ export async function getStudio(db: DbOrTx, slug: string): Promise<Studio | null
       games: countGames,
       made: countAs("developer"),
       published: countAs("publisher"),
-      from: yearOut("min"),
-      to: yearOut("max"),
+      ...groupYears,
     })
     .from(companies)
     .innerJoin(gameCompanies, eq(gameCompanies.companyId, companies.id))
@@ -71,25 +59,15 @@ const gamesOf = (studioId: string, role?: StudioRole) => sql`
    )}`;
 
 /** A studio's games, a page at a time. */
-export async function listStudioGames(
+export const listStudioGames = (
   db: DbOrTx,
   studioId: string,
   {
     role,
     sort = "popular",
-    limit = 60,
-    offset = 0,
-  }: { role?: StudioRole; sort?: StudioSort; limit?: number; offset?: number } = {},
-): Promise<GameSummary[]> {
-  return db
-    .select(summaryColumns)
-    .from(games)
-    .leftJoin(gameStats, eq(gameStats.gameId, games.id))
-    .where(sql`${games.id} in (${gamesOf(studioId, role)})`)
-    .orderBy(...browseOrder(sort), asc(games.id))
-    .limit(limit)
-    .offset(offset);
-}
+    ...page
+  }: { role?: StudioRole; sort?: GroupSort; limit?: number; offset?: number } = {},
+) => listGroupGames(db, gamesOf(studioId, role), { sort, ...page });
 
 /** How many of a studio's games a player has played, and what they think of them. */
 export const countPlayedOfStudio = (
@@ -99,44 +77,20 @@ export const countPlayedOfStudio = (
   role?: StudioRole,
 ) => countPlayed(db, userId, gamesOf(studioId, role));
 
-/**
- * Studios by name, the closest first. Any word of it will do ("software" finds FromSoftware's
- * neighbours id Software and Bethesda Softworks), and spaces don't matter: "from software" is
- * FromSoftware.
- */
-export async function searchStudios(db: DbOrTx, query: string, limit = 4): Promise<StudioBrief[]> {
-  // As in the end of an address, where names are plain letters and dashes.
-  const text = normalizeSearchText(query.slice(0, 100))
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-  if (text.length < 2) return [];
-  const joined = text.replaceAll("-", "");
-  const name = sql`replace(${companies.slug}, '-', '')`;
-  const exact = desc(sql`${name} = ${joined}`);
-  // Thousands are called something with "studio" or "games": counting is for the closest few.
-  const close = db
-    .select({ id: companies.id })
-    .from(companies)
-    .where(or(sql`${name} like ${`${joined}%`}`, sql`${companies.slug} like ${`%-${text}%`}`))
-    .orderBy(exact, sql`length(${companies.slug})`, companies.slug)
-    .limit(200);
-  return db
-    .select({ slug: companies.slug, name: companies.name, games: countGames })
-    .from(companies)
-    .innerJoin(gameCompanies, eq(gameCompanies.companyId, companies.id))
-    .innerJoin(games, and(eq(games.id, gameCompanies.gameId), listed))
-    .where(inArray(companies.id, close))
-    .groupBy(companies.id)
-    .orderBy(exact, desc(countGames), asc(companies.name))
-    .limit(limit);
-}
+/** Studios by any word of their name, the closest first. */
+export const searchStudios = (db: DbOrTx, query: string, limit = 4) =>
+  searchGroups(
+    db,
+    {
+      groups: sql`${companies}`,
+      members: sql`select game_id, company_id as group_id from ${gameCompanies}`,
+    },
+    query,
+    limit,
+  );
 
 /** Who made most of the games a player has played. One game alone says nothing. */
-export async function listTopStudios(
-  db: DbOrTx,
-  userId: string,
-  limit = 8,
-): Promise<StudioBrief[]> {
+export async function listTopStudios(db: DbOrTx, userId: string, limit = 8): Promise<GroupBrief[]> {
   return db
     .select({ slug: companies.slug, name: companies.name, games: countGames })
     .from(sql`${playedGames(userId)} mine`)

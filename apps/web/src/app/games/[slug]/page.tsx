@@ -1,6 +1,7 @@
 import {
   formatAverage,
   friendsOnGame,
+  type GameSummary,
   genreStyle,
   getCommentCounts,
   getGameBySlug,
@@ -10,8 +11,12 @@ import {
   listCommunityThreads,
   listGameReviews,
   listListsWithGame,
+  listPlayedAmong,
   listRecommenders,
+  listRestOfSeries,
+  listSeriesOf,
   listUserSavesForGame,
+  type SeriesBrief,
   storeLinksFor,
 } from "@memcard/core";
 import { onlyYear } from "@memcard/core/release-dates";
@@ -24,10 +29,11 @@ import { CoverImage } from "@/components/game/cover-image";
 import { GameCard, GameCover } from "@/components/game/game-card";
 import { GameLabels } from "@/components/game/game-labels";
 import { GameRow } from "@/components/game/game-row";
+import { GroupLinks } from "@/components/game/group-links";
 import { RatingBlocks, RatingHistogram } from "@/components/game/rating-blocks";
+import { SeriesRow } from "@/components/game/series-row";
 import { StatusPicker } from "@/components/game/status-picker";
 import { StoreLinks } from "@/components/game/store-links";
-import { StudioLinks } from "@/components/game/studio-links";
 import { WikipediaIntro } from "@/components/game/wikipedia-intro";
 import { AddToList } from "@/components/list/add-to-list";
 import { gameCount } from "@/components/list/list-card";
@@ -79,12 +85,46 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-async function SimilarGames({ gameId }: { gameId: string }) {
-  // The page is fine without them, and visitors' copies of it are kept for a day.
-  const similar = await similarGames(gameId).catch((error) => {
-    console.error("Finding similar games failed:", error);
+/** The page is fine without these games, and visitors' copies of it are kept for a day. */
+const orNone = (games: Promise<GameSummary[]>) =>
+  games.catch((error): GameSummary[] => {
+    console.error("Finding more games for a game's page failed:", error);
     return [];
   });
+
+/** The rest of its closest series, then games like it that aren't in that row. */
+async function MoreGames({
+  gameId,
+  series,
+  editions,
+  viewerId,
+}: {
+  gameId: string;
+  series: SeriesBrief | undefined;
+  /** Its own editions, already on the page. */
+  editions: { id: string }[];
+  viewerId: string | undefined;
+}) {
+  const db = getDb();
+  const found = series ? await orNone(listRestOfSeries(db, series.id, gameId)) : [];
+  const rest = found.filter(({ id }) => !editions.some((edition) => edition.id === id));
+  const ids = rest.map((game) => game.id);
+  const played = viewerId ? await listPlayedAmong(db, viewerId, ids) : undefined;
+  return (
+    <>
+      {series ? (
+        <SeriesRow series={series} games={rest} played={played} today={todayIso()} />
+      ) : null}
+      {/* Finding these takes longer. */}
+      <Suspense>
+        <SimilarGames gameId={gameId} without={ids} />
+      </Suspense>
+    </>
+  );
+}
+
+async function SimilarGames({ gameId, without }: { gameId: string; without: string[] }) {
+  const similar = await orNone(similarGames(gameId, without));
   return similar.length > 0 ? (
     <GameRow title={t("game.similar")}>
       {similar.map((g) => (
@@ -104,7 +144,7 @@ export default async function GamePage({ params }: Props) {
   const db = getDb();
   const social = socialAvailable();
   const { stats } = game;
-  const [reviews, mySaves, myStatus, community, reviewLocked, friends] = await Promise.all([
+  const [reviews, mySaves, myStatus, community, reviewLocked, friends, series] = await Promise.all([
     listGameReviews(db, game.id, { limit: 10, viewerId: viewer?.id, safety: social }),
     viewer ? listUserSavesForGame(db, viewer.id, game.id) : Promise.resolve([]),
     viewer ? getStatus(db, viewer.id, game.id) : Promise.resolve(null),
@@ -113,6 +153,7 @@ export default async function GamePage({ params }: Props) {
       : Promise.resolve(null),
     viewer ? reviewLock() : Promise.resolve(null),
     viewer ? friendsOnGame(db, viewer.id, game.id, { safety: social }) : Promise.resolve([]),
+    listSeriesOf(db, game.id),
   ]);
   // Said until they've played it: from then on it's their own rating that counts.
   const unplayed =
@@ -208,7 +249,7 @@ export default async function GamePage({ params }: Props) {
                       ? t("game.comesOutIn", { year: formatYear(released) })
                       : t("game.comesOut", { date: formatDate(released) })}
                   {game.developers.length > 0 ? " · " : null}
-                  <StudioLinks studios={game.developers} />
+                  <GroupLinks base="/studios" groups={game.developers} />
                 </p>
               </header>
 
@@ -466,11 +507,19 @@ export default async function GamePage({ params }: Props) {
                   </dd>
                 </div>
               ) : null}
+              {series.length > 0 ? (
+                <div>
+                  <dt className="font-mono text-xs text-ink-muted">{t("game.series")}</dt>
+                  <dd>
+                    <GroupLinks base="/series" groups={series} />
+                  </dd>
+                </div>
+              ) : null}
               {game.developers.length > 0 ? (
                 <div>
                   <dt className="font-mono text-xs text-ink-muted">{t("game.developer")}</dt>
                   <dd>
-                    <StudioLinks studios={game.developers} />
+                    <GroupLinks base="/studios" groups={game.developers} />
                   </dd>
                 </div>
               ) : null}
@@ -478,7 +527,7 @@ export default async function GamePage({ params }: Props) {
                 <div>
                   <dt className="font-mono text-xs text-ink-muted">{t("game.publisher")}</dt>
                   <dd>
-                    <StudioLinks studios={game.publishers} />
+                    <GroupLinks base="/studios" groups={game.publishers} />
                   </dd>
                 </div>
               ) : null}
@@ -524,9 +573,13 @@ export default async function GamePage({ params }: Props) {
           </GameRow>
         ) : null}
 
-        {/* Streams in: finding these takes longer than the rest of the page. */}
         <Suspense>
-          <SimilarGames gameId={game.id} />
+          <MoreGames
+            gameId={game.id}
+            series={series[0]}
+            editions={game.related}
+            viewerId={viewer?.id}
+          />
         </Suspense>
       </article>
     </PageTransition>

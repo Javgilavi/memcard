@@ -5,7 +5,15 @@ import { coverSources } from "../src/lib/cover-image";
  * What one visit costs the host. The free plan counts function runs and resized pictures, and pauses
  * the site when either runs out, so a page must not ask for more than it needs.
  */
-for (const path of ["/", "/games", "/games/hades", "/releases", "/shelves", "/community"]) {
+for (const path of [
+  "/",
+  "/games",
+  "/games/hades",
+  "/releases",
+  "/series/dark-souls",
+  "/shelves",
+  "/community",
+]) {
   test(`${path} asks the server for one page, not for every link on it`, async ({ page }) => {
     const prefetches: string[] = [];
     const resized: string[] = [];

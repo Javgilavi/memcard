@@ -20,7 +20,7 @@ import { TabNav } from "@/components/ui/tab-nav";
 import { PageTransition } from "@/components/ui/transitions";
 import { todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
-import { firstValues } from "@/lib/search-params";
+import { firstValues, pageNumber } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
 import { loadProfile } from "../../load";
 
@@ -52,7 +52,7 @@ export default async function QueuePage({ params, searchParams }: Props) {
   const status = statusSchema.catch("queued").parse(query.status);
   const sort = SORTS.find((s) => s.value === query.sort)?.value ?? "added";
   const search = (query.q ?? "").trim().slice(0, 60);
-  const page = Math.max(1, Math.min(1000, Math.trunc(Number(query.page)) || 1));
+  const page = pageNumber(query.page);
   const offset = (page - 1) * PAGE_SIZE;
   const [found, counts, viewer] = await Promise.all([
     // One more than fits, to know whether there's another page.

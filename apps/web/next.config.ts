@@ -34,6 +34,7 @@ const VISITOR_PAGES = [
   { source: "/games", fresh: 6 * HOUR, stale: DAY, tags: "browse" },
   { source: "/games/:slug([^/.]+)", fresh: DAY, stale: DAY, tags: "game-pages,game-:slug" },
   // Nothing players wrote in these: they only change with the catalogue.
+  { source: "/series/:slug([^/.]+)", fresh: DAY, stale: DAY, tags: "series" },
   { source: "/studios/:slug([^/.]+)", fresh: DAY, stale: DAY, tags: "studios" },
   { source: "/releases", fresh: 6 * HOUR, stale: DAY, tags: "releases" },
   { source: "/releases/:month(\\d{4}-\\d{2})", fresh: DAY, stale: DAY, tags: "releases" },

@@ -5,7 +5,6 @@ import {
   listMostAwaited,
   listStatusesSince,
   parseMonth,
-  type Suggestion,
   suggestToCome,
   utcDay,
 } from "@memcard/core";
@@ -39,12 +38,12 @@ export const metadata: Metadata = {
   openGraph: { ...openGraphBase, title, description, url: "/releases" },
 };
 
-/** Fewer than these don't make a row. */
+/** Fewer than these don't make a row, unless one is the next of a series the player plays. */
 const FEW = 3;
 
 /**
- * The release calendar: the games to come that are most like the ones the player loves, those
- * people wait for most, then what's next, day by day.
+ * The release calendar: the next games of the series the player plays and those most like the ones
+ * they love, those people wait for most, then what's next, day by day.
  */
 export default async function ReleasesPage({ searchParams }: { searchParams: Promise<Search> }) {
   const today = utcDay();
@@ -62,8 +61,9 @@ export default async function ReleasesPage({ searchParams }: { searchParams: Pro
     viewer ? listStatusesSince(db, viewer.id, today) : null,
     viewer
       ? suggestToCome(db, viewer.id, today, { limit: 12, safety: socialAvailable() })
-      : Promise.resolve<Suggestion[]>([]),
+      : Promise.resolve([]),
   ]);
+  const hasPicked = picked.length >= FEW || picked.some((pick) => "series" in pick);
   const byMonth = new Map<string, GameSummary[]>();
   for (const game of next) {
     const its = game.firstReleasedOn?.slice(0, 7) ?? "";
@@ -79,13 +79,15 @@ export default async function ReleasesPage({ searchParams }: { searchParams: Pro
       current={null}
       today={today}
     >
-      {picked.length >= FEW ? (
+      {hasPicked ? (
         <GameRow title={t("forYou.homeTitle")}>
-          {picked.map(({ game, because }, i) => (
+          {picked.map(({ game, ...why }, i) => (
             <li key={game.id} className="flex w-32 shrink-0 snap-start flex-col sm:w-36">
               <GameToCome game={game} wishes={wishes} size="md" eager={i < 7}>
                 <p className="mt-1 line-clamp-2 text-center text-xs text-ink-muted">
-                  {becauseOf(because)}
+                  {"series" in why
+                    ? t("calendar.nextIn", { series: why.series.name })
+                    : becauseOf(why.because)}
                 </p>
               </GameToCome>
             </li>
@@ -96,12 +98,7 @@ export default async function ReleasesPage({ searchParams }: { searchParams: Pro
         <GameRow title={t("calendar.awaited")}>
           {awaited.map((game, i) => (
             <li key={game.id} className="w-32 shrink-0 snap-start sm:w-36">
-              <GameToCome
-                game={game}
-                wishes={wishes}
-                size="md"
-                eager={picked.length < FEW && i < 7}
-              />
+              <GameToCome game={game} wishes={wishes} size="md" eager={!hasPicked && i < 7} />
             </li>
           ))}
         </GameRow>

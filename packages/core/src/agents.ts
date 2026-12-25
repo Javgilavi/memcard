@@ -4,6 +4,7 @@ import { getGameBySlug } from "./games.ts";
 import { onlyYear } from "./release-dates.ts";
 import type { SafetyOptions } from "./safety.ts";
 import { listGameReviews } from "./saves.ts";
+import { listSeriesOf } from "./series.ts";
 import { type AlikeOption, listSimilarGames } from "./similar.ts";
 import { storeLinksFor } from "./stores.ts";
 
@@ -23,6 +24,8 @@ export interface AgentGame {
   kind: string;
   developers: string[];
   publishers: string[];
+  /** The series it's part of, the closest first. */
+  series: string[];
   platforms: string[];
   genres: string[];
   labels: { category: string; name: string }[];
@@ -63,13 +66,14 @@ export async function describeGameForAgents(
   const game = await getGameBySlug(db, slug);
   if (!game) return null;
   const date = game.firstReleasedOn;
-  const [reviews, similar] = await Promise.all([
+  const [reviews, similar, series] = await Promise.all([
     listGameReviews(db, game.id, {
       limit: options.reviews ?? 5,
       viewerId: options.viewerId,
       safety: options.safety,
     }),
     listSimilarGames(db, game.id, { limit: 6, findAlike: options.findAlike }),
+    listSeriesOf(db, game.id),
   ]);
   return {
     slug: game.slug,
@@ -80,6 +84,7 @@ export async function describeGameForAgents(
     kind: game.kind,
     developers: game.developers.map((d) => d.name),
     publishers: game.publishers.map((p) => p.name),
+    series: series.map((s) => s.name),
     platforms: game.platforms.map((p) => p.name),
     genres: game.genres.map((g) => g.name),
     labels: game.tags.map((t) => ({ category: t.category, name: t.name })),
@@ -117,6 +122,7 @@ export function agentGameMarkdown(game: AgentGame, origin: string) {
     [game.upcoming ? "Comes out" : "Released", game.releasedOn ?? ""],
     ["Developer", game.developers.join(", ")],
     ["Publisher", game.publishers.join(", ")],
+    ["Series", game.series.join(", ")],
     ["Platforms", game.platforms.join(", ")],
     ["Genres", game.genres.join(", ")],
     [

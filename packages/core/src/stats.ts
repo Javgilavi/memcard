@@ -13,6 +13,7 @@ import {
 } from "@memcard/db/schema";
 import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import { reviewShown, type SafetyOptions, shownReview } from "./safety.ts";
+import { listTopSeries } from "./series.ts";
 import { listTopStudios } from "./studios.ts";
 
 /**
@@ -127,8 +128,8 @@ export async function getUserCounts(db: DbOrTx, userId: string, options: SafetyO
 /** Everything the personal stats page shows, computed from the user's saves and sessions. */
 export async function getUserStats(db: DbOrTx, userId: string) {
   const playedYear = sql<number>`extract(year from coalesce(${saves.finishedOn}, ${saves.startedOn}, ${saves.createdAt}::date))::int`;
-  const [totalsRow, minutesRow, byYear, byPlatform, byGenre, byStudio, ratings] = await Promise.all(
-    [
+  const [totalsRow, minutesRow, byYear, byPlatform, byGenre, bySeries, byStudio, ratings] =
+    await Promise.all([
       db
         .select({
           saves: count(),
@@ -183,14 +184,14 @@ export async function getUserStats(db: DbOrTx, userId: string) {
         .groupBy(genres.id)
         .orderBy(desc(count()), asc(genres.name))
         .limit(8),
+      listTopSeries(db, userId),
       listTopStudios(db, userId),
       db
         .select({ rating: saves.rating, count: count() })
         .from(saves)
         .where(sql`${saves.userId} = ${userId} and ${saves.rating} is not null`)
         .groupBy(saves.rating),
-    ],
-  );
+    ]);
   const histogram = Array.from(
     { length: 10 },
     (_, i) => ratings.find((r) => r.rating === i + 1)?.count ?? 0,
@@ -208,6 +209,7 @@ export async function getUserStats(db: DbOrTx, userId: string) {
     byYear,
     byPlatform,
     byGenre,
+    bySeries,
     byStudio,
     histogram,
   };

@@ -1,6 +1,7 @@
 import { genreStyle } from "@memcard/core/genres";
 import { type CSSProperties, type ReactNode, ViewTransition } from "react";
 import { t } from "@/lib/i18n";
+import { titleWithin } from "@/lib/title-within";
 import { CoverImage } from "./cover-image";
 import { MorphLink } from "./morph-link";
 import { PlayedMark } from "./played";
@@ -189,7 +190,8 @@ const widths = {
  * with title, genre and year. Clicking it morphs the card into the game
  * page's cover (see MorphLink). Pass `eager` for cards visible on first paint.
  * The small ones (`tile` fills its cell of a dense grid), those in the pile to rate (RateDeck) and
- * those to pick from (PickPlayed) go without the label. `mark` goes on a corner of the art.
+ * those to pick from (PickPlayed) go without the label. `mark` goes on a corner of the art. Among
+ * other games of its series, `within` is the series' name, which its label needn't repeat.
  */
 export function GameCard({
   game,
@@ -198,6 +200,7 @@ export function GameCard({
   showStore = true,
   eager = false,
   mark,
+  within,
 }: {
   game: CardGame;
   size?: keyof typeof widths;
@@ -205,10 +208,12 @@ export function GameCard({
   showStore?: boolean;
   eager?: boolean;
   mark?: ReactNode;
+  within?: string;
 }) {
   const frame = frameFor(game);
   const small = size === "sm" || size === "tile";
   const label = !small && size !== "pile" && size !== "pick";
+  const { start, rest } = titleWithin(game.title, within);
   const body = (
     <div
       className={`relative ${frame.className} ${small ? "notch-sm p-[3px]" : `notch p-[7px] ${label ? "pb-0" : ""}`}`}
@@ -226,7 +231,10 @@ export function GameCard({
       </div>
       {label ? (
         <div className="px-0.5 pt-2 pb-2">
-          <span className="block truncate font-game text-[15px] leading-tight">{game.title}</span>
+          <span className="flex font-game text-[15px] leading-tight">
+            {start ? <span className="min-w-0 truncate whitespace-pre">{start}</span> : null}
+            <span className="max-w-full shrink-0 truncate">{rest}</span>
+          </span>
           <span className="mt-0.5 block truncate font-mono text-[10px] tracking-tight">
             {metaLine(game, frame.genre)}
           </span>
@@ -316,16 +324,18 @@ const EAGER_CARDS = 12;
 
 /**
  * `played` is what the reader has played of them, by id, with their ratings: those get a mark.
- * Those that came or come out after `datesAfter` say when.
+ * Those that came or come out after `datesAfter` say when. `within` is the series they're all in.
  */
 export function GameGrid({
   games,
   played,
   datesAfter,
+  within,
 }: {
   games: (CardGame & { id: string })[];
   played?: Map<string, number | null>;
   datesAfter?: string;
+  within?: string;
 }) {
   return (
     <ul className="appear grid grid-cols-2 gap-4 min-[420px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
@@ -336,6 +346,7 @@ export function GameGrid({
             size="fill"
             eager={i < EAGER_CARDS}
             mark={played?.has(g.id) ? <PlayedMark rating={played.get(g.id) ?? null} /> : null}
+            within={within}
           />
           {datesAfter && g.firstReleasedOn && g.firstReleasedOn > datesAfter ? (
             <ReleaseDay date={g.firstReleasedOn} />

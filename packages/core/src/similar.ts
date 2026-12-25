@@ -176,11 +176,15 @@ export function compareWith(known: KnownGame[]): FindAlike {
 /** `compareWith` the best-known games there are now, for callers that didn't keep them. */
 export const readyToCompare = async (db: DbOrTx) => compareWith(await listKnownGames(db));
 
-/** The games most like this one, best match first, as cards. */
+/** The games most like this one, best match first, as cards. `without` some, say those shown already. */
 export async function listSimilarGames(
   db: DbOrTx,
   gameId: string,
-  { limit = 12, findAlike }: { limit?: number } & AlikeOption = {},
+  {
+    limit = 12,
+    without = [],
+    findAlike,
+  }: { limit?: number; without?: string[] } & AlikeOption = {},
 ): Promise<GameSummary[]> {
   const [[game], find] = await Promise.all([
     getLikeness(db, [gameId]),
@@ -190,7 +194,8 @@ export async function listSimilarGames(
   return getGamesInOrder(
     db,
     find(game)
-      .slice(0, limit)
-      .map(({ id }) => id),
+      .map(({ id }) => id)
+      .filter((id) => !without.includes(id))
+      .slice(0, limit),
   );
 }

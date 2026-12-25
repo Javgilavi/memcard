@@ -256,9 +256,11 @@
     "results": "Results for “{query}”",
     "players": "Players",
     "morePlayers": "More players",
+    "series": "Series",
     "studios": "Studios",
     "noResultsHint": "Check the spelling, or browse the catalogue instead.",
     "gotyHint": "Game of the Year",
+    "wholeSeries": "Series · {count} games",
     "seeAll": "See all results for “{query}”"
   },
   "game": {
@@ -271,6 +273,7 @@
     "waitForVisitor": "It isn't out yet. With it on your wishlist, we'll tell you when it is.",
     "platforms": "Platforms",
     "genres": "Genres",
+    "series": "Series",
     "developer": "Developer",
     "publisher": "Publisher",
     "ratings": "{count} ratings",
@@ -627,6 +630,7 @@
     "ratings": "Ratings given",
     "byGenre": "Top genres",
     "byPlatform": "Top platforms",
+    "bySeries": "Series you play most",
     "byStudio": "Studios you play most",
     "unitGames": "games",
     "unitRatings": "ratings",
@@ -1167,6 +1171,15 @@
     "previous": "Previous page",
     "next": "Next page",
     "discover": "Shelves by other players"
+  },
+  "series": {
+    "kicker": "Series",
+    "metaTitle": "{name} games in order",
+    "metaDescription": "Every {name} game in the order they came out. Keep track of the ones you've played and see what's left.",
+    "next": "What's next",
+    "inOrder": "In order",
+    "more": "More from {name}",
+    "startYours": "Which of these have you played? Keep track of them, and of what you thought."
   },
   "studios": {
     "kicker": "Studio",
@@ -1905,6 +1918,7 @@
     "months": "Months",
     "next": "Coming up",
     "awaited": "Most awaited",
+    "nextIn": "Next in {series}",
     "monthTitle": "Games out in {month}",
     "monthDescription": "{games} and every other game out in {month}, day by day. Hear about the ones you want the day they're out.",
     "pastDescription": "{games} and the other games that came out in {month}. Which ones have you played?",

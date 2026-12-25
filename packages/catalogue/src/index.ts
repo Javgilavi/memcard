@@ -2,6 +2,8 @@ export * from "./enrich.ts";
 export * from "./igdb.ts";
 export * from "./links.ts";
 export * from "./seed.ts";
+export * from "./series.ts";
+export * from "./slug.ts";
 export * from "./steam/client.ts";
 export * from "./steam/mapping.ts";
 export * from "./steam/provider.ts";

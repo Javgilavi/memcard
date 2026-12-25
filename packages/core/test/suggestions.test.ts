@@ -2,9 +2,11 @@ import {
   companies,
   gameCompanies,
   gameGenres,
+  gameSeries,
   gameTags,
   genres,
   playtimeSnapshots,
+  series,
   tags,
 } from "@memcard/db/schema";
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
@@ -107,7 +109,13 @@ describe("similar games", () => {
     await game("Nothing in common", "soulslike 3d");
 
     const similar = await findSimilar(spire.id);
-    expect(titles(await listSimilarGames(db, spire.id))).toEqual(["Same kind", "Same look"]);
+    const cards = await listSimilarGames(db, spire.id);
+    expect(titles(cards)).toEqual(["Same kind", "Same look"]);
+    // Whoever shows some of them already asks for the next best.
+    const without = [cards[0]!.id];
+    expect(titles(await listSimilarGames(db, spire.id, { without, limit: 1 }))).toEqual([
+      "Same look",
+    ]);
     expect(similar[0]!.match).toBeGreaterThan(2 * similar[1]!.match);
   });
 
@@ -370,9 +378,9 @@ describe("suggestions of games to come", () => {
     await game("Already out", "deckbuilder roguelike", { firstReleasedOn: today });
 
     const suggested = async () =>
-      (await suggestToCome(db, ana.id, today)).map(({ game: { title }, because }) => [
-        title,
-        because.title,
+      (await suggestToCome(db, ana.id, today)).map((pick) => [
+        pick.game.title,
+        "because" in pick ? pick.because.title : pick.series.name,
       ]);
     expect(await suggested()).toEqual([
       ["Next one", "Spire"],
@@ -391,5 +399,42 @@ describe("suggestions of games to come", () => {
     const ana = await insertUser(db, { handle: "ana" });
     await game("Next one", "deckbuilder", { firstReleasedOn: "2027-03-26" });
     expect(await suggestToCome(db, ana.id, today)).toEqual([]);
+  });
+
+  it("starts with the next games of the series the player plays, those they like best first", async () => {
+    const ana = await insertUser(db, { handle: "ana" });
+    /** A series with a game that's out for each rating (or status), and the next one. */
+    const seriesWith = async (name: string, ...theirs: (number | "dropped" | "finished")[]) => {
+      const [made] = await db.insert(series).values({ slug: name, name }).returning();
+      const next = await game(`Next ${name}`, "", { firstReleasedOn: "2027-05-01" });
+      const ids = [next.id];
+      for (const [i, played] of theirs.entries()) {
+        const { id } = await game(`${name} ${i}`, "", { firstReleasedOn: "2020-01-02" });
+        ids.push(id);
+        if (typeof played === "number") await logSave(db, ana.id, { gameId: id, rating: played });
+        else await setStatus(db, ana.id, id, played);
+      }
+      await db.insert(gameSeries).values(ids.map((gameId) => ({ gameId, seriesId: made!.id })));
+      return next;
+    };
+    await seriesWith("Liked", 7, 6);
+    await seriesWith("Loved", 10);
+    await seriesWith("Unrated", "finished");
+    await seriesWith("Disliked", 3, 4);
+    await seriesWith("Given up", "dropped");
+    await seriesWith("Not theirs");
+    const loved = await suggestToCome(db, ana.id, today);
+    expect(loved.map((pick) => [pick.game.title, "series" in pick && pick.series.name])).toEqual([
+      ["Next Loved", "Loved"],
+      ["Next Liked", "Liked"],
+      ["Next Unrated", "Unrated"],
+    ]);
+    // They fill half of the places at most, and one the player said isn't for them has none.
+    expect(await suggestToCome(db, ana.id, today, { limit: 2 })).toHaveLength(1);
+    await hideSuggestion(db, ana.id, loved[0]!.game.id);
+    expect((await suggestToCome(db, ana.id, today)).map(({ game: { title } }) => title)).toEqual([
+      "Next Liked",
+      "Next Unrated",
+    ]);
   });
 });

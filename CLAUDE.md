@@ -19,7 +19,7 @@ Production (https://thememcard.com) runs on Vercel with a Neon database (`docs/d
 | `pnpm e2e` | Playwright: flows, axe accessibility, speed budgets (builds needed: `pnpm build` first) |
 | `pnpm db:generate` | After changing `packages/db/src/schema.ts` — commit the migration |
 | `pnpm catalogue:discover` | Live Steam/SteamSpy discovery |
-| `pnpm catalogue:wikidata` / `catalogue:releases` / `catalogue:covers` | Every game from Wikidata (~175k, 3 min), then Steam's dates and art |
+| `pnpm catalogue:wikidata` / `catalogue:series` / `catalogue:releases` / `catalogue:covers` | Every game from Wikidata (~175k, 3 min) and its series, then Steam's dates and art |
 
 ## Rules
 

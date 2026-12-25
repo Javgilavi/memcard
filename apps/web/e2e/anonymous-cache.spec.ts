@@ -11,6 +11,8 @@ const SHARED = {
   "/games/hades": "game-pages,game-hades",
   "/releases": "releases",
   "/releases/2020-09": "releases",
+  "/series/dark-souls": "series",
+  "/studios/fromsoftware": "studios",
   "/shelves": "shelves",
   "/community": "community",
   "/sign-in": "fixed-pages",
