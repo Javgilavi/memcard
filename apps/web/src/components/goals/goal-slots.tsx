@@ -2,9 +2,9 @@ import type { GoalProgress, listFinishedInYear } from "@memcard/core";
 import { coverTransitionName, MiniCard } from "@/components/game/game-card";
 import { MorphLink } from "@/components/game/morph-link";
 import Link from "@/components/ui/link";
+import { ProgressBar } from "@/components/ui/progress-bar";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
-import { GoalBar } from "./goal-strip";
 
 /** Up to this many, each game of a goal has its own slot. Past it, a bar says how full it is. */
 const MOST_SLOTS = 60;
@@ -36,7 +36,7 @@ export function GoalSlots({
       className={`notch relative p-2 sm:p-2.5 ${full ? "holo text-[#1b1a17]" : "bg-signal text-on-signal"}`}
     >
       <div className="notch-art relative bg-surface p-3 text-ink sm:p-4">
-        {slotted ? null : <GoalBar goal={goal} className="mb-4 h-4" />}
+        {slotted ? null : <ProgressBar done={finished} total={target} className="mb-4 h-4" />}
         {games.length + free.length > 0 ? (
           <ol className="appear grid grid-cols-5 gap-2 sm:grid-cols-8 sm:gap-2.5 lg:grid-cols-12">
             {games.map((game) => (

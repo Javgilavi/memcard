@@ -2,9 +2,9 @@ import type { FollowedGoal } from "@memcard/core";
 import { Avatar } from "@/components/profile/avatar";
 import Link from "@/components/ui/link";
 import { SectionTitle } from "@/components/ui/primitives";
+import { ProgressBar } from "@/components/ui/progress-bar";
 import { goalPath } from "@/lib/goals";
 import { t } from "@/lib/i18n";
-import { GoalBar } from "./goal-strip";
 
 /** How the people a player follows are doing with theirs. */
 export function FollowedGoals({ goals }: { goals: FollowedGoal[] }) {
@@ -30,7 +30,7 @@ export function FollowedGoals({ goals }: { goals: FollowedGoal[] }) {
                     {t("goals.progress", { finished: goal.finished, target: goal.target })}
                   </span>
                 </span>
-                <GoalBar goal={goal} className="h-1.5!" />
+                <ProgressBar done={goal.finished} total={goal.target} className="h-1.5!" />
               </span>
             </Link>
           </li>

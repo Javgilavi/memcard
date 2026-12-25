@@ -1,5 +1,13 @@
 import { existsSync } from "node:fs";
-import { applyPlaytime, connectAccount, logSave, rateGame, recordSyncResult } from "@memcard/core";
+import {
+  addToList,
+  applyPlaytime,
+  connectAccount,
+  createList,
+  logSave,
+  rateGame,
+  recordSyncResult,
+} from "@memcard/core";
 import { createDb } from "@memcard/db";
 import { games, users } from "@memcard/db/schema";
 import { eq, inArray } from "drizzle-orm";
@@ -118,6 +126,22 @@ export async function rateGames(
       else await rateGame(db, user.id, game.id, rating, { played: true });
     }
   });
+}
+
+/** Puts these games, by slug, on a new shelf of a player's, and returns the shelf's address. */
+export async function makeShelf(handle: string, title: string, slugs: string[]) {
+  let path = "";
+  await withLocalDb(async (db) => {
+    const [user] = await db.select().from(users).where(eq(users.handle, handle));
+    const chosen = await db.select().from(games).where(inArray(games.slug, slugs));
+    if (!user || chosen.length !== slugs.length)
+      throw new Error(`No player ${handle}, or some of these games: ${slugs}`);
+    const shelf = await createList(db, user.id, { title });
+    for (const slug of slugs)
+      await addToList(db, user.id, shelf.id, chosen.find((game) => game.slug === slug)!.id);
+    path = `/u/${handle}/shelves/${shelf.id}`;
+  });
+  return path;
 }
 
 async function withLocalDb(run: (db: ReturnType<typeof createDb>) => Promise<unknown>) {

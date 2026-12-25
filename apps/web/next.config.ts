@@ -33,6 +33,8 @@ const VISITOR_PAGES = [
   { source: "/", fresh: 6 * HOUR, stale: DAY, tags: "front-page" },
   { source: "/games", fresh: 6 * HOUR, stale: DAY, tags: "browse" },
   { source: "/games/:slug([^/.]+)", fresh: DAY, stale: DAY, tags: "game-pages,game-:slug" },
+  // Nothing players wrote: it only changes with the catalogue.
+  { source: "/studios/:slug([^/.]+)", fresh: DAY, stale: DAY, tags: "studios" },
   { source: "/shelves", fresh: 6 * HOUR, stale: DAY, tags: "shelves" },
   { source: "/community", fresh: 6 * HOUR, stale: DAY, tags: "community" },
   // Discussions only: `new`, `notifications` and `moderation` are for players.
@@ -105,6 +107,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/games/[slug]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
     "/saves/[id]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
+    "/studios/[slug]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
     "/u/[handle]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
     "/u/[handle]/compare/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
     "/u/[handle]/goals/[year]/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],

@@ -211,6 +211,13 @@
       "when": 1798164417214,
       "tag": "0029_steam_friends",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798166333757,
+      "tag": "0030_studios",
+      "breakpoints": true
     }
   ]
 }

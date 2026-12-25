@@ -44,6 +44,8 @@ finish date.
 - **Your games by rating:** a tier list that makes itself, with a picture to share.
 - **Taste match:** how close your ratings are to someone else's, what you both love, what you don't agree
   on and what to play next. Your own link lets a friend find out in a minute.
+- **Studios:** everything a developer or publisher has out, and how many of those games you've played;
+  shelves by other players tell you too.
 - **A goal for the year:** say how many games you want to finish, and a memory card fills with
   their covers as you do.
 

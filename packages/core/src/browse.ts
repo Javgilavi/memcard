@@ -9,7 +9,7 @@ import {
   platforms,
   tags,
 } from "@memcard/db/schema";
-import { and, asc, count, desc, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, type SQL, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   foldGotyTags,
@@ -41,6 +41,17 @@ export const browseInputSchema = z.object({
 });
 export type BrowseInput = z.input<typeof browseInputSchema>;
 
+/** How games are put in order. The query has to join `gameStats`. */
+export const browseOrder = (sort: BrowseSort): SQL[] =>
+  ({
+    popular: [desc(sql`coalesce(${gameStats.saveCount}, 0)`), desc(games.popularity)],
+    newest: [sql`${games.firstReleasedOn} desc nulls last`, desc(games.popularity)],
+    upcoming: [asc(games.firstReleasedOn), desc(games.popularity)],
+    oldest: [sql`${games.firstReleasedOn} asc nulls last`, desc(games.popularity)],
+    rating: [sql`${gameStats.ratingAvg} desc nulls last`, desc(games.popularity)],
+    title: [asc(games.title)],
+  })[sort];
+
 /**
  * The catalogue, filtered and sorted, one page at a time. Offset paging is
  * fine here: the catalogue changes rarely and pages are small. Returns the
@@ -71,20 +82,12 @@ export async function browseGames(db: DbOrTx, input: BrowseInput = {}) {
   // "Newest" is what's out; "Coming soon" is announced, soonest first.
   if (sort === "newest") filters.push(sql`${games.firstReleasedOn} <= current_date`);
   if (sort === "upcoming") filters.push(sql`${games.firstReleasedOn} > current_date`);
-  const order = {
-    popular: [desc(sql`coalesce(${gameStats.saveCount}, 0)`), desc(games.popularity)],
-    newest: [sql`${games.firstReleasedOn} desc nulls last`, desc(games.popularity)],
-    upcoming: [asc(games.firstReleasedOn), desc(games.popularity)],
-    oldest: [sql`${games.firstReleasedOn} asc nulls last`, desc(games.popularity)],
-    rating: [sql`${gameStats.ratingAvg} desc nulls last`, desc(games.popularity)],
-    title: [asc(games.title)],
-  }[sort];
   const rows = await db
     .select(summaryColumns)
     .from(games)
     .leftJoin(gameStats, eq(gameStats.gameId, games.id))
     .where(and(...filters))
-    .orderBy(...order, asc(games.id))
+    .orderBy(...browseOrder(sort), asc(games.id))
     .limit(limit + 1)
     .offset(offset);
   return {

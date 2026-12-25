@@ -1,4 +1,4 @@
-import { searchGames, searchPeople } from "@memcard/core";
+import { searchGames, searchPeople, searchStudios } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { GameGrid } from "@/components/game/game-card";
@@ -25,7 +25,7 @@ export default async function SearchPage({
   const query = q.trim();
   const db = getDb();
   const viewer = await getViewer();
-  const [games, people] = query
+  const [games, people, studios] = query
     ? await Promise.all([
         searchGames(db, query, 48),
         // One more than fits, to know whether to offer the rest.
@@ -34,8 +34,9 @@ export default async function SearchPage({
           limit: PLAYERS_SHOWN + 1,
           safety: socialAvailable(),
         }),
+        searchStudios(db, query),
       ])
-    : [[], []];
+    : [[], [], []];
 
   return (
     <PageTransition>
@@ -43,7 +44,22 @@ export default async function SearchPage({
         <h1 className="text-3xl font-bold">
           {query ? t("search.results", { query }) : t("search.title")}
         </h1>
-        {query && games.length === 0 && people.length === 0 ? (
+        {studios.length > 0 ? (
+          <section className="flex flex-wrap items-center gap-2">
+            <h2 className="mr-1 text-sm font-semibold">{t("search.studios")}</h2>
+            {studios.map((studio) => (
+              <Link
+                key={studio.slug}
+                href={`/studios/${studio.slug}`}
+                className="rounded-full border border-line bg-surface px-3 py-1 text-sm transition hover:border-ink-muted"
+              >
+                {studio.name}{" "}
+                <span className="ml-0.5 font-mono text-[10px] text-ink-muted">{studio.games}</span>
+              </Link>
+            ))}
+          </section>
+        ) : null}
+        {query && games.length + people.length + studios.length === 0 ? (
           <EmptyState
             title={t("search.noResults", { query })}
             body={t("search.noResultsHint")}

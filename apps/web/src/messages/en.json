@@ -252,6 +252,7 @@
     "results": "Results for “{query}”",
     "players": "Players",
     "morePlayers": "More players",
+    "studios": "Studios",
     "noResultsHint": "Check the spelling, or browse the catalogue instead.",
     "gotyHint": "Game of the Year",
     "seeAll": "See all results for “{query}”"
@@ -613,6 +614,7 @@
     "ratings": "Ratings given",
     "byGenre": "Top genres",
     "byPlatform": "Top platforms",
+    "byStudio": "Studios you play most",
     "unitGames": "games",
     "unitRatings": "ratings",
     "blocks": "{blocks} blocks",
@@ -1134,6 +1136,27 @@
     "previous": "Previous page",
     "next": "Next page",
     "discover": "Shelves by other players"
+  },
+  "studios": {
+    "kicker": "Studio",
+    "metaTitle": "Games by {name}",
+    "metaDescription": "Every game by {name}, the best known first. Keep track of the ones you've played and see what's left.",
+    "roles": "What they did",
+    "all": "All",
+    "made": "Made",
+    "published": "Published",
+    "sortLabel": "Sort games",
+    "popular": "Best known",
+    "newest": "Newest",
+    "oldest": "Oldest",
+    "startYours": "Keep track of the games by {name} you've played, and what you thought of them."
+  },
+  "played": {
+    "mark": "Played",
+    "markRated": "Played, {blocks} blocks",
+    "some": "You've played {played} of {total}",
+    "all": "You've played all {total}",
+    "average": "{average} on average"
   },
   "comments": {
     "title": "Comments ({count})",

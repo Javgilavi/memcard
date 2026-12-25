@@ -186,7 +186,7 @@ export async function getGameBySlug(db: DbOrTx, slug: string) {
       .where(eq(gameGenres.gameId, row.id))
       .orderBy(asc(genres.name)),
     db
-      .select({ name: companies.name, role: gameCompanies.role })
+      .select({ slug: companies.slug, name: companies.name, role: gameCompanies.role })
       .from(gameCompanies)
       .innerJoin(companies, eq(companies.id, gameCompanies.companyId))
       .where(eq(gameCompanies.gameId, row.id))
@@ -219,13 +219,15 @@ export async function getGameBySlug(db: DbOrTx, slug: string) {
   ]);
 
   const { stats, ...game } = row;
+  const studios = (role: "developer" | "publisher") =>
+    companyRows.flatMap(({ role: as, ...studio }) => (as === role ? [studio] : []));
   return {
     ...game,
     stats: stats?.gameId ? stats : null,
     platforms: platformRows,
     genres: genreRows,
-    developers: companyRows.filter((c) => c.role === "developer").map((c) => c.name),
-    publishers: companyRows.filter((c) => c.role === "publisher").map((c) => c.name),
+    developers: studios("developer"),
+    publishers: studios("publisher"),
     related: related.filter((g) => g.id !== row.id),
     links,
     tags: foldGotyTags(tagRows),

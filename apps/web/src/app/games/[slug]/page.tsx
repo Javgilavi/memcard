@@ -25,6 +25,7 @@ import { GameRow } from "@/components/game/game-row";
 import { RatingBlocks, RatingHistogram } from "@/components/game/rating-blocks";
 import { StatusPicker } from "@/components/game/status-picker";
 import { StoreLinks } from "@/components/game/store-links";
+import { StudioLinks } from "@/components/game/studio-links";
 import { WikipediaIntro } from "@/components/game/wikipedia-intro";
 import { AddToList } from "@/components/list/add-to-list";
 import { gameCount } from "@/components/list/list-card";
@@ -190,7 +191,8 @@ export default async function GamePage({ params }: Props) {
                 ) : null}
                 <p className="mt-2 text-ink-muted">
                   {formatYear(game.firstReleasedOn)}
-                  {game.developers.length > 0 ? ` · ${game.developers.join(", ")}` : ""}
+                  {game.developers.length > 0 ? " · " : null}
+                  <StudioLinks studios={game.developers} />
                 </p>
               </header>
 
@@ -418,13 +420,17 @@ export default async function GamePage({ params }: Props) {
               {game.developers.length > 0 ? (
                 <div>
                   <dt className="font-mono text-xs text-ink-muted">{t("game.developer")}</dt>
-                  <dd>{game.developers.join(", ")}</dd>
+                  <dd>
+                    <StudioLinks studios={game.developers} />
+                  </dd>
                 </div>
               ) : null}
               {game.publishers.length > 0 ? (
                 <div>
                   <dt className="font-mono text-xs text-ink-muted">{t("game.publisher")}</dt>
-                  <dd>{game.publishers.join(", ")}</dd>
+                  <dd>
+                    <StudioLinks studios={game.publishers} />
+                  </dd>
                 </div>
               ) : null}
             </dl>
