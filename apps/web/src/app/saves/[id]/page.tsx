@@ -16,7 +16,7 @@ import { Comments } from "@/components/comments/comments";
 import { GameCard } from "@/components/game/game-card";
 import { RatingBlocks } from "@/components/game/rating-blocks";
 import { GoalStrip } from "@/components/goals/goal-strip";
-import { Avatar } from "@/components/profile/avatar";
+import { PlayerLink } from "@/components/profile/player-link";
 import { SessionHours } from "@/components/profile/session-hours";
 import { ReviewLike } from "@/components/save/review-like";
 import { SessionForm } from "@/components/save/session-form";
@@ -128,14 +128,8 @@ export default async function SavePage({ params }: Props) {
         <header className="flex gap-5">
           <GameCard game={save.game} eager />
           <div className="min-w-0 space-y-2">
-            <p className="flex items-center gap-1.5 text-sm text-ink-muted">
-              <Link
-                href={`/u/${save.author.handle}`}
-                className="inline-flex items-center gap-2 font-semibold text-ink hover:text-signal-text"
-              >
-                <Avatar user={save.author} size={24} />
-                {save.author.name}
-              </Link>
+            <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-ink-muted">
+              <PlayerLink player={save.author} size={24} />
               {t("save.on")}
             </p>
             <h1 className="font-game text-3xl font-semibold sm:text-4xl">

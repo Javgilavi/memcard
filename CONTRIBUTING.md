@@ -70,10 +70,12 @@ A component goes in the folder of the thing it shows, not the page that uses it.
   all shared covers fly between pages at once. Links that switch a tab or filter in place pass
   `transitionTypes={TAB_TRANSITION}`, and grids that change in place stay mounted (stable keys).
   Every animation turns off under `prefers-reduced-motion`.
-- **Images go through `next/image`** with a `sizes` that matches how big they're shown; pass
-  `eager` for cards visible on first paint. This cut cover downloads by ~90%.
+- **Covers go through `CoverImage`** with a `sizes` that matches how big they're shown; pass
+  `eager` for cards visible on first paint. This cut cover downloads by ~90%, and unlike
+  `next/image` it costs nothing on Vercel (lint enforces it).
 - **Accessible by default.** Real buttons and links, labels on inputs, `aria-*` where state
-  isn't visible, never colour alone. Charts have a table view.
+  isn't visible, never colour alone. Charts have a table view. An `Avatar` beside its player's
+  name says nothing; one that stands alone is `named`.
 - **Comments explain why**, not what. Keep them short.
 - **Formatting and lint:** `pnpm format` before committing. CI fails on lint errors.
 

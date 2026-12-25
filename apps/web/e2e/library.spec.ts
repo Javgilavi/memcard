@@ -36,7 +36,8 @@ test("pick a pixel avatar and see it in the header", async ({ page }) => {
   await page.reload();
   await expect(page.getByRole("button", { name: "Frog" })).toHaveAttribute("aria-pressed", "true");
   await page.goto(`/u/${handle}`);
-  const avatar = page.getByRole("main").getByRole("img", { name: `Player ${handle}` });
+  // The name stands next to the picture, which has none of its own.
+  const avatar = page.getByRole("main").locator('img[src*="/avatars/"]').first();
   await expect(avatar).toHaveAttribute("src", /\/avatars\/frog\.svg/);
   await expect
     .poll(() => avatar.evaluate((img: HTMLImageElement) => img.naturalWidth))

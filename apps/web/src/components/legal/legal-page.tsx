@@ -18,7 +18,7 @@ export function LegalPage({ title, sections }: { title: string; sections: LegalS
           </p>
         </header>
         {sections.map((section) => (
-          <section key={section.id} id={section.id} className="scroll-mt-24 space-y-3">
+          <section key={section.id} id={section.id} className="space-y-3">
             <h2 className="font-display text-xl font-bold">{section.title}</h2>
             {section.body.map((part) =>
               Array.isArray(part) ? (
@@ -33,7 +33,7 @@ export function LegalPage({ title, sections }: { title: string; sections: LegalS
             )}
           </section>
         ))}
-        <section id="contact" className="scroll-mt-24 space-y-3">
+        <section id="contact" className="space-y-3">
           <h2 className="font-display text-xl font-bold">{t("legal.contactTitle")}</h2>
           {email ? (
             <p>

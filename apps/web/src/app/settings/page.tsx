@@ -142,7 +142,7 @@ export default async function SettingsPage({
         <div className="mt-6 lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-12">
           <SettingsNav groups={navGroups} />
           <div className="mt-6 max-w-2xl min-w-0 space-y-12 lg:mt-0">
-            <section id="avatar" className="scroll-mt-24">
+            <section id="avatar">
               <SectionTitle>{t("settings.avatar")}</SectionTitle>
               <AvatarPicker
                 user={{ name: profile.name, image: profile.image }}
@@ -150,14 +150,14 @@ export default async function SettingsPage({
                 upload={uploadAvatarAction}
               />
             </section>
-            <section id="profile" className="scroll-mt-24">
+            <section id="profile">
               <SectionTitle>{t("settings.profile")}</SectionTitle>
               <ProfileForm
                 action={updateProfileAction}
                 initial={{ name: profile.name, handle: profile.handle, bio: profile.bio }}
               />
             </section>
-            <section id="slots" className="scroll-mt-24">
+            <section id="slots">
               <SectionTitle>{t("settings.slots")}</SectionTitle>
               <p className="mb-4 text-sm text-ink-muted">{t("settings.slotsHint")}</p>
               <SlotsForm
@@ -167,7 +167,7 @@ export default async function SettingsPage({
                 )}
               />
             </section>
-            <section id="connections" className="scroll-mt-24">
+            <section id="connections">
               <SectionTitle>{t("connections.title")}</SectionTitle>
               <ConnectedAccounts
                 accounts={accounts}
@@ -184,14 +184,14 @@ export default async function SettingsPage({
                 }}
               />
             </section>
-            <section id="import" className="scroll-mt-24 space-y-4">
+            <section id="import" className="space-y-4">
               <SectionTitle>{t("import.title")}</SectionTitle>
               <p className="text-sm text-ink-muted">{t("import.settingsHint")}</p>
               <Link href="/settings/import" className={buttonClass("secondary")}>
                 {t("import.open")}
               </Link>
             </section>
-            <section id="assistants" className="scroll-mt-24 space-y-4">
+            <section id="assistants" className="space-y-4">
               <SectionTitle>{t("settings.assistantsTitle")}</SectionTitle>
               <p className="text-sm text-ink-muted">{t("settings.assistantsHint")}</p>
               {assistants.length === 0 ? (
@@ -235,14 +235,14 @@ export default async function SettingsPage({
               )}
             </section>
             {push ? (
-              <section id="notifications" className="scroll-mt-24 space-y-4">
+              <section id="notifications" className="space-y-4">
                 <SectionTitle>{t("push.title")}</SectionTitle>
                 <p className="text-sm text-ink-muted">{t("push.hint")}</p>
                 <PushSettings {...push} turnOn={turnOnPushAction} turnOff={turnOffPushAction} />
               </section>
             ) : null}
             {digest ? (
-              <section id="email" className="scroll-mt-24 space-y-4">
+              <section id="email" className="space-y-4">
                 <SectionTitle>{t("digest.settingsTitle")}</SectionTitle>
                 <p className="text-sm text-ink-muted">{t("digest.settingsHint")}</p>
                 {emailAvailable() ? (
@@ -265,7 +265,7 @@ export default async function SettingsPage({
                 )}
               </section>
             ) : null}
-            <section id="whats-new" className="scroll-mt-24 space-y-4">
+            <section id="whats-new" className="space-y-4">
               <SectionTitle>{t("updates.settingsTitle")}</SectionTitle>
               <p className="text-sm text-ink-muted">{t("updates.settingsHint")}</p>
               <div className="flex flex-wrap gap-3">
@@ -283,7 +283,7 @@ export default async function SettingsPage({
               </div>
             </section>
             {social ? (
-              <section id="blocked" className="scroll-mt-24 space-y-4">
+              <section id="blocked" className="space-y-4">
                 <SectionTitle>{t("safety.blockedTitle")}</SectionTitle>
                 <p className="text-sm text-ink-muted">{t("safety.blockedHint")}</p>
                 {blocked.length === 0 ? (
@@ -292,9 +292,7 @@ export default async function SettingsPage({
                   <ul className="divide-y divide-line border border-line bg-surface">
                     {blocked.map((person) => (
                       <li key={person.id} className="flex items-center gap-3 px-4 py-3">
-                        <span aria-hidden="true">
-                          <Avatar user={person} size={32} />
-                        </span>
+                        <Avatar user={person} size={32} />
                         <div className="min-w-0 flex-1">
                           <Link
                             href={`/u/${encodeURIComponent(person.handle)}`}
@@ -321,7 +319,7 @@ export default async function SettingsPage({
                 )}
               </section>
             ) : null}
-            <section id="data" className="scroll-mt-24 space-y-4">
+            <section id="data" className="space-y-4">
               <SectionTitle>{t("account.title")}</SectionTitle>
               <p className="text-sm text-ink-muted">{t("account.exportHint")}</p>
               {/* A plain link: the file is built on request, never prefetched. */}

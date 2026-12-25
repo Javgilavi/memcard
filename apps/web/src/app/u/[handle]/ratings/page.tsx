@@ -84,7 +84,7 @@ export default async function RatingsPage({ params, searchParams }: Props) {
         <ProfileBar profile={profile} />
         <DiaryViews handle={handle} active="ratings" />
         <header className="flex flex-wrap items-start justify-between gap-4">
-          <div>
+          <div className="min-w-0">
             <h1 className="text-2xl font-bold sm:text-3xl">{t("ratings.title", { name })}</h1>
             {tiers.length > 0 ? <p className="mt-1 text-ink-muted">{summaryOf(tiers)}</p> : null}
           </div>

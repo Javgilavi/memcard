@@ -22,6 +22,7 @@ import { DiaryList } from "@/components/profile/diary-list";
 import { activityStart, PlayActivity } from "@/components/profile/play-activity";
 import { SessionList } from "@/components/profile/session-list";
 import { TimeZoneSync } from "@/components/profile/time-zone-sync";
+import { CardScroller } from "@/components/ui/card-scroller";
 import { EmptyState } from "@/components/ui/empty-state";
 import Link from "@/components/ui/link";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
@@ -169,7 +170,7 @@ export default async function ProfilePage({ params }: Props) {
               >
                 {t("profile.playingNow")}
               </SectionTitle>
-              <ul className="appear flex gap-4 overflow-x-auto pb-2">
+              <CardScroller className="appear">
                 {playing.map((game, i) => (
                   <li key={game.id} className="w-32 shrink-0 sm:w-36">
                     <GameCard game={game} eager={i < 6} />
@@ -178,7 +179,7 @@ export default async function ProfilePage({ params }: Props) {
                     </span>
                   </li>
                 ))}
-              </ul>
+              </CardScroller>
             </section>
           ) : null}
         </div>

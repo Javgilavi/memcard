@@ -86,7 +86,7 @@ export default async function PeoplePage({
                 maxLength={60}
                 autoComplete="off"
                 placeholder={t("people.searchPlaceholder")}
-                className="min-h-11 min-w-0 flex-1 border border-line bg-surface px-3 text-ink placeholder:text-ink-muted focus:border-signal focus:outline-none"
+                className="min-h-11 min-w-0 flex-1 border border-line bg-surface px-3 text-ink placeholder:text-ink-muted focus:border-ink-muted"
               />
               <button type="submit" className={buttonClass("primary")}>
                 {t("people.searchButton")}
@@ -144,7 +144,7 @@ export default async function PeoplePage({
             </section>
 
             {safety ? (
-              <section id="steam-friends" className="scroll-mt-24">
+              <section id="steam-friends">
                 <SectionTitle>{t("people.steamTitle")}</SectionTitle>
                 {steam ? (
                   <SteamFriends handle={viewer.handle} findable={steam.findable} />

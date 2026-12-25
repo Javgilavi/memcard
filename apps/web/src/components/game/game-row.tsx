@@ -3,6 +3,7 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import Link from "@/components/ui/link";
 import { t } from "@/lib/i18n";
+import { showFocused } from "@/lib/show-focused";
 
 /**
  * A titled, horizontally scrolling row of cards. Swipe on touch screens;
@@ -80,6 +81,7 @@ export function GameRow({
       <ul
         ref={track}
         onScroll={measure}
+        onFocus={showFocused}
         className="appear -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pt-2 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {children}

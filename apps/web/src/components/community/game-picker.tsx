@@ -52,7 +52,7 @@ export function CommunityGamePicker({ initial }: { initial?: Game }) {
           }}
         />
         {selected ? (
-          <span className="community-selected-mark" title="Selected">
+          <span className="community-selected-mark" title={t("community.picked")}>
             ✓
           </span>
         ) : null}

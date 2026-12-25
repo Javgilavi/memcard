@@ -1,6 +1,6 @@
 import type { listCommunityThreads } from "@memcard/core";
 import { type CardGame, GameCard } from "@/components/game/game-card";
-import { Avatar } from "@/components/profile/avatar";
+import { PlayerLink } from "@/components/profile/player-link";
 import Link from "@/components/ui/link";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { formatRelative } from "@/lib/format";
@@ -73,10 +73,14 @@ export function ThreadCard({
           />
         </h3>
         <div className="community-thread-meta">
-          <Link href={`/u/${thread.authorHandle}`} className="community-author">
-            <Avatar user={{ name: thread.authorName, image: thread.authorImage }} size={20} />
-            {thread.authorName}
-          </Link>
+          <PlayerLink
+            player={{
+              handle: thread.authorHandle,
+              name: thread.authorName,
+              image: thread.authorImage,
+            }}
+            size={20}
+          />
           <span aria-hidden="true">·</span>
           <RelativeTime date={thread.lastActivityAt.toISOString()}>
             {formatRelative(thread.lastActivityAt)}

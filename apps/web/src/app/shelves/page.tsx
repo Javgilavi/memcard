@@ -123,6 +123,8 @@ export default async function ShelvesPage({ searchParams }: { searchParams: Prom
           </p>
         ) : null}
 
+        {/* For moving from heading to heading: each shelf below has its own. */}
+        <h2 className="sr-only">{t(VIEW_LABELS[view])}</h2>
         {shelves.length > 0 ? (
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {shelves.map((shelf) => (

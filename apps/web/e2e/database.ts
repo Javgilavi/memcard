@@ -128,6 +128,16 @@ export async function rateGames(
   });
 }
 
+/** Gives a player the longest name there can be and a bio, with no space to break either at. */
+export async function giveLongName(handle: string) {
+  await withLocalDb((db) =>
+    db
+      .update(users)
+      .set({ name: "W".repeat(50), bio: `https://example.test/${"a".repeat(180)}` })
+      .where(eq(users.handle, handle)),
+  );
+}
+
 /** Puts these games, by slug, on a new shelf of a player's, and returns the shelf's address. */
 export async function makeShelf(handle: string, title: string, slugs: string[]) {
   let path = "";

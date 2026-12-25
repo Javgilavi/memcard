@@ -1,4 +1,5 @@
 import type { GameWithFriends, PersonBrief } from "@memcard/core";
+import { CardScroller } from "@/components/ui/card-scroller";
 import Link from "@/components/ui/link";
 import { t } from "@/lib/i18n";
 import { GameCard } from "../game/game-card";
@@ -40,13 +41,13 @@ export function FriendsUnderCard({ friends }: { friends: PersonBrief[] }) {
  */
 export function FriendsPlaying({ rows }: { rows: GameWithFriends[] }) {
   return (
-    <ul className="flex gap-4 overflow-x-auto pb-2">
+    <CardScroller>
       {rows.map(({ game, friends }) => (
         <li key={game.id} className="w-32 shrink-0 sm:w-36">
           <GameCard game={game} />
           <FriendsUnderCard friends={friends} />
         </li>
       ))}
-    </ul>
+    </CardScroller>
   );
 }

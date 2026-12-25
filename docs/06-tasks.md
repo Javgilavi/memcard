@@ -92,8 +92,8 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 - [x] P6 · Comments on reviews and shelves — M · `BOTH` — *Shelves can be liked too; one comments section and one moderation queue for both*
 - [x] P7 · Notifications: in-app list and email digest — M · `BOTH` — *In-app inbox (likes, comments, new followers, community replies, moderation notices) with a bell in the header; opt-in weekly email digest with one-click unsubscribe (docs/deploy.md).*
 - [x] P8 · Personal stats page — M · `BOTH`
-- [ ] P9 · Cloudflare caching for logged-out pages — S · `DATA`
-- [ ] P10 · Accessibility audit and fixes — M · `UI`
+- [x] P9 · Caching for logged-out pages — S · `DATA` — *On Vercel's network instead of Cloudflare's: `VISITOR_PAGES` in `next.config.ts`, cleared by `lib/visitor-copies.ts`.*
+- [x] P10 · Accessibility audit and fixes — M · `UI` — *Every page with axe (best practices too) in both themes, at 320 pixels, with wider text, with the keyboard and in high contrast; what it found is fixed and `e2e/accessibility.spec.ts` keeps it so. Still worth doing: an hour with a real screen reader.*
 - [ ] P11 · Performance pass against the 2.5 s target — M · `BOTH`
 - [ ] P12 · Backup restore drill — S · `DATA`
 - [x] P13 · Public changelog and roadmap pages — S · `UI` — *`/changelog` ("What's new") and `/roadmap` from one data file, `apps/web/src/content/updates.ts`; linked from a new site footer and Settings, with a "New" dot for signed-in players. Add an entry with each feature.*

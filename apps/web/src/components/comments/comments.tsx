@@ -44,7 +44,7 @@ export function Comments({
 }) {
   const onShelf = "listId" in place;
   return (
-    <section id="comments" aria-labelledby="comments-title" className="max-w-3xl scroll-mt-24">
+    <section id="comments" aria-labelledby="comments-title" className="max-w-3xl">
       <SectionTitle>
         <span id="comments-title">{t("comments.title", { count: total })}</span>
       </SectionTitle>
@@ -62,14 +62,12 @@ export function Comments({
             const canDelete = mine || viewer?.id === ownerId || moderator;
             return (
               <li key={comment.id} className="flex gap-3">
-                <span aria-hidden="true" className="shrink-0">
-                  <Avatar user={comment.author} size={32} />
-                </span>
+                <Avatar user={comment.author} size={32} />
                 <div className="min-w-0 flex-1 space-y-1">
                   <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
                     <Link
                       href={`/u/${encodeURIComponent(comment.author.handle)}`}
-                      className="font-semibold hover:text-signal-text"
+                      className="min-w-0 font-semibold hover:text-signal-text"
                     >
                       {comment.author.name}
                     </Link>

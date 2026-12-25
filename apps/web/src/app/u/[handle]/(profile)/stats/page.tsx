@@ -54,7 +54,7 @@ export default async function StatsPage({ params }: Props) {
             {/* Wrapped, for the latest year with saves. */}
             {wrappedYear ? (
               <section className="notch flex flex-wrap items-center justify-between gap-4 border border-line bg-surface px-5 py-4">
-                <div>
+                <div className="min-w-0">
                   <p className="font-mono text-xs tracking-widest text-signal-text uppercase">
                     {t("wrapped.kicker")}
                   </p>

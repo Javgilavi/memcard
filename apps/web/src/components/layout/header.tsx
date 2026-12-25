@@ -58,7 +58,7 @@ export async function Header() {
                   aria-label={t("nav.profile")}
                   className="transition hover:-translate-y-0.5"
                 >
-                  <Avatar user={viewer} size={32} />
+                  <Avatar user={viewer} size={32} named />
                 </Link>
               </>
             ) : (

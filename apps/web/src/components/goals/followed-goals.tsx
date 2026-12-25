@@ -18,9 +18,7 @@ export function FollowedGoals({ goals }: { goals: FollowedGoal[] }) {
               href={goalPath(user.handle, goal.year)}
               className="group flex items-center gap-3 border border-line bg-surface p-3 transition hover:border-signal"
             >
-              <span aria-hidden="true" className="shrink-0">
-                <Avatar user={user} size={36} />
-              </span>
+              <Avatar user={user} size={36} />
               <span className="min-w-0 flex-1 space-y-1.5">
                 <span className="flex items-baseline justify-between gap-3">
                   <span className="truncate text-sm font-semibold group-hover:text-signal-text">
