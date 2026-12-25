@@ -1,0 +1,1 @@
+ALTER TABLE "connected_accounts" ADD COLUMN "findable_since" timestamp with time zone;

@@ -59,6 +59,11 @@ export function describeNews(item: InboxItem): { href: string; text: string; abo
         href: `/u/${encodeURIComponent(item.actor.handle)}`,
         text: t("inbox.follow", { name }),
       };
+    case "steam_friend":
+      return {
+        href: `/u/${encodeURIComponent(item.actor.handle)}`,
+        text: t("inbox.steamFriend", { name }),
+      };
     case "community_reply":
       return {
         href: `/community/${item.threadId}`,

@@ -31,11 +31,12 @@ import { shelfShown } from "./safety.ts";
 
 /**
  * A player's inbox: likes and comments on their reviews and shelves, answers
- * where they commented (what moderators hid: left out), new followers, what
- * moderators decided about them and why (unread again when they answer an
- * appeal or take it back) or about what they reported (unread again when
- * that's taken back), and, where the community is on, replies in threads
- * they follow (hidden by moderators: left out). Each event notifies once:
+ * where they commented (what moderators hid: left out), new followers,
+ * friends from Steam who are here now, what moderators decided about them and
+ * why (unread again when they answer an appeal or take it back) or about what
+ * they reported (unread again when that's taken back), and, where the
+ * community is on, replies in threads they follow (hidden by moderators: left
+ * out). Each event notifies once:
  * liking again or following twice adds nothing, and taking a like or follow
  * back removes its notification while it's still unread.
  */
@@ -44,19 +45,24 @@ type Kind = (typeof notifications.$inferInsert)["kind"];
 
 const visibleCommunity = visibleCommunityNotification;
 
-export async function notify(
-  db: DbOrTx,
-  event: {
-    userId: string;
-    actorId: string;
-    kind: Kind;
-    saveId?: string | null;
-    listId?: string | null;
-    commentId?: string | null;
-  },
-) {
-  if (event.userId === event.actorId) return;
-  await db.insert(notifications).values(event).onConflictDoNothing();
+/** What `actorId` did that `userId` hears about. */
+interface NewsEvent {
+  userId: string;
+  actorId: string;
+  kind: Kind;
+  saveId?: string | null;
+  listId?: string | null;
+  commentId?: string | null;
+}
+
+export async function notify(db: DbOrTx, event: NewsEvent) {
+  await notifyMany(db, [event]);
+}
+
+/** The same for several players at once. */
+export async function notifyMany(db: DbOrTx, events: NewsEvent[]) {
+  const wanted = events.filter((event) => event.userId !== event.actorId);
+  if (wanted.length > 0) await db.insert(notifications).values(wanted).onConflictDoNothing();
 }
 
 /**
@@ -73,6 +79,7 @@ const KINDS: Kind[] = [
   "shelf_like",
   "shelf_comment",
   "shelf_comment_reply",
+  "steam_friend",
 ];
 const visibleOwn = and(
   inArray(notifications.kind, KINDS),
@@ -124,7 +131,7 @@ export type InboxItem = { id: string; createdAt: Date; read: boolean } & (
       actor: Actor;
       shelf: { id: string; title: string; owner: string };
     }
-  | { kind: "follow"; actor: Actor }
+  | { kind: "follow" | "steam_friend"; actor: Actor }
   | {
       kind: "community_reply" | "community_accepted";
       actor: Actor;
@@ -249,6 +256,7 @@ export async function listInbox(
     const base = { id: row.id, actor: row.actor, createdAt: row.createdAt, read: !!row.readAt };
     switch (row.kind) {
       case "follow":
+      case "steam_friend":
         items.push({ ...base, kind: row.kind });
         break;
       case "shelf_like":
@@ -366,6 +374,8 @@ export interface UnreadSummary {
   likes: number;
   comments: number;
   follows: number;
+  /** Friends from Steam who are here now. */
+  steamFriends: number;
   community: number;
   notices: number;
   /** What was decided about what they reported. */
@@ -398,6 +408,7 @@ export async function summarizeUnread(
     likes: of("review_like", "shelf_like"),
     comments: of("review_comment", "comment_reply", "shelf_comment", "shelf_comment_reply"),
     follows: of("follow"),
+    steamFriends: of("steam_friend"),
     community: community?.n ?? 0,
     notices: notices?.n ?? 0,
     answers: answers?.n ?? 0,

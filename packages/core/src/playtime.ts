@@ -9,6 +9,7 @@ import {
 import { and, count, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { CoreError } from "./errors.ts";
 import { recomputeGameStats, recomputeGameStatsFor } from "./stats.ts";
+import { takeBackSteamNews } from "./steam-friends.ts";
 
 export type AccountProvider = "steam" | "riot";
 type ImportSource = "steam" | "riot";
@@ -30,6 +31,8 @@ export async function listConnectedAccounts(db: DbOrTx, userId: string) {
       lastError: connectedAccounts.lastError,
       lastSyncedAt: connectedAccounts.lastSyncedAt,
       timeZone: connectedAccounts.timeZone,
+      /** Their friends there who look for theirs can find them here (steam-friends.ts). */
+      findable: sql<boolean>`${connectedAccounts.findableSince} is not null`,
     })
     .from(connectedAccounts)
     .where(eq(connectedAccounts.userId, userId));
@@ -89,12 +92,14 @@ export async function connectAccount(
     // Another account in its place: the old one's key can't read it, and comparing its hours
     // with the old one's would invent sessions.
     const replaced = current !== undefined && current.externalId !== input.externalId;
-    if (replaced)
+    if (replaced) {
       await tx
         .delete(playtimeSnapshots)
         .where(
           and(eq(playtimeSnapshots.userId, userId), eq(playtimeSnapshots.provider, input.provider)),
         );
+      if (input.provider === "steam") await takeBackSteamNews(tx, userId);
+    }
     // The other account's time zone is this one's too: the first sync already needs it.
     const [other] = await tx
       .select({ timeZone: connectedAccounts.timeZone })
@@ -109,7 +114,14 @@ export async function connectAccount(
       .onConflictDoUpdate({
         target: [connectedAccounts.userId, connectedAccounts.provider],
         set: replaced
-          ? { ...values, encryptedApiKey: null, lastSyncedAt: null, playtimeSyncedAt: null }
+          ? {
+              ...values,
+              encryptedApiKey: null,
+              lastSyncedAt: null,
+              playtimeSyncedAt: null,
+              // Another account has other friends.
+              findableSince: null,
+            }
           : { ...values, ...(given ? { timeZone: given } : {}) },
       })
       .returning();
@@ -141,6 +153,7 @@ export async function disconnectAccount(
     await tx
       .delete(playtimeSnapshots)
       .where(and(eq(playtimeSnapshots.userId, userId), eq(playtimeSnapshots.provider, provider)));
+    if (provider === "steam") await takeBackSteamNews(tx, userId);
   });
 }
 

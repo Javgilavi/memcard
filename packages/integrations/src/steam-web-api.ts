@@ -18,9 +18,13 @@ export class SteamWebApi {
     private readonly fetchFn: typeof fetch = fetch,
   ) {}
 
-  private async get<T>(path: string, params: Record<string, string>): Promise<T> {
+  private ask(path: string, params: Record<string, string>) {
     const url = `https://api.steampowered.com/${path}?${new URLSearchParams({ key: this.key, format: "json", ...params })}`;
-    const response = await this.fetchFn(url, { signal: AbortSignal.timeout(15_000) });
+    return this.fetchFn(url, { signal: AbortSignal.timeout(15_000) });
+  }
+
+  private async get<T>(path: string, params: Record<string, string>): Promise<T> {
+    const response = await this.ask(path, params);
     if (response.status === 401 || response.status === 403)
       throw new IntegrationError("Steam rejected the API key");
     if (!response.ok) throw new IntegrationError(`Steam Web API error ${response.status}`);
@@ -50,5 +54,21 @@ export class SteamWebApi {
       },
     );
     return body.response.games ?? null;
+  }
+
+  /**
+   * The SteamIDs of a player's friends. Null when their list of friends is private, which Steam
+   * says with the same answer as for a key without access.
+   */
+  async friendIds(steamId: string): Promise<string[] | null> {
+    const response = await this.ask("ISteamUser/GetFriendList/v1/", {
+      steamid: steamId,
+      relationship: "friend",
+    });
+    if (response.status === 401) return null;
+    if (response.status === 403) throw new IntegrationError("Steam rejected the API key");
+    if (!response.ok) throw new IntegrationError(`Steam Web API error ${response.status}`);
+    const body = (await response.json()) as { friendslist?: { friends?: { steamid: string }[] } };
+    return (body.friendslist?.friends ?? []).map((friend) => friend.steamid);
   }
 }

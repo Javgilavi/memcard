@@ -34,6 +34,17 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-25-steam-friends",
+    date: "2026-12-25",
+    title: "Find your Steam friends",
+    lines: [
+      "With Steam connected, Find friends shows which of your Steam friends are here, to follow them with a tap.",
+      "Only friends who looked for theirs see each other, and you'll hear about it when one arrives. You can stop it whenever you like.",
+      "We ask Steam for your list of friends when you press the button, and don't keep it.",
+    ],
+    links: [{ label: "Find friends", href: "/people" }],
+  },
+  {
     id: "2026-12-25-ratings",
     date: "2026-12-25",
     title: "Your games, by rating",

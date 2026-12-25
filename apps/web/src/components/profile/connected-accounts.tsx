@@ -298,6 +298,14 @@ export function ConnectedAccounts({
                 </Link>
               </p>
             ) : null}
+            <p className="text-sm">
+              <Link
+                href="/people#steam-friends"
+                className="font-semibold text-signal-text hover:underline"
+              >
+                {t(steam.findable ? "connections.steamFindable" : "connections.steamFriends")}
+              </Link>
+            </p>
             <SteamKeyForm account={steam} actions={actions} />
           </>
         ) : (

@@ -127,7 +127,7 @@ export async function friendsOnGame(
 }
 
 /** The listed user's id, qualified: drizzle prints a bare "id" in select lists, which subqueries misread. */
-const personId = sql.raw(`"users"."id"`);
+export const personId = sql.raw(`"users"."id"`);
 
 /** The game someone set to Playing most recently, for a line under their name. */
 const playingNow = sql<{ title: string; slug: string } | null>`(
@@ -138,7 +138,8 @@ const playingNow = sql<{ title: string; slug: string } | null>`(
 
 const followersCount = sql<number>`(select count(*)::int from ${follows} f where f.followed_id = ${personId})`;
 
-function personFields(viewerId: string | null | undefined) {
+/** A player for a PersonCard, as the viewer sees them. */
+export function personFields(viewerId: string | null | undefined) {
   return {
     id: users.id,
     handle: users.handle,

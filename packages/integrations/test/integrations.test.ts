@@ -15,6 +15,7 @@ import {
   decryptSecret,
   encryptSecret,
   parseRiotId,
+  readSteamFriends,
   serverSecrets,
   steamLoginUrl,
   syncDueAccounts,
@@ -258,6 +259,58 @@ describe("Steam sync", () => {
     await setAccountApiKey(db, user.id, "steam", encryptSecret("PERSONAL", SECRET));
     await syncSteamAccount(db, user.id, { steamApiKey: "site", secret: SECRET, fetch: fetchFn });
     expect(usedKey).toBe("PERSONAL");
+  });
+
+  it("reads who their friends are, and says when the list is private or Steam won't answer", async () => {
+    const user = await insertUser(db);
+    let answer = json({
+      friendslist: {
+        friends: [
+          { steamid: "76561198000000002", relationship: "friend", friend_since: 1_600_000_000 },
+          { steamid: "76561198000000003", relationship: "friend", friend_since: 0 },
+        ],
+      },
+    });
+    const asked: URL[] = [];
+    const config = {
+      steamApiKey: "site",
+      secret: SECRET,
+      fetch: (async (input: string | URL) => {
+        asked.push(new URL(String(input)));
+        return answer;
+      }) as typeof fetch,
+    };
+    expect(await readSteamFriends(db, user.id, config)).toEqual({
+      status: "error",
+      error: "Steam isn't connected",
+    });
+    expect(asked).toEqual([]);
+
+    await connectAccount(db, user.id, {
+      provider: "steam",
+      externalId: "76561198000000001",
+      displayName: "ana",
+    });
+    expect(await readSteamFriends(db, user.id, config)).toEqual({
+      status: "ok",
+      ids: ["76561198000000002", "76561198000000003"],
+    });
+    expect(asked[0]?.pathname).toBe("/ISteamUser/GetFriendList/v1/");
+    expect(asked[0]?.searchParams.get("steamid")).toBe("76561198000000001");
+
+    // Nobody added yet; a private list; a key Steam doesn't take; no key at all.
+    answer = json({ friendslist: {} });
+    expect(await readSteamFriends(db, user.id, config)).toEqual({ status: "ok", ids: [] });
+    answer = new Response("Unauthorized", { status: 401 });
+    expect(await readSteamFriends(db, user.id, config)).toEqual({ status: "private" });
+    answer = new Response("Forbidden", { status: 403 });
+    expect(await readSteamFriends(db, user.id, config)).toEqual({
+      status: "error",
+      error: "Steam rejected the API key",
+    });
+    expect(
+      await readSteamFriends(db, user.id, { ...config, steamApiKey: undefined }),
+    ).toMatchObject({ status: "error", error: expect.stringContaining("Steam Web API key") });
   });
 });
 
