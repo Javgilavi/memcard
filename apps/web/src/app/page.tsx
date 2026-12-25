@@ -359,10 +359,10 @@ export default async function HomePage() {
             <SectionTitle
               action={
                 <Link
-                  href="/people"
+                  href="/together"
                   className="text-sm font-semibold text-signal-text hover:underline"
                 >
-                  {t("people.homeLink")} →
+                  {t("together.title")} →
                 </Link>
               }
             >

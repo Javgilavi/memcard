@@ -1,12 +1,16 @@
+import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import {
   addToList,
   applyPlaytime,
   connectAccount,
   createList,
+  follow,
+  type LibraryStatus,
   logSave,
   rateGame,
   recordSyncResult,
+  setStatus,
 } from "@memcard/core";
 import { createDb } from "@memcard/db";
 import { games, users } from "@memcard/db/schema";
@@ -152,6 +156,33 @@ export async function makeShelf(handle: string, title: string, slugs: string[]) 
     path = `/u/${handle}/shelves/${shelf.id}`;
   });
   return path;
+}
+
+/** Puts games in a player's library: `{ hades: "queued" }`. */
+export async function haveGames(handle: string, statuses: Record<string, LibraryStatus>) {
+  await withLocalDb(async (db) => {
+    const [user] = await db.select().from(users).where(eq(users.handle, handle));
+    if (!user) throw new Error(`No player ${handle}`);
+    const found = await db
+      .select()
+      .from(games)
+      .where(inArray(games.slug, Object.keys(statuses)));
+    for (const game of found) await setStatus(db, user.id, game.id, statuses[game.slug] ?? null);
+  });
+}
+
+/** Makes a player follow some new people: more than fit side by side on a phone's screen. */
+export async function followPeople(handle: string, count = 6) {
+  await withLocalDb(async (db) => {
+    const [user] = await db.select().from(users).where(eq(users.handle, handle));
+    if (!user) throw new Error(`No player ${handle}`);
+    const people = Array.from({ length: count }, (_, i) => {
+      const name = `friend${i}_${Date.now().toString(36)}`;
+      return { id: randomUUID(), name, handle: name, email: `${name}@example.test` };
+    });
+    await db.insert(users).values(people);
+    for (const person of people) await follow(db, user.id, person.id);
+  });
 }
 
 async function withLocalDb(run: (db: ReturnType<typeof createDb>) => Promise<unknown>) {

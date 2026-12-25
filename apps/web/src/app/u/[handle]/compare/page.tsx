@@ -26,6 +26,7 @@ import { getViewer, type Viewer } from "@/lib/session";
 import { openGraphBase } from "@/lib/site";
 import { socialAvailable } from "@/lib/social-availability";
 import { countViewerToRate } from "@/lib/to-rate";
+import { togetherPath } from "@/lib/together";
 import { loadFavourites, loadProfile } from "../load";
 
 type Props = { params: Promise<{ handle: string }> };
@@ -126,6 +127,12 @@ async function Comparison({ profile, viewer }: { profile: Profile; viewer: Viewe
             />
           </>
         )}
+        <Link
+          href={togetherPath([profile.handle])}
+          className="inline-flex min-h-6 items-center text-sm font-semibold text-signal-text hover:underline"
+        >
+          {t("together.title")} →
+        </Link>
       </Versus>
 
       {percent === null && reachable ? (

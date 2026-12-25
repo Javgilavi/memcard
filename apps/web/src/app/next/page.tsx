@@ -117,6 +117,16 @@ export default async function PlayNextPage({ searchParams }: Props) {
             </div>
           </section>
         )}
+
+        <p className="text-center text-sm text-ink-muted">
+          {t("picker.withFriends")}{" "}
+          <Link
+            href="/together"
+            className="inline-flex min-h-6 items-center font-semibold text-signal-text hover:underline"
+          >
+            {t("picker.withFriendsLink")} →
+          </Link>
+        </p>
       </div>
     </PageTransition>
   );
