@@ -1,5 +1,14 @@
 import type { DbOrTx } from "@memcard/db";
-import { games, genres, platforms, playSessions, reviews, saves } from "@memcard/db/schema";
+import {
+  follows,
+  games,
+  genres,
+  platforms,
+  playSessions,
+  reviews,
+  saves,
+  users,
+} from "@memcard/db/schema";
 import {
   and,
   asc,
@@ -7,16 +16,17 @@ import {
   desc,
   eq,
   gte,
+  inArray,
   isNotNull,
-  isNull,
   lt,
   or,
   type SQL,
   sql,
 } from "drizzle-orm";
 import { type GameSummary, summaryColumns } from "./games.ts";
-import { shownReview } from "./safety.ts";
-import { finishedIn, yearBounds } from "./years.ts";
+import { notBlocked, type SafetyOptions, shownReview } from "./safety.ts";
+import { listRatingTiers, type RatingTier } from "./tiers.ts";
+import { datedIn, finishedIn, loggedIn, ratedIn, startedIn, yearBounds } from "./years.ts";
 
 /**
  * A player's year on memcard ("Wrapped"): what they played, finished, loved
@@ -38,28 +48,6 @@ import { finishedIn, yearBounds } from "./years.ts";
 /** The outer save's id, table-qualified so subqueries can't bind it to their own `id`. */
 const outerSaveId = sql.raw('"saves"."id"');
 
-function startedIn(year: number) {
-  const { from, to } = yearBounds(year);
-  return and(gte(saves.startedOn, from), lt(saves.startedOn, to)) as SQL;
-}
-
-/** Finished or started in the year: a game from December to January is in both. */
-function datedIn(year: number) {
-  return or(finishedIn(year), startedIn(year)) as SQL;
-}
-
-/** Undated, and logged here in the year (an import's logging date says nothing about the year). */
-function loggedIn(year: number) {
-  const { fromTs, toTs } = yearBounds(year);
-  return and(
-    isNull(saves.finishedOn),
-    isNull(saves.startedOn),
-    isNull(saves.importedAt),
-    gte(saves.createdAt, fromTs),
-    lt(saves.createdAt, toTs),
-  ) as SQL;
-}
-
 function firstSessionIn(year: number) {
   const { from, to } = yearBounds(year);
   return sql`(select min(${playSessions.playedOn}) from ${playSessions}
@@ -67,23 +55,18 @@ function firstSessionIn(year: number) {
       and ${playSessions.playedOn} >= ${from} and ${playSessions.playedOn} < ${to})`;
 }
 
-/** Saves of `userId` that are in `year` (see above). Range filters, so indexes apply. */
-function savesOfYear(userId: string, year: number): SQL {
+/** Saves that are in `year` (see above). Range filters, so indexes apply. */
+function inYear(year: number): SQL {
   const reviewed = sql`exists (select 1 from ${reviews} where ${reviews.saveId} = ${outerSaveId})`;
-  return and(
-    eq(saves.userId, userId),
-    or(
-      datedIn(year),
-      sql`${firstSessionIn(year)} is not null`,
-      and(loggedIn(year), or(isNotNull(saves.rating), reviewed)),
-    ),
+  return or(
+    datedIn(year),
+    sql`${firstSessionIn(year)} is not null`,
+    and(loggedIn(year), or(isNotNull(saves.rating), reviewed)),
   ) as SQL;
 }
 
-/** Where a save's rating belongs: the year it was dated in, or logged in when undated. */
-function ratedIn(year: number) {
-  return or(datedIn(year), loggedIn(year)) as SQL;
-}
+const savesOfYear = (userId: string, year: number) =>
+  and(eq(saves.userId, userId), inYear(year)) as SQL;
 
 /** When a save happened within the year: finished, else started, else first played, else logged. */
 function dayInYear(year: number) {
@@ -104,7 +87,14 @@ export function isWrappedYear(year: number, today = new Date()) {
   return Number.isInteger(year) && year >= 2000 && year <= today.getUTCFullYear();
 }
 
-export interface YearSummary {
+/** The year people look back on around `today` (YYYY-MM-DD): from December until the end of January. */
+export function wrappedSeason(today: string): number | null {
+  const year = Number(today.slice(0, 4));
+  const month = today.slice(5, 7);
+  return month === "12" ? year : month === "01" ? year - 1 : null;
+}
+
+interface YearNumbers {
   year: number;
   saves: number;
   games: number;
@@ -114,11 +104,16 @@ export interface YearSummary {
   ratingAvg: number | null;
   /** Minutes in play sessions dated that year (any save). */
   minutes: number;
-  /** Up to 12 games of the year, best rated first, for the cover wall. */
+}
+
+export interface YearSummary extends YearNumbers {
+  /** Up to 12 games of the year, best rated first. */
   covers: GameSummary[];
 }
 
-export interface YearInReview extends YearSummary {
+export interface YearInReview extends YearNumbers {
+  /** The year before, when there is one to compare with. */
+  before: Pick<YearNumbers, "games" | "finished" | "minutes"> | null;
   /** Games active each month, January first: finished, started, played or logged then. */
   byMonth: number[];
   /** The main genre: the one most of the year's games are filed under (each game once). */
@@ -129,7 +124,14 @@ export interface YearInReview extends YearSummary {
   /** The game with the most hours logged in sessions that year. */
   mostPlayed: (GameSummary & { minutes: number }) | null;
   firstGame: GameSummary | null;
+  /** The year's games by the ratings they got in it, the highest first. */
+  tiers: RatingTier[];
+  /** The rest of the year's games: played or finished, not rated in it. */
+  unrated: { total: number; games: GameSummary[] };
 }
+
+/** How many games of each rating the Wrapped page shows before "+12". */
+const SHELF_ROW = 47;
 
 function totals(db: DbOrTx, userId: string, year: number) {
   const { from, to } = yearBounds(year);
@@ -196,18 +198,40 @@ export async function getYearSummary(
   return { ...summary(year, row), covers };
 }
 
-/** Everything the Wrapped page shows. Eight queries, four at a time, to leave the pool room. */
+/** The best known of the year's games that got no rating in it, and how many there are. */
+async function unratedOfYear(db: DbOrTx, userId: string, year: number) {
+  const ids = db
+    .select({ gameId: saves.gameId })
+    .from(saves)
+    .where(savesOfYear(userId, year))
+    .groupBy(saves.gameId)
+    // "is not true": without a start date the condition is null, neither true nor false.
+    .having(sql`bool_or(${saves.rating} is not null and ${ratedIn(year)}) is not true`);
+  const rows = await db
+    .select({ ...summaryColumns, total: sql<number>`(count(*) over ())::int` })
+    .from(games)
+    .where(inArray(games.id, ids))
+    .orderBy(desc(games.popularity), games.id)
+    .limit(SHELF_ROW);
+  return {
+    total: rows[0]?.total ?? 0,
+    games: rows.map(({ total: _, ...game }) => game),
+  };
+}
+
+/** Everything the Wrapped page shows. Eleven queries, a few at a time, to leave the pool room. */
 export async function getYearInReview(
   db: DbOrTx,
   userId: string,
   year: number,
 ): Promise<YearInReview> {
   const { from, to } = yearBounds(year);
-  const inYear = savesOfYear(userId, year);
+  const ofYear = savesOfYear(userId, year);
   const day = dayInYear(year);
 
-  const [[row], months, genreRows, platformRows] = await Promise.all([
+  const [[row], [before], months, genreRows, platformRows] = await Promise.all([
     totals(db, userId, year),
+    totals(db, userId, year - 1),
     // Each game once per month it was active in, so a month of daily Steam play isn't
     // flattened into January (the first session of the year).
     db.execute<{ month: number; count: number }>(sql`
@@ -223,7 +247,7 @@ export async function getYearInReview(
           where s.user_id = ${userId} and ps.played_on >= ${from} and ps.played_on < ${to}
         union all
         select ${saves.gameId}, extract(month from ${saves.createdAt} at time zone 'UTC')::int
-          from ${saves} where ${inYear} and ${loggedIn(year)}
+          from ${saves} where ${ofYear} and ${loggedIn(year)}
       ) active group by month`),
     db
       .select({
@@ -234,7 +258,7 @@ export async function getYearInReview(
       .from(saves)
       .innerJoin(games, eq(games.id, saves.gameId))
       .innerJoin(genres, eq(genres.id, games.primaryGenreId))
-      .where(inYear)
+      .where(ofYear)
       .groupBy(genres.id)
       .orderBy(desc(sql`count(distinct ${saves.gameId})`), asc(genres.name))
       .limit(2),
@@ -242,13 +266,13 @@ export async function getYearInReview(
       .select({ name: platforms.name, count: count() })
       .from(saves)
       .innerJoin(platforms, eq(platforms.id, saves.platformId))
-      .where(inYear)
+      .where(ofYear)
       .groupBy(platforms.id)
       .orderBy(desc(count()), asc(platforms.name))
       .limit(1),
   ]);
 
-  const [favourite, mostPlayed, first, covers] = await Promise.all([
+  const [favourite, mostPlayed, first, tiers, unrated] = await Promise.all([
     db
       .select({ ...summaryColumns, rating: sql<number>`${saves.rating}` })
       .from(saves)
@@ -276,15 +300,16 @@ export async function getYearInReview(
       .select(summaryColumns)
       .from(saves)
       .innerJoin(games, eq(games.id, saves.gameId))
-      .where(inYear)
+      .where(ofYear)
       .orderBy(asc(day), asc(saves.createdAt))
       .limit(1),
-    coverWall(db, userId, year),
+    listRatingTiers(db, userId, { year, each: SHELF_ROW }),
+    unratedOfYear(db, userId, year),
   ]);
 
   return {
     ...summary(year, row),
-    covers,
+    before: before && before.saves > 0 ? before : null,
     byMonth: Array.from({ length: 12 }, (_, i) =>
       Number(months.find((m) => Number(m.month) === i + 1)?.count ?? 0),
     ),
@@ -293,8 +318,36 @@ export async function getYearInReview(
     favourite: favourite[0] ?? null,
     mostPlayed: mostPlayed[0] && mostPlayed[0].minutes > 0 ? mostPlayed[0] : null,
     firstGame: first[0] ?? null,
+    tiers,
+    unrated,
   };
 }
+
+/** The people a player follows who have a Wrapped for the year too, the most games first. */
+export async function listFollowedYears(
+  db: DbOrTx,
+  userId: string,
+  year: number,
+  { limit = 12, safety }: { limit?: number } & SafetyOptions = {},
+) {
+  const played = sql<number>`count(distinct ${saves.gameId})::int`;
+  return db
+    .select({
+      user: { id: users.id, handle: users.handle, name: users.name, image: users.image },
+      games: played,
+    })
+    .from(follows)
+    .innerJoin(users, eq(users.id, follows.followedId))
+    .innerJoin(saves, eq(saves.userId, users.id))
+    .where(
+      and(eq(follows.followerId, userId), notBlocked(userId, users.id, { safety }), inYear(year)),
+    )
+    .groupBy(users.id)
+    .orderBy(desc(played), asc(users.handle))
+    .limit(limit);
+}
+
+export type FollowedYear = Awaited<ReturnType<typeof listFollowedYears>>[number];
 
 /**
  * The years a player has a Wrapped for, newest first, by the same rule as

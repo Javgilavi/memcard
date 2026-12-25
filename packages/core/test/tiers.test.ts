@@ -46,6 +46,27 @@ it("groups a player's games by rating, from the highest, the best known first", 
   expect(await rated(9)).toEqual([]);
 });
 
+it("groups the ratings of one year, as they were then", async () => {
+  const user = await insertUser(db);
+  const [again, once] = await Promise.all(
+    ["Again", "Once"].map((title) => insertGame(db, { title })),
+  );
+  await logSave(db, user.id, { gameId: again!.id, finishedOn: "2024-05-01", rating: 10 });
+  await logSave(db, user.id, { gameId: again!.id, finishedOn: "2025-05-01", rating: 7 });
+  await logSave(db, user.id, { gameId: once!.id, finishedOn: "2024-06-01", rating: 7 });
+  const tiers = async (year?: number) =>
+    (await listRatingTiers(db, user.id, { year })).map((tier) => [
+      tier.rating,
+      tier.games.map((game) => game.title),
+    ]);
+  expect(await tiers(2024)).toEqual([
+    [10, ["Again"]],
+    [7, ["Once"]],
+  ]);
+  expect(await tiers(2025)).toEqual([[7, ["Again"]]]);
+  expect(await tiers(2023)).toEqual([]);
+});
+
 it("is empty for a player without ratings", async () => {
   const user = await insertUser(db);
   expect(await listRatingTiers(db, user.id)).toEqual([]);

@@ -1,6 +1,6 @@
 import type { DbOrTx } from "@memcard/db";
 import { follows, games, libraryEntries, saves, users } from "@memcard/db/schema";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, type SQL, sql } from "drizzle-orm";
 import { listed } from "./browse.ts";
 import { type GameSummary, getGamesByIds, hasCover, summaryColumns } from "./games.ts";
 import type { PersonBrief } from "./people.ts";
@@ -28,10 +28,13 @@ export interface TasteMatch {
   percent: number | null;
 }
 
-/** The last rating each of the players gave each game: `user_id`, `game_id`, `rating`. */
-export const lastRatings = (userIds: string[]) => sql`(
+/**
+ * The last rating each of the players gave each game: `user_id`, `game_id`, `rating`. With `where`,
+ * only from those saves.
+ */
+export const lastRatings = (userIds: string[], where?: SQL) => sql`(
   select distinct on (user_id, game_id) user_id, game_id, rating from ${saves}
-   where user_id = any(${sql.param(userIds)}) and rating is not null
+   where ${and(sql`user_id = any(${sql.param(userIds)}) and rating is not null`, where)}
    order by user_id, game_id, created_at desc, id desc)`;
 
 /** How well a player's taste matches each of the others', by their id. Without games in common, 0 shared. */

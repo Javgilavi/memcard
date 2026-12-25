@@ -1,13 +1,11 @@
 "use server";
 
-import { isCoreError, isValidDay, submitDailyGuess } from "@memcard/core";
+import { isCoreError, submitDailyGuess } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { dailyProgress } from "@memcard/db/schema";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
 import { dailyAvailable } from "@/lib/daily-availability";
-import { DAILY_HIDDEN_COOKIE, DAILY_HIDDEN_SECONDS } from "@/lib/daily-banner";
 import { requireViewer } from "@/lib/session";
 import { selectedDailyDay } from "./day";
 
@@ -35,17 +33,4 @@ export async function resetDailyProgressAction() {
   const viewer = await requireViewer("/daily");
   await getDb().delete(dailyProgress).where(eq(dailyProgress.userId, viewer.id));
   revalidatePath("/daily");
-}
-
-/**
- * Hides Home's daily banner until the next puzzle, for a click on its close button before the
- * page's script has loaded. After that, DailyBanner writes the same cookie in the browser.
- */
-export async function hideDailyBannerAction(day: string) {
-  if (!isValidDay(day)) return;
-  (await cookies()).set(DAILY_HIDDEN_COOKIE, day, {
-    path: "/",
-    maxAge: DAILY_HIDDEN_SECONDS,
-    sameSite: "lax",
-  });
 }

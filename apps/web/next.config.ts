@@ -113,6 +113,7 @@ const nextConfig: NextConfig = {
       "./assets/fonts/*.ttf",
       "./public/covers/*.webp",
     ],
+    "/u/[handle]/wrapped/[year]/story": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
   },
   async redirects() {
     const site = process.env.BETTER_AUTH_URL;

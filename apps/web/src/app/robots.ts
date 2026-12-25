@@ -53,9 +53,10 @@ const NOT_FOR_CRAWLING = [
   "/u/*?",
   // How a player's taste compares with the reader's.
   "/u/*/compare",
-  // The share images (every page's `opengraph-image`): each one costs about seven times a page to
-  // draw, and search results don't show them.
+  // The share images (every page's `opengraph-image`, a year's picture for stories): each one costs
+  // about seven times a page to draw, and search results don't show them.
   "/*opengraph-image",
+  "/u/*/story",
 ];
 
 /** Search engines may read every public page; private and thin pages are left out. */

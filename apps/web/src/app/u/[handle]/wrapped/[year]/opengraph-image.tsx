@@ -12,6 +12,7 @@ import {
   Title,
   truncate,
 } from "@/lib/share-card";
+import { yearNumbers } from "@/lib/wrapped";
 import { loadProfile } from "../../load";
 
 export const size = CARD_SIZE;
@@ -57,15 +58,7 @@ export default async function Image({
         })}
       </Title>
       <Muted>
-        {wrapped.saves === 0
-          ? t("wrapped.emptyTitle", { year })
-          : wrapped.minutes > 0
-            ? t("wrapped.summary", {
-                games: wrapped.games,
-                finished: wrapped.finished,
-                hours: Math.round(wrapped.minutes / 6) / 10,
-              })
-            : t("wrapped.summaryNoHours", { games: wrapped.games, finished: wrapped.finished })}
+        {wrapped.saves === 0 ? t("wrapped.emptyTitle", { year }) : yearNumbers(wrapped)}
       </Muted>
       {shown.length > 0 ? (
         <div style={{ display: "flex", gap: 18 }}>

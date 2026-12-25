@@ -3,16 +3,29 @@ import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testi
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   addSession,
+  blockUser,
+  follow,
   getYearInReview,
   getYearSummary,
   isWrappedYear,
+  listFollowedYears,
   listWrappedYears,
   logSave,
+  wrappedSeason,
+  type YearInReview,
 } from "../src/index.ts";
 
 const db = createTestDb();
 afterAll(() => db.close());
 beforeEach(() => resetDb(db));
+
+const titles = (games: { title: string }[]) => games.map((game) => game.title);
+
+/** The year's games as the page groups them: by rating, and the rest. */
+const byRating = ({ tiers, unrated }: YearInReview) => [
+  ...tiers.map((tier) => [tier.rating, titles(tier.games)]),
+  ["unrated", titles(unrated.games)],
+];
 
 async function genre(slug: string) {
   const [row] = await db.insert(genres).values({ slug, name: slug.toUpperCase() }).returning();
@@ -75,7 +88,15 @@ describe("getYearInReview", () => {
     expect(year.favourite?.title).toBe("Tunic");
     expect(year.mostPlayed).toMatchObject({ title: "Elden Ring", minutes: 540 });
     expect(year.firstGame?.title).toBe("Baba Is You");
-    expect(year.covers.map((g) => g.title)).toEqual(["Tunic", "Elden Ring", "Baba Is You"]);
+    expect(byRating(year)).toEqual([
+      [10, ["Tunic"]],
+      [9, ["Elden Ring"]],
+      ["unrated", ["Baba Is You"]],
+    ]);
+    // 2024: Old Game, and an evening with Elden Ring.
+    expect(year.before).toMatchObject({ games: 2, finished: 1, minutes: 999 });
+    const { covers } = await getYearSummary(db, user.id, 2025);
+    expect(titles(covers)).toEqual(["Tunic", "Elden Ring", "Baba Is You"]);
     expect(await listWrappedYears(db, user.id)).toEqual([2025, 2024]);
     expect(await listWrappedYears(db, other.id)).toEqual([2025]);
   });
@@ -98,7 +119,8 @@ describe("getYearInReview", () => {
     const year = await getYearInReview(db, user.id, 2025);
     expect(year).toMatchObject({ saves: 1, games: 1, minutes: 90 });
     expect(year.byMonth[5]).toBe(1); // June, when it was played, not February
-    expect(year.covers.map((g) => g.title)).toEqual(["Played"]);
+    expect(byRating(year)).toEqual([["unrated", ["Played"]]]);
+    expect(year.before).toBeNull();
     expect(await listWrappedYears(db, user.id)).toEqual([2025]);
   });
 
@@ -118,7 +140,7 @@ describe("getYearInReview", () => {
     expect(year.topGenre).toMatchObject({ slug: "rpg", count: 2 });
     // Five saves, three games, all three finished: a replay is still one game.
     expect(year).toMatchObject({ saves: 5, games: 3, finished: 3 });
-    expect(year.covers).toHaveLength(3);
+    expect(year.unrated.total).toBe(3);
   });
 
   it("counts a game played this year even if it was finished before", async () => {
@@ -136,8 +158,9 @@ describe("getYearInReview", () => {
     // Played in 2025, so it's one of 2025's games and its most-played, but not finished in 2025.
     expect(year).toMatchObject({ games: 1, finished: 0, minutes: 600 });
     expect(year.mostPlayed?.title).toBe("Old favourite");
-    // Its 10 is a 2024 rating: not 2025's best, not in 2025's average.
+    // Its 10 is a 2024 rating: not 2025's best, not in 2025's average, nor among its ratings.
     expect(year).toMatchObject({ favourite: null, rated: 0, ratingAvg: null });
+    expect(byRating(year)).toEqual([["unrated", ["Old favourite"]]]);
     // Active in March and in July, not piled into its first month.
     expect(year.byMonth).toEqual([0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0]);
     expect(await listWrappedYears(db, user.id, new Date("2026-10-14"))).toEqual([2025, 2024]);
@@ -204,9 +227,50 @@ describe("getYearInReview", () => {
       mostPlayed: null,
       firstGame: null,
       topGenre: null,
-      covers: [],
+      tiers: [],
+      unrated: { total: 0, games: [] },
+      before: null,
     });
     expect(year.byMonth).toHaveLength(12);
+  });
+
+  it("lists the years of the people a player follows, the most games first", async () => {
+    const [me, ana, ben, blocked, quiet, stranger] = await Promise.all(
+      ["me", "ana", "ben", "blocked", "quiet", "stranger"].map((handle) =>
+        insertUser(db, { handle }),
+      ),
+    );
+    const [first, second] = await Promise.all([insertGame(db), insertGame(db)]);
+    for (const friend of [ana, ben, blocked, quiet]) await follow(db, me!.id, friend!.id);
+    await logSave(db, ana!.id, { gameId: first.id, finishedOn: "2025-02-01" });
+    await logSave(db, ana!.id, { gameId: first.id, finishedOn: "2025-08-01", isReplay: true });
+    await logSave(db, ben!.id, { gameId: first.id, finishedOn: "2025-02-01" });
+    await logSave(db, ben!.id, { gameId: second.id, startedOn: "2025-12-31" });
+    await logSave(db, quiet!.id, { gameId: first.id, finishedOn: "2024-02-01" });
+    for (const other of [blocked, stranger])
+      await logSave(db, other!.id, { gameId: first.id, finishedOn: "2025-02-01" });
+    await blockUser(db, blocked!.id, me!.id);
+
+    const years = async (year: number, options = {}) =>
+      (await listFollowedYears(db, me!.id, year, options)).map((row) => [
+        row.user.handle,
+        row.games,
+      ]);
+    expect(await years(2025)).toEqual([
+      ["ben", 2],
+      ["ana", 1],
+    ]);
+    expect(await years(2025, { limit: 1 })).toEqual([["ben", 2]]);
+    expect(await years(2024)).toEqual([["quiet", 1]]);
+    expect(await years(2023)).toEqual([]);
+  });
+
+  it("looks back on the year from December until the end of January", () => {
+    expect(wrappedSeason("2026-11-30")).toBeNull();
+    expect(wrappedSeason("2026-12-01")).toBe(2026);
+    expect(wrappedSeason("2026-12-31")).toBe(2026);
+    expect(wrappedSeason("2027-01-31")).toBe(2026);
+    expect(wrappedSeason("2027-02-01")).toBeNull();
   });
 
   it("only offers sensible years", () => {

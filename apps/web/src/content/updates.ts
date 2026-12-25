@@ -34,6 +34,20 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-25-wrapped",
+    date: "2026-12-25",
+    title: "Your 2026, ready to post",
+    lines: [
+      "Wrapped now makes a tall picture of your year for the stories of Instagram, WhatsApp and the like: look at it, share it or save it.",
+      "The year's games stand in rows by the rating you gave them, and its numbers next to the year before's.",
+      "At the end are the years of the people you follow. From December until the end of January, your own is a tap away on Home.",
+    ],
+    links: [
+      { label: "Your Wrapped", href: "me:/wrapped" },
+      { label: "Rate this year's games", href: "/rate" },
+    ],
+  },
+  {
     id: "2026-12-25-steam-friends",
     date: "2026-12-25",
     title: "Find your Steam friends",

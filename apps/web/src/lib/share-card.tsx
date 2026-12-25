@@ -18,13 +18,15 @@ export { truncate };
  * opengraph-image routes and cached by the CDN.
  */
 export const CARD_SIZE = { width: 1200, height: 630 };
+/** A picture that fills a phone's screen, for the stories of Instagram, WhatsApp and the like. */
+export const STORY_SIZE = { width: 1080, height: 1920 };
 
 const PAPER = "#f4efe6";
 const SURFACE = "#fffbf4";
 const INK = "#1b1a17";
 const MUTED = "#6b665d";
 const LINE = "#ddd5c7";
-const SIGNAL = "#cf3c22";
+export const SIGNAL = "#cf3c22";
 
 // Fonts ship with the app (assets/fonts, OFL licensed), so cards never wait on a font host.
 const fontsDir = join(process.cwd(), "assets/fonts");
@@ -175,15 +177,21 @@ function Mark({ height }: { height: number }) {
   );
 }
 
-/** The brand line along the bottom of every card. */
-function Brand() {
+/** The brand and a line next to it, along the bottom of every card. */
+function Brand({ line = t("brand.tagline"), scale = 1 }: { line?: string; scale?: number }) {
+  const height = 26 * scale;
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-      <Mark height={40} />
-      <svg viewBox={WORDMARK_VIEWBOX} width={(26 * 4081) / 733} height={26} aria-hidden="true">
+    <div style={{ display: "flex", alignItems: "center", gap: 14 * scale }}>
+      <Mark height={40 * scale} />
+      <svg
+        viewBox={WORDMARK_VIEWBOX}
+        width={(height * 4081) / 733}
+        height={height}
+        aria-hidden="true"
+      >
         <path d={WORDMARK_PATH} fill={INK} />
       </svg>
-      <div style={{ fontSize: 24, color: MUTED, marginLeft: 6 }}>{t("brand.tagline")}</div>
+      <div style={{ fontSize: 24 * scale, color: MUTED, marginLeft: 6 * scale }}>{line}</div>
     </div>
   );
 }
@@ -231,6 +239,52 @@ export function CardLayout({ aside, children }: { aside?: ReactNode; children: R
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>{children}</div>
         <Brand />
       </div>
+    </div>
+  );
+}
+
+/**
+ * A story: its content between the strips that phones cover with the poster's name and the reply
+ * box, and at the bottom where to find it, because nobody can click a picture.
+ */
+export function StoryLayout({ address, children }: { address: string; children: ReactNode }) {
+  return (
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        background: PAPER,
+        padding: "190px 80px 150px",
+        fontFamily: "Inter",
+        color: INK,
+        borderBottom: `24px solid ${SIGNAL}`,
+      }}
+    >
+      {children}
+      <Brand line={address} scale={1.25} />
+    </div>
+  );
+}
+
+/** A number in large type with what it counts under it. */
+export function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 6,
+        flex: 1,
+        background: SURFACE,
+        border: `2px solid ${LINE}`,
+        padding: "22px 28px",
+      }}
+    >
+      <div style={{ fontWeight: 700, fontSize: 76, lineHeight: 1, letterSpacing: -2 }}>{value}</div>
+      <Muted size={30}>{label}</Muted>
     </div>
   );
 }
@@ -287,13 +341,14 @@ const CARD_CACHE = "public, max-age=3600, s-maxage=86400, stale-while-revalidate
 export async function renderCard(
   build: (text: CardText) => ReactElement,
   headers: Record<string, string> = {},
+  size = CARD_SIZE,
 ) {
   const fontList = await loadFonts();
   for (const text of [asIs, bundledGlyphsOnly]) {
     try {
       // Reading the body here makes drawing happen now, inside the try.
       const png = await new ImageResponse(build(text), {
-        ...CARD_SIZE,
+        ...size,
         fonts: fontList,
       }).arrayBuffer();
       return new Response(png, {
@@ -313,7 +368,8 @@ export async function renderCard(
 export const renderPlayerCard = (
   build: (text: CardText) => ReactElement,
   headers: Record<string, string> = {},
-) => renderCard(build, { "Vercel-Cache-Tag": "player-cards", ...headers });
+  size = CARD_SIZE,
+) => renderCard(build, { "Vercel-Cache-Tag": "player-cards", ...headers }, size);
 
 /** For an unknown game, save or profile: nothing for the CDN to keep. */
 export const cardNotFound = () => new Response("Not found", { status: 404 });
