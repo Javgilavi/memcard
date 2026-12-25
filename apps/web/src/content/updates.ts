@@ -34,6 +34,19 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-25-shared-pages",
+    date: "2026-12-25",
+    title: "Links that open on what you shared",
+    lines: [
+      "A link to a shelf or to your Wrapped now opens right on it, with who made it in one line above, instead of your whole profile first.",
+      "At the end of a shelf there are more by the same player.",
+    ],
+    links: [
+      { label: "Shelves people made", href: "/shelves" },
+      { label: "Your Wrapped", href: "me:/wrapped" },
+    ],
+  },
+  {
     id: "2026-12-25-report-answers",
     date: "2026-12-25",
     title: "Hear back about what you report",

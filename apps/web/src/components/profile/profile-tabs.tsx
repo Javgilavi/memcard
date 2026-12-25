@@ -14,7 +14,8 @@ export function ProfileTabs({ handle, lists }: { handle: string; lists: boolean 
     { href: `${base}/queue`, label: t("nav.queue") },
     ...(lists ? [{ href: `${base}/shelves`, label: t("lists.tab") }] : []),
     { href: `${base}/stats`, label: t("nav.stats") },
-    { href: `${base}/wrapped`, label: t("wrapped.tab") },
+    // Without the profile's header above it, so it opens from its top.
+    { href: `${base}/wrapped`, label: t("wrapped.tab"), fromTop: true },
   ];
   return (
     <TabNav

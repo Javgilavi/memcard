@@ -9,8 +9,9 @@ import {
   listPlaySessions,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import { notFound } from "next/navigation";
+import { rememberTimeZoneAction } from "@/app/settings/connections-actions";
 import { ThreadCard } from "@/components/community/thread-card";
 import { GameCard } from "@/components/game/game-card";
 import { BadgeTile } from "@/components/profile/badge-tile";
@@ -30,12 +31,14 @@ import { getViewer } from "@/lib/session";
 import { openGraphBase } from "@/lib/site";
 import { socialAvailable } from "@/lib/social-availability";
 import { truncate } from "@/lib/text";
-import { rememberTimeZoneAction } from "../../settings/connections-actions";
-import { loadCounts, loadProfile } from "./load";
+import { loadCounts, loadProfile } from "../load";
 
 type Props = { params: Promise<{ handle: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(
+  { params }: Props,
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
   const profile = await loadProfile((await params).handle);
   if (!profile) return {};
   const counts = await loadCounts(profile.id);
@@ -49,11 +52,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         reviews: counts.reviews,
       });
   const path = `/u/${encodeURIComponent(profile.handle)}`;
+  // The card is a folder up (../opengraph-image.tsx), and what this returns replaces what's there.
+  const images = (await parent).openGraph?.images;
   return {
     title,
     description,
     alternates: { canonical: path },
-    openGraph: { ...openGraphBase, type: "profile", title, description, url: path },
+    openGraph: { ...openGraphBase, type: "profile", title, description, url: path, images },
   };
 }
 

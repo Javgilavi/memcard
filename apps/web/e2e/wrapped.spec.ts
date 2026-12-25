@@ -19,7 +19,7 @@ test("Wrapped sums up the year from the player's saves", async ({ page }) => {
   await page.goto(`/u/${handle}/stats`);
   await page.getByRole("link", { name: "Open Wrapped" }).click();
   await expect(page).toHaveURL(new RegExp(`/u/${handle}/wrapped/${year}$`));
-  await expect(page.getByRole("heading", { name: String(year), level: 2 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: String(year), level: 1 })).toBeVisible();
   await expect(page.getByText("Played 2 · Finished 2")).toBeVisible();
   const best = page.locator("section", {
     has: page.getByRole("heading", { name: "Best of the year" }),
@@ -27,6 +27,12 @@ test("Wrapped sums up the year from the player's saves", async ({ page }) => {
   await expect(best.getByText("Hades").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "The year on one shelf" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Share" }).first()).toBeVisible();
+
+  // The tab opens it from its top too, wherever the profile was scrolled to.
+  await page.goto(`/u/${handle}/diary`);
+  await page.getByRole("link", { name: "Wrapped", exact: true }).click();
+  await expect(page.getByRole("heading", { name: String(year), level: 1 })).toBeInViewport();
+  await expect(page.getByRole("link", { name: `Player ${handle} @${handle}` })).toBeInViewport();
 
   // It shares as its own card.
   const image = await page.locator('meta[property="og:image"]').first().getAttribute("content");

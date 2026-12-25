@@ -6,7 +6,7 @@ import { BadgeTile } from "@/components/profile/badge-tile";
 import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
-import { loadProfile } from "../load";
+import { loadProfile } from "../../load";
 
 type Props = { params: Promise<{ handle: string }> };
 

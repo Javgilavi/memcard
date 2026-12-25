@@ -6,6 +6,7 @@ import { recordPath } from "@/components/moderation/labels";
 import { Avatar } from "@/components/profile/avatar";
 import { BlockButton } from "@/components/profile/block-button";
 import { FollowButton } from "@/components/profile/follow-button";
+import { ProfileTabs } from "@/components/profile/profile-tabs";
 import Link from "@/components/ui/link";
 import { buttonClass, Mono } from "@/components/ui/primitives";
 import { ReportForm } from "@/components/ui/report-form";
@@ -14,10 +15,13 @@ import { formatDate } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
 import { getViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
-import { reportProfileAction, setBlockedAction, setFollowingAction } from "./actions";
-import { loadCounts, loadProfile } from "./load";
-import { ProfileTabs } from "./profile-tabs";
+import { reportProfileAction, setBlockedAction, setFollowingAction } from "../actions";
+import { loadCounts, loadProfile } from "../load";
 
+/**
+ * A profile's own pages, under its header. What people share from it (a shelf, a year's Wrapped)
+ * stays outside this folder and starts with a line instead (components/profile/profile-bar.tsx).
+ */
 export default async function ProfileLayout({
   params,
   children,

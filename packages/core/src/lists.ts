@@ -12,6 +12,7 @@ import {
   inArray,
   lt,
   lte,
+  ne,
   type SQL,
   sql,
 } from "drizzle-orm";
@@ -56,6 +57,8 @@ const isId = (id: string) => z.uuid().safeParse(id).success;
 
 /** Table-qualified, so it can't bind to a subquery's own columns (see outerGameId). */
 const outerListId = sql.raw('"lists"."id"');
+/** An empty list is no use to anyone else yet. */
+const holdsGames = sql`exists (select 1 from ${listItems} i where i.list_id = ${outerListId})`;
 
 /** A list's likes, and its comments that moderators didn't hide. `listId` must be table-qualified. */
 export const listReactions = (listId: SQL | AnyColumn) => ({
@@ -349,6 +352,17 @@ export async function listUserLists(db: DbOrTx, userId: string, viewerId?: strin
 
 export type ListPreview = Awaited<ReturnType<typeof listUserLists>>[number];
 
+/** Three more lists by the same player, for the end of one's page: the last ones they changed. */
+export async function listMoreLists(db: DbOrTx, list: { id: string; owner: { id: string } }) {
+  const rows = await db
+    .select(listCardColumns)
+    .from(lists)
+    .where(and(eq(lists.userId, list.owner.id), ne(lists.id, list.id), shelfShown, holdsGames))
+    .orderBy(desc(lists.updatedAt), asc(lists.id))
+    .limit(3);
+  return withFirstGames(db, rows);
+}
+
 /** How many lists one page of browseShelves holds. */
 export const SHELVES_PER_PAGE = 24;
 
@@ -387,7 +401,7 @@ export async function browseShelves(
     .where(
       and(
         shelfShown,
-        sql`exists (select 1 from ${listItems} i where i.list_id = ${outerListId})`,
+        holdsGames,
         notBlockedWith(viewerId, lists.userId),
         following
           ? sql`exists (select 1 from ${follows} f

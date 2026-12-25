@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { PeopleList } from "@/components/profile/people-list";
 import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
-import { loadProfile } from "../load";
+import { loadProfile } from "../../load";
 
 type Props = { params: Promise<{ handle: string }> };
 

@@ -10,6 +10,8 @@ export interface TabItem {
   active: boolean;
   /** Shown small after the label. */
   count?: number;
+  /** What's above the tabs changes too: the page opens from its top. Others stay where they are. */
+  fromTop?: boolean;
 }
 
 /**
@@ -57,8 +59,8 @@ export function TabNav({
           <Link
             key={item.href}
             href={item.href}
-            scroll={false}
-            transitionTypes={TAB_TRANSITION}
+            scroll={item.fromTop ?? false}
+            transitionTypes={item.fromTop ? undefined : TAB_TRANSITION}
             ref={(el) => {
               refs.current[i] = el;
             }}

@@ -17,7 +17,7 @@ import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
 import { firstValues } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
-import { loadProfile } from "../load";
+import { loadProfile } from "../../load";
 
 const TABS: LibraryStatus[] = ["queued", "wishlist", "playing", "paused", "finished", "dropped"];
 const SORTS: { value: LibrarySort; label: string }[] = [

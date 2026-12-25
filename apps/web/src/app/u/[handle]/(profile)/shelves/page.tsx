@@ -11,8 +11,8 @@ import { t } from "@/lib/i18n";
 import { firstValues } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
-import { loadProfile } from "../load";
-import { createListAction } from "./actions";
+import { loadProfile } from "../../load";
+import { createListAction } from "../../shelves/actions";
 
 type Props = {
   params: Promise<{ handle: string }>;
