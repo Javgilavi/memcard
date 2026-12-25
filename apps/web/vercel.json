@@ -41,6 +41,11 @@
       "schedule": "17 8 * * *",
       "path": "/api/cron/digest",
       "requestMethod": "GET"
+    },
+    "players-backup": {
+      "schedule": "17 15 * * *",
+      "path": "/api/cron/backup",
+      "requestMethod": "GET"
     }
   }
 }

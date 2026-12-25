@@ -95,7 +95,7 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 - [x] P9 · Caching for logged-out pages — S · `DATA` — *On Vercel's network instead of Cloudflare's: `VISITOR_PAGES` in `next.config.ts`, cleared by `lib/visitor-copies.ts`.*
 - [x] P10 · Accessibility audit and fixes — M · `UI` — *Every page with axe (best practices too) in both themes, at 320 pixels, with wider text, with the keyboard and in high contrast; what it found is fixed and `e2e/accessibility.spec.ts` keeps it so. Still worth doing: an hour with a real screen reader.*
 - [ ] P11 · Performance pass against the 2.5 s target — M · `BOTH`
-- [ ] P12 · Backup restore drill — S · `DATA`
+- [x] P12 · Backup restore drill — S · `DATA` — *A daily copy of what players made goes to a private store (`packages/db/src/backup.ts`, `docs/deploy.md`, "Backups"), and a test restores one on every change. Tried with 9,000 accounts, with `pnpm db:restore` and with `psql`: every player's table came back the same, and importing the catalogue again added no game twice.*
 - [x] P13 · Public changelog and roadmap pages — S · `UI` — *`/changelog` ("What's new") and `/roadmap` from one data file, `apps/web/src/content/updates.ts`; linked from a new site footer and Settings, with a "New" dot for signed-in players. Add an entry with each feature.*
 - [ ] P14 · Launch posts and launch-day watch rota — S · `BOTH`
 

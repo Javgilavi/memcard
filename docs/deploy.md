@@ -211,8 +211,8 @@ and reviewed; a quiet week sends nothing. It needs the email provider above, plu
    08:17 UTC (`weekly-digest` under `schedules`; on the Hobby plan it may start up to 15 minutes
    later). Vercel's dashboard shows it under **Schedules**, where you can also run it now; so do
    `vercel schedules list` and `vercel schedules invoke weekly-digest`. The hourly sync of Steam and
-   League accounts (`accounts-sync`) works the same way. Together they run about 775 times a month,
-   of the 5,000 the Hobby plan allows.
+   League accounts (`accounts-sync`) and the daily copy (`players-backup`, under "Backups") work the
+   same way. Together they run about 805 times a month, of the 5,000 the Hobby plan allows.
 
 Each run sends at most `DIGEST_DAILY_LIMIT` emails (default 50) so the free 300 a day leave room
 for password resets (up to 250). Whoever isn't reached waits for the next day's run; each player
@@ -226,6 +226,44 @@ To try it locally: set `EMAIL_OUTBOX_DIR` and `CRON_SECRET` in `.env`, turn the 
 account that follows someone who logged a game this week, then
 `curl -H "Authorization: Bearer $CRON_SECRET" localhost:3000/api/cron/digest`; the email lands in
 the outbox folder as JSON.
+
+## Backups
+
+Neon goes back in time by itself, but on its free plan only six hours. So once a day (15:17 UTC,
+`players-backup` under `schedules` in `apps/web/vercel.json`) the site also copies what players made to a
+private store of the project at Vercel, which only the project and the account's owner can open. Each
+copy is deleted after 30 days, sooner once they'd fill more than half of the free gigabyte. To turn it on:
+
+1. In Vercel, **Storage → Create Database → Blob**, with **private** access, and connect it to this
+   project for Production.
+2. `CRON_SECRET` must be set, as for the weekly email above. Redeploy.
+
+The next day there's a `backups/memcard-<day>.sql.gz` in **Storage → the store → Browser**. Download one
+now and then, to have it somewhere that isn't Vercel. It has everyone's email and what they keep
+private: treat it as you would the database.
+
+**What's in it:** everything players made, and the games they have something about, with the same ids. The
+rest of the catalogue isn't, because the imports bring it back, nor are sessions and links that expire:
+everyone signs in again. Players' own keys are in it as they're stored, encrypted with
+`BETTER_AUTH_SECRET`: without that secret they can't be read. Which tables go where is in
+`packages/db/src/backup.ts`.
+
+**To use one,** with a copy of the project (see the README) and Node installed:
+
+1. In Vercel, **Storage → Create Database → Neon**, without connecting it to the project yet (a build
+   would fill it). Copy its direct (unpooled) connection string.
+2. `DATABASE_URL="<that>" pnpm db:migrate`
+3. `DATABASE_URL="<that>" pnpm db:restore memcard-<day>.sql.gz`. It puts everything in or, if something
+   goes wrong, nothing, and refuses a database that already has players. Without the project,
+   `gunzip -c <file> | psql "<that>"` does the same.
+4. Disconnect the old database from the project, connect the new one as in step 2 at the top, and
+   redeploy: the build adds the curated games. For all the others, put the new address in GitHub's
+   `CATALOGUE_DATABASE_URL` secret and run **Catalogue** under **Actions**, with Wikidata.
+
+Whatever was deleted after the copy was made is back too, accounts included: delete again what you know of.
+
+`packages/core/test/backup.test.ts` copies, wipes and restores a database on every change. To copy any database by
+hand: `DATABASE_URL="…" pnpm db:backup [file]`.
 
 ## Moderators
 

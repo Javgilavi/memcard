@@ -12,13 +12,14 @@
     "covers:sizes": "node scripts/cover-sizes.mjs"
   },
   "dependencies": {
-    "@vercel/functions": "4.0.7",
     "@better-auth/oauth-provider": "1.7.30",
     "@memcard/catalogue": "workspace:*",
     "@memcard/core": "workspace:*",
     "@memcard/db": "workspace:*",
     "@memcard/integrations": "workspace:*",
     "@modelcontextprotocol/server": "2.5.0",
+    "@vercel/blob": "3.0.1",
+    "@vercel/functions": "4.0.7",
     "better-auth": "1.7.30",
     "drizzle-orm": "0.45.4",
     "next": "^16.4.6",

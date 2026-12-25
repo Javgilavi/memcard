@@ -49,6 +49,15 @@ export async function countEmailsTo(address: string, subject?: string) {
   return (await emailsTo(address, subject)).length;
 }
 
+/** The last file the site gave to Vercel's storage (e2e/fake-storage.cjs), in base64. */
+export async function latestKept() {
+  const all: { pathname: string; headers: Record<string, string>; data: string }[] =
+    await readOutbox(join(outboxDir(), "storage"));
+  const last = all.at(-1);
+  if (!last) throw new Error("nothing was kept");
+  return last;
+}
+
 /** What the site would have sent to a browser as notifications (lib/push.ts), the oldest first. */
 export async function pushesTo(endpoint: string) {
   const all: { endpoint: string; message: string }[] = await readOutbox(join(outboxDir(), "push"));

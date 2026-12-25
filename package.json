@@ -19,6 +19,8 @@
     "db:seed": "pnpm --filter @memcard/worker catalogue:import --seed",
     "db:size": "pnpm --filter @memcard/db size",
     "db:compact": "pnpm --filter @memcard/db compact",
+    "db:backup": "pnpm --filter @memcard/db backup",
+    "db:restore": "pnpm --filter @memcard/db restore",
     "catalogue:import": "pnpm --filter @memcard/worker catalogue:import",
     "e2e": "pnpm --filter @memcard/web e2e",
     "bootstrap": "pnpm db:up && pnpm db:migrate && pnpm db:migrate:test && pnpm db:seed",

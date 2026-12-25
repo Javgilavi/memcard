@@ -66,7 +66,7 @@ export const privacy: LegalSection[] = [
     body: [
       "These companies process data for us, only to provide their service:",
       [
-        "Vercel: hosts the site.",
+        "Vercel: hosts the site and keeps the daily copy of the database.",
         "Neon: hosts the database, including uploaded pictures.",
         "Brevo (or Resend): sends our emails.",
         "Google and Discord: only if you choose to sign in with them; they tell us your name, email and picture.",
@@ -88,7 +88,7 @@ export const privacy: LegalSection[] = [
     id: "keep",
     title: "How long we keep it",
     body: [
-      "Until you delete it or your account. When you disconnect Steam or Riot you can also remove what it brought in. Deleting your account removes your profile and everything you logged or wrote, including pictures, from the site at once. Our database host keeps backups for up to 30 days, only to recover from a failure; deleted data goes from them as they expire. Sessions end after a week without use, password-reset and change-of-email links after an hour, and verification links after a day. A device stops getting notifications, and we forget it, when you turn them off or sign out there, or when its browser says it's gone. Our host keeps request logs, which include IP addresses, for a short time to keep the site running.",
+      "Until you delete it or your account. When you disconnect Steam or Riot you can also remove what it brought in. Deleting your account removes your profile and everything you logged or wrote, including pictures, from the site at once. We copy the database every day and keep each copy for about 30 days, only to recover from a failure; deleted data goes from them as they expire. Sessions end after a week without use, password-reset and change-of-email links after an hour, and verification links after a day. A device stops getting notifications, and we forget it, when you turn them off or sign out there, or when its browser says it's gone. Our host keeps request logs, which include IP addresses, for a short time to keep the site running.",
     ],
   },
   {
