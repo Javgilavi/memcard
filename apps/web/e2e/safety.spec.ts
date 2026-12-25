@@ -15,7 +15,7 @@ async function report(page: Page, summary: string, reason: string) {
   await form.locator("summary").click();
   await form.getByLabel("Reason").selectOption(reason);
   await form.getByRole("button", { name: "Send report" }).click();
-  await expect(form.getByText("Thanks. Your report has been sent.")).toBeVisible();
+  await expect(form.getByText("Thanks. Moderators will look at it")).toBeVisible();
 }
 
 /** A moderator: a fresh player made admin in the database, on the moderation page. */

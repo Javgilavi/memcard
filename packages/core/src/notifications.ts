@@ -7,13 +7,14 @@ import {
   lists,
   moderationNotices,
   notifications,
+  reportAnswers,
   reviewComments,
   reviews,
   saves,
   userSuspensions,
   users,
 } from "@memcard/db/schema";
-import { and, count, desc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { visibleCommunityNotification } from "./community.ts";
 import {
@@ -23,6 +24,8 @@ import {
   type NoticeReason,
   type NoticeSubject,
   noticeNewsAt,
+  type ReportOutcome,
+  type ReportSubject,
 } from "./notices.ts";
 import { shelfShown } from "./safety.ts";
 
@@ -30,7 +33,8 @@ import { shelfShown } from "./safety.ts";
  * A player's inbox: likes and comments on their reviews and shelves, answers
  * where they commented (what moderators hid: left out), new followers, what
  * moderators decided about them and why (unread again when they answer an
- * appeal or take it back), and, where the community is on, replies in threads
+ * appeal or take it back) or about what they reported (unread again when
+ * that's taken back), and, where the community is on, replies in threads
  * they follow (hidden by moderators: left out). Each event notifies once:
  * liking again or following twice adds nothing, and taking a like or follow
  * back removes its notification while it's still unread.
@@ -137,6 +141,13 @@ export type InboxItem = { id: string; createdAt: Date; read: boolean } & (
       /** When a suspension runs out by itself. */
       until: Date | null;
     }
+  | {
+      /** What moderators decided about something the player reported. */
+      kind: "report";
+      subject: ReportSubject;
+      title: string | null;
+      outcome: ReportOutcome;
+    }
 );
 
 const actorColumns = { handle: users.handle, name: users.name, image: users.image };
@@ -149,7 +160,7 @@ export async function listInbox(
 ): Promise<InboxItem[]> {
   const limit = options.limit ?? 40;
   const shelfOwner = alias(users, "shelf_owner");
-  const [own, community, notices] = await Promise.all([
+  const [own, community, notices, answers] = await Promise.all([
     db
       .select({
         id: notifications.id,
@@ -218,6 +229,19 @@ export async function listInbox(
       )
       .orderBy(desc(noticeNewsAt))
       .limit(limit),
+    db
+      .select({
+        id: reportAnswers.id,
+        subject: reportAnswers.subject,
+        title: reportAnswers.title,
+        outcome: reportAnswers.outcome,
+        readAt: reportAnswers.readAt,
+        createdAt: reportAnswers.createdAt,
+      })
+      .from(reportAnswers)
+      .where(eq(reportAnswers.userId, userId))
+      .orderBy(desc(reportAnswers.createdAt))
+      .limit(limit),
   ]);
 
   const items: InboxItem[] = [];
@@ -264,45 +288,77 @@ export async function listInbox(
       until: row.until,
     });
   }
+  for (const { readAt, ...answer } of answers)
+    items.push({ ...answer, kind: "report", read: !!readAt });
   return items.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, limit);
 }
 
-/** Unread notifications, for the badge on the bell. */
-export async function countUnread(db: DbOrTx, userId: string, options: { community: boolean }) {
-  const [[own], [community], [notices]] = await Promise.all([
-    db
-      .select({ n: count() })
-      .from(notifications)
-      .leftJoin(reviewComments, eq(reviewComments.id, notifications.commentId))
-      .leftJoin(reviews, eq(reviews.saveId, notifications.saveId))
-      .leftJoin(lists, eq(lists.id, notifications.listId))
-      .where(and(eq(notifications.userId, userId), isNull(notifications.readAt), visibleOwn)),
-    options.community
-      ? db
-          .select({ n: count() })
-          .from(communityNotifications)
-          .innerJoin(communityThreads, eq(communityThreads.id, communityNotifications.threadId))
-          .leftJoin(communityReplies, eq(communityReplies.id, communityNotifications.replyId))
-          .where(
-            and(
-              eq(communityNotifications.userId, userId),
-              isNull(communityNotifications.readAt),
-              visibleCommunity,
-            ),
-          )
-      : Promise.resolve([{ n: 0 }]),
-    db
-      .select({ n: count() })
-      .from(moderationNotices)
-      .where(
-        and(
-          eq(moderationNotices.userId, userId),
-          isNull(moderationNotices.readAt),
-          inArray(moderationNotices.subject, NOTICE_SUBJECTS),
-        ),
+/** What's unread for a player, newer than `since` if given: where it's kept, and what counts. */
+const unreadOwn = (userId: string, since?: Date) =>
+  and(
+    eq(notifications.userId, userId),
+    isNull(notifications.readAt),
+    since ? gte(notifications.createdAt, since) : undefined,
+    visibleOwn,
+  );
+
+function countCommunity(db: DbOrTx, userId: string, since?: Date) {
+  return db
+    .select({ n: count() })
+    .from(communityNotifications)
+    .innerJoin(communityThreads, eq(communityThreads.id, communityNotifications.threadId))
+    .leftJoin(communityReplies, eq(communityReplies.id, communityNotifications.replyId))
+    .where(
+      and(
+        eq(communityNotifications.userId, userId),
+        isNull(communityNotifications.readAt),
+        since ? gte(communityNotifications.createdAt, since) : undefined,
+        visibleCommunity,
       ),
-  ]);
-  return (own?.n ?? 0) + (community?.n ?? 0) + (notices?.n ?? 0);
+    );
+}
+
+function countNotices(db: DbOrTx, userId: string, since?: Date) {
+  return db
+    .select({ n: count() })
+    .from(moderationNotices)
+    .where(
+      and(
+        eq(moderationNotices.userId, userId),
+        isNull(moderationNotices.readAt),
+        since ? sql`${noticeNewsAt} >= ${since.toISOString()}::timestamptz` : undefined,
+        inArray(moderationNotices.subject, NOTICE_SUBJECTS),
+      ),
+    );
+}
+
+function countAnswers(db: DbOrTx, userId: string, since?: Date) {
+  return db
+    .select({ n: count() })
+    .from(reportAnswers)
+    .where(
+      and(
+        eq(reportAnswers.userId, userId),
+        isNull(reportAnswers.readAt),
+        since ? gte(reportAnswers.createdAt, since) : undefined,
+      ),
+    );
+}
+
+/** Unread notifications, for the badge on the bell: on every page, so in one query. */
+export async function countUnread(db: DbOrTx, userId: string, options: { community: boolean }) {
+  const own = db
+    .select({ n: count() })
+    .from(notifications)
+    .leftJoin(reviewComments, eq(reviewComments.id, notifications.commentId))
+    .leftJoin(reviews, eq(reviews.saveId, notifications.saveId))
+    .leftJoin(lists, eq(lists.id, notifications.listId))
+    .where(unreadOwn(userId));
+  const community = options.community ? countCommunity(db, userId) : sql`0`;
+  const [row] = await db.execute<{ n: number }>(sql`
+    select (${own} + ${community} + ${countNotices(db, userId)} + ${countAnswers(db, userId)})::int
+      as n`);
+  return row?.n ?? 0;
 }
 
 /** Unread notifications since a date, grouped for the weekly email. */
@@ -312,6 +368,8 @@ export interface UnreadSummary {
   follows: number;
   community: number;
   notices: number;
+  /** What was decided about what they reported. */
+  answers: number;
 }
 
 /** What `countUnread` counts, only the ones that arrived since `since`, by kind. */
@@ -320,48 +378,19 @@ export async function summarizeUnread(
   userId: string,
   options: { since: Date; community: boolean },
 ): Promise<UnreadSummary> {
-  const [own, [community], [notices]] = await Promise.all([
+  const { since } = options;
+  const [own, [community], [notices], [answers]] = await Promise.all([
     db
       .select({ kind: notifications.kind, n: count() })
       .from(notifications)
       .leftJoin(reviewComments, eq(reviewComments.id, notifications.commentId))
       .leftJoin(reviews, eq(reviews.saveId, notifications.saveId))
       .leftJoin(lists, eq(lists.id, notifications.listId))
-      .where(
-        and(
-          eq(notifications.userId, userId),
-          isNull(notifications.readAt),
-          gte(notifications.createdAt, options.since),
-          visibleOwn,
-        ),
-      )
+      .where(unreadOwn(userId, since))
       .groupBy(notifications.kind),
-    options.community
-      ? db
-          .select({ n: count() })
-          .from(communityNotifications)
-          .innerJoin(communityThreads, eq(communityThreads.id, communityNotifications.threadId))
-          .leftJoin(communityReplies, eq(communityReplies.id, communityNotifications.replyId))
-          .where(
-            and(
-              eq(communityNotifications.userId, userId),
-              isNull(communityNotifications.readAt),
-              gte(communityNotifications.createdAt, options.since),
-              visibleCommunity,
-            ),
-          )
-      : Promise.resolve([{ n: 0 }]),
-    db
-      .select({ n: count() })
-      .from(moderationNotices)
-      .where(
-        and(
-          eq(moderationNotices.userId, userId),
-          isNull(moderationNotices.readAt),
-          sql`${noticeNewsAt} >= ${options.since.toISOString()}::timestamptz`,
-          inArray(moderationNotices.subject, NOTICE_SUBJECTS),
-        ),
-      ),
+    options.community ? countCommunity(db, userId, since) : Promise.resolve([{ n: 0 }]),
+    countNotices(db, userId, since),
+    countAnswers(db, userId, since),
   ]);
   const of = (...kinds: Kind[]) =>
     own.filter((row) => kinds.includes(row.kind)).reduce((sum, row) => sum + row.n, 0);
@@ -371,19 +400,26 @@ export async function summarizeUnread(
     follows: of("follow"),
     community: community?.n ?? 0,
     notices: notices?.n ?? 0,
+    answers: answers?.n ?? 0,
   };
 }
 
-/** The ids of inbox items, split by where they're stored, for markInboxRead. */
+/** Where a notification is kept. */
+const placeOf = ({ kind }: InboxItem) => {
+  if (kind === "moderation") return "notices";
+  if (kind === "report") return "answers";
+  return kind.startsWith("community_") ? "community" : "own";
+};
+
+/** The ids of inbox items, split by where they're kept, for markInboxRead. */
 export function inboxIds(items: InboxItem[]) {
-  const ids = { own: [] as string[], community: [] as string[], notices: [] as string[] };
-  for (const item of items)
-    (item.kind === "moderation"
-      ? ids.notices
-      : item.kind.startsWith("community_")
-        ? ids.community
-        : ids.own
-    ).push(item.id);
+  const ids: Record<ReturnType<typeof placeOf>, string[]> = {
+    own: [],
+    community: [],
+    notices: [],
+    answers: [],
+  };
+  for (const item of items) ids[placeOf(item)].push(item.id);
   return ids;
 }
 
@@ -397,58 +433,33 @@ export function inboxIds(items: InboxItem[]) {
 export async function markInboxRead(
   db: DbOrTx,
   userId: string,
-  shown: { own: string[]; community: string[]; notices?: string[] },
+  shown: Partial<ReturnType<typeof inboxIds>>,
   now = new Date(),
 ) {
-  const notices = shown.notices ?? [];
-  if (shown.own.length === 0 && shown.community.length === 0 && notices.length === 0) return;
-  const newest = [
-    shown.own.length
-      ? sql`(select max(${notifications.createdAt}) from ${notifications}
-          where ${notifications.userId} = ${userId} and ${inArray(notifications.id, shown.own)})`
-      : null,
-    shown.community.length
-      ? sql`(select max(${communityNotifications.createdAt}) from ${communityNotifications}
-          where ${communityNotifications.userId} = ${userId}
-            and ${inArray(communityNotifications.id, shown.community)})`
-      : null,
-    notices.length
-      ? sql`(select max(${noticeNewsAt}) from ${moderationNotices}
-          where ${moderationNotices.userId} = ${userId}
-            and ${inArray(moderationNotices.id, notices)})`
-      : null,
-  ].filter((part) => part !== null);
+  const kept = [
+    { table: notifications, at: sql`${notifications.createdAt}`, ids: shown.own },
+    {
+      table: communityNotifications,
+      at: sql`${communityNotifications.createdAt}`,
+      ids: shown.community,
+    },
+    { table: moderationNotices, at: noticeNewsAt, ids: shown.notices },
+    { table: reportAnswers, at: sql`${reportAnswers.createdAt}`, ids: shown.answers },
+  ];
+  const newest = kept.flatMap(({ table, at, ids }) =>
+    ids?.length
+      ? sql`(select max(${at}) from ${table}
+          where ${table.userId} = ${userId} and ${inArray(table.id, ids)})`
+      : [],
+  );
+  if (newest.length === 0) return;
   const cutoff = sql`(select greatest(${sql.join(newest, sql`, `)}))`;
-  await Promise.all([
-    db
-      .update(notifications)
-      .set({ readAt: now })
-      .where(
-        and(
-          eq(notifications.userId, userId),
-          isNull(notifications.readAt),
-          lte(notifications.createdAt, cutoff),
-        ),
-      ),
-    db
-      .update(communityNotifications)
-      .set({ readAt: now })
-      .where(
-        and(
-          eq(communityNotifications.userId, userId),
-          isNull(communityNotifications.readAt),
-          lte(communityNotifications.createdAt, cutoff),
-        ),
-      ),
-    db
-      .update(moderationNotices)
-      .set({ readAt: now })
-      .where(
-        and(
-          eq(moderationNotices.userId, userId),
-          isNull(moderationNotices.readAt),
-          sql`${noticeNewsAt} <= ${cutoff}`,
-        ),
-      ),
-  ]);
+  await Promise.all(
+    kept.map(({ table, at }) =>
+      db
+        .update(table)
+        .set({ readAt: now })
+        .where(and(eq(table.userId, userId), isNull(table.readAt), sql`${at} <= ${cutoff}`)),
+    ),
+  );
 }

@@ -47,6 +47,7 @@ export function digestEmail(recipient: DigestRecipient, digest: WeeklyDigest): E
       ? counted(unread.community, "digest.communityOne", "digest.communityOther")
       : null,
     unread.notices ? counted(unread.notices, "digest.noticesOne", "digest.noticesOther") : null,
+    unread.answers ? counted(unread.answers, "digest.answersOne", "digest.answersOther") : null,
   ].filter((line) => line !== null);
 
   const activity = digest.activity.map((item) => ({

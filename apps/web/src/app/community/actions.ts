@@ -19,7 +19,13 @@ import {
 import { getDb } from "@memcard/db";
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
-import { type FormState, formString, toFormState } from "@/lib/actions";
+import {
+  type FormState,
+  formString,
+  type ReportState,
+  toFormState,
+  toReportState,
+} from "@/lib/actions";
 import { communityAvailable } from "@/lib/community-availability";
 import { requireViewer } from "@/lib/session";
 import { clearCopies } from "@/lib/visitor-copies";
@@ -161,17 +167,14 @@ export async function acceptReplyAction(threadId: string, replyId: string) {
 export async function reportContentAction(
   threadId: string,
   replyId: string | null,
+  _state: ReportState,
   data: FormData,
-) {
+): Promise<ReportState> {
   available();
   const viewer = await requireViewer(`/community/${threadId}`);
-  try {
-    await reportCommunityContent(getDb(), viewer.id, threadId, replyId, formString(data, "reason"));
-  } catch (error) {
-    if (!isRateLimited(error)) throw error;
-    redirect(`/community/${threadId}?reported=limited`);
-  }
-  redirect(`/community/${threadId}?reported=1`);
+  return toReportState(data, (report) =>
+    reportCommunityContent(getDb(), viewer.id, threadId, replyId, report),
+  );
 }
 
 export async function markNotificationsReadAction() {

@@ -21,8 +21,10 @@ import {
   type FormState,
   formNumber,
   formString,
+  type ReportState,
   saveFieldsFromForm,
   toFormState,
+  toReportState,
 } from "@/lib/actions";
 import { t } from "@/lib/i18n";
 import { getViewer, requireViewer } from "@/lib/session";
@@ -106,10 +108,10 @@ export async function setReviewLikedAction(saveId: string, liked: boolean) {
 
 export async function reportReviewAction(
   saveId: string,
-  _state: FormState,
+  _state: ReportState,
   data: FormData,
-): Promise<FormState> {
+): Promise<ReportState> {
   const viewer = await requireViewer(`/saves/${saveId}`);
   if (!socialAvailable()) return { ok: false };
-  return toFormState(() => reportReview(getDb(), viewer.id, saveId, formString(data, "reason")));
+  return toReportState(data, (report) => reportReview(getDb(), viewer.id, saveId, report));
 }

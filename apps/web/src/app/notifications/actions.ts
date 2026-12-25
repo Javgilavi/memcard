@@ -9,18 +9,11 @@ import { type DraftState, formString, toFormState } from "@/lib/actions";
 import { getViewer, requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 
-const shownSchema = z.object({
-  own: z.array(z.uuid()).max(100),
-  community: z.array(z.uuid()).max(100),
-  notices: z.array(z.uuid()).max(100).default([]),
-});
+const ids = z.array(z.uuid()).max(100).optional();
+const shownSchema = z.object({ own: ids, community: ids, notices: ids, answers: ids });
 
 /** Marks the notifications the inbox showed as read (only the viewer's own). */
-export async function markInboxReadAction(shown: {
-  own: string[];
-  community: string[];
-  notices: string[];
-}) {
+export async function markInboxReadAction(shown: z.input<typeof shownSchema>) {
   const viewer = await getViewer();
   const parsed = shownSchema.safeParse(shown);
   if (!viewer || !socialAvailable() || !parsed.success) return;

@@ -211,15 +211,15 @@ describe("comments on reviews", () => {
       say("Cheap gold at a site you know."),
     );
 
-    await expect(reportComment(db, spammer.id, spam.id, "spam")).rejects.toMatchObject({
+    await expect(reportComment(db, spammer.id, spam.id, { reason: "spam" })).rejects.toMatchObject({
       code: "invalid",
     });
-    await expect(reportComment(db, ana.id, spam.id, "nonsense")).rejects.toMatchObject({
+    await expect(reportComment(db, ana.id, spam.id, { reason: "nonsense" })).rejects.toMatchObject({
       code: "invalid",
     });
-    await reportComment(db, ana.id, spam.id, "spam");
-    await reportComment(db, ana.id, spam.id, "spam"); // once is enough
-    await reportComment(db, ben.id, spam.id, "harassment");
+    await reportComment(db, ana.id, spam.id, { reason: "spam" });
+    await reportComment(db, ana.id, spam.id, { reason: "spam" }); // once is enough
+    await reportComment(db, ben.id, spam.id, { reason: "harassment" });
 
     await expect(listCommentReports(db, ana.id)).rejects.toMatchObject({ code: "forbidden" });
     const reports = await listCommentReports(db, admin.id);
@@ -249,7 +249,7 @@ describe("comments on reviews", () => {
       { saveId: save.id },
       say("Sorry, a real comment."),
     );
-    await reportComment(db, ana.id, fine.id, "other");
+    await reportComment(db, ana.id, fine.id, { reason: "other" });
     const [open] = await listCommentReports(db, admin.id);
     await moderateCommentReport(db, admin.id, open!.id, "dismiss");
     expect((await listComments(db, { saveId: save.id })).map((c) => c.body)).toEqual([
@@ -413,7 +413,7 @@ describe("comments on shelves", () => {
     await db.update(users).set({ role: "admin" }).where(eq(users.id, admin.id));
     const shelf = await shelfOf(owner.id);
     const spam = await addComment(db, spammer.id, shelf.subject, say("Cheap gold here."));
-    await reportComment(db, ana.id, spam.id, "spam");
+    await reportComment(db, ana.id, spam.id, { reason: "spam" });
     const reports = await listCommentReports(db, admin.id);
     expect(reports).toMatchObject([
       {
@@ -454,7 +454,7 @@ describe("comments on shelves", () => {
       ["Quiet", 0],
       ["Cosy", 2],
     ]);
-    await reportComment(db, owner.id, rude.id, "harassment");
+    await reportComment(db, owner.id, rude.id, { reason: "harassment" });
     const [report] = await listCommentReports(db, admin.id);
     await moderateCommentReport(db, admin.id, report!.id, "hide");
     expect(await cards()).toContainEqual(["Cosy", 1]);
@@ -468,7 +468,7 @@ describe("comments on shelves", () => {
     await db.update(users).set({ role: "admin" }).where(eq(users.id, admin.id));
     const rude = await shelfOf(owner.id, "Something rude");
     await addComment(db, ana.id, rude.subject, say("Really?"));
-    await reportShelf(db, ana.id, rude.id, "harassment");
+    await reportShelf(db, ana.id, rude.id, { reason: "harassment" });
     const [report] = await listContentReports(db, admin.id);
     await moderateContentReport(db, admin.id, report!.id, "hide");
     await expect(addComment(db, ana.id, rude.subject, say("Told you"))).rejects.toMatchObject({

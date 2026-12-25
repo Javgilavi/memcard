@@ -832,8 +832,11 @@ export const communityReportReason = pgEnum("community_report_reason", [
   "spam",
   "harassment",
   "spoiler",
+  "illegal",
   "other",
 ]);
+/** What the reporter adds, for moderators. For something illegal: why it is. */
+const reportDetails = text("details").notNull().default("");
 
 export const communityThreads = pgTable(
   "community_threads",
@@ -975,6 +978,7 @@ export const communityReports = pgTable(
       .references(() => communityThreads.id, { onDelete: "cascade" }),
     replyId: uuid("reply_id").references(() => communityReplies.id, { onDelete: "cascade" }),
     reason: communityReportReason("reason").notNull(),
+    details: reportDetails,
     resolvedAt: timestamp("resolved_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -996,6 +1000,7 @@ export const reviewCommentReports = pgTable(
       .notNull()
       .references(() => reviewComments.id, { onDelete: "cascade" }),
     reason: communityReportReason("reason").notNull(),
+    details: reportDetails,
     /** The comment as it read when reported, in case it's edited before a moderator looks. */
     reportedBody: text("reported_body").notNull().default(""),
     resolvedAt: timestamp("resolved_at", { withTimezone: true }),
@@ -1027,6 +1032,7 @@ export const contentReports = pgTable(
     listId: uuid("list_id").references(() => lists.id, { onDelete: "cascade" }),
     profileId: text("profile_id").references(() => users.id, { onDelete: "cascade" }),
     reason: communityReportReason("reason").notNull(),
+    details: reportDetails,
     /** The reported text as it read when reported, in case it's edited before a moderator looks. */
     snapshot: jsonb("snapshot").$type<Record<string, string | null>>().notNull().default({}),
     resolvedAt: timestamp("resolved_at", { withTimezone: true }),
@@ -1109,6 +1115,8 @@ export const moderationNotices = pgTable(
      */
     targetId: uuid("target_id"),
     reason: communityReportReason("reason").notNull(),
+    /** What moderators want the player to know, in their own words. A suspension has its own. */
+    note: text("note").notNull().default(""),
     /** What it was about: the game, the shelf's or thread's title; null for a spoiler title. */
     title: text("title"),
     /** Where the writer can see it, if it still has a page. */
@@ -1134,6 +1142,44 @@ export const moderationNotices = pgTable(
     index("moderation_notices_appeals_idx")
       .on(t.appealedAt)
       .where(sql`${t.appealedAt} is not null and ${t.answeredAt} is null`),
+  ],
+);
+
+/**
+ * What moderators decided about something a player reported, for that player (the EU Digital
+ * Services Act asks for it too). Apart from `moderation_notices`, which are about the player they
+ * go to. What it was about is copied: a report goes when the thing it's about is deleted.
+ */
+export const reportAnswers = pgTable(
+  "report_answers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Who wrote it. Its title may be theirs, so the answer goes with their account. */
+    authorId: text("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    subject: text("subject", {
+      enum: ["review", "shelf", "profile", "comment", "shelf_comment", "thread", "reply"],
+    }).notNull(),
+    /** The game, the shelf's or thread's title, the profile's handle; null for a spoiler title. */
+    title: text("title"),
+    /** Where it is, for them to look at when it wasn't hidden. */
+    path: text("path").notNull(),
+    /** "restored": moderators hid it, then took that back. */
+    outcome: text("outcome", { enum: ["hidden", "locked", "kept", "restored"] }).notNull(),
+    /** The decision that hid it, to say so if it's taken back. */
+    noticeId: uuid("notice_id").references(() => moderationNotices.id, { onDelete: "set null" }),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    /** When it last had news: the decision, or it being taken back. */
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("report_answers_user_idx").on(t.userId, t.readAt, t.createdAt),
+    index("report_answers_author_idx").on(t.authorId),
+    index("report_answers_notice_idx").on(t.noticeId),
   ],
 );
 
@@ -1288,7 +1334,7 @@ export const catalogueExclusions = pgTable(
 );
 
 // ---------------------------------------------------------------------------
-// Weekly email digest. Opt-in: no row (or `weekly` false) means no email.
+// Emails sent on a schedule. The weekly digest is opt-in: no row (or `weekly` false) means none.
 
 export const emailDigests = pgTable(
   "email_digests",
@@ -1301,6 +1347,8 @@ export const emailDigests = pgTable(
     checkedAt: timestamp("checked_at", { withTimezone: true }),
     /** When one was last sent, for the daily cap. */
     sentAt: timestamp("sent_at", { withTimezone: true }),
+    /** When a moderator was last emailed that reports or appeals wait for them. */
+    remindedAt: timestamp("reminded_at", { withTimezone: true }),
     ...timestamps,
   },
   (t) => [

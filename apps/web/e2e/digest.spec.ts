@@ -1,11 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { audit, logFinished, openGame, signUp } from "./helpers";
+import { audit, logFinished, openGame, runDailyEmails, signUp } from "./helpers";
 import { latestEmailTo } from "./outbox";
-
-const runCron = (
-  request: import("@playwright/test").APIRequestContext,
-  secret = "e2e-cron-secret",
-) => request.get("/api/cron/digest", { headers: { authorization: `Bearer ${secret}` } });
 
 test("the weekly email: opt in, receive the week, unsubscribe in one click", async ({
   browser,
@@ -34,8 +29,8 @@ test("the weekly email: opt in, receive the week, unsubscribe in one click", asy
 
   // Only the scheduler (with the secret) may run it.
   expect((await request.get("/api/cron/digest")).status()).toBe(401);
-  expect((await runCron(request, "wrong")).status()).toBe(401);
-  expect((await runCron(request)).ok()).toBe(true);
+  expect((await runDailyEmails(request, "wrong")).status()).toBe(401);
+  expect((await runDailyEmails(request)).ok()).toBe(true);
 
   const email = await latestEmailTo(`${handle}@example.test`);
   expect(email.subject).toBe("Your week on memcard");
@@ -44,7 +39,7 @@ test("the weekly email: opt in, receive the week, unsubscribe in one click", asy
   expect(email.headers?.["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
 
   // A second run the same week sends nothing more.
-  expect((await runCron(request)).ok()).toBe(true);
+  expect((await runDailyEmails(request)).ok()).toBe(true);
   expect((await latestEmailTo(`${handle}@example.test`)).text).toBe(email.text);
 
   // The link in the email works without signing in.

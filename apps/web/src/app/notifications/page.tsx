@@ -9,7 +9,7 @@ import Link from "@/components/ui/link";
 import { buttonClass } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { communityAvailable } from "@/lib/community-availability";
-import { describeDecision } from "@/lib/decisions";
+import { describeAnswer, describeDecision } from "@/lib/decisions";
 import { formatRelative } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
 import { requireViewer } from "@/lib/session";
@@ -23,6 +23,8 @@ const shelfPath = (shelf: { id: string; owner: string }) =>
 
 /** Where a notification leads, what it says, and what it's about if that needs a line of its own. */
 function describe(item: InboxItem): { href: string; text: string; about?: string } {
+  if (item.kind === "report")
+    return { href: `/notifications/reports/${item.id}`, text: describeAnswer(item) };
   if (item.kind === "moderation") {
     const href = `/notifications/${item.id}`;
     const decision = describeDecision(item);
@@ -88,7 +90,7 @@ function describe(item: InboxItem): { href: string; text: string; about?: string
   }
 }
 
-/** Everything that concerns the player: likes, comments, new followers and community replies. */
+/** Everything that concerns the player: likes, comments, followers, replies, and what moderators decided. */
 export default async function NotificationsPage() {
   if (!socialAvailable()) notFound();
   const viewer = await requireViewer("/notifications");
@@ -129,6 +131,8 @@ export default async function NotificationsPage() {
           <ol className="divide-y divide-line border border-line bg-surface">
             {items.map((item) => {
               const { href, text, about } = describe(item);
+              // Moderators stay unnamed.
+              const actor = "actor" in item ? item.actor : null;
               return (
                 <li
                   key={`${item.kind}-${item.id}`}
@@ -136,20 +140,20 @@ export default async function NotificationsPage() {
                   className={`relative flex items-center gap-3 px-4 py-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-signal has-[:focus-visible]:ring-inset ${item.read ? "" : "bg-signal/10"}`}
                 >
                   <span aria-hidden="true">
-                    {item.kind === "moderation" ? (
+                    {actor ? (
+                      <Avatar user={actor} size={36} />
+                    ) : (
                       <span className="grid size-9 place-items-center rounded-full border border-line font-mono text-sm">
                         !
                       </span>
-                    ) : (
-                      <Avatar user={item.actor} size={36} />
                     )}
                   </span>
                   <div className="min-w-0 flex-1">
-                    {item.kind === "moderation" ? (
+                    {actor ? null : (
                       <p className="font-mono text-xs text-ink-muted">
                         {t("inbox.moderationFrom")}
                       </p>
-                    ) : null}
+                    )}
                     <Link
                       href={href}
                       className="font-medium break-words outline-none after:absolute after:inset-0 hover:text-signal-text"

@@ -1,34 +1,44 @@
-import { sendWeeklyDigests } from "@memcard/core";
+import { remindModerators, sendWeeklyDigests } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { sendEmail } from "@memcard/integrations";
 import { NextResponse } from "next/server";
 import { communityAvailable } from "@/lib/community-availability";
 import { digestAvailable, digestDailyLimit, digestEmail } from "@/lib/digest";
-import { emailConfig } from "@/lib/email";
+import { emailConfig, sendModerationEmail } from "@/lib/email";
 import { fromScheduler } from "@/lib/scheduler";
 
 /** Up to a minute on Vercel; new batches stop well before that. */
 export const maxDuration = 60;
 
+/** Logged here; core counts it and tries again on the next run. */
+const orLog = (sending: Promise<void>, what: string) =>
+  sending.catch((error) => {
+    console.error(`Sending ${what} failed:`, error);
+    throw error;
+  });
+
 /**
- * Sends this week's digests (vercel.json runs it daily). Running it more often
- * is safe: each player gets at most one a week, and the daily cap carries the
- * rest over to the next run.
+ * Tells moderators what waits for them, and sends this week's digests (vercel.json runs it daily).
+ * Running it more often is safe: a moderator gets at most one email a day and each player one a
+ * week, and the daily cap carries the rest over to the next run.
  */
 export async function GET(request: Request) {
   if (!fromScheduler(request)) return new NextResponse("Unauthorized", { status: 401 });
   if (!digestAvailable() || !emailConfig)
     return NextResponse.json({ skipped: "email is not set up here" }, { status: 503 });
   const config = emailConfig;
-  const result = await sendWeeklyDigests(getDb(), {
+  const community = communityAvailable();
+  const moderators = community
+    ? await remindModerators(getDb(), (reminder) =>
+        orLog(sendModerationEmail(reminder), "a moderator's email"),
+      )
+    : null;
+  const digests = await sendWeeklyDigests(getDb(), {
     dailyLimit: digestDailyLimit(),
-    community: communityAvailable(),
+    community,
     deadline: Date.now() + 40_000,
     send: (recipient, digest) =>
-      sendEmail(config, digestEmail(recipient, digest)).catch((error) => {
-        console.error("Sending a weekly digest failed:", error);
-        throw error;
-      }),
+      orLog(sendEmail(config, digestEmail(recipient, digest)), "a weekly digest"),
   });
-  return NextResponse.json(result);
+  return NextResponse.json({ ...digests, moderators });
 }

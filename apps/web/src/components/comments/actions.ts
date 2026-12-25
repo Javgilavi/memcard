@@ -11,7 +11,13 @@ import {
 import { getDb } from "@memcard/db";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { type FormState, formString, toFormState } from "@/lib/actions";
+import {
+  type FormState,
+  formString,
+  type ReportState,
+  toFormState,
+  toReportState,
+} from "@/lib/actions";
 import { requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 import { clearCopies } from "@/lib/visitor-copies";
@@ -107,13 +113,11 @@ export async function deleteCommentAction(commentId: string, rawPlace: CommentPl
 export async function reportCommentAction(
   commentId: string,
   rawPlace: CommentPlace,
-  _state: FormState,
+  _state: ReportState,
   data: FormData,
-): Promise<FormState> {
+): Promise<ReportState> {
   const place = readPlace(rawPlace);
   if (!place) return { ok: false };
   const viewer = await requireViewer(place.path);
-  return toFormState(() =>
-    reportComment(getDb(), viewer.id, commentId, formString(data, "reason")),
-  );
+  return toReportState(data, (report) => reportComment(getDb(), viewer.id, commentId, report));
 }

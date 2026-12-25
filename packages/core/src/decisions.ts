@@ -13,12 +13,17 @@ import {
   userSuspensions,
   users,
 } from "@memcard/db/schema";
-import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { isCommunityModerator } from "./community.ts";
 import { CoreError, forbidden, notFound } from "./errors.ts";
-import { decisionState, NOTICE_SUBJECTS, type NoticeSubject } from "./notices.ts";
+import {
+  decisionState,
+  NOTICE_SUBJECTS,
+  type NoticeSubject,
+  tellReportersItIsBack,
+} from "./notices.ts";
 import { recomputeGameStats } from "./stats.ts";
 import { endSuspension, suspensionRunning } from "./suspensions.ts";
 import { parse } from "./validation.ts";
@@ -72,6 +77,7 @@ const inForce = (now: Date) => {
 
 /** Undoes what a decision did. What its player deleted or wrote since stays as it is. */
 async function takeBack(tx: DbOrTx, notice: Notice, now: Date) {
+  await tellReportersItIsBack(tx, notice.id, now);
   if (notice.subject === "profile") {
     if (!notice.removed) return;
     const [player] = await tx
@@ -117,10 +123,11 @@ const decisionColumns = {
   answer: moderationNotices.answer,
   answeredAt: moderationNotices.answeredAt,
   undoneAt: moderationNotices.undoneAt,
-  /** For a suspension: when it runs out (null: when it's lifted), when it stopped counting, and what moderators wrote. */
+  /** What moderators wrote. */
+  note: sql<string>`coalesce(${userSuspensions.note}, ${moderationNotices.note})`,
+  /** For a suspension: when it runs out (null: when it's lifted), and when it stopped counting. */
   until: userSuspensions.until,
   endedAt: userSuspensions.endedAt,
-  note: userSuspensions.note,
 };
 
 const itsSuspension = and(
@@ -351,17 +358,19 @@ export async function getPlayerRecord(
 
 export type PlayerRecord = NonNullable<Awaited<ReturnType<typeof getPlayerRecord>>>;
 
+/** When each report and appeal that waits for a moderator arrived (not appeals of their own). */
+export const waitingFor = (moderatorId: SQL) => sql`(
+  select created_at as at from ${contentReports} where resolved_at is null
+  union all select created_at from ${reviewCommentReports} where resolved_at is null
+  union all select created_at from ${communityReports} where resolved_at is null
+  union all select ${moderationNotices.appealedAt} from ${moderationNotices}
+    where ${waiting} and ${moderationNotices.userId} <> ${moderatorId})`;
+
 /** How many reports and appeals wait for this player to decide: none, unless they're a moderator. */
 export async function countModerationWork(db: DbOrTx, userId: string) {
-  const open = (
-    table: typeof contentReports | typeof reviewCommentReports | typeof communityReports,
-  ) => sql`(select count(*) from ${table} where resolved_at is null)`;
   const [row] = await db.execute<{ n: number }>(sql`
-    select case when ${users.role} = 'admin' then (
-      ${open(contentReports)} + ${open(reviewCommentReports)} + ${open(communityReports)}
-      + (select count(*) from ${moderationNotices}
-          where ${waiting} and ${moderationNotices.userId} <> ${userId})
-    )::int else 0 end as n
+    select case when ${users.role} = 'admin'
+      then (select count(*) from ${waitingFor(sql`${userId}`)} w)::int else 0 end as n
     from ${users} where ${users.id} = ${userId}`);
   return row?.n ?? 0;
 }

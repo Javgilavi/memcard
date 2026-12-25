@@ -262,7 +262,7 @@ describe("private lists", () => {
     await expect(
       addComment(db, ben.id, { listId: list.id }, { body: "Hello?" }),
     ).rejects.toMatchObject(gone);
-    await expect(reportShelf(db, ben.id, list.id, "spam")).rejects.toMatchObject(gone);
+    await expect(reportShelf(db, ben.id, list.id, { reason: "spam" })).rejects.toMatchObject(gone);
     expect(await inbox(ben.id)).toEqual([]);
 
     // Ben's own data keeps what Ben did there, but not the list's new name.

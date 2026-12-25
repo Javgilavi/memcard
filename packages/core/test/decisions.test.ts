@@ -77,7 +77,7 @@ async function hiddenReview(modId: string) {
   const writer = await insertUser(db, { handle: "writer" });
   const reader = await insertUser(db);
   const { game, id } = await review(writer.id);
-  await reportReview(db, reader.id, id, "harassment");
+  await reportReview(db, reader.id, id, { reason: "harassment" });
   const [report] = await listContentReports(db, modId);
   await moderateContentReport(db, modId, report?.id ?? "", "hide");
   return { writer, reader, game, saveId: id, noticeId: await newestNotice(writer.id) };
@@ -159,7 +159,7 @@ describe("suspending an account", () => {
     // Taking something back, and keeping others away.
     await unlikeReview(db, player.id, theirs.id);
     await blockUser(db, player.id, other.id);
-    await reportReview(db, player.id, theirs.id, "spam");
+    await reportReview(db, player.id, theirs.id, { reason: "spam" });
   });
 
   it("tells the player why and until when, and ends by itself", async () => {
@@ -392,12 +392,14 @@ describe("appealing a decision", () => {
     });
     const reply = await createCommunityReply(db, writer.id, theirThread.id, { body: "A reply" });
 
-    await reportComment(db, reader.id, comment.id, "spam");
-    await reportShelf(db, reader.id, shelf.id, "spam");
-    await reportCommunityContent(db, reader.id, thread.id, null, "spam");
-    await reportCommunityContent(db, reader.id, theirThread.id, reply.id, "spam");
+    await reportComment(db, reader.id, comment.id, { reason: "spam" });
+    await reportShelf(db, reader.id, shelf.id, { reason: "spam" });
+    await reportCommunityContent(db, reader.id, thread.id, null, { reason: "spam" });
+    await reportCommunityContent(db, reader.id, theirThread.id, reply.id, { reason: "spam" });
     // Two people report the thread: hiding it answers both.
-    await reportCommunityContent(db, (await insertUser(db)).id, thread.id, null, "other");
+    await reportCommunityContent(db, (await insertUser(db)).id, thread.id, null, {
+      reason: "other",
+    });
     expect(await countModerationWork(db, mod.id)).toBe(5);
     const [commentReport] = await listCommentReports(db, mod.id);
     expect(commentReport?.author).toBe("writer");
@@ -449,7 +451,7 @@ describe("appealing a decision", () => {
     const reader = await insertUser(db);
     const reset = async (handle: string) => {
       const player = await insertUser(db, { handle, name: "Old name", bio: "Old bio" });
-      await reportProfile(db, reader.id, player.id, "other");
+      await reportProfile(db, reader.id, player.id, { reason: "other" });
       const [report] = await listContentReports(db, mod.id);
       await moderateContentReport(db, mod.id, report?.id ?? "", "hide");
       return { id: player.id, noticeId: await newestNotice(player.id) };
@@ -494,7 +496,7 @@ describe("appealing a decision", () => {
     // One moderator can't overrule another about their own writing.
     const second = await admin("mod2");
     const own = await review(second.id, "By a moderator.");
-    await reportReview(db, writer.id, own.id, "spam");
+    await reportReview(db, writer.id, own.id, { reason: "spam" });
     const [report] = await listContentReports(db, mod.id);
     await moderateContentReport(db, mod.id, report?.id ?? "", "hide");
     const about = await newestNotice(second.id);
