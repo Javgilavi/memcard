@@ -37,6 +37,13 @@ describe("a game's sale, by Steam", () => {
     expect(sold({ ...winterSale, formatted_original_price: undefined })).toBeNull();
   });
 
+  it("is none for a month of a subscription, nor for a price Steam doesn't show as a sale", () => {
+    const month = { renewal_time_period: 1, formatted_renewal_price: "15,86€" };
+    expect(sold({ ...winterSale, recurrence_info: month })).toBeNull();
+    expect(sold({ ...winterSale, price_cannot_be_displayed_as_discount: true })).toBeNull();
+    expect(sold({ ...winterSale, price_cannot_be_displayed_as_discount: false })).not.toBeNull();
+  });
+
   it("leaves the percentage out where Steam's own page does", () => {
     for (const hidden of ["should_suppress_discount_pct", "hide_discount_pct_for_compliance"])
       expect(sold({ ...winterSale, [hidden]: true })).toMatchObject({

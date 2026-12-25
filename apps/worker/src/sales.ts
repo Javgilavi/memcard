@@ -14,7 +14,7 @@ for (const offer of offers) {
 }
 console.log("As Steam says it:", JSON.stringify(offers[0]?.best_purchase_option));
 console.log(`${clear} of ${offers.length} special offers have a price, a discount and an end.`);
-// One may have ended a moment ago, or be a bundle.
+// One may have ended a moment ago, or be a bundle or a subscription.
 if (offers.length === 0 || clear < offers.length / 2) {
   console.error("Steam answers something else now: see packages/catalogue/src/steam/prices.ts");
   process.exitCode = 1;

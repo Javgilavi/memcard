@@ -47,6 +47,9 @@ export interface SteamItem {
     active_discounts?: { discount_description?: string; discount_end_date?: number }[];
     should_suppress_discount_pct?: boolean;
     hide_discount_pct_for_compliance?: boolean;
+    price_cannot_be_displayed_as_discount?: boolean;
+    /** It's a subscription, and this is what a month of it costs. */
+    recurrence_info?: object;
   };
 }
 
