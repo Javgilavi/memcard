@@ -62,13 +62,45 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+  # Side by side: one after another on a single machine they outgrew its 20 minutes.
+  browser:
+    name: Browser tests (${{ matrix.size }}, part ${{ matrix.part }} of 2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      # What fails in one says nothing about the rest: let them all finish.
+      fail-fast: false
+      matrix:
+        size: [mobile, desktop]
+        part: [1, 2]
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: memcard
+          POSTGRES_PASSWORD: memcard
+          POSTGRES_DB: memcard
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U memcard"
+          --health-interval 2s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:migrate && pnpm db:seed
+      - run: pnpm build
       - name: Install Playwright browser
         run: pnpm --filter @memcard/web exec playwright install --with-deps chromium
       - name: End-to-end tests (flows, accessibility, speed budgets)
-        run: pnpm e2e
+        run: pnpm e2e --project=${{ matrix.size }} --shard=${{ matrix.part }}/2
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.size }}-${{ matrix.part }}
           path: apps/web/playwright-report
           retention-days: 7
