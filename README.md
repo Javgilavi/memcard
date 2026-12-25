@@ -70,6 +70,7 @@ finish date.
 - **Follow friends** and see what they finish and what they thought, in your home feed. With Steam connected,
   a tap finds the Steam friends who are here and looked for theirs too.
 - **Play together**: pick a few friends and see the games you all have and can play with each other.
+- **Recommend a game** to people who follow you, and hear when they've played it.
 - **Find other players' shelves:** the most liked, the latest, by people you follow, or with a
   certain game.
 - **Like and comment on reviews and shelves**, with **notifications** on your phone or computer if you

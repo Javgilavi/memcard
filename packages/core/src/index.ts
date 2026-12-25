@@ -44,6 +44,7 @@ export * from "./profiles.ts";
 export * from "./push.ts";
 export * from "./ratings.ts";
 export * from "./reasons.ts";
+export * from "./recommendations.ts";
 export * from "./reports.ts";
 export * from "./saves.ts";
 export * from "./session-list.ts";

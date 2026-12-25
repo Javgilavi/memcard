@@ -1,4 +1,4 @@
-import { type GameSummary, gamesFriendsLove } from "@memcard/core";
+import { type GameSummary, gamesFriendsLove, listRecommended } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -8,6 +8,7 @@ import { RateNudge } from "@/components/game/rate-nudge";
 import { SuggestedGame } from "@/components/game/suggested-game";
 import { BrowseTabs } from "@/components/layout/browse-tabs";
 import { FriendsUnderCard } from "@/components/people/friends-playing";
+import { RecommendedUnderCard } from "@/components/people/recommended-by";
 import { EmptyState } from "@/components/ui/empty-state";
 import Link from "@/components/ui/link";
 import { buttonClass } from "@/components/ui/primitives";
@@ -21,20 +22,24 @@ import { countViewerToRate } from "@/lib/to-rate";
 
 export const metadata: Metadata = { title: t("forYou.title"), robots: { index: false } };
 
-/** Games picked for the player: loved by people they follow, and like the ones they love. */
+/** Games for the player: recommended to them, loved by people they follow, and like the ones they love. */
 export default async function ForYouPage() {
   const viewer = await requireViewer("/for-you");
-  const [loved, similar, toRate] = await Promise.all([
-    gamesFriendsLove(getDb(), viewer.id, { safety: socialAvailable() }),
+  const safety = socialAvailable();
+  const [recommended, friendsLove, similar, toRate] = await Promise.all([
+    safety ? listRecommended(getDb(), viewer.id) : Promise.resolve([]),
+    gamesFriendsLove(getDb(), viewer.id, { safety }),
     pickedInRows(viewer.id),
     countViewerToRate(viewer.id),
   ]);
-  // Each game once: one that friends love goes with them.
-  const above = new Set(loved.map(({ game }) => game.id));
+  // Each game once: a recommended one there, one that friends love with them.
+  const above = new Set(recommended.map(({ game }) => game.id));
+  const loved = friendsLove.filter(({ game }) => !above.has(game.id));
+  for (const { game } of loved) above.add(game.id);
   const rows = similar
     .map((row) => ({ ...row, games: row.games.filter((game) => !above.has(game.id)) }))
     .filter((row) => row.games.length > 0);
-  const nothing = loved.length === 0 && rows.length === 0;
+  const nothing = recommended.length + loved.length + rows.length === 0;
   const popular = nothing ? (await cachedHomeRows()).popular.games : [];
 
   const list = Date.now();
@@ -74,6 +79,12 @@ export default async function ForYouPage() {
               {popular.map((game) => card(game))}
             </GameRow>
           </>
+        ) : null}
+
+        {recommended.length > 0 ? (
+          <GameRow title={t("recommend.row")}>
+            {recommended.map(({ game, by }) => card(game, <RecommendedUnderCard people={by} />))}
+          </GameRow>
         ) : null}
 
         {loved.length > 0 ? (

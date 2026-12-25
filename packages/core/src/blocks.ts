@@ -3,6 +3,7 @@ import {
   communityNotifications,
   follows,
   notifications,
+  recommendations,
   userBlocks,
   users,
 } from "@memcard/db/schema";
@@ -87,6 +88,7 @@ export async function blockUser(db: DbOrTx, blockerId: string, blockedId: string
       );
     await tx.delete(follows).where(between(follows.followerId, follows.followedId));
     await tx.delete(notifications).where(between(notifications.userId, notifications.actorId));
+    await tx.delete(recommendations).where(between(recommendations.fromId, recommendations.toId));
     await tx
       .delete(communityNotifications)
       .where(between(communityNotifications.userId, communityNotifications.actorId));

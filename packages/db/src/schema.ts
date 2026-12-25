@@ -754,6 +754,8 @@ export const notifications = pgTable(
         "shelf_comment",
         "shelf_comment_reply",
         "steam_friend",
+        "recommendation",
+        "recommendation_played",
       ],
     }).notNull(),
     /** The review or shelf: removing it takes its notifications with it. */
@@ -761,6 +763,9 @@ export const notifications = pgTable(
     listId: uuid("list_id").references(() => lists.id, { onDelete: "cascade" }),
     /** The comment, for comment notifications: deleting it takes them back. */
     commentId: uuid("comment_id").references(() => reviewComments.id, { onDelete: "cascade" }),
+    recommendationId: uuid("recommendation_id").references(() => recommendations.id, {
+      onDelete: "cascade",
+    }),
     readAt: timestamp("read_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -771,9 +776,10 @@ export const notifications = pgTable(
     index("notifications_save_idx").on(t.saveId),
     index("notifications_list_idx").on(t.listId),
     index("notifications_comment_idx").on(t.commentId),
+    index("notifications_recommendation_idx").on(t.recommendationId),
     // Liking, unliking and liking again (or following twice) never stacks up notifications.
     unique("notifications_once")
-      .on(t.userId, t.actorId, t.kind, t.saveId, t.listId, t.commentId)
+      .on(t.userId, t.actorId, t.kind, t.saveId, t.listId, t.commentId, t.recommendationId)
       .nullsNotDistinct(),
   ],
 );
@@ -1411,5 +1417,38 @@ export const yearGoals = pgTable(
   (t) => [
     primaryKey({ columns: [t.userId, t.year] }),
     check("year_goals_target_positive", sql`${t.target} > 0`),
+  ],
+);
+
+/**
+ * A game one player recommended to another, who follows them. The reason is one of ours and never
+ * their own words: nothing to moderate, and no way to write to people who don't expect it.
+ */
+export const recommendations = pgTable(
+  "recommendations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    fromId: text("from_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    toId: text("to_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    reason: text("reason", {
+      enum: ["love", "together", "story", "short", "relaxing", "talk"],
+    }).notNull(),
+    /** When they were found to have played it since, and the one who recommended it heard. */
+    playedAt: timestamp("played_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    // A game goes to the same player once.
+    unique("recommendations_once").on(t.toId, t.gameId, t.fromId),
+    index("recommendations_from_idx").on(t.fromId, t.createdAt),
+    // For deletes cascading from a game.
+    index("recommendations_game_idx").on(t.gameId),
   ],
 );

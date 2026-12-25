@@ -2,6 +2,7 @@ import type { GameTogether, PersonBrief } from "@memcard/core";
 import { LOVED } from "@memcard/core";
 import { t } from "@/lib/i18n";
 import { GameCard } from "../game/game-card";
+import { RecommendButton } from "../people/recommend-button";
 
 /** The most telling thing about a game for the group: who's missing it, or who's playing it. */
 function tell({ players, missing }: GameTogether, viewerId: string, people: PersonBrief[]) {
@@ -41,15 +42,22 @@ export function GameTogetherCard({
   row,
   viewerId,
   people,
+  followers,
   eager,
 }: {
   row: GameTogether;
   viewerId: string;
   /** Playing with the viewer. */
   people: PersonBrief[];
+  /** The ones who follow the viewer, by id: a game they're missing can be recommended to them. */
+  followers?: Set<string>;
   eager?: boolean;
 }) {
   const line = tell(row, viewerId, people);
+  const missing =
+    row.missing && followers?.has(row.missing)
+      ? people.find((person) => person.id === row.missing)
+      : undefined;
   return (
     <li>
       <GameCard game={row.game} size="fill" eager={eager} />
@@ -57,6 +65,14 @@ export function GameTogetherCard({
         {row.ways.map((way) => t(`together.way.${way}`)).join(" · ")}
       </p>
       {line ? <p className="mt-0.5 text-sm leading-tight font-semibold">{line}</p> : null}
+      {missing ? (
+        <RecommendButton
+          game={{ id: row.game.id, title: row.game.title }}
+          to={missing.id}
+          label={t("recommend.tell", { name: missing.name })}
+          className="mt-2 max-w-full"
+        />
+      ) : null}
     </li>
   );
 }

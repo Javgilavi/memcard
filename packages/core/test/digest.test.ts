@@ -121,6 +121,8 @@ describe("what the digest says", () => {
       comments: 0,
       follows: 1,
       steamFriends: 0,
+      recommendations: 0,
+      recommendationsPlayed: 0,
       community: 0,
       notices: 0,
       answers: 0,

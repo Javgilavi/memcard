@@ -38,7 +38,7 @@ Production (https://thememcard.com) runs on Vercel with a Neon database (`docs/d
   year. Platforms accumulate across sources, and genres and labels are only taken away by a source that knows
   them all: Wikidata's import once wiped Steam's from 120,000 games. `storeGames` is batched — keep it a fixed
   number of statements per page (bulk imports run against a remote database). See `docs/11`.
-- Removing games: only through `pruneGames` (skips anything a user logged/queued/pinned/listed or a source
+- Removing games: only through `pruneGames` (skips anything a user logged/queued/pinned/listed/recommended or a source
   more trusted than the remover knows; records `catalogue_exclusions` so imports don't re-add it). "Adult" means adult-only (Steam descriptor 3, explicit top tags), never "has a Nudity
   tag" — that removed Rust and Kingdom Come once.
 
