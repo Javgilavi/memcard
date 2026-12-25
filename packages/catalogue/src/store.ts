@@ -306,10 +306,24 @@ export async function storeGames(db: Db, provider: string, input: CatalogueGame[
         sql`, `,
       );
       // A source that lacks a cover, date, genre or summary doesn't erase one another source
-      // (Steam art, say) filled in. Rows that wouldn't change are left alone.
+      // (Steam art, say) filled in, and neither does a date that only says the year (1 January)
+      // replace another in it. Rows that wouldn't change are left alone.
       const summary = sql`case when v.summary = '' then ${games.summary} else v.summary end`;
       const coverUrl = sql`coalesce(v.cover_url, ${games.coverUrl})`;
-      const released = sql`coalesce(v.first_released_on, ${games.firstReleasedOn})`;
+      // Steam is asked every day about the games to come (core/releases.ts), so where it has one, a
+      // source trusted less that thinks it's out already just hasn't heard of the delay.
+      const delayed =
+        trustRank(provider) > trustRank("steam")
+          ? sql`or (v.first_released_on <= current_date and ${games.firstReleasedOn} > current_date
+              and exists (select 1 from ${gameLinks} l
+                           where l.game_id = ${games.id} and l.kind = 'steam'))`
+          : sql``;
+      const released = sql`case
+        when (to_char(v.first_released_on, 'MM-DD') = '01-01'
+              and extract(year from v.first_released_on) = extract(year from ${games.firstReleasedOn}))
+          ${delayed}
+        then ${games.firstReleasedOn}
+        else coalesce(v.first_released_on, ${games.firstReleasedOn}) end`;
       const genre = sql`coalesce(v.primary_genre_id, ${games.primaryGenreId})`;
       await tx.execute(sql`
         update ${games} set

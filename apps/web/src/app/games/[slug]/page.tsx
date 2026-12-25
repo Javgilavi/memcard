@@ -14,6 +14,7 @@ import {
   listUserSavesForGame,
   storeLinksFor,
 } from "@memcard/core";
+import { onlyYear } from "@memcard/core/release-dates";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -45,7 +46,7 @@ import { SignInLink } from "@/components/ui/sign-in-link";
 import { PageTransition } from "@/components/ui/transitions";
 import { similarGames } from "@/lib/catalogue-cache";
 import { communityAvailable } from "@/lib/community-availability";
-import { formatDate, formatYear } from "@/lib/format";
+import { formatDate, formatRelease, formatYear, todayIso } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
 import { getViewer, reviewLock } from "@/lib/session";
 import { absoluteUrl, openGraphBase } from "@/lib/site";
@@ -130,6 +131,9 @@ export default async function GamePage({ params }: Props) {
       ])
     : [null, null, null, [], []];
   const average = formatAverage(stats?.ratingAvg ?? null);
+  const released = game.firstReleasedOn;
+  // Not out yet, as far as its date says.
+  const toCome = released !== null && released > todayIso();
   const stores = storeLinksFor(game);
   const structured = {
     "@context": "https://schema.org",
@@ -138,7 +142,7 @@ export default async function GamePage({ params }: Props) {
     url: absoluteUrl(`/games/${game.slug}`),
     ...(game.coverUrl ? { image: absoluteUrl(game.coverUrl) } : {}),
     ...(game.summary ? { description: truncate(game.summary, 500) } : {}),
-    ...(game.firstReleasedOn ? { datePublished: game.firstReleasedOn } : {}),
+    ...(released ? { datePublished: onlyYear(released) ? formatYear(released) : released } : {}),
     genre: game.genres.map((g) => g.name),
     gamePlatform: game.platforms.map((p) => p.name),
     ...(stats?.ratingCount && stats.ratingAvg
@@ -197,7 +201,11 @@ export default async function GamePage({ params }: Props) {
                   </Link>
                 ) : null}
                 <p className="mt-2 text-ink-muted">
-                  {formatYear(game.firstReleasedOn)}
+                  {!toCome
+                    ? formatYear(released)
+                    : onlyYear(released)
+                      ? t("game.comesOutIn", { year: formatYear(released) })
+                      : t("game.comesOut", { date: formatDate(released) })}
                   {game.developers.length > 0 ? " · " : null}
                   <StudioLinks studios={game.developers} />
                 </p>
@@ -239,6 +247,13 @@ export default async function GamePage({ params }: Props) {
                     current={myStatus}
                     change={setStatusAction.bind(null, game.id, game.slug)}
                   />
+                  {toCome && social ? (
+                    <p className="text-sm text-ink-muted sm:col-span-2">
+                      {myStatus === "wishlist" || myStatus === "queued"
+                        ? t("game.waiting")
+                        : t("game.waitFor")}
+                    </p>
+                  ) : null}
                   <Link
                     href={`/log?game=${game.id}`}
                     className="text-sm font-semibold text-signal-text hover:underline sm:col-span-2"
@@ -256,7 +271,14 @@ export default async function GamePage({ params }: Props) {
                   ) : null}
                 </div>
               ) : (
-                <SignInLink className={buttonClass("primary")}>{t("game.signInToLog")}</SignInLink>
+                <div className="space-y-2">
+                  <SignInLink className={buttonClass("primary")}>
+                    {t("game.signInToLog")}
+                  </SignInLink>
+                  {toCome && social ? (
+                    <p className="text-sm text-ink-muted">{t("game.waitForVisitor")}</p>
+                  ) : null}
+                </div>
               )}
 
               {stores.length > 0 ? (
@@ -384,10 +406,12 @@ export default async function GamePage({ params }: Props) {
 
           <aside>
             <dl className="space-y-3 border-l border-line pl-4 text-sm">
-              {game.firstReleasedOn ? (
+              {released ? (
                 <div>
-                  <dt className="font-mono text-xs text-ink-muted">{t("game.released")}</dt>
-                  <dd>{formatDate(game.firstReleasedOn)}</dd>
+                  <dt className="font-mono text-xs text-ink-muted">
+                    {toCome ? t("game.toCome") : t("game.released")}
+                  </dt>
+                  <dd>{formatRelease(released)}</dd>
                 </div>
               ) : null}
               {game.platforms.length > 0 ? (

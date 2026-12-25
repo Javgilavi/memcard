@@ -227,6 +227,7 @@ Stop it with `Ctrl + C`. Next time, start Docker, then `pnpm dev` is all you nee
 | `pnpm catalogue:discover` | Popular games from Steam's charts (no key; nightly in the worker) |
 | `pnpm catalogue:wikidata` | Every video game in Wikidata, ~175,000 (no key; weekly in the worker) |
 | `pnpm catalogue:covers` | Cover art, summaries and labels from Steam for games without them (`--limit N`) |
+| `pnpm catalogue:releases` | When the games to come are out, from Steam (no key; daily in the worker) |
 | `pnpm catalogue:import` | Import from IGDB when `TWITCH_CLIENT_ID`/`SECRET` are set, else the seed |
 
 | Path | What lives there |

@@ -46,6 +46,21 @@ describe("pickNextGame", () => {
     expect(done).toEqual({ game: null, left: 0, total: 2 });
   });
 
+  it("doesn't offer a queued game that isn't out yet", async () => {
+    const user = await insertUser(db);
+    const out = await insertGame(db, { title: "Out", firstReleasedOn: "2024-05-05" });
+    const toCome = await insertGame(db, { title: "To come", firstReleasedOn: "2999-05-05" });
+    const demo = await insertGame(db, { title: "Paused demo", firstReleasedOn: "2999-06-06" });
+    await setStatus(db, user.id, out.id, "queued");
+    await setStatus(db, user.id, toCome.id, "queued");
+    await setStatus(db, user.id, demo.id, "paused");
+
+    const first = await pickNextGame(db, user.id, { random: () => 0 });
+    const second = await pickNextGame(db, user.id, { skip: [first.game!.id], random: () => 0 });
+    expect(first).toMatchObject({ left: 2, total: 2 });
+    expect([first.game!.title, second.game!.title].sort()).toEqual(["Out", "Paused demo"]);
+  });
+
   it("keeps to a mood, by tag or by genre", async () => {
     const user = await insertUser(db);
     const cozy = await insertGame(db, { title: "Cozy farm" });

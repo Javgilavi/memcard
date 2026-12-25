@@ -18,6 +18,7 @@ import {
 import { and, count, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { visibleCommunityNotification } from "./community.ts";
+import { type GameSummary, isGoty, primaryGenreSlug } from "./games.ts";
 import {
   type DecisionState,
   decisionState,
@@ -35,7 +36,8 @@ import { shelfShown } from "./safety.ts";
  * A player's inbox: likes and comments on their reviews and shelves, answers
  * where they commented (what moderators hid: left out), new followers,
  * friends from Steam who are here now, games people recommend and who played
- * the ones they recommended, what moderators decided about them and
+ * the ones they recommended, games they waited for that came out
+ * (core/releases.ts), what moderators decided about them and
  * why (unread again when they answer an appeal or take it back) or about what
  * they reported (unread again when that's taken back), and, where the
  * community is on, replies in threads they follow (hidden by moderators: left
@@ -86,6 +88,7 @@ const KINDS: Kind[] = [
   "steam_friend",
   "recommendation",
   "recommendation_played",
+  "release",
 ];
 const visibleOwn = and(
   inArray(notifications.kind, KINDS),
@@ -146,6 +149,14 @@ export type InboxItem = { id: string; createdAt: Date; read: boolean } & (
       reason: RecommendationReason;
     }
   | {
+      /** A game they had on their wishlist or in their queue is out: nobody did it. */
+      kind: "release";
+      game: Pick<
+        GameSummary,
+        "slug" | "title" | "coverUrl" | "firstReleasedOn" | "primaryGenre" | "goty"
+      >;
+    }
+  | {
       kind: "community_reply" | "community_accepted";
       actor: Actor;
       threadId: string;
@@ -189,17 +200,30 @@ export async function listInbox(
         readAt: notifications.readAt,
         createdAt: notifications.createdAt,
         actor: actorColumns,
-        game: { title: games.title, slug: games.slug },
+        game: {
+          slug: games.slug,
+          title: games.title,
+          coverUrl: games.coverUrl,
+          firstReleasedOn: games.firstReleasedOn,
+          primaryGenre: primaryGenreSlug,
+          goty: isGoty,
+        },
         listId: notifications.listId,
         shelf: lists.title,
         shelfOwner: shelfOwner.handle,
         reason: recommendations.reason,
       })
       .from(notifications)
-      .innerJoin(users, eq(users.id, notifications.actorId))
+      .leftJoin(users, eq(users.id, notifications.actorId))
       .leftJoin(saves, eq(saves.id, notifications.saveId))
       .leftJoin(recommendations, eq(recommendations.id, notifications.recommendationId))
-      .leftJoin(games, eq(games.id, sql`coalesce(${saves.gameId}, ${recommendations.gameId})`))
+      .leftJoin(
+        games,
+        eq(
+          games.id,
+          sql`coalesce(${saves.gameId}, ${recommendations.gameId}, ${notifications.gameId})`,
+        ),
+      )
       .leftJoin(reviewComments, eq(reviewComments.id, notifications.commentId))
       .leftJoin(reviews, eq(reviews.saveId, notifications.saveId))
       .leftJoin(lists, eq(lists.id, notifications.listId))
@@ -268,7 +292,15 @@ export async function listInbox(
 
   const items: InboxItem[] = [];
   for (const row of own) {
-    const base = { id: row.id, actor: row.actor, createdAt: row.createdAt, read: !!row.readAt };
+    const { id, createdAt, actor } = row;
+    const news = { id, createdAt, read: !!row.readAt };
+    if (row.kind === "release") {
+      if (row.game) items.push({ ...news, kind: row.kind, game: row.game });
+      continue;
+    }
+    if (!actor) continue;
+    const base = { ...news, actor };
+    const game = row.game && { slug: row.game.slug, title: row.game.title };
     switch (row.kind) {
       case "follow":
       case "steam_friend":
@@ -277,19 +309,17 @@ export async function listInbox(
       case "shelf_like":
       case "shelf_comment":
       case "shelf_comment_reply": {
-        const { listId: id, shelf: title, shelfOwner: owner } = row;
-        if (id && title && owner)
-          items.push({ ...base, kind: row.kind, shelf: { id, title, owner } });
+        const { listId, shelf: title, shelfOwner: owner } = row;
+        if (listId && title && owner)
+          items.push({ ...base, kind: row.kind, shelf: { id: listId, title, owner } });
         break;
       }
       case "recommendation":
       case "recommendation_played":
-        if (row.reason && row.game?.slug)
-          items.push({ ...base, kind: row.kind, game: row.game, reason: row.reason });
+        if (row.reason && game) items.push({ ...base, kind: row.kind, game, reason: row.reason });
         break;
       default:
-        if (row.saveId && row.game?.slug)
-          items.push({ ...base, kind: row.kind, saveId: row.saveId, game: row.game });
+        if (row.saveId && game) items.push({ ...base, kind: row.kind, saveId: row.saveId, game });
     }
   }
   for (const row of community) {
@@ -399,6 +429,8 @@ export interface UnreadSummary {
   /** Games people recommended to them, and people who played what they recommended. */
   recommendations: number;
   recommendationsPlayed: number;
+  /** Games they waited for that came out. */
+  releases: number;
   community: number;
   notices: number;
   /** What was decided about what they reported. */
@@ -434,6 +466,7 @@ export async function summarizeUnread(
     steamFriends: of("steam_friend"),
     recommendations: of("recommendation"),
     recommendationsPlayed: of("recommendation_played"),
+    releases: of("release"),
     community: community?.n ?? 0,
     notices: notices?.n ?? 0,
     answers: answers?.n ?? 0,

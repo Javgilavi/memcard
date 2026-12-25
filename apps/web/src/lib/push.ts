@@ -74,6 +74,7 @@ const TITLES: Record<InboxItem["kind"], MessageKey> = {
   steam_friend: "push.steamFriend",
   recommendation: "push.recommendation",
   recommendation_played: "push.recommendationPlayed",
+  release: "push.release",
   moderation: "inbox.moderationFrom",
   report: "inbox.moderationFrom",
 };

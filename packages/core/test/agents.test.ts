@@ -37,6 +37,7 @@ describe("games for AI assistants", () => {
       title: "Outer Wilds",
       summary: "A solar system stuck in a 22-minute time loop.",
       releasedOn: "2019-05-28",
+      upcoming: false,
       rating: { average: 4.3, count: 2, scale: "0.5-5 blocks" },
       saves: 2,
     });
@@ -53,6 +54,21 @@ describe("games for AI assistants", () => {
     expect(md).toContain("**@ana**, 5 / 5");
     expect(md).toContain("_Contains spoilers; read it on memcard._");
     expect(md).not.toContain("sun explodes");
+  });
+
+  it("says when a game to come is out, as far as it's known", async () => {
+    const describeAs = async (slug: string, firstReleasedOn: string) => {
+      await insertGame(db, { slug, title: slug, firstReleasedOn });
+      const view = (await describeGameForAgents(db, slug))!;
+      return [view.releasedOn, view.upcoming, agentGameMarkdown(view, "https://x.test")] as const;
+    };
+    const [day, dayToCome, dayFacts] = await describeAs("exact", "2999-03-26");
+    expect([day, dayToCome]).toEqual(["2999-03-26", true]);
+    expect(dayFacts).toContain("- **Comes out:** 2999-03-26");
+    const [year, yearToCome, yearFacts] = await describeAs("vague", "2999-12-31");
+    expect([year, yearToCome]).toEqual(["2999", true]);
+    expect(yearFacts).toContain("- **Comes out:** 2999\n");
+    expect((await describeAs("old", "1998-01-01")).slice(0, 2)).toEqual(["1998", false]);
   });
 
   it("says when a game has no ratings yet and shortens long reviews", async () => {

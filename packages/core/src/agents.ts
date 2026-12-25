@@ -1,5 +1,7 @@
 import type { DbOrTx } from "@memcard/db";
+import { utcDay } from "./daily.ts";
 import { getGameBySlug } from "./games.ts";
+import { onlyYear } from "./release-dates.ts";
 import type { SafetyOptions } from "./safety.ts";
 import { listGameReviews } from "./saves.ts";
 import { type AlikeOption, listSimilarGames } from "./similar.ts";
@@ -14,7 +16,10 @@ export interface AgentGame {
   slug: string;
   title: string;
   summary: string | null;
+  /** YYYY-MM-DD, or YYYY when only the year is known. */
   releasedOn: string | null;
+  /** Its date hasn't come yet. */
+  upcoming: boolean;
   kind: string;
   developers: string[];
   publishers: string[];
@@ -57,6 +62,7 @@ export async function describeGameForAgents(
 ): Promise<AgentGame | null> {
   const game = await getGameBySlug(db, slug);
   if (!game) return null;
+  const date = game.firstReleasedOn;
   const [reviews, similar] = await Promise.all([
     listGameReviews(db, game.id, {
       limit: options.reviews ?? 5,
@@ -69,7 +75,8 @@ export async function describeGameForAgents(
     slug: game.slug,
     title: game.title,
     summary: game.summary || null,
-    releasedOn: game.firstReleasedOn,
+    releasedOn: date && onlyYear(date) ? date.slice(0, 4) : date,
+    upcoming: date !== null && date > utcDay(),
     kind: game.kind,
     developers: game.developers.map((d) => d.name),
     publishers: game.publishers.map((p) => p.name),
@@ -107,7 +114,7 @@ export function agentGameMarkdown(game: AgentGame, origin: string) {
   if (game.summary) lines.push(game.summary, "");
 
   const facts: [string, string][] = [
-    ["Released", game.releasedOn ?? ""],
+    [game.upcoming ? "Comes out" : "Released", game.releasedOn ?? ""],
     ["Developer", game.developers.join(", ")],
     ["Publisher", game.publishers.join(", ")],
     ["Platforms", game.platforms.join(", ")],

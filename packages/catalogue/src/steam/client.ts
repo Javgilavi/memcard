@@ -27,6 +27,8 @@ export interface SteamItem {
     steam_release_date?: number;
     original_release_date?: number;
     is_coming_soon?: boolean;
+    /** How a page shows the date of a game to come: "date_full", "date_year", "text_comingsoon"… */
+    coming_soon_display?: string;
   };
   assets?: {
     asset_url_format?: string;
@@ -51,6 +53,9 @@ export class SteamStoreClient {
       sleep?: (ms: number) => Promise<void>;
       /** Gap between requests to the same host family. */
       intervalMs?: number;
+      /** How many times to ask before giving up, and how long to wait for each answer. */
+      attempts?: number;
+      timeoutMs?: number;
     } = {},
   ) {}
 
@@ -62,14 +67,15 @@ export class SteamStoreClient {
     return (this.options.sleep ?? ((t) => new Promise((r) => setTimeout(r, t))))(ms);
   }
 
-  private async getJson<T>(url: string, attempts = 4): Promise<T> {
+  private async getJson<T>(url: string): Promise<T> {
+    const { attempts = 4, timeoutMs = 15_000 } = this.options;
     for (let attempt = 0; ; attempt++) {
       const wait = this.lastRequestAt + (this.options.intervalMs ?? 400) - Date.now();
       if (wait > 0) await this.sleep(wait);
       this.lastRequestAt = Date.now();
       const response = await this.fetch(url, {
         headers: { Accept: "application/json" },
-        signal: AbortSignal.timeout(15_000),
+        signal: AbortSignal.timeout(timeoutMs),
       });
       if (response.ok) return (await response.json()) as T;
       if (attempt + 1 >= attempts || (response.status !== 429 && response.status < 500)) {
@@ -80,21 +86,34 @@ export class SteamStoreClient {
   }
 
   /** Full details for up to 100 apps per call. `country` decides the age-rating agency (US → ESRB, GB → PEGI). */
-  async getItems(appids: number[], country: "US" | "GB" = "US"): Promise<SteamItem[]> {
+  getItems(appids: number[], country: "US" | "GB" = "US"): Promise<SteamItem[]> {
+    return this.items(appids, country, {
+      include_basic_info: true,
+      include_release: true,
+      include_assets: true,
+      include_tag_count: 20,
+      include_platforms: true,
+      include_reviews: true,
+      include_ratings: true,
+    });
+  }
+
+  /** The same with nothing but their names and releases. */
+  getReleases(appids: number[]): Promise<SteamItem[]> {
+    return this.items(appids, "US", { include_release: true });
+  }
+
+  private async items(
+    appids: number[],
+    country: "US" | "GB",
+    request: Record<string, boolean | number>,
+  ): Promise<SteamItem[]> {
     const out: SteamItem[] = [];
     for (let i = 0; i < appids.length; i += 100) {
       const input = {
         ids: appids.slice(i, i + 100).map((appid) => ({ appid })),
         context: { language: "english", country_code: country },
-        data_request: {
-          include_basic_info: true,
-          include_release: true,
-          include_assets: true,
-          include_tag_count: 20,
-          include_platforms: true,
-          include_reviews: true,
-          include_ratings: true,
-        },
+        data_request: request,
       };
       const url = `${STORE_API}/IStoreBrowseService/GetItems/v1?input_json=${encodeURIComponent(JSON.stringify(input))}`;
       const body = await this.getJson<{ response: { store_items?: SteamItem[] } }>(url);

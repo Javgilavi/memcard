@@ -3,6 +3,7 @@ import { connectedAccounts, follows, libraryEntries, saves } from "@memcard/db/s
 import { sql } from "drizzle-orm";
 import { utcDay } from "./daily.ts";
 import { type GameSummary, getGamesInOrder } from "./games.ts";
+import { surelyOut } from "./release-dates.ts";
 import {
   type AlikeOption,
   compareWith,
@@ -151,6 +152,6 @@ export async function listStarters(
   }
   const today = utcDay();
   return (await getGamesInOrder(db, ids))
-    .filter(({ firstReleasedOn }) => !firstReleasedOn || firstReleasedOn <= today)
+    .filter(({ firstReleasedOn }) => !firstReleasedOn || surelyOut(firstReleasedOn, today))
     .slice(0, limit);
 }

@@ -225,6 +225,13 @@
       "when": 1798179442295,
       "tag": "0031_recommendations",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798182767348,
+      "tag": "0032_releases",
+      "breakpoints": true
     }
   ]
 }

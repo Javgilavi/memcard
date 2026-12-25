@@ -22,6 +22,12 @@ export function describeNews(item: InboxItem): { href: string; text: string; abo
       about: decision,
     };
   }
+  if (item.kind === "release")
+    return {
+      href: `/games/${item.game.slug}`,
+      text: t("inbox.release", { title: item.game.title }),
+      about: t("inbox.releaseAbout"),
+    };
   const name = item.actor.name;
   switch (item.kind) {
     case "review_like":

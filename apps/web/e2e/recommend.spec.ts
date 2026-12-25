@@ -1,6 +1,6 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { giveLongName, haveGames } from "./database";
-import { audit, signUp } from "./helpers";
+import { audit, runHourlyJob, signUp } from "./helpers";
 
 /** Someone who follows a player, in a browser of their own. */
 async function follower(browser: Browser, of: string) {
@@ -13,10 +13,6 @@ async function follower(browser: Browser, of: string) {
 }
 
 const recommend = (page: Page) => page.getByRole("button", { name: "Recommend", exact: true });
-
-/** What the scheduler does every hour. */
-const everyHour = (page: Page) =>
-  page.request.get("/api/cron/accounts", { headers: { authorization: "Bearer e2e-cron-secret" } });
 
 test("choosing who to recommend a game to, and why", async ({ browser, page }) => {
   const ana = await signUp(page, "ana");
@@ -80,7 +76,7 @@ test("a game recommended to someone who plays it", async ({ browser, page }) => 
   // Said until they play it, and then the other one hears.
   await luis.page.getByRole("button", { name: "Playing", exact: true }).click();
   await expect(luis.page.getByText(`Player ${ana} recommends it to you`)).toBeHidden();
-  expect((await everyHour(page)).status()).toBe(200);
+  expect((await runHourlyJob(page.request)).status()).toBe(200);
   await page.goto("/notifications");
   await expect(page.getByText(`${luis.name} gave Hades a go, as you recommended`)).toBeVisible();
   await luis.page.context().close();

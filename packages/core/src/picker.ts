@@ -1,14 +1,15 @@
 import type { DbOrTx } from "@memcard/db";
 import { gameGenres, games, gameTags, genres, libraryEntries, tags } from "@memcard/db/schema";
-import { and, count, eq, exists, inArray, notInArray, or, type SQL } from "drizzle-orm";
+import { and, count, eq, exists, inArray, notInArray, or, type SQL, sql } from "drizzle-orm";
 import { z } from "zod";
 import { type GameSummary, summaryColumns } from "./games.ts";
 import { parse } from "./validation.ts";
 
 /**
  * "What should I play next?": a game from the player's queue (or one they
- * paused), at random, optionally in a mood. Moods are made of the catalogue's
- * own tags and genres, so they need no extra data.
+ * paused), at random, optionally in a mood. Not one they're still waiting
+ * for. Moods are made of the catalogue's own tags and genres, so they need no
+ * extra data.
  */
 export const PICKER_MOODS = {
   cozy: { tags: ["cozy", "life-sim", "no-violence", "walking-sim"], genres: [] },
@@ -35,7 +36,7 @@ export interface PickedGame {
   game: (GameSummary & { status: "queued" | "paused" }) | null;
   /** Games that fit (mood included), counting the one picked but not those skipped. */
   left: number;
-  /** Everything in the queue and paused, whatever the mood. */
+  /** Everything in the queue and paused that can be played, whatever the mood. */
   total: number;
 }
 
@@ -73,13 +74,19 @@ export async function pickNextGame(
   const inBacklog = and(
     eq(libraryEntries.userId, userId),
     inArray(libraryEntries.status, ["queued", "paused"]),
+    // What they paused they've played, whatever its date says.
+    sql`(${libraryEntries.status} = 'paused' or ${games.firstReleasedOn} > current_date is not true)`,
   );
   const fits = options.mood ? moodFilter(db, options.mood) : undefined;
   const skip = parse(z.array(z.uuid()).max(MAX_SKIPPED), (options.skip ?? []).slice(-MAX_SKIPPED));
   const where = and(inBacklog, fits, skip.length ? notInArray(games.id, skip) : undefined);
 
   const [[all], [matching]] = await Promise.all([
-    db.select({ n: count() }).from(libraryEntries).where(inBacklog),
+    db
+      .select({ n: count() })
+      .from(libraryEntries)
+      .innerJoin(games, eq(games.id, libraryEntries.gameId))
+      .where(inBacklog),
     db
       .select({ n: count() })
       .from(libraryEntries)

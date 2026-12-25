@@ -100,8 +100,8 @@ export async function getBadgeCounts(db: DbOrTx, userId: string): Promise<BadgeC
 
   // Dates come from the save, or from its play sessions (Steam syncs log sessions, not dates).
   // "Finished" is any game with a finish date, or marked finished: a replay set back to
-  // playing doesn't take the first finish away. Release dates on 1 January are usually
-  // only a year (Wikidata), so they never count for day one. Dates after tomorrow are typos.
+  // playing doesn't take the first finish away. Release dates that only say the year never
+  // count for day one. Dates after tomorrow are typos.
   const rows = await db.execute<{
     finished: number;
     genres: number;
@@ -132,7 +132,7 @@ export async function getBadgeCounts(db: DbOrTx, userId: string): Promise<BadgeC
         select 1 from ${gameTags} gt join ${tags} t on t.id = gt.tag_id
         where gt.game_id = f.game_id and ${gotyTagCondition})) as goty,
       (select count(*)::int from mine where released is not null
-        and to_char(released, 'MM-DD') <> '01-01'
+        and to_char(released, 'MM-DD') not in ('01-01', '12-31')
         and started >= released and started < released + 7) as day_one,
       (select count(*)::int from mine where released is not null
         and last_played >= released + interval '20 years'

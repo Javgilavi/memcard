@@ -34,6 +34,20 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-25-releases",
+    date: "2026-12-25",
+    title: "Hear when a game you're waiting for is out",
+    lines: [
+      "Put a game that isn't out yet on your wishlist, and we'll tell you the day it is, on your phone too if you turned that on.",
+      "The front page counts the days for what's about to come out, and Coming soon says when each game does.",
+      "Dates are truer: we ask Steam every day, so a delay shows up here, and a game that only has a year says the year.",
+    ],
+    links: [
+      { label: "Coming soon", href: "/games?sort=upcoming" },
+      { label: "Your wishlist", href: "me:/queue?status=wishlist" },
+    ],
+  },
+  {
     id: "2026-12-25-start",
     date: "2026-12-25",
     title: "Fill your card in a minute",

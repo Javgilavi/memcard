@@ -86,7 +86,7 @@ describe("browseGames", () => {
     await insertGame(db, { title: "Old", popularity: 60, firstReleasedOn: "2015-01-01" });
     await insertGame(db, { title: "Older", popularity: 5, firstReleasedOn: "2014-01-01" });
     await insertGame(db, { title: "Later", popularity: 9, firstReleasedOn: "2999-02-01" });
-    await insertGame(db, { title: "Sooner", popularity: 1, firstReleasedOn: "2999-01-01" });
+    await insertGame(db, { title: "Sooner", popularity: 1, firstReleasedOn: "2999-01-15" });
 
     expect((await browseGames(db, { sort: "newest" })).games.map((g) => g.title)).toEqual([
       "Old",
@@ -95,6 +95,27 @@ describe("browseGames", () => {
     expect((await browseGames(db, { sort: "upcoming" })).games.map((g) => g.title)).toEqual([
       "Sooner",
       "Later",
+    ]);
+  });
+
+  it("doesn't take a game known only by its year for one that's out, nor for the first to come", async () => {
+    const year = new Date().getUTCFullYear();
+    await insertGame(db, { title: "Some day this year", firstReleasedOn: `${year}-01-01` });
+    await insertGame(db, { title: "Last year", firstReleasedOn: `${year - 1}-01-01` });
+    await insertGame(db, { title: "Late 2998", firstReleasedOn: "2998-11-30" });
+    await insertGame(db, { title: "Some day in 2998", firstReleasedOn: "2998-01-01" });
+    await insertGame(db, { title: "Some day in 2999", firstReleasedOn: "2999-12-31" });
+    await insertGame(db, { title: "Early 2999", firstReleasedOn: "2999-01-15" });
+
+    const newest = (await browseGames(db, { sort: "newest" })).games;
+    expect(newest.map((g) => g.title)).toEqual(["Last year"]);
+    expect((await listNewReleases(db)).map((g) => g.title)).toEqual(["Last year"]);
+    const upcoming = (await browseGames(db, { sort: "upcoming" })).games;
+    expect(upcoming.map((g) => g.title)).toEqual([
+      "Late 2998",
+      "Some day in 2998",
+      "Early 2999",
+      "Some day in 2999",
     ]);
   });
 

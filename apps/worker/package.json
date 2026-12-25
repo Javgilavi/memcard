@@ -10,7 +10,8 @@
     "typecheck": "tsc",
     "catalogue:discover": "tsx --env-file-if-exists=../../.env src/discover.ts",
     "catalogue:wikidata": "tsx --env-file-if-exists=../../.env src/wikidata.ts",
-    "catalogue:covers": "tsx --env-file-if-exists=../../.env src/covers.ts"
+    "catalogue:covers": "tsx --env-file-if-exists=../../.env src/covers.ts",
+    "catalogue:releases": "tsx --env-file-if-exists=../../.env src/releases.ts"
   },
   "dependencies": {
     "@memcard/catalogue": "workspace:*",

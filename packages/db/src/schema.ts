@@ -310,6 +310,10 @@ export const games = pgTable(
     title: text("title").notNull(),
     summary: text("summary").notNull().default(""),
     coverUrl: text("cover_url"),
+    /**
+     * When only the year is known: 1 January, as Wikidata says it, or 31 December if a store says
+     * the game is still to come (`onlyYear` in core/release-dates.ts).
+     */
     firstReleasedOn: date("first_released_on"),
     kind: gameKind("kind").notNull().default("main"),
     parentGameId: uuid("parent_game_id"),
@@ -329,6 +333,10 @@ export const games = pgTable(
     // ™/®/©, curly quotes and dashes, and spaces, the same way for the catalogue and a file.
     index("games_title_key_idx").on(sql`memcard_title_key(${t.title})`),
     index("games_popularity_idx").on(t.popularity),
+    // The newest games and those to come, among those lists show (they need a cover).
+    index("games_released_idx")
+      .on(t.firstReleasedOn.desc().nullsLast())
+      .where(sql`${t.coverUrl} is not null`),
     index("games_parent_idx").on(t.parentGameId),
   ],
 );
@@ -741,9 +749,8 @@ export const notifications = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    actorId: text("actor_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+    /** Whoever did it. Nobody did for what happens by itself: a game coming out. */
+    actorId: text("actor_id").references(() => users.id, { onDelete: "cascade" }),
     kind: text("kind", {
       enum: [
         "review_like",
@@ -756,6 +763,7 @@ export const notifications = pgTable(
         "steam_friend",
         "recommendation",
         "recommendation_played",
+        "release",
       ],
     }).notNull(),
     /** The review or shelf: removing it takes its notifications with it. */
@@ -766,20 +774,32 @@ export const notifications = pgTable(
     recommendationId: uuid("recommendation_id").references(() => recommendations.id, {
       onDelete: "cascade",
     }),
+    /** The game that came out. What the others are about says their game. */
+    gameId: uuid("game_id").references(() => games.id, { onDelete: "cascade" }),
     readAt: timestamp("read_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     index("notifications_user_idx").on(t.userId, t.readAt, t.createdAt),
-    // For deletes cascading from a user, a review or a shelf.
+    // For deletes cascading from a user, a review, a shelf or a game.
     index("notifications_actor_idx").on(t.actorId),
     index("notifications_save_idx").on(t.saveId),
     index("notifications_list_idx").on(t.listId),
     index("notifications_comment_idx").on(t.commentId),
     index("notifications_recommendation_idx").on(t.recommendationId),
+    index("notifications_game_idx").on(t.gameId),
     // Liking, unliking and liking again (or following twice) never stacks up notifications.
     unique("notifications_once")
-      .on(t.userId, t.actorId, t.kind, t.saveId, t.listId, t.commentId, t.recommendationId)
+      .on(
+        t.userId,
+        t.actorId,
+        t.kind,
+        t.saveId,
+        t.listId,
+        t.commentId,
+        t.recommendationId,
+        t.gameId,
+      )
       .nullsNotDistinct(),
   ],
 );

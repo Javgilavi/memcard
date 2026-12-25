@@ -75,6 +75,11 @@ for (const [path, words] of [
 ])
   await check(`${path} opens`, async () => isPage(await get(path), words));
 
+await check("a player's own pages send visitors to sign in", async () => {
+  const answer = await get("/start");
+  const to = answer.headers.location ?? "";
+  return (answer.status === 307 && /\/sign-in\?next=/.test(to)) || `${describe(answer)} ${to}`;
+});
 await check("the database answers", async () => {
   const answer = await get("/api/v1/games?limit=1");
   return answer.status === 200 ? JSON.parse(answer.text).games.length === 1 : describe(answer);

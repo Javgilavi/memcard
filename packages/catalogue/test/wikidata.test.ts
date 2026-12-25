@@ -326,6 +326,27 @@ describe("catalogue quality", () => {
     expect(rows.map((r) => r.slug).sort()).toEqual(["android", "mac", "switch", "win"]);
   });
 
+  it("keeps a release date that says more than the import's, or that Steam moved", async () => {
+    const sync = async (released: string) => {
+      const { fetchFn } = fakeWikidata([
+        row("Q60", "On Steam", { steamId: lit("60"), released: lit(`${released}T00:00:00Z`) }),
+        row("Q61", "On a console", { released: lit(`${released}T00:00:00Z`) }),
+      ]);
+      await syncCatalogue(db, new WikidataProvider({ fetch: fetchFn }));
+      const rows = await db.select({ title: games.title, on: games.firstReleasedOn }).from(games);
+      return ["On Steam", "On a console"].map((title) => rows.find((r) => r.title === title)?.on);
+    };
+    const year = new Date().getUTCFullYear() + 1;
+    await sync(`${year}-01-01`);
+    await db.update(games).set({ firstReleasedOn: `${year}-03-26` });
+    // Only the year, and it's the same one.
+    expect(await sync(`${year}-01-01`)).toEqual([`${year}-03-26`, `${year}-03-26`]);
+    // A date that has passed: Steam is asked about its games, so its own is newer.
+    expect(await sync("2024-05-05")).toEqual([`${year}-03-26`, "2024-05-05"]);
+    // Another one to come.
+    expect(await sync(`${year}-06-06`)).toEqual([`${year}-06-06`, `${year}-06-06`]);
+  });
+
   it("removes software and adult titles, but never games someone uses or the seed vouches for", async () => {
     // Discovered earlier as if they were games.
     await syncCatalogue(

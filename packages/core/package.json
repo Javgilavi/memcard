@@ -9,7 +9,8 @@
     "./avatars": "./src/avatars.ts",
     "./stores": "./src/stores.ts",
     "./genres": "./src/genres.ts",
-    "./import-choices": "./src/import-choices.ts"
+    "./import-choices": "./src/import-choices.ts",
+    "./release-dates": "./src/release-dates.ts"
   },
   "scripts": {
     "typecheck": "tsc",

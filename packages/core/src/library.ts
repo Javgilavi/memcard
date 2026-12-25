@@ -1,9 +1,10 @@
 import type { DbOrTx } from "@memcard/db";
 import { games, libraryEntries } from "@memcard/db/schema";
-import { and, asc, count, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, lte, not, sql } from "drizzle-orm";
 import {
   escapeLike,
   type GameSummary,
+  hasOnlyYear,
   isGoty,
   normalizeSearchText,
   primaryGenreSlug,
@@ -11,6 +12,7 @@ import {
   summaryColumns,
 } from "./games.ts";
 import { assertWithinLimit } from "./limits.ts";
+import { dayAfter } from "./release-dates.ts";
 import { writeStatus } from "./status.ts";
 import type { LibraryStatus } from "./validation.ts";
 
@@ -98,7 +100,8 @@ export async function listByStatus(
 /**
  * Games the user wants (wishlist or queue) that come out within `ahead` days
  * or came out in the last `behind` days, soonest first: what to look forward
- * to, and what just arrived. `today` is a date (YYYY-MM-DD).
+ * to, and what just arrived. Those without a day yet, only a year, aren't
+ * among them. `today` is a date (YYYY-MM-DD).
  */
 export async function listAwaitedReleases(
   db: DbOrTx,
@@ -110,11 +113,6 @@ export async function listAwaitedReleases(
     limit = 12,
   }: { ahead?: number; behind?: number; limit?: number } = {},
 ): Promise<GameSummary[]> {
-  const day = (offset: number) => {
-    const date = new Date(`${today}T00:00:00Z`);
-    date.setUTCDate(date.getUTCDate() + offset);
-    return date.toISOString().slice(0, 10);
-  };
   return db
     .select(summaryColumns)
     .from(libraryEntries)
@@ -123,8 +121,9 @@ export async function listAwaitedReleases(
       and(
         eq(libraryEntries.userId, userId),
         inArray(libraryEntries.status, ["wishlist", "queued"]),
-        gte(games.firstReleasedOn, day(-behind)),
-        lte(games.firstReleasedOn, day(ahead)),
+        gte(games.firstReleasedOn, dayAfter(today, -behind)),
+        lte(games.firstReleasedOn, dayAfter(today, ahead)),
+        not(hasOnlyYear),
       ),
     )
     .orderBy(asc(games.firstReleasedOn), asc(games.title))

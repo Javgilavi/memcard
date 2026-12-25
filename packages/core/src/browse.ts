@@ -17,7 +17,9 @@ import {
   GOTY_TAG,
   gotyTagCondition,
   hasCover,
+  hasOnlyYear,
   isGotySlug,
+  isOut,
   outerGameId,
   summaryColumns,
 } from "./games.ts";
@@ -46,7 +48,12 @@ export const browseOrder = (sort: BrowseSort): SQL[] =>
   ({
     popular: [desc(sql`coalesce(${gameStats.saveCount}, 0)`), desc(games.popularity)],
     newest: [sql`${games.firstReleasedOn} desc nulls last`, desc(games.popularity)],
-    upcoming: [asc(games.firstReleasedOn), desc(games.popularity)],
+    // One announced only for a year comes after those with a day in it.
+    upcoming: [
+      sql`case when ${hasOnlyYear} then make_date(extract(year from ${games.firstReleasedOn})::int, 12, 31)
+            else ${games.firstReleasedOn} end asc`,
+      desc(games.popularity),
+    ],
     oldest: [sql`${games.firstReleasedOn} asc nulls last`, desc(games.popularity)],
     rating: [sql`${gameStats.ratingAvg} desc nulls last`, desc(games.popularity)],
     title: [asc(games.title)],
@@ -89,7 +96,7 @@ export async function browseGames(db: DbOrTx, input: BrowseInput = {}) {
     );
   }
   // "Newest" is what's out; "Coming soon" is announced, soonest first.
-  if (sort === "newest") filters.push(sql`${games.firstReleasedOn} <= current_date`);
+  if (sort === "newest") filters.push(isOut);
   if (sort === "upcoming") filters.push(sql`${games.firstReleasedOn} > current_date`);
   const rows = await db
     .select(summaryColumns)
@@ -143,13 +150,13 @@ export async function listPopularGames(db: DbOrTx, limit = 12): Promise<GameSumm
   return (await browseGames(db, { sort: "popular", limit })).games;
 }
 
-/** Recent releases, excluding anything dated in the future. */
+/** Recent releases, excluding anything that may still be to come. */
 export async function listNewReleases(db: DbOrTx, limit = 12): Promise<GameSummary[]> {
   return db
     .select(summaryColumns)
     .from(games)
-    .where(and(listed, hasCover, sql`${games.firstReleasedOn} <= current_date`))
-    .orderBy(desc(games.firstReleasedOn))
+    .where(and(listed, hasCover, isOut))
+    .orderBy(...browseOrder("newest"))
     .limit(limit);
 }
 

@@ -70,6 +70,13 @@ export const isGoty = sql<boolean>`exists(
  */
 export const hasCover = isNotNull(games.coverUrl);
 
+/** Its date only says the year: `onlyYear` in release-dates.ts, for queries. */
+export const hasOnlyYear = sql`to_char(${games.firstReleasedOn}, 'MM-DD') in ('01-01', '12-31')`;
+
+/** It's out for certain: `surelyOut` in release-dates.ts, for queries. */
+export const isOut = sql`(${games.firstReleasedOn} <= current_date
+  and not (${hasOnlyYear} and ${games.firstReleasedOn} > current_date - interval '1 year'))`;
+
 /** A game and its editions share a family: the id of the one they're editions of. */
 export const family = sql`coalesce(${games.parentGameId}, ${games.id})`;
 

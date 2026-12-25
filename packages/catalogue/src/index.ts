@@ -5,6 +5,7 @@ export * from "./seed.ts";
 export * from "./steam/client.ts";
 export * from "./steam/mapping.ts";
 export * from "./steam/provider.ts";
+export * from "./steam/releases.ts";
 export * from "./store.ts";
 export * from "./tags.ts";
 export * from "./types.ts";

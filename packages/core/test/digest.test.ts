@@ -123,6 +123,7 @@ describe("what the digest says", () => {
       steamFriends: 0,
       recommendations: 0,
       recommendationsPlayed: 0,
+      releases: 0,
       community: 0,
       notices: 0,
       answers: 0,

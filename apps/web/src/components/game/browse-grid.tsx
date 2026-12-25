@@ -6,6 +6,7 @@ import { t, tn } from "@/lib/i18n";
 import { buttonClass } from "../ui/primitives";
 import { CardGridSkeleton } from "../ui/skeletons";
 import { GameCard } from "./game-card";
+import { ReleaseDay } from "./release-day";
 
 interface Page {
   games: GameSummary[];
@@ -72,6 +73,9 @@ export function BrowseGrid({ first, query }: { first: Page; query: Record<string
         {games.map((game, i) => (
           <li key={game.id}>
             <GameCard game={game} size="fill" eager={i < 12} />
+            {query.sort === "upcoming" && game.firstReleasedOn ? (
+              <ReleaseDay date={game.firstReleasedOn} />
+            ) : null}
           </li>
         ))}
       </ul>
