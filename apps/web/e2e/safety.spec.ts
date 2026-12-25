@@ -140,7 +140,7 @@ test("blocking: no follows, likes or comments either way, and listed in settings
   // They follow me; then I block them.
   await them.page.goto(`/u/${me.handle}`);
   await them.page.getByRole("button", { name: "Follow" }).click();
-  await expect(them.page.getByRole("button", { name: "Following" })).toBeVisible();
+  await expect(them.page.getByRole("button", { name: "Following" })).toBeEnabled();
 
   await me.page.goto(`/u/${them.handle}`);
   me.page.once("dialog", (dialog) => dialog.accept());

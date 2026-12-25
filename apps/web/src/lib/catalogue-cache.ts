@@ -1,6 +1,5 @@
 import "server-only";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { fetchWikipediaIntro } from "@memcard/catalogue";
 import {
   type BrowseInput,
   browseGames,
@@ -62,6 +61,7 @@ let wikipediaRestsUntil = 0;
 const introByWikidataId = shared(
   async (wikidataId: string) => {
     if (Date.now() < wikipediaRestsUntil) throw new Error("Wikipedia is resting");
+    const { fetchWikipediaIntro } = await import("@memcard/catalogue");
     return fetchWikipediaIntro(wikidataId).catch((error) => {
       wikipediaRestsUntil = Date.now() + 10 * 60_000;
       console.warn("Reading a Wikipedia introduction failed; trying again in 10 minutes:", error);

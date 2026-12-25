@@ -26,13 +26,12 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { type DraftState, type FormState, formString, toFormState } from "@/lib/actions";
-import { getAuth } from "@/lib/auth";
 import { digestAvailable } from "@/lib/digest";
 import { emailAvailable, sendEmailChangeEmail } from "@/lib/email";
 import { t } from "@/lib/i18n";
 import { deleteStoredAvatar, storeAvatar, UploadError } from "@/lib/media";
 import { deviceHere, pushAvailable } from "@/lib/push";
-import { refreshViewer, requireViewer } from "@/lib/session";
+import { loadAuth, refreshViewer, requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 import { clearAllCopies } from "@/lib/visitor-copies";
 
@@ -135,7 +134,7 @@ export async function deleteAccountAction(_state: FormState, data: FormData): Pr
   }
 
   try {
-    await getAuth().api.deleteUser({
+    await (await loadAuth()).api.deleteUser({
       body: needsPassword ? { password: password as string } : {},
       headers: await headers(),
     });
@@ -165,10 +164,10 @@ export async function deleteAccountAction(_state: FormState, data: FormData): Pr
  */
 export async function sendResetLinkAction(_state: FormState, _data: FormData): Promise<FormState> {
   await requireViewer("/settings");
-  const session = await getAuth().api.getSession({ headers: await headers() });
+  const session = await (await loadAuth()).api.getSession({ headers: await headers() });
   if (!session) return { ok: false, message: t("auth.genericError") };
   try {
-    await getAuth().api.requestPasswordReset({
+    await (await loadAuth()).api.requestPasswordReset({
       body: { email: session.user.email, redirectTo: "/reset-password" },
       headers: await headers(),
     });
@@ -217,7 +216,7 @@ export async function changePasswordAction(_state: FormState, data: FormData): P
   const attempt = await reserveDeleteAttempt(db, viewer.id);
   if (!attempt) return { ok: false, message: t("account.tooManyAttempts") };
   try {
-    await getAuth().api.changePassword({
+    await (await loadAuth()).api.changePassword({
       body: { currentPassword: current, newPassword: next, revokeOtherSessions: true },
       headers: await headers(),
     });
@@ -258,7 +257,7 @@ async function askEmailChange(data: FormData): Promise<FormState> {
   const attempt = await reserveDeleteAttempt(db, viewer.id);
   if (!attempt) return { ok: false, message: t("account.tooManyAttempts") };
   try {
-    await getAuth().api.verifyPassword({ body: { password }, headers: await headers() });
+    await (await loadAuth()).api.verifyPassword({ body: { password }, headers: await headers() });
   } catch (error) {
     const code =
       error instanceof APIError ? (error.body as { code?: string } | undefined)?.code : undefined;

@@ -49,6 +49,11 @@ Production (https://thememcard.com) runs on Vercel with a Neon database (`docs/d
 - **Turbo caches tests** unless `cache: false` — it is off for `test`; keep it that way.
 - **Database on Vercel:** functions freeze between requests and their connections die. `getDb()` closes idle ones
   first (`attachDatabasePool`); never query while a module loads (that's why auth is `getAuth()`, not a constant).
+- **A quiet site sleeps,** and the first visit waits for everything its page imports. Heavy parts stay out of pages
+  (`e2e/waking-up.spec.ts`): Better Auth comes from `loadAuth()` (setting it up wakes the database, which visitors don't
+  need), `sharp` and `next/og` are imported where something gets drawn, and one part of integrations from
+  `@memcard/integrations/{crypto,email,push-keys,web-push}`. Route globs in `next.config.ts` read brackets as
+  wildcards: `/**/opengraph-image` works, `/games/[slug]/opengraph-image` matches nothing and says nothing.
 - **Vercel's free limits** (they paused the site in Nov 2026): links come from `@/components/ui/link` (Next's own
   asks the server for every link on screen) and covers from `CoverImage` (next/image bills every size of every
   cover). Lint enforces both; `e2e/hosting-costs.spec.ts` counts the requests. New curated cover: `pnpm covers:sizes`.

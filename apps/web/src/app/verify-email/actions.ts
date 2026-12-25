@@ -1,9 +1,8 @@
 "use server";
 
 import { headers } from "next/headers";
-import { getAuth } from "@/lib/auth";
 import { t } from "@/lib/i18n";
-import { getPendingVerification, requireViewer } from "@/lib/session";
+import { getPendingVerification, loadAuth, requireViewer } from "@/lib/session";
 
 /** Sends the verification email again (three an hour, counted in lib/auth.ts). */
 export async function resendVerificationAction(): Promise<{ ok: boolean; message: string }> {
@@ -11,7 +10,8 @@ export async function resendVerificationAction(): Promise<{ ok: boolean; message
   const pending = await getPendingVerification();
   if (!pending) return { ok: true, message: t("verify.doneBody") };
   try {
-    await getAuth().api.sendVerificationEmail({
+    const auth = await loadAuth();
+    await auth.api.sendVerificationEmail({
       body: { email: pending.email },
       headers: await headers(),
     });

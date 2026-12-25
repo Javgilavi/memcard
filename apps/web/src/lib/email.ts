@@ -1,6 +1,6 @@
 import "server-only";
 import type { ModeratorReminder } from "@memcard/core";
-import { emailConfigFromEnv, sendEmail } from "@memcard/integrations";
+import { emailConfigFromEnv, sendEmail } from "@memcard/integrations/email";
 import { formatDate } from "./format";
 import { t, tn } from "./i18n";
 import { absoluteUrl, emailBrandHtml } from "./site";

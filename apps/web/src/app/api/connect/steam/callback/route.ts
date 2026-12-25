@@ -3,8 +3,9 @@ import { getDb } from "@memcard/db";
 import { SteamWebApi, syncSteamAccount, verifySteamLogin } from "@memcard/integrations";
 import { cookies } from "next/headers";
 import { after, NextResponse } from "next/server";
-import { siteUrl, syncConfig } from "@/lib/integrations";
+import { syncConfig } from "@/lib/integrations";
 import { getViewer } from "@/lib/session";
+import { siteUrl } from "@/lib/site";
 
 /** Room for the first library import, which runs after the redirect (below). */
 export const maxDuration = 60;

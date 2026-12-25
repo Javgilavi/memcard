@@ -99,7 +99,7 @@ test("the goals of the people you follow show next to yours", async ({ page, bro
   await page.goto(`/u/${palHandle}/goals/${year}`);
   await expect(page.getByText("0 of 52 games finished.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Follow" }).click();
-  await expect(page.getByRole("button", { name: "Following" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Following" })).toBeEnabled();
 
   await setGoal(page, handle, "Two a month");
   const followed = page.locator("section", {

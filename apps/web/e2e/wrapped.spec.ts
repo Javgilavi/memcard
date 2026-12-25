@@ -112,7 +112,7 @@ test("a year with many ratings is a tier list, next to the years of who you foll
   await rateGames(friend, { hades: 6, celeste: 7 }, `${year}-01-11`);
   await page.goto(`/u/${friend}`);
   await page.getByRole("button", { name: "Follow", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Following" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Following" })).toBeEnabled();
 
   await page.goto(`/u/${handle}/wrapped/${year}`);
   const shelf = page.locator("section", {

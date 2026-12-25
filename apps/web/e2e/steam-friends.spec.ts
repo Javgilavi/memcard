@@ -52,7 +52,7 @@ test("Steam friends who both look for theirs find each other", async ({ browser,
   await audit(luis.page);
   const follow = section(luis.page).getByRole("button", { name: "Follow", exact: true });
   await follow.click();
-  await expect(section(luis.page).getByRole("button", { name: "Following" })).toBeVisible();
+  await expect(section(luis.page).getByRole("button", { name: "Following" })).toBeEnabled();
 
   // She hears about it, and finds him now.
   await page.goto("/notifications");
