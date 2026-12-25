@@ -11,6 +11,7 @@ import { notFound, redirect } from "next/navigation";
 import { GameGrid } from "@/components/game/game-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import Link from "@/components/ui/link";
+import { Pager } from "@/components/ui/pager";
 import { buttonClass } from "@/components/ui/primitives";
 import { TabNav } from "@/components/ui/tab-nav";
 import { PageTransition } from "@/components/ui/transitions";
@@ -134,29 +135,16 @@ export default async function QueuePage({ params, searchParams }: Props) {
         ) : (
           <EmptyState title={t("queue.empty")} body={t("queue.emptyHint")} />
         )}
-        {page > 1 || more ? (
-          <nav aria-label={t("queue.pages")} className="flex items-center gap-3">
-            {page > 1 ? (
-              <Link href={href({ page: String(page - 1) })} className={buttonClass("secondary")}>
-                ← {t("queue.previous")}
-              </Link>
-            ) : null}
-            {games.length > 0 && !search ? (
-              <span className="font-mono text-xs text-ink-muted">
-                {t("queue.pageOf", {
-                  from: offset + 1,
-                  to: offset + games.length,
-                  total: counts[status],
-                })}
-              </span>
-            ) : null}
-            {more ? (
-              <Link href={href({ page: String(page + 1) })} className={buttonClass("secondary")}>
-                {t("queue.next")} →
-              </Link>
-            ) : null}
-          </nav>
-        ) : null}
+        <Pager
+          page={page}
+          more={more}
+          href={(to) => href({ page: String(to) })}
+          shown={
+            games.length > 0 && !search
+              ? { from: offset + 1, to: offset + games.length, total: counts[status] }
+              : undefined
+          }
+        />
       </div>
     </PageTransition>
   );

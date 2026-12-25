@@ -50,6 +50,7 @@ const NOT_FOR_CRAWLING = [
   "/games?",
   "/shelves?",
   "/community?",
+  "/u/*?",
   // How a player's taste compares with the reader's.
   "/u/*/compare",
   // The share images (every page's `opengraph-image`): each one costs about seven times a page to

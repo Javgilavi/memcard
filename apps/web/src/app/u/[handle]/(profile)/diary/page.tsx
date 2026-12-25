@@ -4,11 +4,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { DiaryList } from "@/components/profile/diary-list";
+import { DiaryViews } from "@/components/profile/diary-views";
 import { SessionList } from "@/components/profile/session-list";
 import { EmptyState } from "@/components/ui/empty-state";
 import Link from "@/components/ui/link";
 import { buttonClass } from "@/components/ui/primitives";
-import { TabNav } from "@/components/ui/tab-nav";
 import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
 import { refreshAccountsAfter } from "@/lib/integrations";
@@ -48,7 +48,7 @@ export default async function DiaryPage({ params, searchParams }: Props) {
     <PageTransition>
       <div>
         <h2 className="sr-only">{t("diary.title", { name: profile.name })}</h2>
-        <DiaryViews sessions={false} />
+        <DiaryViews handle={profile.handle} active="saves" />
         {page.length === 0 ? (
           <EmptyState title={t("diary.empty")} body={t("diary.emptyHint")} />
         ) : (
@@ -64,27 +64,11 @@ export default async function DiaryPage({ params, searchParams }: Props) {
   );
 }
 
-/** Saves (what they played) or sessions (when they played it). */
-function DiaryViews({ sessions }: { sessions: boolean }) {
-  return (
-    <div className="mb-6">
-      <TabNav
-        label={t("sessions.views")}
-        variant="pill"
-        items={[
-          { href: "?", label: t("sessions.viewSaves"), active: !sessions },
-          { href: "?view=sessions", label: t("sessions.viewSessions"), active: sessions },
-        ]}
-      />
-    </div>
-  );
-}
-
 async function Sessions({
   profile,
   after,
 }: {
-  profile: { id: string; name: string };
+  profile: { id: string; name: string; handle: string };
   after?: string;
 }) {
   const viewer = await getViewer();
@@ -102,7 +86,7 @@ async function Sessions({
     <PageTransition>
       <div>
         <h2 className="sr-only">{t("diary.title", { name: profile.name })}</h2>
-        <DiaryViews sessions />
+        <DiaryViews handle={profile.handle} active="sessions" />
         {page.length === 0 ? (
           <EmptyState title={t("sessions.empty")} body={t("sessions.emptyHint")} />
         ) : (

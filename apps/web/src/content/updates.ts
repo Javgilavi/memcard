@@ -34,6 +34,19 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-25-ratings",
+    date: "2026-12-25",
+    title: "Your games, by rating",
+    lines: [
+      "Every game you've rated on one page, a row for each rating, from five blocks down: a tier list that makes itself.",
+      "It has its own picture to share, and everyone's is in their diary, beside their saves and sessions.",
+    ],
+    links: [
+      { label: "Your games, by rating", href: "me:/ratings" },
+      { label: "Rate more games", href: "/rate" },
+    ],
+  },
+  {
     id: "2026-12-25-compare",
     date: "2026-12-25",
     title: "How close are your tastes?",

@@ -6,13 +6,13 @@ export function RatingBlocks({
   size = "md",
 }: {
   rating: number | null;
-  size?: "sm" | "md";
+  size?: "xs" | "sm" | "md";
 }) {
   if (!rating) return null;
-  const px = size === "sm" ? 10 : 14;
+  const px = { xs: 7, sm: 10, md: 14 }[size];
   return (
     <span
-      className="inline-flex items-center gap-[3px] align-middle"
+      className={`inline-flex items-center align-middle ${size === "xs" ? "gap-[2px]" : "gap-[3px]"}`}
       role="img"
       aria-label={`${formatBlocks(rating)} out of 5 blocks`}
     >
