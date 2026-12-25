@@ -20,7 +20,7 @@ import { Pager } from "@/components/ui/pager";
 import { ShareButton } from "@/components/ui/share-button";
 import { PageTransition } from "@/components/ui/transitions";
 import { t, tn } from "@/lib/i18n";
-import { firstValues } from "@/lib/search-params";
+import { firstValues, pageNumber } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
 import { openGraphBase } from "@/lib/site";
 import { countViewerToRate } from "@/lib/to-rate";
@@ -100,7 +100,7 @@ export default async function RatingsPage({ params, searchParams }: Props) {
             profile={profile}
             rating={rating}
             total={tiers.find((tier) => tier.rating === rating)?.total ?? 0}
-            page={Math.max(1, Math.min(1000, Math.trunc(Number(query.page)) || 1))}
+            page={pageNumber(query.page)}
           />
         ) : (
           <RatingRows tiers={tiers} moreHref={(rating) => `?blocks=${rating / 2}`} />

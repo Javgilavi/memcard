@@ -34,6 +34,8 @@ development, CI, demos). `src/seed.ts` loads it and validates it with a schema, 
    - `released`: the game's **first** release anywhere, not a later PC port or re-release.
    - `kind`: `main`, `dlc`, `expansion`, `remake`, `remaster`, `port`, `bundle` or `other`.
      Remakes and remasters can point `parent` at the original's slug.
+   - `series` (optional): the series it's in, called as Wikidata calls it ("The Legend of Zelda"), when
+     another curated game is in it too. The rest come from Wikidata (`pnpm catalogue:series`).
    - `platforms` / `genres`: keys defined at the top of the file. Add a new key there first if needed.
      **The first genre is the game's main genre** and decides its card colour.
    - `tags`: labels from the vocabulary in `src/tags.ts` — perspective, players, style, setting,

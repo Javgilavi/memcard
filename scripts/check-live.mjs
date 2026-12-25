@@ -55,26 +55,28 @@ async function check(name, test) {
 const describe = ({ status, text }) =>
   `${status}, ${text.length} characters: ${text.replace(/\s+/g, " ").slice(0, 160)}`;
 
-/** The page itself, which always has the footer's links; the browser check doesn't. */
-const isPage = (answer, words) =>
-  (answer.status === 200 &&
-    answer.text.includes('href="/changelog"') &&
-    answer.text.includes(words)) ||
-  describe(answer);
+/** The page itself, which always has the footer's links; the browser check doesn't. With that many games. */
+const isPage = (answer, words, atLeast = 0) => {
+  const isIt = answer.text.includes('href="/changelog"') && answer.text.includes(words);
+  if (answer.status !== 200 || !isIt) return describe(answer);
+  const games = new Set(answer.text.match(/href="\/games\/[a-z0-9-]+"/g)).size;
+  return games >= atLeast || `only ${games} games`;
+};
 
-for (const [path, words] of [
-  ["/", "memcard"],
-  ["/games", "Browse"],
-  ["/games/hades", "Hades"],
-  ["/releases", "Release calendar"],
-  ["/studios/fromsoftware", "FromSoftware"],
+for (const [path, words, games] of [
+  ["/", "memcard", 10],
+  ["/games", "Browse", 20],
+  ["/games/hades", "Hades", 5],
+  ["/releases", "Release calendar", 10],
+  ["/series/the-legend-of-zelda", "The Legend of Zelda", 2],
+  ["/studios/fromsoftware", "FromSoftware", 5],
   ["/shelves", "Shelves"],
   ["/community", "Community"],
-  ["/search?q=zelda", "Zelda"],
+  ["/search?q=zelda", "Zelda", 5],
   ["/sign-in", "Sign in"],
   ["/changelog", "What"],
 ])
-  await check(`${path} opens`, async () => isPage(await get(path), words));
+  await check(`${path} opens`, async () => isPage(await get(path), words, games));
 
 await check("a player's own pages send visitors to sign in", async () => {
   const answer = await get("/start");

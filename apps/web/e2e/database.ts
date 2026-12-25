@@ -17,10 +17,12 @@ import {
   gameGenres,
   gameLinks,
   gamePlatforms,
+  gameSeries,
   games,
   genres,
   libraryEntries,
   platforms,
+  series,
   users,
 } from "@memcard/db/schema";
 import { eq, inArray } from "drizzle-orm";
@@ -180,8 +182,11 @@ export async function haveGames(handle: string, statuses: Record<string, Library
   });
 }
 
-/** Adds a made-up game that's on Steam and comes out on that day (YYYY-MM-DD). `gone` removes it. */
-export async function announceGame(title: string, firstReleasedOn: string) {
+/**
+ * Adds a made-up game that's on Steam and comes out on that day (YYYY-MM-DD), in one of the series
+ * there are if it's told which (the end of its address). `gone` removes it.
+ */
+export async function announceGame(title: string, firstReleasedOn: string, inSeries?: string) {
   const id = randomUUID();
   const slug = `e2e-${id}`;
   await withLocalDb(async (db) => {
@@ -201,6 +206,11 @@ export async function announceGame(title: string, firstReleasedOn: string) {
     const app = 1_000_000_000 + Math.floor(Math.random() * 1_000_000_000);
     const url = `https://store.steampowered.com/app/${app}/`;
     await db.insert(gameLinks).values({ gameId: id, kind: "steam", url });
+    if (inSeries) {
+      const [its] = await db.select().from(series).where(eq(series.slug, inSeries));
+      if (!its) throw new Error(`The catalogue has no series ${inSeries}`);
+      await db.insert(gameSeries).values({ gameId: id, seriesId: its.id });
+    }
   });
   return {
     slug,

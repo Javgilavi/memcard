@@ -34,6 +34,20 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-25-series",
+    date: "2026-12-25",
+    title: "Every game of a series, in order",
+    lines: [
+      "Series have a page now: their games in the order they came out, what's next, and how many you've played.",
+      "A game's page shows the rest of its series, and search finds series by name.",
+      "The release calendar starts with the next games of the series you play, and your stats say which those are.",
+    ],
+    links: [
+      { label: "The Legend of Zelda", href: "/series/the-legend-of-zelda" },
+      { label: "Your stats", href: "me:/stats" },
+    ],
+  },
+  {
     id: "2026-12-25-release-calendar",
     date: "2026-12-25",
     title: "A release calendar",

@@ -1,6 +1,7 @@
+import { slugify, studioSlug } from "../slug.ts";
 import { cleanCompany, GENRE_NAMES } from "../steam/mapping.ts";
 import { tagRef } from "../tags.ts";
-import type { CatalogueGame, GameProvider, NamedRef, TagRef } from "../types.ts";
+import type { CatalogueGame, GameProvider, InSeries, NamedRef, TagRef } from "../types.ts";
 import {
   ADULT_GENRES,
   EXTRA_GENRE_NAMES,
@@ -53,18 +54,32 @@ WHERE {
 GROUP BY ?g`;
 }
 
-/** Names of every developer and publisher credited on a video game. */
-export function companiesQuery() {
-  return `${PREFIXES}
+/** The names of every ?c that `which` finds. */
+const namesQuery = (which: string) => `${PREFIXES}
 SELECT ?c (SAMPLE(?name) AS ?label) WHERE {
-  { ?g wdt:P31 wd:Q7889 ; wdt:P178 ?c } UNION { ?g wdt:P31 wd:Q7889 ; wdt:P123 ?c }
+  ${which}
   OPTIONAL { ?c rdfs:label ?en . FILTER(LANG(?en) = "en") }
   OPTIONAL { ?c rdfs:label ?mul . FILTER(LANG(?mul) = "mul") }
   BIND(COALESCE(?en, ?mul) AS ?name)
   FILTER(BOUND(?name))
 }
 GROUP BY ?c`;
-}
+
+/** Names of every developer and publisher credited on a video game. */
+export const companiesQuery = () =>
+  namesQuery("{ ?g wdt:P31 wd:Q7889 ; wdt:P178 ?c } UNION { ?g wdt:P31 wd:Q7889 ; wdt:P123 ?c }");
+
+/**
+ * The series each video game is part of, and the wider ones those belong to: Super Mario Odyssey is
+ * in Super Mario, and so in Mario.
+ */
+const IN_SERIES = `{ ?g wdt:P31 wd:Q7889 ; wdt:P179 ?c }
+  UNION { ?g wdt:P31 wd:Q7889 ; wdt:P179 ?part . ?part wdt:P179 ?c }`;
+export const seriesQuery = () => `${PREFIXES}
+SELECT DISTINCT ?g ?c WHERE {
+  ${IN_SERIES}
+}`;
+export const seriesNamesQuery = () => namesQuery(IN_SERIES);
 
 type Binding = Record<string, { value: string } | undefined>;
 
@@ -100,16 +115,15 @@ export async function runSparql(
 const ADULT_TITLE = /\b(hentai|porn|porno|nsfw|erotic|eroge|sex|nude|nudity)\b/i;
 
 const qid = (uri: string) => uri.slice(uri.lastIndexOf("/") + 1);
+/** What `namesQuery` found, by Wikidata's id. */
+const namesOf = (rows: Binding[]) =>
+  new Map(
+    rows.flatMap(({ c, label }) =>
+      c?.value && label?.value ? [[qid(c.value), label.value] as const] : [],
+    ),
+  );
 const list = (value: string | undefined) =>
   value ? value.split("|").filter(Boolean).map(qid) : [];
-
-function slugify(text: string) {
-  return text
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-}
 
 /** How notable a game is, from the number of Wikipedias with an article on it (0–60). */
 export function popularityFromSitelinks(sitelinks: number) {
@@ -174,7 +188,7 @@ export class WikidataProvider implements GameProvider {
           const label = companies.get(c);
           if (!label) return [];
           const name = cleanCompany(label);
-          const slug = slugify(name);
+          const slug = studioSlug(name);
           return slug ? [[slug, { slug, name }] as const] : [];
         }),
       ).values(),
@@ -210,17 +224,30 @@ export class WikidataProvider implements GameProvider {
     };
   }
 
-  async *fetchGames(): AsyncIterable<CatalogueGame[]> {
-    const endpoint = this.options.endpoint ?? DEFAULT_WIKIDATA_ENDPOINT;
-    const [rows, companyRows] = await Promise.all([
-      runSparql(endpoint, gamesQuery(this.options.minSitelinks), this.options.fetch),
-      runSparql(endpoint, companiesQuery(), this.options.fetch),
+  private ask(query: string) {
+    const { endpoint = DEFAULT_WIKIDATA_ENDPOINT, fetch } = this.options;
+    return runSparql(endpoint, query, fetch);
+  }
+
+  async fetchSeries(): Promise<InSeries[]> {
+    const [rows, names] = await Promise.all([
+      this.ask(seriesQuery()),
+      this.ask(seriesNamesQuery()).then(namesOf),
     ]);
-    const companies = new Map(
-      companyRows.flatMap((r) =>
-        r.c?.value && r.label?.value ? [[qid(r.c.value), r.label.value] as const] : [],
-      ),
-    );
+    return rows.flatMap(({ g, c }) => {
+      const name = c && names.get(qid(c.value))?.trim();
+      const slug = name && slugify(name);
+      // Without a name in English there's nothing to call it but its number.
+      if (!g || !slug || /^Q\d+$/.test(name)) return [];
+      return [{ externalId: qid(g.value), series: { slug, name } }];
+    });
+  }
+
+  async *fetchGames(): AsyncIterable<CatalogueGame[]> {
+    const [rows, companies] = await Promise.all([
+      this.ask(gamesQuery(this.options.minSitelinks)),
+      this.ask(companiesQuery()).then(namesOf),
+    ]);
     // Most notable first, so a partial run still has the games people look for.
     const all = rows
       .map((row) => this.toCatalogueGame(row, companies))

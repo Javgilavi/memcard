@@ -15,9 +15,26 @@ export interface SearchHit {
   goty: boolean;
 }
 
+interface SeriesHit {
+  slug: string;
+  name: string;
+  games: number;
+}
+
+const isSeries = (option: SearchHit | SeriesHit): option is SeriesHit => "name" in option;
+
+/** The games found and the series called that: after the game of the same name, or else first. */
+function listOptions(games: SearchHit[], series?: SeriesHit) {
+  if (!series) return games;
+  const name = series.name.toLowerCase();
+  const at = games.findIndex((game) => game.title.toLowerCase() === name) + 1;
+  return [...games.slice(0, at), series, ...games.slice(at)];
+}
+
 /**
- * Instant game search. In the header it navigates to the chosen game; with
- * `onPick` it hands the game to the parent instead (e.g. choosing slots).
+ * Instant game search. In the header it navigates to the chosen game, or to
+ * the series called what was typed; with `onPick` it finds only games, and
+ * hands the chosen one to the parent instead (e.g. choosing slots).
  */
 export function SearchBox({
   onPick,
@@ -36,10 +53,11 @@ export function SearchBox({
   const router = useRouter();
   const listId = useId();
   const [query, setQuery] = useState("");
-  const [hits, setHits] = useState<SearchHit[]>([]);
+  const [hits, setHits] = useState<(SearchHit | SeriesHit)[]>([]);
   const [active, setActive] = useState(-1);
   const [open, setOpen] = useState(false);
   const request = useRef<AbortController | null>(null);
+  const withSeries = !onPick;
 
   useEffect(() => {
     const q = query.trim();
@@ -52,12 +70,11 @@ export function SearchBox({
       const controller = new AbortController();
       request.current = controller;
       try {
-        const res = await fetch(`/api/v1/games/search?q=${encodeURIComponent(q)}&limit=8`, {
-          signal: controller.signal,
-        });
+        const search = `q=${encodeURIComponent(q)}&limit=8${withSeries ? "&series=1" : ""}`;
+        const res = await fetch(`/api/v1/games/search?${search}`, { signal: controller.signal });
         if (res.ok) {
-          const body = (await res.json()) as { games: SearchHit[] };
-          setHits(body.games);
+          const body = (await res.json()) as { games: SearchHit[]; series?: SeriesHit[] };
+          setHits(listOptions(body.games, body.series?.[0]));
           setActive(-1);
           setOpen(true);
         }
@@ -66,17 +83,14 @@ export function SearchBox({
       }
     }, 150);
     return () => clearTimeout(timer);
-  }, [query]);
+  }, [query, withSeries]);
 
-  function choose(hit: SearchHit) {
+  function choose(hit: SearchHit | SeriesHit) {
     setOpen(false);
-    if (onPick) {
-      onPick(hit);
-      setQuery("");
-    } else {
-      router.push(`/games/${hit.slug}`);
-      setQuery("");
-    }
+    setQuery("");
+    if (isSeries(hit)) router.push(`/series/${hit.slug}`);
+    else if (onPick) onPick(hit);
+    else router.push(`/games/${hit.slug}`);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -141,7 +155,7 @@ export function SearchBox({
           <div id={listId} role="listbox" className="max-h-96 overflow-auto py-1">
             {hits.map((hit, i) => (
               <div
-                key={hit.id}
+                key={isSeries(hit) ? hit.slug : hit.id}
                 id={`${listId}-${i}`}
                 role="option"
                 // Options are reached with the arrow keys via aria-activedescendant, not Tab.
@@ -154,18 +168,7 @@ export function SearchBox({
                 onMouseEnter={() => setActive(i)}
                 className={`flex cursor-pointer items-center gap-3 px-3 py-1.5 text-sm ${i === active ? "bg-paper" : ""}`}
               >
-                <MiniCard game={hit} />
-                <span className="min-w-0 flex-1">
-                  <span className="line-clamp-2 font-semibold">{hit.title}</span>
-                  {hit.goty ? (
-                    <span className="block font-mono text-[11px] text-ink-muted">
-                      ★ {t("search.gotyHint")}
-                    </span>
-                  ) : null}
-                </span>
-                <span className="font-mono text-xs text-ink-muted">
-                  {hit.firstReleasedOn?.slice(0, 4)}
-                </span>
+                {isSeries(hit) ? <SeriesOption series={hit} /> : <GameOption game={hit} />}
               </div>
             ))}
           </div>
@@ -183,5 +186,43 @@ export function SearchBox({
         </div>
       ) : null}
     </div>
+  );
+}
+
+function GameOption({ game }: { game: SearchHit }) {
+  return (
+    <>
+      <MiniCard game={game} />
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 font-semibold">{game.title}</span>
+        {game.goty ? (
+          <span className="block font-mono text-[11px] text-ink-muted">
+            ★ {t("search.gotyHint")}
+          </span>
+        ) : null}
+      </span>
+      <span className="font-mono text-xs text-ink-muted">{game.firstReleasedOn?.slice(0, 4)}</span>
+    </>
+  );
+}
+
+const CARD = "notch-sm absolute h-9 w-6 border border-line";
+
+function SeriesOption({ series }: { series: SeriesHit }) {
+  return (
+    <>
+      {/* Where a game has its cover: cards, one behind the other. */}
+      <span aria-hidden="true" className="relative h-12 w-9 shrink-0">
+        <span className={`${CARD} top-0 right-0 bg-line`} />
+        <span className={`${CARD} top-1.5 right-1.5 bg-paper`} />
+        <span className={`${CARD} right-3 bottom-0 bg-signal`} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 font-semibold">{series.name}</span>
+        <span className="block font-mono text-[11px] text-ink-muted">
+          {t("search.wholeSeries", { count: series.games })}
+        </span>
+      </span>
+    </>
   );
 }

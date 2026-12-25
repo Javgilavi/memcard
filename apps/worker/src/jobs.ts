@@ -5,6 +5,7 @@ import {
   SteamProvider,
   steamReleases,
   syncCatalogue,
+  syncSeries,
   WikidataProvider,
 } from "@memcard/catalogue";
 import {
@@ -15,6 +16,9 @@ import {
 } from "@memcard/core";
 import type { Db } from "@memcard/db";
 import { serverSecrets, syncDueAccounts } from "@memcard/integrations";
+
+const wikidata = () =>
+  new WikidataProvider({ endpoint: process.env.WIKIDATA_SPARQL_URL || undefined });
 
 /** Pulls IGDB changes since the last sync. Does nothing without credentials. */
 export async function catalogueSync(db: Db) {
@@ -50,11 +54,14 @@ export async function catalogueDiscover(db: Db) {
  * that firm up, platforms added. Takes about three minutes for ~175,000 games.
  */
 export async function catalogueWikidata(db: Db) {
-  const result = await syncCatalogue(
-    db,
-    new WikidataProvider({ endpoint: process.env.WIKIDATA_SPARQL_URL || undefined }),
-  );
+  const result = await syncCatalogue(db, wikidata());
   console.log(`[catalogue-wikidata] ${result.games} games, ${result.created} new`);
+}
+
+/** Which of them belong together. */
+export async function catalogueSeries(db: Db) {
+  const result = await syncSeries(db, wikidata());
+  console.log(`[catalogue-series] ${result?.games} games in ${result?.series} series`);
 }
 
 /** Cover art and labels from Steam for games still without them, a slice per day. */

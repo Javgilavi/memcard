@@ -16,6 +16,8 @@ test("odd and broken addresses never end in a server error", async ({ request })
     "/releases?year=a&year=b&month=%00",
     "/releases/%00",
     "/releases/2027-01%2F..",
+    "/series/%00",
+    "/series/dark-souls?sort=a&sort=b&page=%00",
     "/search?q=%00",
     "/community?q=%00",
     "/sign-in?next=/a&next=/b",

@@ -5,6 +5,7 @@ import {
   catalogueCovers,
   catalogueDiscover,
   catalogueReleases,
+  catalogueSeries,
   catalogueSync,
   catalogueWikidata,
   gameStats,
@@ -21,6 +22,7 @@ await boss.start();
 const jobs = [
   { name: "catalogue-discover", cron: "0 3 * * *", run: () => catalogueDiscover(db) },
   { name: "catalogue-wikidata", cron: "0 4 * * 0", run: () => catalogueWikidata(db) },
+  { name: "catalogue-series", cron: "15 4 * * 0", run: () => catalogueSeries(db) },
   { name: "catalogue-releases", cron: "20 4 * * *", run: () => catalogueReleases(db) },
   { name: "catalogue-covers", cron: "30 4 * * *", run: () => catalogueCovers(db) },
   { name: "catalogue-sync", cron: "30 3 * * *", run: () => catalogueSync(db) },

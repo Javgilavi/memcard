@@ -116,9 +116,9 @@ export function knownGames() {
 
 export const alikeFinder = () => knownGames().findAlike;
 
-/** "You might also like" on a game page. */
-export const similarGames = (gameId: string) =>
-  listSimilarGames(getDb(), gameId, { findAlike: alikeFinder() });
+/** "You might also like" on a game page, without those it shows already. */
+export const similarGames = (gameId: string, without: string[]) =>
+  listSimilarGames(getDb(), gameId, { findAlike: alikeFinder(), without });
 
 const keptBrowsePage = shared(
   (input: BrowseInput) => browseGames(getDb(), input),

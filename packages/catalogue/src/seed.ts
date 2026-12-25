@@ -1,7 +1,15 @@
 import { z } from "zod";
 import data from "../seed/games.json" with { type: "json" };
+import { slugify, studioSlug } from "./slug.ts";
 import { tagRef } from "./tags.ts";
-import type { CatalogueGame, GameProvider, NamedRef, StoreKind, TagRef } from "./types.ts";
+import type {
+  CatalogueGame,
+  GameProvider,
+  InSeries,
+  NamedRef,
+  StoreKind,
+  TagRef,
+} from "./types.ts";
 
 /**
  * A hand-curated catalogue so the app works locally and in CI without IGDB
@@ -24,6 +32,8 @@ const seedGameSchema = z.object({
   links: z.object({ steam: z.url().optional(), epic: z.url().optional() }),
   /** Label slugs from src/tags.ts, e.g. "first-person", "esrb-m", "goty". */
   tags: z.array(z.string()).default([]),
+  /** The series it's in, called as Wikidata calls it. */
+  series: z.string().optional(),
   /** False when we have no cover file yet (the card shows the title instead). */
   cover: z.boolean().default(true),
 });
@@ -58,14 +68,7 @@ const seedFileSchema = z
     });
   });
 
-function companyRef(name: string): NamedRef {
-  const slug = name
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-  return { slug, name };
-}
+const companyRef = (name: string): NamedRef => ({ slug: studioSlug(name), name });
 
 /** Looks up a key the schema has already checked exists. */
 function lookup<T>(table: Record<string, T>, key: string): T {
@@ -74,8 +77,9 @@ function lookup<T>(table: Record<string, T>, key: string): T {
   return value;
 }
 
+const file = seedFileSchema.parse(data);
+
 function loadSeed(): CatalogueGame[] {
-  const file = seedFileSchema.parse(data);
   return file.games.map((g) => ({
     externalId: g.slug,
     slug: g.slug,
@@ -106,5 +110,10 @@ export class SeedProvider implements GameProvider {
   async *fetchGames(): AsyncIterable<CatalogueGame[]> {
     // Pages of 100 keep each import transaction small.
     for (let i = 0; i < SEED_GAMES.length; i += 100) yield SEED_GAMES.slice(i, i + 100);
+  }
+  async fetchSeries(): Promise<InSeries[]> {
+    return file.games.flatMap(({ slug, series }) =>
+      series ? [{ externalId: slug, series: { slug: slugify(series), name: series } }] : [],
+    );
   }
 }

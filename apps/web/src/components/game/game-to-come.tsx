@@ -14,6 +14,7 @@ export function GameToCome({
   size = "fill",
   eager = false,
   showDay = true,
+  within,
   children,
 }: {
   game: CardGame & { id: string };
@@ -21,12 +22,14 @@ export function GameToCome({
   size?: "md" | "fill";
   eager?: boolean;
   showDay?: boolean;
+  /** The series it's shown under. */
+  within?: string;
   /** Why it's here, say. */
   children?: ReactNode;
 }) {
   return (
     <>
-      <GameCard game={game} size={size} eager={eager} />
+      <GameCard game={game} size={size} eager={eager} within={within} />
       {showDay && game.firstReleasedOn ? <ReleaseDay date={game.firstReleasedOn} /> : null}
       {children}
       <WishButton

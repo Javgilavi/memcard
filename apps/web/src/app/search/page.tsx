@@ -1,4 +1,10 @@
-import { searchGames, searchPeople, searchStudios } from "@memcard/core";
+import {
+  type GroupBrief,
+  searchGames,
+  searchPeople,
+  searchSeries,
+  searchStudios,
+} from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { GameGrid } from "@/components/game/game-card";
@@ -16,6 +22,25 @@ export const metadata: Metadata = { title: t("search.title") };
 
 const PLAYERS_SHOWN = 6;
 
+/** Series or studios called what was searched for. */
+function Groups({ title, base, groups }: { title: string; base: string; groups: GroupBrief[] }) {
+  if (groups.length === 0) return null;
+  return (
+    <section className="flex flex-wrap items-center gap-2">
+      <h2 className="mr-1 text-sm font-semibold">{title}</h2>
+      {groups.map(({ slug, name, games }) => (
+        <Link
+          key={slug}
+          href={`${base}/${slug}`}
+          className="rounded-full border border-line bg-surface px-3 py-1 text-sm transition hover:border-ink-muted"
+        >
+          {name} <span className="ml-0.5 font-mono text-[10px] text-ink-muted">{games}</span>
+        </Link>
+      ))}
+    </section>
+  );
+}
+
 export default async function SearchPage({
   searchParams,
 }: {
@@ -25,7 +50,7 @@ export default async function SearchPage({
   const query = q.trim();
   const db = getDb();
   const viewer = await getViewer();
-  const [games, people, studios] = query
+  const [games, people, series, studios] = query
     ? await Promise.all([
         searchGames(db, query, 48),
         // One more than fits, to know whether to offer the rest.
@@ -34,9 +59,10 @@ export default async function SearchPage({
           limit: PLAYERS_SHOWN + 1,
           safety: socialAvailable(),
         }),
+        searchSeries(db, query),
         searchStudios(db, query),
       ])
-    : [[], [], []];
+    : [[], [], [], []];
 
   return (
     <PageTransition>
@@ -44,22 +70,9 @@ export default async function SearchPage({
         <h1 className="text-3xl font-bold">
           {query ? t("search.results", { query }) : t("search.title")}
         </h1>
-        {studios.length > 0 ? (
-          <section className="flex flex-wrap items-center gap-2">
-            <h2 className="mr-1 text-sm font-semibold">{t("search.studios")}</h2>
-            {studios.map((studio) => (
-              <Link
-                key={studio.slug}
-                href={`/studios/${studio.slug}`}
-                className="rounded-full border border-line bg-surface px-3 py-1 text-sm transition hover:border-ink-muted"
-              >
-                {studio.name}{" "}
-                <span className="ml-0.5 font-mono text-[10px] text-ink-muted">{studio.games}</span>
-              </Link>
-            ))}
-          </section>
-        ) : null}
-        {query && games.length + people.length + studios.length === 0 ? (
+        <Groups title={t("search.series")} base="/series" groups={series} />
+        <Groups title={t("search.studios")} base="/studios" groups={studios} />
+        {query && games.length + people.length + series.length + studios.length === 0 ? (
           <EmptyState
             title={t("search.noResults", { query })}
             body={t("search.noResultsHint")}

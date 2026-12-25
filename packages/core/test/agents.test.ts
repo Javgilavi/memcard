@@ -1,3 +1,4 @@
+import { gameSeries, series } from "@memcard/db/schema";
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { agentGameMarkdown, describeGameForAgents, logSave } from "../src/index.ts";
@@ -69,6 +70,24 @@ describe("games for AI assistants", () => {
     expect([year, yearToCome]).toEqual(["2999", true]);
     expect(yearFacts).toContain("- **Comes out:** 2999\n");
     expect((await describeAs("old", "1998-01-01")).slice(0, 2)).toEqual(["1998", false]);
+  });
+
+  it("says which series a game is in, the closest first", async () => {
+    const [odyssey, galaxy, kart] = await Promise.all(
+      ["Odyssey", "Galaxy", "Kart"].map((title) => insertGame(db, { title, slug: title })),
+    );
+    for (const [name, games] of [
+      ["Mario", [odyssey, galaxy, kart]],
+      ["Super Mario", [odyssey, galaxy]],
+    ] as const) {
+      const [made] = await db.insert(series).values({ slug: name, name }).returning();
+      await db
+        .insert(gameSeries)
+        .values(games.map((game) => ({ gameId: game!.id, seriesId: made!.id })));
+    }
+    const view = (await describeGameForAgents(db, "Odyssey"))!;
+    expect(view.series).toEqual(["Super Mario", "Mario"]);
+    expect(agentGameMarkdown(view, "https://x.test")).toContain("- **Series:** Super Mario, Mario");
   });
 
   it("says when a game has no ratings yet and shortens long reviews", async () => {

@@ -16,7 +16,7 @@ export function GET() {
 ## Games
 
 - Every game has a page at ${siteOrigin()}/games/<slug>, for example ${game}.
-- Each page has a Markdown version (add \`.md\`: ${game}.md) and a JSON version (add \`.json\`: ${game}.json), with the facts, the memcard rating, recent reviews, where to play and similar games. Prefer these to the full page: they're much smaller.
+- Each page has a Markdown version (add \`.md\`: ${game}.md) and a JSON version (add \`.json\`: ${game}.json), with the facts, the series it's in, the memcard rating, recent reviews, where to play and similar games. Prefer these to the full page: they're much smaller.
 - A request for a game page with \`Accept: text/markdown\` gets the Markdown version.
 - [Sitemap](${absoluteUrl("/sitemap-index.xml")}): every game page.
 - [Browse games](${absoluteUrl("/games")})

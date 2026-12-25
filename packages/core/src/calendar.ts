@@ -67,18 +67,19 @@ export async function listComingUp(db: DbOrTx, today: string, limit = 60): Promi
 }
 
 /**
- * Games Browse shows that are still to come, with a day or only a year. "Some day this year" says
- * little once the year is ending, so those are left out in its last two months.
+ * Still to come, with a day or only a year. "Some day this year" says little once the year is
+ * ending, so those are left out in its last two months.
  */
-export function toCome(today: string) {
+export function stillToCome(today: string) {
   const year = dayAfter(today, 60).slice(0, 4);
   return and(
-    listed,
-    hasCover,
     gt(games.firstReleasedOn, today),
     sql`not (${hasOnlyYear} and ${games.firstReleasedOn} < ${`${year}-01-01`}::date)`,
   );
 }
+
+/** Games Browse shows that are still to come. */
+export const toCome = (today: string) => and(listed, hasCover, stillToCome(today));
 
 /** The best-known games still to come. */
 export async function listMostAwaited(

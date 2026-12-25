@@ -490,6 +490,30 @@ export const gameCompanies = pgTable(
   ],
 );
 
+/** Games that belong together, "The Legend of Zelda" say. */
+export const series = pgTable("series", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+});
+
+export const gameSeries = pgTable(
+  "game_series",
+  {
+    gameId: uuid("game_id")
+      .notNull()
+      .references(() => games.id, { onDelete: "cascade" }),
+    seriesId: uuid("series_id")
+      .notNull()
+      .references(() => series.id, { onDelete: "cascade" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.seriesId] }),
+    // A series' games.
+    index("game_series_series_idx").on(t.seriesId, t.gameId),
+  ],
+);
+
 /** Aggregates recomputed from saves; never counted per page view. */
 export const gameStats = pgTable("game_stats", {
   gameId: uuid("game_id")

@@ -1,6 +1,7 @@
 import type { DbOrTx } from "@memcard/db";
 import {
   follows,
+  gameSeries,
   games,
   hiddenSuggestions,
   libraryEntries,
@@ -8,10 +9,13 @@ import {
   playtimeSnapshots,
   profileSlots,
   saves,
+  series,
   users,
 } from "@memcard/db/schema";
 import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
 import { listed } from "./browse.ts";
+import { toCome } from "./calendar.ts";
+import { lastRatings } from "./compare.ts";
 import { notFound } from "./errors.ts";
 import {
   family,
@@ -23,6 +27,7 @@ import {
 } from "./games.ts";
 import { assertWithinLimit } from "./limits.ts";
 import type { GameWithFriends } from "./people.ts";
+import { playedGames } from "./played.ts";
 import { notBlocked, type SafetyOptions } from "./safety.ts";
 import {
   type Alike,
@@ -51,6 +56,9 @@ export interface Reason {
 
 /** A game that says something about a player's taste. */
 export type TasteGame = Reason | (Omit<Reason, "why"> & { why: "disliked" });
+
+/** From 3 blocks up, a game was liked. */
+const LIKED_FROM = 6;
 
 /** How many games a player's taste is read from. */
 const LIKED = 12;
@@ -258,22 +266,76 @@ export async function suggestGames(
   ).map((game) => ({ game, because: because.get(game.id) as Reason }));
 }
 
+/** The next game of a series the player plays. */
+export interface NextInSeries {
+  game: GameSummary;
+  series: { slug: string; name: string };
+}
+
 /**
- * The games to come that are most like the ones a player loves, best match first. One they've just
- * put on their wishlist stays for an hour: it shouldn't vanish under their finger.
+ * The games to come in the series a player plays, the ones they like best first. Not in those they
+ * rated low or gave up on.
  */
-export const suggestToCome = (
+async function listNextInSeries(
   db: DbOrTx,
   userId: string,
   today: string,
-  options: { limit?: number } & SafetyOptions = {},
-) =>
-  suggestGames(db, userId, {
-    ...options,
-    day: today,
-    findAlike: listGamesToCome(db, today).then(compareWith),
-    keepWished: true,
+  { limit, safety }: { limit: number } & SafetyOptions,
+): Promise<NextInSeries[]> {
+  const rows = await db.execute<{ id: string; slug: string; name: string }>(sql`
+    with liked as (
+      select gs.series_id, count(*) as played, avg(last.rating) as rating
+        from ${playedGames(userId)} mine
+        join ${gameSeries} gs on gs.game_id = mine.game_id
+        left join ${lastRatings([userId])} last on last.game_id = mine.game_id
+        left join ${libraryEntries} le on le.user_id = ${userId} and le.game_id = mine.game_id
+       where le.status is distinct from 'dropped'
+       group by 1
+      having coalesce(avg(last.rating), ${LIKED_FROM}) >= ${LIKED_FROM}),
+    next as (
+      -- A game in two of their series goes by the one they've played more of.
+      select distinct on (${games.id}) ${games.id} as id, ${games.popularity} as popularity,
+             s.slug, s.name, liked.played, liked.rating
+        from liked
+        join ${gameSeries} gs on gs.series_id = liked.series_id
+        join ${games} on ${games.id} = gs.game_id
+        join ${series} s on s.id = gs.series_id
+       where ${and(toCome(today), or(isNewTo(userId, { safety }), justWished(userId)))}
+       order by ${games.id}, liked.played desc, s.name)
+    select id, slug, name from next
+     order by rating desc nulls last, played desc, popularity desc, id
+     limit ${limit}`);
+  const of = new Map(rows.map(({ id, slug, name }) => [id, { slug, name }]));
+  return (await getGamesInOrder(db, [...of.keys()])).flatMap((game) => {
+    const its = of.get(game.id);
+    return its ? [{ game, series: its }] : [];
   });
+}
+
+/**
+ * Games to come for a player: the next ones of the series they play, at most half of them, and
+ * those most like the games they love, best match first. One they've just put on their wishlist
+ * stays for an hour: it shouldn't vanish under their finger.
+ */
+export async function suggestToCome(
+  db: DbOrTx,
+  userId: string,
+  today: string,
+  { limit = 12, ...options }: { limit?: number } & SafetyOptions = {},
+): Promise<(NextInSeries | Suggestion)[]> {
+  const [next, alike] = await Promise.all([
+    listNextInSeries(db, userId, today, { limit: Math.ceil(limit / 2), ...options }),
+    suggestGames(db, userId, {
+      ...options,
+      limit: limit * 2,
+      day: today,
+      findAlike: listGamesToCome(db, today).then(compareWith),
+      keepWished: true,
+    }),
+  ]);
+  const already = new Set(next.map(({ game }) => game.id));
+  return [...next, ...alike.filter(({ game }) => !already.has(game.id))].slice(0, limit);
+}
 
 /** Games suggested for the same reason. */
 export interface SuggestionRow {

@@ -68,6 +68,12 @@ export interface CatalogueGame {
   links: StoreLink[];
 }
 
+/** That a game, by its provider's id, is in a series: "Dark Souls III" in "Dark Souls". */
+export interface InSeries {
+  externalId: string;
+  series: NamedRef;
+}
+
 /** A source of game data. IGDB is one; the seed catalogue is another. */
 export interface GameProvider {
   readonly name: string;
@@ -78,4 +84,6 @@ export interface GameProvider {
   readonly unsuitable?: { externalIds: string[]; steamAppIds: number[] };
   /** Yields pages of games, optionally only those changed since a date. */
   fetchGames(options?: { updatedSince?: Date }): AsyncIterable<CatalogueGame[]>;
+  /** Every series this source knows, game by game (`syncSeries`). */
+  fetchSeries?(): Promise<InSeries[]>;
 }

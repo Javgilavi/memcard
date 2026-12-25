@@ -33,6 +33,11 @@ flowchart LR
   developers, publishers, its Steam page and a notability score (how many Wikipedias have an article
   on it). About **3 minutes** and **~300 MB** for the whole catalogue in Postgres, or **~390 MB**
   once Steam has added art and a dozen labels a game, of Neon's free 1 GB.
+- **`pnpm catalogue:series`** asks Wikidata which of our games are part of a series, and of the one
+  that series is part of ("Super Mario" is in "Mario"). Run it after the import; it takes seconds. A
+  series needs two games of ours. Wikidata knows them all, so a game leaves a series when Wikidata
+  says so, except the curated ones, whose series the seed names. If it suddenly knows half of what we
+  have, nothing changes and the job fails.
 - **`pnpm catalogue:covers`** fills cover art, a summary, genres and labels from Steam for games
   that have a Steam page but no art, or none of the labels Steam gives nearly every game
   (single-player, co-op, split screen): ≈ 1,000 games per 10 s. It only *adds*: titles, dates and
