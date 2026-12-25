@@ -1,6 +1,15 @@
-import { gameExternalIds, gamePlatforms, games, platforms } from "@memcard/db/schema";
+import {
+  gameExternalIds,
+  gameGenres,
+  gamePlatforms,
+  games,
+  gameTags,
+  genres,
+  platforms,
+  tags,
+} from "@memcard/db/schema";
 import { createTestDb, resetDb } from "@memcard/db/testing";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   type CatalogueGame,
@@ -20,6 +29,28 @@ beforeEach(() => resetDb(db));
 const WD = "http://www.wikidata.org/entity/";
 const lit = (value: string | number) => ({ value: String(value) });
 const ids = (...qids: string[]) => lit(qids.map((q) => WD + q).join("|"));
+
+/** A game's labels and genres, by slug. */
+async function labelsOf(slug: string) {
+  const [labels, kinds] = await Promise.all([
+    db
+      .select({ slug: tags.slug })
+      .from(gameTags)
+      .innerJoin(tags, eq(tags.id, gameTags.tagId))
+      .innerJoin(games, eq(games.id, gameTags.gameId))
+      .where(eq(games.slug, slug)),
+    db
+      .select({ slug: genres.slug })
+      .from(gameGenres)
+      .innerJoin(genres, eq(genres.id, gameGenres.genreId))
+      .innerJoin(games, eq(games.id, gameGenres.gameId))
+      .where(eq(games.slug, slug)),
+  ]);
+  return {
+    labels: labels.map((label) => label.slug).sort(),
+    genres: kinds.map((genre) => genre.slug).sort(),
+  };
+}
 
 /** One row of the games query, as SPARQL JSON returns it. */
 function row(qid: string, title: string, extra: Record<string, { value: string }> = {}) {
@@ -167,7 +198,7 @@ describe("cover art from Steam", () => {
     ]);
     await syncCatalogue(db, new WikidataProvider({ fetch: fetchFn }));
     const result = await enrichFromSteam(db, { client: fakeSteam([item(30)], []) });
-    expect(result).toEqual({ checked: 1, covered: 1, removed: 0 });
+    expect(result).toEqual({ checked: 1, filled: 1, removed: 0 });
 
     const [game] = await db.select().from(games).where(eq(games.slug, "wikidata-title"));
     expect(game).toMatchObject({ title: "Wikidata Title", firstReleasedOn: "2020-02-02" });
@@ -188,9 +219,72 @@ describe("cover art from Steam", () => {
     // Nothing left to do on a second run.
     expect(await enrichFromSteam(db, { client: fakeSteam([item(30)], []) })).toEqual({
       checked: 0,
-      covered: 0,
+      filled: 0,
       removed: 0,
     });
+  });
+
+  it("keeps the labels and genres Steam gave when Wikidata comes round again", async () => {
+    // Every Sunday, for months: 120,000 games lost what Steam had said about them.
+    const wikidata = (genres: string, title = "Game 33") => {
+      const { fetchFn } = fakeWikidata([
+        row("Q33", title, { steamId: lit("33"), genres: ids(genres) }),
+        row("Q34", "Only In Wikidata", { genres: ids(genres) }),
+      ]);
+      return syncCatalogue(db, new WikidataProvider({ fetch: fetchFn }));
+    };
+    await wikidata("Q860750"); // racing
+    await enrichFromSteam(db, { client: fakeSteam([item(33)], []) });
+    const before = await labelsOf("game-33");
+    expect(before.labels).toEqual(expect.arrayContaining(["open-world", "single-player"]));
+    expect(before.genres).toEqual(["racing", "role-playing-rpg"]);
+
+    await wikidata("Q860750");
+    expect(await labelsOf("game-33")).toEqual(before);
+    // What's new in Wikidata still arrives, next to the rest.
+    await wikidata("Q1143132"); // roguelike
+    expect(await labelsOf("game-33")).toEqual({
+      labels: [...before.labels, "roguelike"].sort(),
+      genres: before.genres,
+    });
+    // A game nobody else has described is what Wikidata says today.
+    expect(await labelsOf("only-in-wikidata")).toEqual({ labels: ["roguelike"], genres: [] });
+  });
+
+  it("asks Steam again about games that lost their labels, and leaves the rest of them alone", async () => {
+    const { fetchFn } = fakeWikidata([
+      row("Q35", "Game 35", { steamId: lit("35") }),
+      row("Q36", "Game 36", { steamId: lit("36"), sitelinks: lit(9) }),
+      row("Q37", "Game 37", { steamId: lit("37") }),
+    ]);
+    await syncCatalogue(db, new WikidataProvider({ fetch: fetchFn }));
+    await syncCatalogue(db, new SteamProvider({ appIds: [38], client: fakeSteam([item(38)], []) }));
+    const steam = () => fakeSteam([item(35), item(36), item(37), item(38)], []);
+    expect(await enrichFromSteam(db, { client: steam() })).toMatchObject({ checked: 3, filled: 3 });
+    const before = await labelsOf("game-36");
+
+    // Two lost what Steam said; one of them, only its genre from Wikidata is left. A game Steam
+    // itself describes has the labels it should have, even none.
+    const lost = inArray(games.slug, ["game-35", "game-36", "game-38"]);
+    const ids = db.select({ id: games.id }).from(games).where(lost);
+    await db.delete(gameTags).where(inArray(gameTags.gameId, ids));
+    await db.delete(gameGenres).where(inArray(gameGenres.gameId, ids));
+    await db
+      .update(games)
+      .set({ coverUrl: "https://example.com/mine.jpg", summary: "Mine." })
+      .where(eq(games.slug, "game-36"));
+
+    // The best known first, as many as asked for.
+    expect(await enrichFromSteam(db, { client: steam(), limit: 1 })).toMatchObject({ filled: 1 });
+    expect(await labelsOf("game-36")).toEqual(before);
+    expect((await labelsOf("game-35")).labels).toEqual([]);
+    const [game] = await db.select().from(games).where(eq(games.slug, "game-36"));
+    expect(game).toMatchObject({ coverUrl: "https://example.com/mine.jpg", summary: "Mine." });
+
+    expect(await enrichFromSteam(db, { client: steam() })).toMatchObject({ checked: 1, filled: 1 });
+    expect(await labelsOf("game-35")).toEqual(before);
+    expect((await labelsOf("game-38")).labels).toEqual([]);
+    expect(await enrichFromSteam(db, { client: steam() })).toMatchObject({ checked: 0 });
   });
 
   it("keeps console platforms when Steam discovery later describes the game", async () => {
@@ -354,7 +448,7 @@ describe("catalogue quality", () => {
     const { fetchFn } = fakeWikidata([row("Q80", "Some Tool", { steamId: lit("80") })]);
     await syncCatalogue(db, new WikidataProvider({ fetch: fetchFn }));
     const result = await enrichFromSteam(db, { client: fakeSteam([item(80, { type: 6 })], []) });
-    expect(result).toEqual({ checked: 1, covered: 0, removed: 1 });
+    expect(result).toEqual({ checked: 1, filled: 0, removed: 1 });
     expect(await db.select().from(games)).toEqual([]);
   });
 });

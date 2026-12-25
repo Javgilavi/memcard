@@ -51,10 +51,10 @@ export async function catalogueWikidata(db: Db) {
   console.log(`[catalogue-wikidata] ${result.games} games, ${result.created} new`);
 }
 
-/** Cover art and labels from Steam for games still without art, a slice per day. */
+/** Cover art and labels from Steam for games still without them, a slice per day. */
 export async function catalogueCovers(db: Db) {
   const result = await enrichFromSteam(db, { limit: 20_000 });
-  console.log(`[catalogue-covers] ${result.covered} of ${result.checked} games got art`);
+  console.log(`[catalogue-covers] ${result.filled} of ${result.checked} games filled in`);
 }
 
 /** Re-reads every connected Steam and Riot account so diaries fill themselves. */

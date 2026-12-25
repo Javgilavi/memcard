@@ -38,7 +38,7 @@ memcard needs four things from a host:
 | **Netlify** | Free 300 credits (sites pause when spent); Personal $9 | Pro: unlimited members | Check terms | Medium | Credit-based billing since April 2026; Next.js support through their adapter. |
 
 **Database:** Neon's free plan (1 GB, 100 compute hours a month per project, sleeps when idle)
-works with any of these. The full catalogue uses about 170 MB. On a VPS, Postgres can run on the
+works with any of these. The full catalogue uses about 500 MB. On a VPS, Postgres can run on the
 same box for free instead.
 
 ## Domain

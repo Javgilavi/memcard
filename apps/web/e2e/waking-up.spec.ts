@@ -55,6 +55,21 @@ test("a visitor's page wakes neither the database nor what draws pictures", asyn
   }
 });
 
+test("a page and the API keep one answer between them, by its name", async ({ request }) => {
+  // Each has its own compiled copy of the code, as every deployment does: if they find each other's
+  // answers, so does the next version of the site.
+  const list = "platform=switch&sort=title";
+  expect((await request.get(`/games?${list}`)).status()).toBe(200);
+  const answer = await (await request.get(`/api/v1/games?${list}&limit=30`)).json();
+  expect(answer.games.length).toBeGreaterThan(5);
+
+  const folder = ".next/cache/fetch-cache";
+  const kept = readdirSync(folder)
+    .map((name) => JSON.parse(readFileSync(join(folder, name), "utf8")))
+    .filter(({ data }) => data?.body === JSON.stringify(answer));
+  expect(kept).toHaveLength(1);
+});
+
 test("only what draws pictures carries the covers, and it carries all it needs", () => {
   const app = ".next/server/app";
   const traces = readdirSync(app, { recursive: true, encoding: "utf8" });

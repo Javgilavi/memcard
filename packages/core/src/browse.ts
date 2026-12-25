@@ -73,10 +73,19 @@ export async function browseGames(db: DbOrTx, input: BrowseInput = {}) {
     );
   }
   if (tag) {
-    const matches = tag === GOTY_TAG.slug ? gotyTagCondition : sql`t.slug = ${tag}`;
+    // Its ids first: the database counts how many games carry each, and so whether to start from
+    // those (ten winners of an award) or from the best known (a hundred thousand for one player).
+    const labels = await db
+      .select({ id: sql<string>`t.id` })
+      .from(sql`${tags} t`)
+      .where(tag === GOTY_TAG.slug ? gotyTagCondition : sql`t.slug = ${tag}`);
+    if (labels.length === 0) return { games: [], nextOffset: null };
+    const carried = inArray(
+      sql`gt.tag_id`,
+      labels.map((label) => label.id),
+    );
     filters.push(
-      sql`exists (select 1 from ${gameTags} gt join ${tags} t on t.id = gt.tag_id
-                  where gt.game_id = ${outerGameId} and ${matches})`,
+      sql`exists (select 1 from ${gameTags} gt where gt.game_id = ${outerGameId} and ${carried})`,
     );
   }
   // "Newest" is what's out; "Coming soon" is announced, soonest first.

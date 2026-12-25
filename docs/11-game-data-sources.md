@@ -22,7 +22,7 @@ register a free Twitch app. Research done October 2026.
 ```mermaid
 flowchart LR
     WD[Wikidata via QLever<br/>~175k games, weekly] --> DB[(memcard catalogue)]
-    ST[Steam store API<br/>art, summary, labels] -->|daily, games missing art| DB
+    ST[Steam store API<br/>art, summary, labels] -->|daily, games missing art or labels| DB
     SD[Steam discovery<br/>charts, daily] --> DB
     IG[IGDB<br/>when Twitch keys exist] --> DB
     SEED[Curated seed<br/>169 games] --> DB
@@ -31,14 +31,20 @@ flowchart LR
 - **`pnpm catalogue:wikidata`** imports every game in Wikidata: title, first release date,
   platforms (45 mapped, from the PDP-era to Switch 2), genres and labels (≈ 40 genre items mapped),
   developers, publishers, its Steam page and a notability score (how many Wikipedias have an article
-  on it). About **3 minutes** and **~170 MB** for the whole catalogue in Postgres — well inside
-  Neon's free 1 GB.
-- **`pnpm catalogue:covers`** fills cover art, a summary, labels and a genre from Steam for games
-  that have a Steam page but no art (≈ 1,000 games per 10 s). It only *adds*: titles, dates and
+  on it). About **3 minutes** and **~300 MB** for the whole catalogue in Postgres, or **~500 MB**
+  once Steam has added art and a dozen labels a game: half of Neon's free 1 GB.
+- **`pnpm catalogue:covers`** fills cover art, a summary, genres and labels from Steam for games
+  that have a Steam page but no art, or none of the labels Steam gives nearly every game
+  (single-player, co-op, split screen): ≈ 1,000 games per 10 s. It only *adds*: titles, dates and
   platforms from Wikidata stay.
 - **Trust order** when sources overlap: curated seed > IGDB > Steam > Wikidata. Wikidata never
   overwrites a richer description; it only records that it knows the game. Platforms accumulate
   across sources, so a Steam refresh can't erase a game's consoles.
+- **Genres and labels are taken away only by a source that knows them all** (the seed and Steam), or
+  by the only one that has described the game. Wikidata knows a few and IGDB no looks or age ratings,
+  so what they leave out says nothing: on a game that someone else has described, or whose art Steam
+  filled in, they only add. (Until December 2026 the Sunday import took away what Steam had said about
+  120,000 games, and nothing brought it back.)
 - **What doesn't belong is removed:** software and tools (Steam store type 6, or
   "Software"/"Utilities" among the top tags: Wallpaper Engine, OBS) and adult-only games (Steam's
   adult-only descriptor, explicit top tags, or an explicit Wikidata title). Mature mainstream games
@@ -51,7 +57,7 @@ flowchart LR
   159 of the 169 curated games and every famous title tried were recognised, not duplicated.
 - **Browse** shows games with art first, keeps unreleased games out of *Newest*, and has a
   **Coming soon** tab. Everything is searchable (search uses the trigram index: ~15 ms at 175k games).
-- **Kept current**: the worker refreshes Wikidata weekly and covers daily; on Vercel (no worker),
+- **Kept current**: the worker refreshes Wikidata weekly, and covers and labels daily; on Vercel (no worker),
   the `Catalogue` GitHub workflow does the same once a `CATALOGUE_DATABASE_URL` secret is set.
 
 ## Limits to know

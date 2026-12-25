@@ -33,15 +33,16 @@ function shared<Args extends unknown[], Result>(
   key: string,
   seconds: number,
 ) {
-  return unstable_cache(
-    (...args: Args) => {
-      const answer = read(...args);
-      waitUntil(answer.catch(() => {}));
-      return answer;
-    },
-    [key],
-    { revalidate: seconds },
-  );
+  const keep = (...args: Args) => {
+    const answer = read(...args);
+    waitUntil(answer.catch(() => {}));
+    return answer;
+  };
+  // Next names an answer after the text of this function, which every build writes with other
+  // letters, and pages and API routes with their own: after a deployment nobody would find what's
+  // kept. So it goes by `key` alone: change that when what it reads or its shape changes.
+  keep.toString = () => key;
+  return unstable_cache(keep, [key], { revalidate: seconds });
 }
 
 /**

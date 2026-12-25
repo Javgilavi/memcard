@@ -200,8 +200,9 @@ We do not build a game database. We mirror public ones. The full comparison of s
 - **How:** `packages/catalogue` defines a `GameProvider` interface; each source is one
   implementation and `storeGames` merges them in batches (a fixed number of statements per page of
   500, so a full import takes ~3 minutes even remotely). Duplicates are matched by store page, then
-  title + year; a more trusted source keeps its description; platforms accumulate.
-- **Kept current:** the worker runs Wikidata weekly, Steam discovery daily and cover art daily. On a
+  title + year; a more trusted source keeps its description; platforms accumulate, and so do genres
+  and labels from sources that only know some of them.
+- **Kept current:** the worker runs Wikidata weekly, Steam discovery daily, and cover art and labels daily. On a
   host without a worker, the `Catalogue` GitHub workflow does the same against the production
   database.
 - **At request time:** never. Every page reads our Postgres copy. Browse shows only games with

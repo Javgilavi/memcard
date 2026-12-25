@@ -57,6 +57,12 @@ function trustRank(provider: string) {
   return i === -1 ? TRUST.length : i;
 }
 
+/**
+ * Sources that know every kind of label. The others know some: Wikidata a few genres, IGDB no
+ * looks or age ratings. What those leave out says nothing about the game.
+ */
+const KNOWS_ALL_LABELS = new Set(["seed", "steam"]);
+
 /** Upserts labels by slug (keeping name and category current) and returns slug → id. */
 export async function upsertTags(tx: DbOrTx, refs: TagRef[]) {
   const unique = [...new Map(refs.map((r) => [r.slug, r])).values()];
@@ -250,15 +256,16 @@ export async function storeGames(db: Db, provider: string, input: CatalogueGame[
     // A game described by a more trusted source keeps that description.
     const candidateIds = [...new Set([...known.values(), ...matched.values()])];
     const trustedElsewhere = new Set<string>();
+    const knownElsewhere = new Set<string>();
     for (const part of chunks(candidateIds)) {
       const owners = await tx
         .select({ gameId: gameExternalIds.gameId, provider: gameExternalIds.provider })
         .from(gameExternalIds)
         .where(inArray(gameExternalIds.gameId, part));
       for (const o of owners) {
-        if (o.provider !== provider && trustRank(o.provider) < trustRank(provider)) {
-          trustedElsewhere.add(o.gameId);
-        }
+        if (o.provider === provider) continue;
+        knownElsewhere.add(o.gameId);
+        if (trustRank(o.provider) < trustRank(provider)) trustedElsewhere.add(o.gameId);
       }
     }
 
@@ -428,17 +435,31 @@ export async function storeGames(db: Db, provider: string, input: CatalogueGame[
         return tagId ? [{ gameId: id, tagId }] : [];
       }),
     );
-    // Then make each described game's relations exactly these: remove only the rows that
+    // Games someone else has described too: another provider, or Steam when it filled in the art
+    // this one lacks (enrich.ts). A source that doesn't know every label only adds to theirs:
+    // each Sunday, Wikidata used to take away what Steam had said about 120,000 games.
+    const shared = new Set(KNOWS_ALL_LABELS.has(provider) ? [] : knownElsewhere);
+    for (const part of chunks(described.flatMap(([id, g]) => (g.coverUrl ? [] : [id])))) {
+      const rows = await tx
+        .select({ id: games.id })
+        .from(games)
+        .where(and(inArray(games.id, part), isNotNull(games.coverUrl)));
+      for (const r of rows) shared.add(r.id);
+    }
+    // Make each described game's relations exactly these: remove only the rows that
     // are gone, and insert below only the missing ones (deleting and re-inserting all of them
     // left a dead copy of every row behind on each import).
     const ids = described.map(([id]) => id);
+    const list = (of: string[]) =>
+      sql`(select value::uuid from jsonb_array_elements_text(${JSON.stringify(of)}::jsonb))`;
     for (const part of chunks(ids)) {
       const inPart = new Set(part);
       const keep = <R extends { gameId: string }>(rows: R[]) =>
         JSON.stringify(rows.filter((r) => inPart.has(r.gameId)));
-      const forPart = sql`(select value::uuid from jsonb_array_elements_text(${JSON.stringify(part)}::jsonb))`;
+      const forPart = list(part);
+      const forItsOwn = list(part.filter((id) => !shared.has(id)));
       await tx.execute(sql`
-        delete from ${gameGenres} t where t.game_id in ${forPart} and not exists (
+        delete from ${gameGenres} t where t.game_id in ${forItsOwn} and not exists (
           select 1 from jsonb_to_recordset(${keep(genreRows)}::jsonb) as v("gameId" uuid, "genreId" uuid)
            where v."gameId" = t.game_id and v."genreId" = t.genre_id)`);
       await tx.execute(sql`
@@ -451,7 +472,7 @@ export async function storeGames(db: Db, provider: string, input: CatalogueGame[
           select 1 from jsonb_to_recordset(${keep(linkRows)}::jsonb) as v("gameId" uuid, kind store_kind, url text)
            where v."gameId" = t.game_id and v.kind = t.kind and v.url = t.url)`);
       await tx.execute(sql`
-        delete from ${gameTags} t where t.game_id in ${forPart} and not exists (
+        delete from ${gameTags} t where t.game_id in ${forItsOwn} and not exists (
           select 1 from jsonb_to_recordset(${keep(tagRows)}::jsonb) as v("gameId" uuid, "tagId" uuid)
            where v."gameId" = t.game_id and v."tagId" = t.tag_id)`);
     }
