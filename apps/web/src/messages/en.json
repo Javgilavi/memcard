@@ -1580,7 +1580,7 @@
     "leftOne": "One more is waiting, whenever you like.",
     "more": "Keep going",
     "toForYou": "See your suggestions",
-    "toStats": "Your stats",
+    "toRatings": "All your ratings",
     "emptyTitle": "Nothing left to rate",
     "emptyBody": "Every game you've played has a rating.",
     "emptySkipped": "You've rated or skipped every game you've played. The ones you skipped come back in a while.",
@@ -1629,5 +1629,20 @@
     "inviteText": "How close is your taste in games to mine?",
     "visitorBody": "Rate a few games you've played and see how close you are: what you both love, what you'd argue about and what to play next.",
     "favourites": "Games {name} loves"
+  },
+  "ratings": {
+    "view": "Ratings",
+    "title": "{name}'s games, by rating",
+    "summary": "{count} games, {average} blocks on average.",
+    "summaryOne": "One game, {average} blocks.",
+    "tierTitle": "Games {name} gave {blocks} out of 5",
+    "games": "{count} games",
+    "gamesOne": "1 game",
+    "more": "+{count}",
+    "moreLabel": "All the games with {blocks} out of 5",
+    "all": "All ratings",
+    "seeAll": "See every game",
+    "emptyTitle": "No ratings yet",
+    "emptyBody": "Games show up here as they're rated, from five blocks down."
   }
 }

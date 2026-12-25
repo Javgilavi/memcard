@@ -41,6 +41,7 @@ finish date.
   yearly summary to share.
 - **Rate your games in a row:** the ones you've played and never rated, a tap each, longest played
   first.
+- **Your games by rating:** a tier list that makes itself, with a picture to share.
 - **Taste match:** how close your ratings are to someone else's, what you both love, what you don't agree
   on and what to play next. Your own link lets a friend find out in a minute.
 - **A goal for the year:** say how many games you want to finish, and a memory card fills with
@@ -48,7 +49,7 @@ finish date.
 
 **Bring your games with you**
 - **Steam:** sign in through Steam and every game you've played arrives with its hours. After that,
-  each sync (every 6 hours, or *Sync now*) turns new playtime into dated diary sessions.
+  each sync (every hour, or *Sync now*) turns new playtime into dated diary sessions.
 - **League of Legends:** connect a Riot ID and your matches become daily sessions ("3 matches ·
   2 wins · Jinx, Ahri").
 - **CSV import** from other trackers (Backloggd, spreadsheets…): a preview, close-match checks, and

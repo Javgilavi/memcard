@@ -29,7 +29,7 @@ export interface TasteMatch {
 }
 
 /** The last rating each of the players gave each game: `user_id`, `game_id`, `rating`. */
-const lastRatings = (userIds: string[]) => sql`(
+export const lastRatings = (userIds: string[]) => sql`(
   select distinct on (user_id, game_id) user_id, game_id, rating from ${saves}
    where user_id = any(${sql.param(userIds)}) and rating is not null
    order by user_id, game_id, created_at desc, id desc)`;

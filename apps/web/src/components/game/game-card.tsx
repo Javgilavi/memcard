@@ -44,6 +44,7 @@ const CARD_SIZES = {
   sm: "56px",
   md: "(min-width: 640px) 144px, 128px",
   pile: "(min-width: 640px) 208px, 176px",
+  tile: "(min-width: 640px) 96px, 64px",
   fill: "(min-width: 1024px) 170px, (min-width: 640px) 22vw, 45vw",
 } as const;
 
@@ -51,12 +52,15 @@ function Artwork({
   game,
   native = false,
   small = false,
+  titled = !small,
   eager = false,
   sizes = CARD_SIZES.fill,
 }: {
   game: CardGame;
   native?: boolean;
   small?: boolean;
+  /** Without art, its label says the title; small ones usually have it beside them. */
+  titled?: boolean;
   eager?: boolean;
   sizes?: string;
 }) {
@@ -95,15 +99,17 @@ function Artwork({
           >
             <span aria-hidden="true" className="cartridge-stripes" />
             <PixelMotif title={game.title} className={small ? "w-3" : "w-7"} />
+            {titled ? (
+              <span
+                className={`relative mt-auto line-clamp-4 font-display leading-[1.1] font-bold tracking-tight [text-wrap:balance] ${small ? "text-[clamp(9px,15cqw,13px)]" : "text-[clamp(13px,11cqw,32px)]"}`}
+              >
+                {game.title}
+              </span>
+            ) : null}
             {small ? null : (
-              <>
-                <span className="relative mt-auto line-clamp-4 font-display text-[clamp(13px,11cqw,32px)] leading-[1.1] font-bold tracking-tight [text-wrap:balance]">
-                  {game.title}
-                </span>
-                <span className="relative mt-1.5 font-mono text-[clamp(9px,5cqw,14px)] tracking-widest uppercase opacity-80">
-                  {game.firstReleasedOn?.slice(0, 4) ?? "memcard"}
-                </span>
-              </>
+              <span className="relative mt-1.5 font-mono text-[clamp(9px,5cqw,14px)] tracking-widest uppercase opacity-80">
+                {game.firstReleasedOn?.slice(0, 4) ?? "memcard"}
+              </span>
             )}
           </div>
         )}
@@ -169,6 +175,7 @@ const widths = {
   sm: "w-14",
   md: "w-32 sm:w-36",
   pile: "w-44 sm:w-52 [@media(max-height:700px)]:w-36",
+  tile: "w-full",
   fill: "w-full",
 } as const;
 
@@ -177,7 +184,8 @@ const widths = {
  * of the Year winners), the cover art inset with the same notch, and a label
  * with title, genre and year. Clicking it morphs the card into the game
  * page's cover (see MorphLink). Pass `eager` for cards visible on first paint.
- * The small one and those in the pile to rate (RateDeck) go without the label.
+ * The small ones (`tile` fills its cell of a dense grid) and those in the pile to rate (RateDeck)
+ * go without the label.
  */
 export function GameCard({
   game,
@@ -193,14 +201,20 @@ export function GameCard({
   eager?: boolean;
 }) {
   const frame = frameFor(game);
-  const small = size === "sm";
+  const small = size === "sm" || size === "tile";
   const label = !small && size !== "pile";
   const body = (
     <div
       className={`relative ${frame.className} ${small ? "notch-sm p-[3px]" : `notch p-[7px] ${label ? "pb-0" : ""}`}`}
       style={frame.style}
     >
-      <Artwork game={game} small={small} eager={eager} sizes={CARD_SIZES[size]} />
+      <Artwork
+        game={game}
+        small={small}
+        titled={size !== "sm"}
+        eager={eager}
+        sizes={CARD_SIZES[size]}
+      />
       {label ? (
         <div className="px-0.5 pt-2 pb-2">
           <span className="block truncate font-game text-[15px] leading-tight">{game.title}</span>

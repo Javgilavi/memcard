@@ -8,6 +8,8 @@ import { t } from "@/lib/i18n";
 export function ProfileTabs({ handle, lists }: { handle: string; lists: boolean }) {
   const pathname = usePathname();
   const base = `/u/${handle}`;
+  // The ratings are another way to look at the diary, though they open as a page of their own.
+  const here = pathname === `${base}/ratings` ? `${base}/diary` : pathname;
   const tabs = [
     { href: base, label: t("nav.profile") },
     { href: `${base}/diary`, label: t("nav.diary") },
@@ -22,7 +24,7 @@ export function ProfileTabs({ handle, lists }: { handle: string; lists: boolean 
       label={t("profile.sections")}
       items={tabs.map((tab) => ({
         ...tab,
-        active: tab.href === base ? pathname === base : pathname.startsWith(tab.href),
+        active: tab.href === base ? here === base : here.startsWith(tab.href),
       }))}
     />
   );

@@ -121,10 +121,10 @@ export function RateDeck({
                 {t("rate.toForYou")}
               </Link>
               <Link
-                href={`/u/${encodeURIComponent(handle)}/stats`}
+                href={`/u/${encodeURIComponent(handle)}/ratings`}
                 className={buttonClass("secondary")}
               >
-                {t("rate.toStats")}
+                {t("rate.toRatings")}
               </Link>
             </div>
           }

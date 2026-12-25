@@ -91,14 +91,27 @@ export default async function StatsPage({ params }: Props) {
             </dl>
             <RateNudge count={toRate} />
             <div className="grid gap-4 md:grid-cols-2">
-              <ColumnChart
-                title={t("stats.byYear")}
-                unit={t("stats.unitGames")}
-                data={continuousYears(stats.byYear)}
-              />
+              {/* A library imported without dates has no years yet. */}
+              {stats.byYear.length > 0 ? (
+                <ColumnChart
+                  title={t("stats.byYear")}
+                  unit={t("stats.unitGames")}
+                  data={continuousYears(stats.byYear)}
+                />
+              ) : null}
               <ColumnChart
                 title={t("stats.ratings")}
                 unit={t("stats.unitRatings")}
+                action={
+                  totals.rated > 0 ? (
+                    <Link
+                      href={`/u/${encodeURIComponent(profile.handle)}/ratings`}
+                      className="text-sm font-semibold text-signal-text hover:underline"
+                    >
+                      {t("ratings.seeAll")}
+                    </Link>
+                  ) : null
+                }
                 data={stats.histogram.map((value, i) => ({
                   label: formatBlocks(i + 1),
                   detail: t("stats.blocks", { blocks: formatBlocks(i + 1) }),

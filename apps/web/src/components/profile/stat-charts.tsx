@@ -60,10 +60,21 @@ function TableView({ data, valueHeader }: { data: Datum[]; valueHeader: string }
   );
 }
 
-function ChartFrame({ title, children }: { title: string; children: ReactNode }) {
+function ChartFrame({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <figure className="overflow-x-clip border border-line bg-surface/80 p-4">
-      <figcaption className="mb-4 font-display font-bold">{title}</figcaption>
+      <figcaption className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4">
+        <span className="font-display font-bold">{title}</span>
+        {action}
+      </figcaption>
       {children}
     </figure>
   );
@@ -83,14 +94,25 @@ function Tip({ children, edge }: { children: ReactNode; edge?: "start" | "end" }
 }
 
 /** Vertical columns over a shared baseline, e.g. games per year. Labels only the tallest. */
-export function ColumnChart({ title, data, unit }: { title: string; data: Datum[]; unit: string }) {
+export function ColumnChart({
+  title,
+  data,
+  unit,
+  action,
+}: {
+  title: string;
+  data: Datum[];
+  unit: string;
+  /** A link to what the columns count, beside the title. */
+  action?: ReactNode;
+}) {
   const max = Math.max(1, ...data.map((d) => d.value));
   const peak = data.reduce(
     (best, d) => (d.value > best.value ? d : best),
     data[0] ?? { label: "", value: 0 },
   );
   return (
-    <ChartFrame title={title}>
+    <ChartFrame title={title} action={action}>
       <ul className="flex h-40 items-end gap-1 border-b border-line">
         {data.map((d, i) => (
           <li
