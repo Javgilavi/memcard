@@ -45,11 +45,10 @@ export function ScrollRow({ label, children }: { label: string; children: ReactN
 
   const fade = `${edges.start ? "" : "scroll-fade-start"} ${edges.end ? "" : "scroll-fade-end"}`;
   return (
-    <nav aria-label={label} className="relative">
+    <nav aria-label={label} onFocus={showFocused} className="relative">
       <div
         ref={scroller}
         onScroll={update}
-        onFocus={showFocused}
         className={`scroll-px-12 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${fade}`}
       >
         {children}
