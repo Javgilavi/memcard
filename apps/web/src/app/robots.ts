@@ -28,6 +28,7 @@ const PRIVATE_AND_THIN = [
   "/next",
   "/for-you",
   "/goals",
+  "/playing",
   "/rate",
   "/search",
   "/start",

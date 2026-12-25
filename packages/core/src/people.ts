@@ -2,6 +2,7 @@ import type { DbOrTx } from "@memcard/db";
 import { follows, games, libraryEntries, reviews, saves, users } from "@memcard/db/schema";
 import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { type GameSummary, summaryColumns } from "./games.ts";
+import { friendsPlayingNow } from "./play-timer.ts";
 import { notBlocked, type SafetyOptions, shownReview } from "./safety.ts";
 import type { LibraryStatus } from "./validation.ts";
 
@@ -20,12 +21,14 @@ export interface PersonBrief {
 /** A game, and the people a player follows who are playing it (or love it: suggestions.ts). */
 export interface GameWithFriends {
   game: GameSummary;
-  friends: PersonBrief[];
+  /** `live`: they're at it right now (play-timer.ts). */
+  friends: (PersonBrief & { live?: boolean })[];
 }
 
 /**
  * Games the people you follow have on Playing, newest first, each with who is
- * playing it, most recently set first. A game two friends play shows once, with both.
+ * playing it, most recently set first; and before all of those, who is playing
+ * right now. A game two friends play shows once, with both.
  */
 export async function friendsPlaying(
   db: DbOrTx,
@@ -34,18 +37,25 @@ export async function friendsPlaying(
 ): Promise<GameWithFriends[]> {
   const theirs = and(eq(follows.followerId, viewerId), notBlocked(viewerId, users.id, { safety }));
   const playing = and(eq(libraryEntries.userId, users.id), eq(libraryEntries.status, "playing"));
-  // The games first, so one that everybody plays doesn't crowd out the rest.
-  const newest = await db
-    .select({ gameId: libraryEntries.gameId })
-    .from(follows)
-    .innerJoin(users, eq(users.id, follows.followedId))
-    .innerJoin(libraryEntries, playing)
-    .where(theirs)
-    .groupBy(libraryEntries.gameId)
-    .orderBy(desc(sql`max(${libraryEntries.updatedAt})`), libraryEntries.gameId)
-    .limit(Math.min(Math.max(limit, 1), 50));
-  if (newest.length === 0) return [];
-  const gameIds = newest.map((g) => g.gameId);
+  const most = Math.min(Math.max(limit, 1), 50);
+  const [now, newest] = await Promise.all([
+    // Previews don't have the timers (migration 0036).
+    safety === false ? [] : friendsPlayingNow(db, viewerId),
+    // The games first, so one that everybody plays doesn't crowd out the rest.
+    db
+      .select({ gameId: libraryEntries.gameId })
+      .from(follows)
+      .innerJoin(users, eq(users.id, follows.followedId))
+      .innerJoin(libraryEntries, playing)
+      .where(theirs)
+      .groupBy(libraryEntries.gameId)
+      .orderBy(desc(sql`max(${libraryEntries.updatedAt})`), libraryEntries.gameId)
+      .limit(most),
+  ]);
+  const gameIds = [
+    ...new Set([...now.map(({ game }) => game.id), ...newest.map(({ gameId }) => gameId)]),
+  ].slice(0, most);
+  if (gameIds.length === 0) return [];
   const rows = await db
     .select({
       game: summaryColumns,
@@ -61,10 +71,10 @@ export async function friendsPlaying(
     .where(and(theirs, inArray(libraryEntries.gameId, gameIds)))
     .orderBy(desc(libraryEntries.updatedAt), users.handle);
   const byGame = new Map<string, GameWithFriends>();
-  for (const { game, ...friend } of rows) {
+  for (const { game, ...friend } of [...now.map((one) => ({ ...one, live: true })), ...rows]) {
     const entry = byGame.get(game.id);
-    if (entry) entry.friends.push(friend);
-    else byGame.set(game.id, { game, friends: [friend] });
+    if (!entry) byGame.set(game.id, { game, friends: [friend] });
+    else if (!entry.friends.some(({ id }) => id === friend.id)) entry.friends.push(friend);
   }
   return gameIds.flatMap((id) => {
     const entry = byGame.get(id);

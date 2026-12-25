@@ -5,12 +5,14 @@ import {
   applyPlaytime,
   connectAccount,
   createList,
+  dropPlayTimer,
   follow,
   type LibraryStatus,
   logSave,
   rateGame,
   recordSyncResult,
   setStatus,
+  startPlayTimer,
 } from "@memcard/core";
 import { createDb } from "@memcard/db";
 import {
@@ -180,6 +182,17 @@ export async function haveGames(handle: string, statuses: Record<string, Library
       .from(games)
       .where(inArray(games.slug, Object.keys(statuses)));
     for (const game of found) await setStatus(db, user.id, game.id, statuses[game.slug] ?? null);
+  });
+}
+
+/** A player started the clock on a game, by its slug, these minutes ago. */
+export async function startedPlaying(handle: string, slug: string, minutesAgo: number) {
+  await withLocalDb(async (db) => {
+    const [user] = await db.select().from(users).where(eq(users.handle, handle));
+    const [game] = await db.select().from(games).where(eq(games.slug, slug));
+    if (!user || !game) throw new Error(`No player ${handle} or game ${slug}`);
+    await dropPlayTimer(db, user.id);
+    await startPlayTimer(db, user.id, game.id, new Date(Date.now() - minutesAgo * 60_000));
   });
 }
 

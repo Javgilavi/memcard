@@ -6,6 +6,7 @@ import { QuickLog } from "@/components/save/quick-log";
 import { PageTransition } from "@/components/ui/transitions";
 import { formatMinutes } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { timerAvailable, viewerTimer } from "@/lib/play-timer";
 import { firstValues } from "@/lib/search-params";
 import { requireViewer } from "@/lib/session";
 
@@ -21,10 +22,11 @@ export default async function LogPage({
   // ?game=<id> (the "+ Session" buttons) opens with that game picked.
   const { game } = firstValues(await searchParams);
   const wanted = z.uuid().safeParse(game).success ? (game as string) : null;
-  const [games, [initial], rhythm] = await Promise.all([
+  const [games, [initial], rhythm, timer] = await Promise.all([
     listGamesToLog(getDb(), viewer.id),
     wanted ? getGamesByIds(getDb(), [wanted]) : Promise.resolve([]),
     playRhythm(getDb(), viewer.id, utcDay()),
+    viewerTimer(),
   ]);
   return (
     <PageTransition>
@@ -57,7 +59,12 @@ export default async function LogPage({
             </div>
           </dl>
         ) : null}
-        <QuickLog games={games} initial={initial ?? null} handle={viewer.handle} />
+        <QuickLog
+          games={games}
+          initial={initial ?? null}
+          handle={viewer.handle}
+          canStart={timerAvailable() && !timer}
+        />
       </div>
     </PageTransition>
   );

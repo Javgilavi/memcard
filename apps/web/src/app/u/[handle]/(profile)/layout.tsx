@@ -1,9 +1,16 @@
-import { getFollowCounts, hasBlocked, isCommunityModerator, isFollowing } from "@memcard/core";
+import {
+  getFollowCounts,
+  getPlayingNow,
+  hasBlocked,
+  isCommunityModerator,
+  isFollowing,
+} from "@memcard/core";
 import { avatarPresetFor } from "@memcard/core/avatars";
 import { getDb } from "@memcard/db";
 import { notFound } from "next/navigation";
 import { MatchLink } from "@/components/compare/match-link";
 import { recordPath } from "@/components/moderation/labels";
+import { LiveDot } from "@/components/playing/live-dot";
 import { Avatar } from "@/components/profile/avatar";
 import { BlockButton } from "@/components/profile/block-button";
 import { FollowButton } from "@/components/profile/follow-button";
@@ -14,6 +21,7 @@ import { ReportForm } from "@/components/ui/report-form";
 import { ShareButton } from "@/components/ui/share-button";
 import { formatDate } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
+import { timerAvailable } from "@/lib/play-timer";
 import { getViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 import { viewerMatches } from "@/lib/taste";
@@ -38,16 +46,18 @@ export default async function ProfileLayout({
   const viewer = await getViewer();
   const other = viewer && viewer.id !== profile.id ? viewer : null;
   const social = socialAvailable();
-  const [counts, network, following, followsYou, blocked, moderator, matches] = await Promise.all([
-    loadCounts(profile.id),
-    getFollowCounts(db, profile.id),
-    other ? isFollowing(db, other.id, profile.id) : Promise.resolve(false),
-    other ? isFollowing(db, profile.id, other.id) : Promise.resolve(false),
-    // Only whether the viewer blocked them: being blocked is never shown.
-    other && social ? hasBlocked(db, other.id, profile.id) : Promise.resolve(false),
-    other && social ? isCommunityModerator(db, other.id) : Promise.resolve(false),
-    viewerMatches([profile]),
-  ]);
+  const [counts, network, following, followsYou, blocked, moderator, matches, playing] =
+    await Promise.all([
+      loadCounts(profile.id),
+      getFollowCounts(db, profile.id),
+      other ? isFollowing(db, other.id, profile.id) : Promise.resolve(false),
+      other ? isFollowing(db, profile.id, other.id) : Promise.resolve(false),
+      // Only whether the viewer blocked them: being blocked is never shown.
+      other && social ? hasBlocked(db, other.id, profile.id) : Promise.resolve(false),
+      other && social ? isCommunityModerator(db, other.id) : Promise.resolve(false),
+      viewerMatches([profile]),
+      other && timerAvailable() ? getPlayingNow(db, profile.id, other.id) : Promise.resolve(null),
+    ]);
   const base = `/u/${profile.handle}`;
   // The band behind the avatar takes its colours; an uploaded picture gets the brand's.
   const [wall, floor] = avatarPresetFor(profile.image)?.background ?? ["#1f7a74", "#145550"];
@@ -126,6 +136,14 @@ export default async function ProfileLayout({
                 ) : null}
               </div>
             </div>
+            {playing ? (
+              <p className="flex items-center gap-2 text-sm font-semibold">
+                <LiveDot />
+                <Link href={`/games/${playing.slug}`} className="hover:text-signal-text">
+                  {t("playing.friendGame", { title: playing.title })}
+                </Link>
+              </p>
+            ) : null}
             {blocked ? (
               <p role="note" className="text-sm text-ink-muted">
                 {t("safety.youBlocked")}

@@ -34,6 +34,7 @@ import { FirstSteps } from "@/components/home/first-steps";
 import { WrappedStrip } from "@/components/home/wrapped-strip";
 import { ListCard } from "@/components/list/list-card";
 import { FriendsPlaying } from "@/components/people/friends-playing";
+import { PlayIcon, StartTimer } from "@/components/playing/start-timer";
 import { PlayWeekCard } from "@/components/profile/play-week";
 import { ActivityCard } from "@/components/save/activity-card";
 import { ReviewCard } from "@/components/save/review-card";
@@ -49,6 +50,7 @@ import { dailyAvailable } from "@/lib/daily-availability";
 import { goalPath, goalYearToSet, inGoalSeason } from "@/lib/goals";
 import { HOME_STRIPS, type HomeStrip } from "@/lib/home-strips";
 import { t } from "@/lib/i18n";
+import { timerAvailable, viewerTimer } from "@/lib/play-timer";
 import { refreshAccountsAfter } from "@/lib/refresh-accounts";
 import { getViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
@@ -219,6 +221,7 @@ export default async function HomePage() {
     goals,
     wrapped,
     steps,
+    timer,
   ] = await Promise.all([
     cachedHomeRows(),
     viewer ? listStatusesSince(db, viewer.id, today) : Promise.resolve(null),
@@ -241,7 +244,9 @@ export default async function HomePage() {
     viewer && !(await closed("steps", viewer.id.slice(0, 8)))
       ? getFirstSteps(db, viewer.id)
       : Promise.resolve(null),
+    viewerTimer(),
   ]);
+  const canStart = timerAvailable() && !timer;
   // What a new player has left to do, instead of rows with nothing in them.
   const starting = steps && !doneFirstSteps(steps) ? steps : null;
   const nothingYet = starting && !starting.queue && playing.length === 0 && feed.length === 0;
@@ -328,12 +333,23 @@ export default async function HomePage() {
                   {playing.map((g) => (
                     <li key={g.id} className="w-32 shrink-0 sm:w-36">
                       <GameCard game={g} />
-                      <Link
-                        href={`/log?game=${g.id}`}
-                        className="mt-2 flex min-h-9 items-center justify-center gap-1 border border-line bg-surface text-sm font-semibold transition hover:border-signal hover:text-signal-text"
-                      >
-                        + {t("home.session")}
-                      </Link>
+                      <div className="mt-2 flex gap-1.5">
+                        {canStart && !g.tracked ? (
+                          <StartTimer
+                            gameId={g.id}
+                            label={t("playing.startGame", { title: g.title })}
+                            className="grid size-9 shrink-0 place-items-center border border-line bg-surface transition hover:border-signal hover:text-signal-text"
+                          >
+                            <PlayIcon />
+                          </StartTimer>
+                        ) : null}
+                        <Link
+                          href={`/log?game=${g.id}`}
+                          className="flex min-h-9 grow items-center justify-center gap-1 border border-line bg-surface text-sm font-semibold transition hover:border-signal hover:text-signal-text"
+                        >
+                          + {t("home.session")}
+                        </Link>
+                      </div>
                     </li>
                   ))}
                 </CardScroller>

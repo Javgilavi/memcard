@@ -1,6 +1,7 @@
 import type { DbOrTx } from "@memcard/db";
 import {
   connectedAccounts,
+  games,
   libraryEntries,
   playSessions,
   playtimeSnapshots,
@@ -8,6 +9,7 @@ import {
 } from "@memcard/db/schema";
 import { and, count, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { CoreError } from "./errors.ts";
+import { outerGameId } from "./games.ts";
 import { recomputeGameStats, recomputeGameStatsFor } from "./stats.ts";
 import { takeBackSteamNews } from "./steam-friends.ts";
 
@@ -827,6 +829,26 @@ export async function applyMatchDays(
     await recomputeGameStats(tx, gameId);
     return days.length;
   });
+}
+
+/**
+ * Whether a connected account says when a player plays the game a query is about, so that nobody has
+ * to write it down.
+ */
+export const trackedGame = (userId: string) => sql<boolean>`(
+  exists (select 1 from ${playtimeSnapshots} read
+           where read.user_id = ${userId} and read.game_id = ${outerGameId})
+  or ("games"."slug" = 'league-of-legends' and exists (
+    select 1 from ${connectedAccounts} riot
+     where riot.user_id = ${userId} and riot.provider = 'riot')))`;
+
+/** Whether a connected account says when a player plays a game (trackedGame, for one). */
+export async function isTracked(db: DbOrTx, userId: string, gameId: string) {
+  const [row] = await db
+    .select({ tracked: trackedGame(userId) })
+    .from(games)
+    .where(eq(games.id, gameId));
+  return row?.tracked ?? false;
 }
 
 /** Imported total playtime per game, for showing "312 h on Steam". */

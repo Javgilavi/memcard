@@ -41,6 +41,7 @@ import { gameCount } from "@/components/list/list-card";
 import { FriendsOnGame } from "@/components/people/friends-on-game";
 import { RecommendButton } from "@/components/people/recommend-button";
 import { RecommendedBy } from "@/components/people/recommended-by";
+import { PlayIcon, StartTimer } from "@/components/playing/start-timer";
 import { SaleLine } from "@/components/sales/sale-price";
 import { LogSaveDialog } from "@/components/save/log-save-dialog";
 import { ReviewCard } from "@/components/save/review-card";
@@ -57,6 +58,7 @@ import { similarGames } from "@/lib/catalogue-cache";
 import { communityAvailable } from "@/lib/community-availability";
 import { formatDate, formatRelease, formatYear, todayIso } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
+import { canStartTimer } from "@/lib/play-timer";
 import { getViewer, reviewLock } from "@/lib/session";
 import { absoluteUrl, openGraphBase } from "@/lib/site";
 import { socialAvailable } from "@/lib/social-availability";
@@ -160,7 +162,10 @@ export default async function GamePage({ params }: Props) {
   // Said until they've played it: from then on it's their own rating that counts.
   const unplayed =
     mySaves.length === 0 && (!myStatus || myStatus === "queued" || myStatus === "wishlist");
-  const [likes, commentCounts, myLists, featuring, recommenders, sale] = social
+  const released = game.firstReleasedOn;
+  // Not out yet, as far as its date says.
+  const toCome = released !== null && released > todayIso();
+  const [likes, commentCounts, myLists, featuring, recommenders, sale, canStart] = social
     ? await Promise.all([
         getReviewLikes(
           db,
@@ -173,12 +178,10 @@ export default async function GamePage({ params }: Props) {
         listListsWithGame(db, game.id, { viewerId: viewer?.id, limit: SHELVES_SHOWN + 1 }),
         viewer && unplayed ? listRecommenders(db, viewer.id, game.id, 3) : Promise.resolve([]),
         viewer && unplayed ? getSale(db, viewer.id, game.id) : Promise.resolve(null),
+        viewer && !toCome ? canStartTimer(game.id) : Promise.resolve(false),
       ])
-    : [null, null, null, [], [], null];
+    : [null, null, null, [], [], null, false];
   const average = formatAverage(stats?.ratingAvg ?? null);
-  const released = game.firstReleasedOn;
-  // Not out yet, as far as its date says.
-  const toCome = released !== null && released > todayIso();
   const stores = storeLinksFor(game);
   const structured = {
     "@context": "https://schema.org",
@@ -299,12 +302,19 @@ export default async function GamePage({ params }: Props) {
                         : t("game.waitFor")}
                     </p>
                   ) : null}
-                  <Link
-                    href={`/log?game=${game.id}`}
-                    className="text-sm font-semibold text-signal-text hover:underline sm:col-span-2"
-                  >
-                    + {t("log.cta")}
-                  </Link>
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-semibold text-signal-text sm:col-span-2">
+                    <Link href={`/log?game=${game.id}`} className="hover:underline">
+                      + {t("log.cta")}
+                    </Link>
+                    {canStart ? (
+                      <StartTimer
+                        gameId={game.id}
+                        className="inline-flex min-h-6 items-center gap-1.5 hover:underline"
+                      >
+                        <PlayIcon className="size-3" /> {t("playing.start")}
+                      </StartTimer>
+                    ) : null}
+                  </div>
                   {myLists ? (
                     <div className="sm:col-span-2">
                       <AddToList

@@ -33,6 +33,8 @@ finish date.
   platform, a replay flag, and a review with an optional spoiler warning.
 - **Keep a play diary.** Add dated sessions to a save ("2h, finally beat Margit") and read your
   history back month by month.
+- **"I'm playing now":** on a console, start the clock when you sit down and stop it when you get up.
+  It becomes a session with its hours and your notes, and your friends see what you're at.
 - **Queue what's next**, keep a wishlist, and when you can't decide, ask **"What should I play
   next?"**: the picker suggests from your queue.
 - **Shelves:** your own lists of games, ranked or not, with a note on each; public, or for your eyes
