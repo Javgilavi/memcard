@@ -1,11 +1,19 @@
 // Loaded into the e2e server (playwright.config.ts) to answer for Steam's API, which tests never
 // call. The friends of a made-up account are those whose SteamID differs only in its last digit,
-// and the ones that end in 9 keep their list private. Nobody has any games. Every game came out an
-// hour ago.
+// and the ones that end in 9 keep their list private. Those that end in 4 or 5 have a library, with
+// nothing played, and a 5 wishes for Hades, for Celeste since later, and for something that isn't a
+// game. Everyone else's games are private. Every game came out an hour ago.
 const realFetch = globalThis.fetch;
+
+const WISHLIST = [
+  { appid: 1145360, priority: 1, date_added: 1_600_000_000 },
+  { appid: 504230, priority: 2, date_added: 1_700_000_000 },
+  { appid: 999_999_999, priority: 0, date_added: 1_650_000_000 },
+];
 
 globalThis.fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input);
+  if (url.hostname === "store.steampowered.com") return Response.json([]);
   if (url.hostname !== "api.steampowered.com") return realFetch(input, init);
   if (url.pathname.startsWith("/IStoreBrowseService/GetItems/")) {
     const { ids } = JSON.parse(url.searchParams.get("input_json"));
@@ -15,6 +23,10 @@ globalThis.fetch = async (input, init) => {
     });
   }
   const steamId = url.searchParams.get("steamid") ?? "";
+  if (url.pathname.startsWith("/IWishlistService/GetWishlist/"))
+    return Response.json({ response: steamId.endsWith("5") ? { items: WISHLIST } : {} });
+  if (url.pathname.startsWith("/IPlayerService/GetOwnedGames/") && /[45]$/.test(steamId))
+    return Response.json({ response: { game_count: 0, games: [] } });
   if (!url.pathname.startsWith("/ISteamUser/GetFriendList/"))
     return Response.json({ response: {} });
   if (steamId.endsWith("9")) return new Response("Unauthorized", { status: 401 });

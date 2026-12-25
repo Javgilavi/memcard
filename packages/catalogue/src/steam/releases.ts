@@ -17,8 +17,10 @@ const day = (seconds: number) => new Date(seconds * 1000).toISOString().slice(0,
 export function releaseOf({ release }: SteamItem): SteamRelease | null {
   if (!release) return null;
   const { steam_release_date: there, original_release_date: first } = release;
-  if (!release.is_coming_soon)
-    return there ? { out: true, on: day(first || there), at: new Date(there * 1000) } : null;
+  if (!release.is_coming_soon) {
+    const since = there || first;
+    return since ? { out: true, on: day(first || since), at: new Date(since * 1000) } : null;
+  }
   const shown = release.coming_soon_display ?? "";
   if (!there || !/^date_(full|month|quarter|year)$/.test(shown))
     return { out: false, on: null, at: null };

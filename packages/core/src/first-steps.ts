@@ -3,6 +3,7 @@ import { connectedAccounts, follows, libraryEntries, saves } from "@memcard/db/s
 import { sql } from "drizzle-orm";
 import { utcDay } from "./daily.ts";
 import { type GameSummary, getGamesInOrder } from "./games.ts";
+import { playedGames } from "./played.ts";
 import { surelyOut } from "./release-dates.ts";
 import {
   type AlikeOption,
@@ -22,7 +23,7 @@ import {
 export const ENOUGH_GAMES = 5;
 
 export interface FirstSteps {
-  /** Games they have, counted up to ENOUGH_GAMES. */
+  /** Games they've played, counted up to ENOUGH_GAMES. The ones they only want don't say much. */
   games: number;
   /** Games they've rated, up to the same. */
   rated: number;
@@ -38,9 +39,7 @@ export async function getFirstSteps(db: DbOrTx, userId: string): Promise<FirstSt
   const [steps] = await db.execute<{ [Step in keyof FirstSteps]: FirstSteps[Step] }>(sql`
     select
       (select count(*)::int from (
-        select game_id from ${libraryEntries} where user_id = ${userId}
-        union select game_id from ${saves} where user_id = ${userId}
-        limit ${ENOUGH_GAMES}) theirs) as games,
+        select game_id from ${playedGames(userId)} mine limit ${ENOUGH_GAMES}) theirs) as games,
       (select count(*)::int from (
         select distinct game_id from ${saves} where user_id = ${userId} and rating is not null
         limit ${ENOUGH_GAMES}) rated) as rated,

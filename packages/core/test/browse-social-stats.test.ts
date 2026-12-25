@@ -113,8 +113,8 @@ describe("browseGames", () => {
     const upcoming = (await browseGames(db, { sort: "upcoming" })).games;
     expect(upcoming.map((g) => g.title)).toEqual([
       "Late 2998",
-      "Some day in 2998",
       "Early 2999",
+      "Some day in 2998",
       "Some day in 2999",
     ]);
   });

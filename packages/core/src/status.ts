@@ -27,7 +27,8 @@ export async function writeStatus(
     .values({ userId, gameId, status: value })
     .onConflictDoUpdate({
       target: [libraryEntries.userId, libraryEntries.gameId],
-      set: { status: value, updatedAt: new Date() },
+      // Theirs from now on, even if it came from their Steam wishlist.
+      set: { status: value, syncedFrom: null, updatedAt: new Date() },
     });
   return value;
 }

@@ -1,24 +1,15 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { connectSteam } from "./database";
-import { audit, signUp } from "./helpers";
+import { audit, giveSteamKey, signUp } from "./helpers";
 
 const section = (page: Page) => page.locator("#steam-friends");
-
-/** Steam reads the account with the player's own key: the test site has none. */
-async function giveKey(page: Page) {
-  await page.goto("/settings");
-  await page.getByText("Private Steam profile? Use your own Web API key").click();
-  await page.getByLabel("Steam Web API key", { exact: true }).fill("0123456789ABCDEF".repeat(2));
-  await page.getByRole("button", { name: "Save key & sync" }).click();
-  await expect(page.getByText("Your Steam game details are private.").first()).toBeVisible();
-}
 
 async function playerOnSteam(browser: Browser, prefix: string, steamId: string) {
   const context = await browser.newContext();
   const page = await context.newPage();
   const handle = await signUp(page, prefix);
   await connectSteam(handle, steamId);
-  await giveKey(page);
+  await giveSteamKey(page);
   return { context, page, handle };
 }
 
@@ -34,7 +25,7 @@ test("Steam friends who both look for theirs find each other", async ({ browser,
   // The first to look finds nobody. e2e/fake-steam.cjs says who's whose friend.
   const group = `${Date.now()}`;
   await connectSteam(ana, `${group}1`);
-  await giveKey(page);
+  await giveSteamKey(page);
   await page.getByRole("link", { name: "Find your Steam friends on memcard" }).click();
   await expect(page).toHaveURL(/\/people#steam-friends$/);
   await section(page).getByRole("button", { name: "Find my Steam friends" }).click();

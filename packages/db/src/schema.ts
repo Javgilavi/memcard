@@ -529,6 +529,8 @@ export const libraryEntries = pgTable(
       .notNull()
       .references(() => games.id, { onDelete: "cascade" }),
     status: libraryStatus("status").notNull(),
+    /** Brought from their Steam wishlist. Null when the player chose the status themselves. */
+    syncedFrom: text("synced_from", { enum: ["steam"] }),
     ...timestamps,
   },
   (t) => [
@@ -1313,6 +1315,11 @@ export const connectedAccounts = pgTable(
     timeZone: text("time_zone"),
     /** Since when their Steam friends can find them here: when they looked for theirs. Null: they can't. */
     findableSince: timestamp("findable_since", { withTimezone: true }),
+    /**
+     * Their Steam wishlist is brought here, and has been up to what they added to it at this time
+     * (by Steam's clock). Null: they haven't asked for it.
+     */
+    wishlistUntil: timestamp("wishlist_until", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

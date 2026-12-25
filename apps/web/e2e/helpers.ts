@@ -39,6 +39,18 @@ export async function verifyEmail(page: Page, address: string) {
   expect(response.status()).toBe(302);
 }
 
+/**
+ * Steam reads the account with the player's own key: the test site has none. What it says of their
+ * games is the server's stand-in's (fake-steam.cjs).
+ */
+export async function giveSteamKey(page: Page, says = "Your Steam game details are private.") {
+  await page.goto("/settings");
+  await page.getByText("Private Steam profile? Use your own Web API key").click();
+  await page.getByLabel("Steam Web API key", { exact: true }).fill("0123456789ABCDEF".repeat(2));
+  await page.getByRole("button", { name: "Save key & sync" }).click();
+  await expect(page.getByText(says).first()).toBeVisible();
+}
+
 export async function openGame(page: Page, query: string, title: string) {
   await page.getByRole("combobox", { name: "Search games" }).fill(query);
   await page

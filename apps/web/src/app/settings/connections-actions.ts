@@ -9,9 +9,11 @@ import {
   isRateLimited,
   setAccountApiKey,
   setAccountTimeZone,
+  stopSteamWishlist,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import {
+  bringSteamWishlist,
   encryptSecret,
   parseRiotId,
   playerMessage,
@@ -25,15 +27,17 @@ import {
 } from "@memcard/integrations";
 import { revalidatePath } from "next/cache";
 import { type FormState, formString } from "@/lib/actions";
-import { t } from "@/lib/i18n";
+import { t, tn } from "@/lib/i18n";
 import { syncConfig } from "@/lib/integrations";
 import { requireViewer } from "@/lib/session";
 
 function describe(outcome: SyncOutcome): FormState {
   if (outcome.status === "ok") {
+    const { games, minutes, wished } = outcome;
+    const synced = t("connections.synced", { games, minutes });
     return {
       ok: true,
-      message: t("connections.synced", { games: outcome.games, minutes: outcome.minutes }),
+      message: wished ? `${synced} ${tn("connections.wishlistAdded", wished)}` : synced,
     };
   }
   if (outcome.status === "private") return { ok: false, message: t("connections.private") };
@@ -55,7 +59,7 @@ async function sync(userId: string, provider: AccountProvider) {
   const config = syncConfig();
   const outcome =
     provider === "steam"
-      ? await syncSteamAccount(getDb(), userId, config)
+      ? await syncSteamAccount(getDb(), userId, config, { wishlist: true })
       : await syncRiotAccount(getDb(), userId, config);
   revalidatePath("/", "layout");
   return describe(outcome);
@@ -79,6 +83,36 @@ export async function disconnectAccountAction(
     ok: true,
     message: t(removeImported ? "connections.disconnectedRemoved" : "connections.disconnected"),
   };
+}
+
+/** Their Steam wishlist, now and from now on (core/steam-wishlist.ts). */
+export async function bringWishlistAction(): Promise<FormState> {
+  const viewer = await requireViewer("/settings");
+  const limited = await syncLimitReached(viewer.id);
+  if (limited) return limited;
+  const outcome = await bringSteamWishlist(getDb(), viewer.id, syncConfig());
+  if (outcome.status === "error") return { ok: false, message: outcome.error };
+  if (outcome.status === "hidden") return { ok: false, message: t("connections.wishlistHidden") };
+  revalidatePath("/", "layout");
+  const { added, missing } = outcome;
+  return {
+    ok: true,
+    message: [
+      added > 0 || missing > 0
+        ? tn("connections.wishlistAdded", added)
+        : t("connections.wishlistNone"),
+      missing > 0 ? tn("connections.wishlistMissing", missing) : "",
+    ]
+      .filter(Boolean)
+      .join(" "),
+  };
+}
+
+export async function stopWishlistAction(): Promise<FormState> {
+  const viewer = await requireViewer("/settings");
+  await stopSteamWishlist(getDb(), viewer.id);
+  revalidatePath("/settings");
+  return { ok: true, message: t("connections.wishlistStopped") };
 }
 
 /** The browser's time zone, so a late night's play lands on the right day. */

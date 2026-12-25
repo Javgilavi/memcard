@@ -56,6 +56,7 @@ export * from "./sitemap.ts";
 export * from "./standing.ts";
 export * from "./stats.ts";
 export * from "./steam-friends.ts";
+export * from "./steam-wishlist.ts";
 export * from "./stores.ts";
 export * from "./studios.ts";
 export * from "./suggestions.ts";
