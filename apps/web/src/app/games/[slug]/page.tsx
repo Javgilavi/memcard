@@ -140,6 +140,46 @@ async function SimilarGames({ gameId, without }: { gameId: string; without: stri
   ) : null;
 }
 
+/** A fact about the game: a line on phones, its name over it in the narrow column of wide screens. */
+const FACT = "grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 md:block";
+
+/** Some shelves that have the game, and the way to the rest. */
+function ShelvesWithGame({
+  shelves,
+  title,
+}: {
+  shelves: Awaited<ReturnType<typeof listListsWithGame>>;
+  title: string;
+}) {
+  return (
+    <>
+      <ul className="space-y-2 text-sm">
+        {shelves.slice(0, SHELVES_SHOWN).map((list) => (
+          <li key={list.id}>
+            <Link
+              href={`/u/${encodeURIComponent(list.owner.handle)}/shelves/${list.id}`}
+              className="font-semibold break-words hover:text-signal-text hover:underline"
+            >
+              {list.title}
+            </Link>
+            <span className="block font-mono text-xs text-ink-muted">
+              {`${t("lists.by", { name: list.owner.name })} · ${gameCount(list.count)}`}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {shelves.length > SHELVES_SHOWN ? (
+        <Link
+          href={`/shelves?q=${encodeURIComponent(title)}`}
+          className="mt-2 inline-flex min-h-6 items-center text-sm font-semibold text-signal-text hover:underline"
+        >
+          {t("lists.moreWithGame")} →
+        </Link>
+      ) : null}
+    </>
+  );
+}
+
 export default async function GamePage({ params }: Props) {
   const { slug } = await params;
   const [game, viewer] = await Promise.all([loadGame(slug), getViewer()]);
@@ -262,15 +302,15 @@ export default async function GamePage({ params }: Props) {
               <div className="flex flex-wrap items-end gap-6">
                 <div>
                   <div className="font-display text-4xl font-bold">{average ?? "–"}</div>
-                  <Mono>
+                  <Mono className="block">
                     {stats?.ratingCount
                       ? tn("game.ratings", stats.ratingCount)
                       : t("game.noRatings")}
                   </Mono>
+                  <Mono className="block">{tn("game.saves", stats?.saveCount ?? 0)}</Mono>
                 </div>
                 {stats?.ratingCount ? <RatingHistogram histogram={stats.histogram} /> : null}
-                <div className="ml-auto flex flex-wrap items-center gap-3">
-                  <Mono>{tn("game.saves", stats?.saveCount ?? 0)}</Mono>
+                <div className="flex flex-wrap items-center gap-3 sm:ml-auto">
                   {viewer && social ? (
                     <RecommendButton game={{ id: game.id, title: game.title }} />
                   ) : null}
@@ -347,8 +387,10 @@ export default async function GamePage({ params }: Props) {
           </div>
         </section>
 
-        <div className="grid gap-10 md:grid-cols-[1fr_16rem]">
-          <div className="min-w-0 space-y-10">
+        {/* On wide screens the facts stand to the right of everything; on phones, after what the
+            game is about and what the player and their friends did with it. */}
+        <div className="grid gap-10 md:grid-cols-[minmax(0,1fr)_16rem] md:grid-rows-[auto_1fr]">
+          <div className="min-w-0 space-y-10 empty:hidden">
             {game.summary ? (
               <p className="prose-review">{game.summary}</p>
             ) : (
@@ -356,13 +398,6 @@ export default async function GamePage({ params }: Props) {
                 <WikipediaIntro gameId={game.id} />
               </Suspense>
             )}
-
-            {game.tags.length > 0 ? (
-              <section>
-                <SectionTitle>{t("labels.title")}</SectionTitle>
-                <GameLabels labels={game.tags} />
-              </section>
-            ) : null}
 
             {mySaves.length > 0 ? (
               <section>
@@ -388,6 +423,112 @@ export default async function GamePage({ params }: Props) {
             ) : null}
 
             <FriendsOnGame friends={friends} />
+          </div>
+
+          <aside className="min-w-0 md:col-start-2 md:row-span-2 md:row-start-1">
+            <div className="md:sr-only">
+              <SectionTitle>{t("game.details")}</SectionTitle>
+            </div>
+            <dl className="space-y-3 text-sm md:border-l md:border-line md:pl-4">
+              {released ? (
+                <div className={FACT}>
+                  <dt className="font-mono text-xs text-ink-muted">
+                    {toCome ? t("game.toCome") : t("game.released")}
+                  </dt>
+                  <dd>
+                    {toCome && !onlyYear(released) ? (
+                      // What else comes out then.
+                      <Link
+                        href={monthPath(released.slice(0, 7))}
+                        className="hover:text-signal-text hover:underline"
+                      >
+                        {formatRelease(released)}
+                      </Link>
+                    ) : (
+                      formatRelease(released)
+                    )}
+                  </dd>
+                </div>
+              ) : null}
+              {game.platforms.length > 0 ? (
+                <div className={FACT}>
+                  <dt className="font-mono text-xs text-ink-muted">{t("game.platforms")}</dt>
+                  <dd>
+                    {game.platforms.map((p, i) => (
+                      <span key={p.slug}>
+                        {i > 0 ? ", " : ""}
+                        <Link
+                          href={`/games?platform=${p.slug}`}
+                          className="hover:text-signal-text hover:underline"
+                        >
+                          {p.name}
+                        </Link>
+                      </span>
+                    ))}
+                  </dd>
+                </div>
+              ) : null}
+              {game.genres.length > 0 ? (
+                <div className={FACT}>
+                  <dt className="font-mono text-xs text-ink-muted">{t("game.genres")}</dt>
+                  <dd className="mt-1 flex flex-wrap gap-1.5">
+                    {game.genres.map((g) => (
+                      <Link
+                        key={g.slug}
+                        href={`/games?genre=${g.slug}`}
+                        className="rounded-full border border-line bg-surface px-2 py-0.5 text-xs hover:border-ink-muted"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="mr-1 inline-block size-2 rounded-full align-middle"
+                          style={{ background: genreStyle(g.slug).frame }}
+                        />
+                        {g.name}
+                      </Link>
+                    ))}
+                  </dd>
+                </div>
+              ) : null}
+              {series.length > 0 ? (
+                <div className={FACT}>
+                  <dt className="font-mono text-xs text-ink-muted">{t("game.series")}</dt>
+                  <dd>
+                    <GroupLinks base="/series" groups={series} />
+                  </dd>
+                </div>
+              ) : null}
+              {game.developers.length > 0 ? (
+                <div className={FACT}>
+                  <dt className="font-mono text-xs text-ink-muted">{t("game.developer")}</dt>
+                  <dd>
+                    <GroupLinks base="/studios" groups={game.developers} />
+                  </dd>
+                </div>
+              ) : null}
+              {game.publishers.length > 0 ? (
+                <div className={FACT}>
+                  <dt className="font-mono text-xs text-ink-muted">{t("game.publisher")}</dt>
+                  <dd>
+                    <GroupLinks base="/studios" groups={game.publishers} />
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+            {featuring.length > 0 ? (
+              <section className="mt-8 border-l border-line pl-4 max-md:hidden">
+                <h2 className="mb-2 font-mono text-xs text-ink-muted">{t("lists.featuring")}</h2>
+                <ShelvesWithGame shelves={featuring} title={game.title} />
+              </section>
+            ) : null}
+          </aside>
+
+          <div className="min-w-0 space-y-10 md:col-start-1">
+            {game.tags.length > 0 ? (
+              <section>
+                <SectionTitle>{t("labels.title")}</SectionTitle>
+                <GameLabels labels={game.tags} />
+              </section>
+            ) : null}
 
             <section>
               <SectionTitle>{t("game.reviews")}</SectionTitle>
@@ -458,123 +599,14 @@ export default async function GamePage({ params }: Props) {
                 )}
               </section>
             ) : null}
-          </div>
 
-          <aside>
-            <dl className="space-y-3 border-l border-line pl-4 text-sm">
-              {released ? (
-                <div>
-                  <dt className="font-mono text-xs text-ink-muted">
-                    {toCome ? t("game.toCome") : t("game.released")}
-                  </dt>
-                  <dd>
-                    {toCome && !onlyYear(released) ? (
-                      // What else comes out then.
-                      <Link
-                        href={monthPath(released.slice(0, 7))}
-                        className="hover:text-signal-text hover:underline"
-                      >
-                        {formatRelease(released)}
-                      </Link>
-                    ) : (
-                      formatRelease(released)
-                    )}
-                  </dd>
-                </div>
-              ) : null}
-              {game.platforms.length > 0 ? (
-                <div>
-                  <dt className="font-mono text-xs text-ink-muted">{t("game.platforms")}</dt>
-                  <dd>
-                    {game.platforms.map((p, i) => (
-                      <span key={p.slug}>
-                        {i > 0 ? ", " : ""}
-                        <Link
-                          href={`/games?platform=${p.slug}`}
-                          className="hover:text-signal-text hover:underline"
-                        >
-                          {p.name}
-                        </Link>
-                      </span>
-                    ))}
-                  </dd>
-                </div>
-              ) : null}
-              {game.genres.length > 0 ? (
-                <div>
-                  <dt className="font-mono text-xs text-ink-muted">{t("game.genres")}</dt>
-                  <dd className="mt-1 flex flex-wrap gap-1.5">
-                    {game.genres.map((g) => (
-                      <Link
-                        key={g.slug}
-                        href={`/games?genre=${g.slug}`}
-                        className="rounded-full border border-line bg-surface px-2 py-0.5 text-xs hover:border-ink-muted"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="mr-1 inline-block size-2 rounded-full align-middle"
-                          style={{ background: genreStyle(g.slug).frame }}
-                        />
-                        {g.name}
-                      </Link>
-                    ))}
-                  </dd>
-                </div>
-              ) : null}
-              {series.length > 0 ? (
-                <div>
-                  <dt className="font-mono text-xs text-ink-muted">{t("game.series")}</dt>
-                  <dd>
-                    <GroupLinks base="/series" groups={series} />
-                  </dd>
-                </div>
-              ) : null}
-              {game.developers.length > 0 ? (
-                <div>
-                  <dt className="font-mono text-xs text-ink-muted">{t("game.developer")}</dt>
-                  <dd>
-                    <GroupLinks base="/studios" groups={game.developers} />
-                  </dd>
-                </div>
-              ) : null}
-              {game.publishers.length > 0 ? (
-                <div>
-                  <dt className="font-mono text-xs text-ink-muted">{t("game.publisher")}</dt>
-                  <dd>
-                    <GroupLinks base="/studios" groups={game.publishers} />
-                  </dd>
-                </div>
-              ) : null}
-            </dl>
             {featuring.length > 0 ? (
-              <section className="mt-8 border-l border-line pl-4">
-                <h2 className="mb-2 font-mono text-xs text-ink-muted">{t("lists.featuring")}</h2>
-                <ul className="space-y-2 text-sm">
-                  {featuring.slice(0, SHELVES_SHOWN).map((list) => (
-                    <li key={list.id}>
-                      <Link
-                        href={`/u/${encodeURIComponent(list.owner.handle)}/shelves/${list.id}`}
-                        className="font-semibold break-words hover:text-signal-text hover:underline"
-                      >
-                        {list.title}
-                      </Link>
-                      <span className="block font-mono text-xs text-ink-muted">
-                        {`${t("lists.by", { name: list.owner.name })} · ${gameCount(list.count)}`}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                {featuring.length > SHELVES_SHOWN ? (
-                  <Link
-                    href={`/shelves?q=${encodeURIComponent(game.title)}`}
-                    className="mt-2 inline-flex min-h-6 items-center text-sm font-semibold text-signal-text hover:underline"
-                  >
-                    {t("lists.moreWithGame")} →
-                  </Link>
-                ) : null}
+              <section className="md:hidden">
+                <SectionTitle>{t("lists.featuring")}</SectionTitle>
+                <ShelvesWithGame shelves={featuring} title={game.title} />
               </section>
             ) : null}
-          </aside>
+          </div>
         </div>
 
         {game.related.length > 0 ? (

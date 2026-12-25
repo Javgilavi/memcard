@@ -109,7 +109,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
               </Link>
             ) : null}
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
             <FilterSelect
               label={t("browse.platform")}
               allLabel={t("browse.allPlatforms")}

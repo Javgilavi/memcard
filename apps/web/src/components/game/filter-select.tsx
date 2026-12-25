@@ -34,7 +34,8 @@ export function FilterSelect({
     ));
   return (
     <label className="flex items-center gap-2 text-sm">
-      <span className="font-semibold">{label}</span>
+      {/* On a phone two of these share a line, and "All platforms" says enough. */}
+      <span className="font-semibold max-sm:sr-only">{label}</span>
       <select
         value={current}
         onChange={(e) =>
@@ -43,7 +44,7 @@ export function FilterSelect({
             transitionTypes: TAB_TRANSITION,
           })
         }
-        className="max-w-48 rounded-sm border border-line bg-surface px-2 py-1.5 text-ink"
+        className="w-full min-w-0 rounded-sm border border-line bg-surface px-2 py-1.5 text-ink sm:max-w-48"
       >
         <option value="">{allLabel}</option>
         {groups.map((g) =>

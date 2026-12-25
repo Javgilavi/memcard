@@ -1,6 +1,7 @@
 import type { DbOrTx } from "@memcard/db";
 import { follows, games, reviews, saves, users } from "@memcard/db/schema";
 import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
+import { utcDay } from "./daily.ts";
 import { isGoty, primaryGenreSlug } from "./games.ts";
 import { notBlocked, reviewShown, type SafetyOptions } from "./safety.ts";
 
@@ -63,3 +64,25 @@ export async function listFeed(
 }
 
 export type FeedItem = Awaited<ReturnType<typeof listFeed>>[number];
+
+/**
+ * The feed with what a player logged on one day put together, where the newest of it was: an
+ * evening of filling in a diary mustn't bury what everyone else did. What has a review stays by
+ * itself, to be read. A group of one is an entry like any other.
+ */
+export function groupFeed(items: FeedItem[]): FeedItem[][] {
+  const groups: FeedItem[][] = [];
+  const ofTheDay = new Map<string, FeedItem[]>();
+  for (const item of items) {
+    const key = `${item.author.id} ${utcDay(item.createdAt)}`;
+    const group = item.review ? undefined : ofTheDay.get(key);
+    if (group) {
+      group.push(item);
+      continue;
+    }
+    const started = [item];
+    groups.push(started);
+    if (!item.review) ofTheDay.set(key, started);
+  }
+  return groups;
+}

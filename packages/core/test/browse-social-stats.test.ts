@@ -1,5 +1,6 @@
-import { gameGenres, gameLinks, gamePlatforms, genres, platforms } from "@memcard/db/schema";
+import { gameGenres, gameLinks, gamePlatforms, genres, platforms, saves } from "@memcard/db/schema";
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   AVATAR_PRESETS,
@@ -13,6 +14,7 @@ import {
   getGameBySlug,
   getUserCounts,
   getUserStats,
+  groupFeed,
   isFollowing,
   isOwnUploadedAvatar,
   listBrowseFilters,
@@ -226,6 +228,40 @@ describe("follows and feed", () => {
     // The save a page ended on is gone: start again instead of ending early.
     expect(await listFeed(db, me.id, { after: crypto.randomUUID() })).toHaveLength(2);
   });
+
+  it("puts what someone logged on one day together, and leaves reviews to be read", async () => {
+    const me = await insertUser(db);
+    const ana = await insertUser(db, { handle: "ana" });
+    const ben = await insertUser(db, { handle: "ben" });
+    for (const friend of [ana, ben]) await follow(db, me.id, friend.id);
+    const logged = async (who: typeof ana, title: string, at: string, review?: string) => {
+      const game = await insertGame(db, { title });
+      const save = await logSave(db, who.id, {
+        gameId: game.id,
+        review: review ? { body: review } : undefined,
+      });
+      await db
+        .update(saves)
+        .set({ createdAt: new Date(at) })
+        .where(eq(saves.id, save.id));
+    };
+    expect(groupFeed(await listFeed(db, me.id))).toEqual([]);
+    await logged(ana, "Before midnight", "2026-03-01T23:59:00Z");
+    await logged(ana, "First", "2026-03-02T00:01:00Z");
+    await logged(ben, "Ben's", "2026-03-02T09:00:00Z");
+    await logged(ana, "Reviewed", "2026-03-02T10:00:00Z", "Worth it.");
+    await logged(ana, "Second", "2026-03-02T11:00:00Z");
+    await logged(ben, "Ben's other", "2026-03-02T12:00:00Z");
+    await logged(ana, "Third", "2026-03-02T13:00:00Z");
+
+    const groups = groupFeed(await listFeed(db, me.id));
+    expect(groups.map((items) => items.map(({ game }) => game.title))).toEqual([
+      ["Third", "Second", "First"],
+      ["Ben's other", "Ben's"],
+      ["Reviewed"],
+      ["Before midnight"],
+    ]);
+  });
 });
 
 describe("avatars", () => {
@@ -356,7 +392,6 @@ describe("getUserStats", () => {
 describe("genre colours and awards on cards", () => {
   it("returns the main genre and award year, and filters by label", async () => {
     const { tags, gameTags, games: gamesTable } = await import("@memcard/db/schema");
-    const { eq } = await import("drizzle-orm");
     const winner = await insertGame(db, { title: "Winner", popularity: 10 });
     const other = await insertGame(db, { title: "Other", popularity: 5 });
     await tag(winner.id, "role-playing-rpg");

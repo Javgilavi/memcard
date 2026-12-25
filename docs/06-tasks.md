@@ -68,7 +68,7 @@ Tasks tagged `BOTH` need a decision or a pairing session.
 ## R2 — Closed beta
 
 - [x] B1 · Follows and activity table; write activities from core — M · `DATA` — *v0.1: follows done; the feed reads saves directly, no separate activities table yet.*
-- [x] B2 · Feed page with cursor pagination — M · `UI` — *v0.1: on the home page; the home page shows the latest 6, `/feed` has everything, page by page.*
+- [x] B2 · Feed page with cursor pagination — M · `UI` — *v0.1: on the home page; the home page shows the latest, `/feed` has everything, page by page. What a friend logs on one day is one entry (`groupFeed`), except their reviews.*
 - [x] B3 · Likes on reviews — S · `BOTH` — *On game pages, the home page and each review; the author gets a notification.*
 - [x] B4 · Shelves: create, reorder, notes, visibility — L · `BOTH` — *Public or private; other players' shelves are listed, sorted and searched on `/shelves`.*
 - [x] B5 · Steam link (OpenID) and owned-games import with playtime — L · `DATA` — *v0.1: plus playtime-delta sessions every hour, private profiles via the user's own key, and League of Legends via the Riot API. Untested against live Steam/Riot until keys are added.*

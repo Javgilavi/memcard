@@ -36,7 +36,7 @@ export function GameLabels({ labels }: { labels: Label[] }) {
   })).filter((g) => g.items.length > 0);
   if (groups.length === 0) return null;
   return (
-    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[8rem_1fr]">
+    <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-3 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-x-6">
       {groups.map((group) => (
         <div key={group.category} className="contents">
           <dt className="pt-1 font-mono text-xs text-ink-muted">{t(group.title)}</dt>

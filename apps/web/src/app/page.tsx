@@ -7,6 +7,7 @@ import {
   getPlayWeek,
   getReviewLikes,
   getYearSummary,
+  groupFeed,
   listAwaitedReleases,
   listCommunityThreads,
   listFeed,
@@ -37,7 +38,7 @@ import { ListCard } from "@/components/list/list-card";
 import { FriendsPlaying } from "@/components/people/friends-playing";
 import { PlayIcon, StartTimer } from "@/components/playing/start-timer";
 import { PlayWeekCard } from "@/components/profile/play-week";
-import { ActivityCard } from "@/components/save/activity-card";
+import { ActivityGroup } from "@/components/save/activity-card";
 import { ReviewCard } from "@/components/save/review-card";
 import { ReviewLike } from "@/components/save/review-like";
 import { CardScroller } from "@/components/ui/card-scroller";
@@ -62,6 +63,15 @@ export const metadata: Metadata = {
   description: t("home.metaDescription"),
   alternates: { canonical: "/" },
 };
+
+/** Entries from friends: more on wide screens, where they stand next to the player's own games. */
+const NEWS = 4;
+const NEWS_WIDE = 6;
+
+/** A list whose cards stand in a row that scrolls sideways on phones, and in a grid on the rest. */
+const SWIPED =
+  "max-sm:-mx-4 max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-4 max-sm:px-4 max-sm:[scrollbar-width:none] sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0";
+const SWIPED_CARD = "max-sm:w-[82%] max-sm:shrink-0 max-sm:snap-start";
 
 /** A titled, scrollable row of cards; the first few load immediately. */
 function CardRow({ title, games, href }: { title: string; games: GameSummary[]; href?: string }) {
@@ -171,9 +181,9 @@ function Reviews({
   return (
     <section>
       <SectionTitle>{t("home.newReviews")}</SectionTitle>
-      <ul className="grid gap-4 md:grid-cols-2">
+      <CardScroller className={SWIPED}>
         {reviews.map((r) => (
-          <li key={r.saveId}>
+          <li key={r.saveId} className={SWIPED_CARD}>
             <ReviewCard
               review={r}
               showGame
@@ -190,7 +200,7 @@ function Reviews({
             />
           </li>
         ))}
-      </ul>
+      </CardScroller>
     </section>
   );
 }
@@ -227,7 +237,8 @@ export default async function HomePage() {
     // A signed-in player sees fewer, and only other players'.
     safety ? listRecentShelves(db, viewer ? 3 : 6, viewer?.id) : Promise.resolve([]),
     viewer ? listGamesToLog(db, viewer.id, 8) : Promise.resolve([]),
-    viewer ? listFeed(db, viewer.id, { limit: 6, safety }) : Promise.resolve([]),
+    // Many more than are shown: what a friend logged on one day is one entry.
+    viewer ? listFeed(db, viewer.id, { limit: 60, safety }) : Promise.resolve([]),
     communityAvailable()
       ? listCommunityThreads(db, { limit: 3, viewerId: viewer?.id })
       : Promise.resolve(null),
@@ -247,7 +258,8 @@ export default async function HomePage() {
   const canStart = timerAvailable() && !timer;
   // What a new player has left to do, instead of rows with nothing in them.
   const starting = steps && !doneFirstSteps(steps) ? steps : null;
-  const nothingYet = starting && !starting.queue && playing.length === 0 && feed.length === 0;
+  const nothingYet =
+    starting && !starting.queue && !week?.sessions && playing.length === 0 && feed.length === 0;
   const goal = goals.find(({ year }) => year === Number(today.slice(0, 4)));
   // Around New Year, the year that ends, for whoever has something to look back on.
   const showWrapped = wrapped !== null && wrapped.games >= WRAPPED_FROM;
@@ -298,61 +310,64 @@ export default async function HomePage() {
         {nothingYet ? null : viewer ? (
           // Side by side on wide screens: what you're playing, and what friends are.
           <div className="grid gap-9 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-10">
-            <section>
-              <SectionTitle
-                action={
-                  <Link
-                    href="/next"
-                    className="inline-flex min-h-6 items-center text-sm text-ink-muted hover:text-ink"
-                  >
-                    {t("picker.link")} →
-                  </Link>
-                }
-              >
-                {t("home.nowPlaying")}
-              </SectionTitle>
-              {playing.length === 0 ? (
-                <EmptyState
-                  title={t("home.nowPlayingEmptyTitle")}
-                  body={t("home.nowPlayingEmpty")}
+            <div className="space-y-9">
+              <section>
+                <SectionTitle
                   action={
-                    <div className="flex flex-wrap justify-center gap-3">
-                      <Link href="/log" className={buttonClass("primary")}>
-                        {t("log.cta")}
-                      </Link>
-                      <Link href="/games" className={buttonClass("secondary")}>
-                        {t("home.heroBrowse")}
-                      </Link>
-                    </div>
+                    <Link
+                      href="/next"
+                      className="inline-flex min-h-6 items-center text-sm text-ink-muted hover:text-ink"
+                    >
+                      {t("picker.link")} →
+                    </Link>
                   }
-                />
-              ) : (
-                <CardScroller>
-                  {playing.map((g) => (
-                    <li key={g.id} className="w-32 shrink-0 sm:w-36">
-                      <GameCard game={g} />
-                      <div className="mt-2 flex gap-1.5">
-                        {canStart && !g.tracked ? (
-                          <StartTimer
-                            gameId={g.id}
-                            label={t("playing.startGame", { title: g.title })}
-                            className="grid size-9 shrink-0 place-items-center border border-line bg-surface transition hover:border-signal hover:text-signal-text"
-                          >
-                            <PlayIcon />
-                          </StartTimer>
-                        ) : null}
-                        <Link
-                          href={`/log?game=${g.id}`}
-                          className="flex min-h-9 grow items-center justify-center gap-1 border border-line bg-surface text-sm font-semibold transition hover:border-signal hover:text-signal-text"
-                        >
-                          + {t("home.session")}
+                >
+                  {t("home.nowPlaying")}
+                </SectionTitle>
+                {playing.length === 0 ? (
+                  <EmptyState
+                    title={t("home.nowPlayingEmptyTitle")}
+                    body={t("home.nowPlayingEmpty")}
+                    action={
+                      <div className="flex flex-wrap justify-center gap-3">
+                        <Link href="/log" className={buttonClass("primary")}>
+                          {t("log.cta")}
+                        </Link>
+                        <Link href="/games" className={buttonClass("secondary")}>
+                          {t("home.heroBrowse")}
                         </Link>
                       </div>
-                    </li>
-                  ))}
-                </CardScroller>
-              )}
-            </section>
+                    }
+                  />
+                ) : (
+                  <CardScroller>
+                    {playing.map((g) => (
+                      <li key={g.id} className="w-32 shrink-0 sm:w-36">
+                        <GameCard game={g} />
+                        <div className="mt-2 flex gap-1.5">
+                          {canStart && !g.tracked ? (
+                            <StartTimer
+                              gameId={g.id}
+                              label={t("playing.startGame", { title: g.title })}
+                              className="grid size-9 shrink-0 place-items-center border border-line bg-surface transition hover:border-signal hover:text-signal-text"
+                            >
+                              <PlayIcon />
+                            </StartTimer>
+                          ) : null}
+                          <Link
+                            href={`/log?game=${g.id}`}
+                            className="flex min-h-9 grow items-center justify-center gap-1 border border-line bg-surface text-sm font-semibold transition hover:border-signal hover:text-signal-text"
+                          >
+                            + {t("home.session")}
+                          </Link>
+                        </div>
+                      </li>
+                    ))}
+                  </CardScroller>
+                )}
+              </section>
+              {week ? <PlayWeekCard week={week} handle={viewer.handle} /> : null}
+            </div>
 
             <section>
               <SectionTitle
@@ -370,12 +385,14 @@ export default async function HomePage() {
               {feed.length === 0 ? (
                 <p className="text-ink-muted">{t("feed.empty")}</p>
               ) : (
-                <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-1">
-                  {feed.map((item) => (
-                    <li key={item.saveId}>
-                      <ActivityCard item={item} />
-                    </li>
-                  ))}
+                <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-1">
+                  {groupFeed(feed)
+                    .slice(0, NEWS_WIDE)
+                    .map((items, i) => (
+                      <li key={items[0]?.saveId} className={i < NEWS ? "" : "max-lg:hidden"}>
+                        <ActivityGroup items={items} covers={5} />
+                      </li>
+                    ))}
                 </ul>
               )}
             </section>
@@ -383,8 +400,6 @@ export default async function HomePage() {
         ) : (
           <Hero covers={popular.games} />
         )}
-
-        {viewer && week ? <PlayWeekCard week={week} handle={viewer.handle} /> : null}
 
         {friends.length > 0 ? (
           <section>
@@ -394,7 +409,7 @@ export default async function HomePage() {
                   href="/together"
                   className="text-sm font-semibold text-signal-text hover:underline"
                 >
-                  {t("together.title")} →
+                  {t("together.link")} →
                 </Link>
               }
             >
@@ -427,9 +442,9 @@ export default async function HomePage() {
             >
               {t("home.shelves")}
             </SectionTitle>
-            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <CardScroller className={`${SWIPED} lg:grid-cols-3`}>
               {shelves.map((shelf) => (
-                <li key={shelf.id}>
+                <li key={shelf.id} className={SWIPED_CARD}>
                   <ListCard
                     list={shelf}
                     owner={shelf.owner}
@@ -437,7 +452,7 @@ export default async function HomePage() {
                   />
                 </li>
               ))}
-            </ul>
+            </CardScroller>
           </section>
         ) : null}
         {discussions ? (
@@ -479,7 +494,10 @@ export default async function HomePage() {
             ))}
           </GameRow>
         ) : null}
-        <CardRow title={t("home.topRated")} games={topRated} href="/games?sort=rating" />
+        {/* Whoever has games picked for them has better ideas above. */}
+        {picked.length > 0 ? null : (
+          <CardRow title={t("home.topRated")} games={topRated} href="/games?sort=rating" />
+        )}
 
         {viewer ? <Reviews reviews={reviews} likes={likes} viewer={viewer} /> : <Pitch />}
       </div>

@@ -35,7 +35,7 @@ export function PlayWeekCard({ week, handle }: { week: PlayWeek; handle: string 
       >
         {t("week.title")}
       </SectionTitle>
-      <div className="grid gap-6 border border-line bg-surface p-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:p-5 lg:grid-cols-[auto_18rem_minmax(0,1fr)] lg:gap-10">
+      <div className="grid gap-x-10 gap-y-5 border border-line bg-surface p-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:p-5">
         <div>
           <p className="font-display text-4xl font-bold">
             {week.minutes > 0 ? formatMinutes(week.minutes) : tn("week.count", week.sessions)}
@@ -45,7 +45,7 @@ export function PlayWeekCard({ week, handle }: { week: PlayWeek; handle: string 
           </p>
           {versus ? <p className="mt-1 text-sm">{versus}</p> : null}
         </div>
-        <ol className="flex h-28 items-stretch gap-2">
+        <ol className="flex h-24 items-stretch gap-2">
           {week.days.map((d, i) => (
             <li
               key={d.day}
@@ -79,7 +79,7 @@ export function PlayWeekCard({ week, handle }: { week: PlayWeek; handle: string 
             </li>
           ))}
         </ol>
-        <ul className="flex flex-wrap gap-x-6 gap-y-3 sm:col-span-2 lg:col-span-1">
+        <ul className="flex flex-wrap gap-x-6 gap-y-3 sm:col-span-2">
           {week.games.map((game) => (
             <li key={game.id} className="flex items-center gap-3">
               <GameCard game={game} size="sm" link={false} />
