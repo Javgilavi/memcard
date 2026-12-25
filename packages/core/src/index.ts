@@ -16,6 +16,7 @@ export * from "./connected-apps.ts";
 export * from "./daily.ts";
 export * from "./decisions.ts";
 export * from "./digest.ts";
+export * from "./discord.ts";
 export * from "./email-change.ts";
 export * from "./email-verification.ts";
 export * from "./errors.ts";

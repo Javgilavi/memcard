@@ -1,5 +1,6 @@
 import {
   friendsPlaying,
+  getDiscordChannel,
   listConnectedAccounts,
   type PersonSuggestion,
   searchPeople,
@@ -16,6 +17,7 @@ import Link from "@/components/ui/link";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { ShareButton } from "@/components/ui/share-button";
 import { PageTransition } from "@/components/ui/transitions";
+import { discordAvailable } from "@/lib/discord";
 import { t } from "@/lib/i18n";
 import { firstValues } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
@@ -48,11 +50,13 @@ export default async function PeoplePage({
   const db = getDb();
   const viewer = await getViewer();
   const safety = socialAvailable();
-  const [found, playing, suggested, accounts] = await Promise.all([
+  const offerDiscord = viewer && discordAvailable();
+  const [found, playing, suggested, accounts, discord] = await Promise.all([
     query ? searchPeople(db, query, { viewerId: viewer?.id, safety }) : Promise.resolve([]),
     viewer ? friendsPlaying(db, viewer.id, { limit: 24, safety }) : Promise.resolve([]),
     viewer ? suggestPeople(db, viewer.id, { limit: 12, safety }) : Promise.resolve([]),
     viewer && safety ? listConnectedAccounts(db, viewer.id) : Promise.resolve([]),
+    offerDiscord ? getDiscordChannel(db, viewer.id) : null,
   ]);
   const steam = accounts.find((account) => account.provider === "steam");
   const matches = await viewerMatches([...found, ...suggested]);
@@ -127,6 +131,16 @@ export default async function PeoplePage({
               <div>
                 <h2 className="text-xl font-bold">{t("people.inviteTitle")}</h2>
                 <p className="mt-1 max-w-xl text-ink-muted">{t("people.inviteBody")}</p>
+                {offerDiscord && !discord ? (
+                  <p className="mt-2 text-sm">
+                    <Link
+                      href="/settings/connections#discord"
+                      className="font-semibold text-signal-text hover:underline"
+                    >
+                      {t("people.inviteDiscord")}
+                    </Link>
+                  </p>
+                ) : null}
               </div>
               <div className="flex shrink-0 flex-wrap gap-3">
                 <ShareButton

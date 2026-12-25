@@ -14,6 +14,7 @@ import { getDb } from "@memcard/db";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { loadAgentGame } from "./agent-views";
+import { tellDiscordAfter } from "./discord";
 import { absoluteUrl, siteOrigin } from "./site";
 import { socialAvailable } from "./social-availability";
 import { becauseOf, pickedFor } from "./suggestions";
@@ -254,7 +255,7 @@ function registerPersonalTools(server: McpServer, viewer: AssistantViewer) {
     {
       title: "Log a play",
       description:
-        "Adds a game to the signed-in player's diary, as they would on memcard: how it went, an optional rating out of 5 (in halves) and an optional review. Only log what the player asked for.",
+        "Adds a game to the signed-in player's diary, as they would on memcard: how it went, an optional rating out of 5 (in halves) and an optional review. Only log what the player asked for. It's public there and, if they connected a Discord channel, posted in it.",
       inputSchema: z.object({
         slug: words(200).describe("The game's slug, from search_games"),
         status: z.enum(PLAY_STATUSES).optional().describe("How it went (default finished)"),
@@ -287,6 +288,7 @@ function registerPersonalTools(server: McpServer, viewer: AssistantViewer) {
         review: review ? { body: review, hasSpoilers: has_spoilers ?? false } : null,
       });
       clearCopies({ gameId: game.id });
+      tellDiscordAfter(userId, save.news);
       const url = absoluteUrl(`/saves/${save.id}`);
       const rated = rating === undefined ? "" : `, rated ${rating} / 5`;
       return {

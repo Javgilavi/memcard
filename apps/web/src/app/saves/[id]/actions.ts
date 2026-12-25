@@ -26,6 +26,7 @@ import {
   toFormState,
   toReportState,
 } from "@/lib/actions";
+import { tellDiscordAfter } from "@/lib/discord";
 import { t } from "@/lib/i18n";
 import { pushNewsAfter } from "@/lib/push";
 import { getViewer, requireViewer } from "@/lib/session";
@@ -39,7 +40,9 @@ export async function updateSaveAction(
 ): Promise<FormState> {
   const viewer = await requireViewer();
   const state = await toFormState(async () => {
-    clearReviewCopies(await updateSave(getDb(), viewer.id, saveId, saveFieldsFromForm(data)));
+    const save = await updateSave(getDb(), viewer.id, saveId, saveFieldsFromForm(data));
+    clearReviewCopies(save);
+    tellDiscordAfter(viewer.id, save.news);
   });
   if (!state?.ok) return state;
   redirect(`/saves/${saveId}`);

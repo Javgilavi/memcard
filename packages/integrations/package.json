@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./crypto": "./src/crypto.ts",
+    "./discord": "./src/discord.ts",
     "./email": "./src/email.ts",
     "./push-keys": "./src/push-keys.ts",
     "./web-push": "./src/web-push.ts"

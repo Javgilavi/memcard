@@ -49,7 +49,16 @@ export async function countEmailsTo(address: string, subject?: string) {
   return (await emailsTo(address, subject)).length;
 }
 
-/** The last file the site gave to Vercel's storage (e2e/fake-storage.cjs), in base64. */
+/** What the site posted in Discord through a webhook (e2e/fake-services.cjs), the oldest first. */
+export async function discordPosts(webhook: string) {
+  const all: {
+    webhook: string;
+    message: { allowed_mentions: unknown; embeds: Record<string, unknown>[] };
+  }[] = await readOutbox(join(outboxDir(), "discord"));
+  return all.filter((sent) => sent.webhook === webhook).map((sent) => sent.message);
+}
+
+/** The last file the site gave to Vercel's storage, in base64. */
 export async function latestKept() {
   const all: { pathname: string; headers: Record<string, string>; data: string }[] =
     await readOutbox(join(outboxDir(), "storage"));

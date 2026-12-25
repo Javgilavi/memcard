@@ -1,10 +1,12 @@
-import { listConnectedAccounts, listConnectedApps } from "@memcard/core";
+import { getDiscordChannel, listConnectedAccounts, listConnectedApps } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { ConnectedAccounts } from "@/components/profile/connected-accounts";
+import { DiscordChannel } from "@/components/profile/discord-channel";
 import Link from "@/components/ui/link";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
+import { discordAvailable } from "@/lib/discord";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { integrationsAvailable } from "@/lib/integrations";
@@ -14,8 +16,10 @@ import { countViewerToRate } from "@/lib/to-rate";
 import { disconnectAssistantAction } from "../../assistant-actions";
 import {
   bringWishlistAction,
+  connectDiscordAction,
   connectRiotAction,
   disconnectAccountAction,
+  disconnectDiscordAction,
   rememberTimeZoneAction,
   removeSteamKeyAction,
   saveSteamKeyAction,
@@ -27,18 +31,19 @@ export const metadata: Metadata = {
   title: `${t("settings.tabs.connections")} · ${t("settings.title")}`,
 };
 
-/** What fills the diary by itself, and who else may read it: accounts, a file, assistants. */
+/** What fills the diary by itself, and where it goes: accounts, a file, Discord, assistants. */
 export default async function ConnectionsPage({
   searchParams,
 }: {
   searchParams: Promise<{ steam?: string }>;
 }) {
   const viewer = await requireViewer("/settings/connections");
-  const [accounts, assistants, toRate, { steam }] = await Promise.all([
+  const [accounts, assistants, toRate, { steam }, discord] = await Promise.all([
     listConnectedAccounts(getDb(), viewer.id),
     listConnectedApps(getDb(), viewer.id),
     countViewerToRate(viewer.id),
     searchParams.then(firstValues),
+    discordAvailable() ? getDiscordChannel(getDb(), viewer.id) : null,
   ]);
   return (
     <PageTransition>
@@ -69,6 +74,16 @@ export default async function ConnectionsPage({
             {t("import.open")}
           </Link>
         </section>
+        {discordAvailable() ? (
+          <section id="discord" className="space-y-4">
+            <SectionTitle>{t("discord.title")}</SectionTitle>
+            <DiscordChannel
+              channel={discord}
+              connect={connectDiscordAction}
+              disconnect={disconnectDiscordAction}
+            />
+          </section>
+        ) : null}
         <section id="assistants" className="space-y-4">
           <SectionTitle>{t("settings.assistantsTitle")}</SectionTitle>
           <p className="text-sm text-ink-muted">{t("settings.assistantsHint")}</p>

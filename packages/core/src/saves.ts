@@ -19,6 +19,20 @@ import {
   sessionInputSchema,
 } from "./validation.ts";
 
+/** What a change to the diary says to the player's friends (discord.ts), if anything. */
+export interface DiaryNews {
+  saveId: string;
+  /** They've just finished the game. */
+  finished: boolean;
+  /** They've written its review. */
+  reviewed: boolean;
+}
+
+const NEWS_DAYS = 7;
+/** Finishing a game is news for a week. Someone filling in their diary of 2019 tells nobody. */
+const isRecent = (day: string) =>
+  day >= new Date(Date.now() - NEWS_DAYS * 86_400_000).toISOString().slice(0, 10);
+
 /**
  * Logs a playthrough: the save, its optional review, and the user's status
  * for the game, in one transaction.
@@ -50,7 +64,12 @@ export async function logSave(db: DbOrTx, userId: string, input: SaveInput) {
     }
     await writeStatus(tx, userId, data.gameId, data.status);
     await recomputeGameStats(tx, data.gameId);
-    return save;
+    const news: DiaryNews = {
+      saveId: save.id,
+      finished: data.status === "finished" && !!data.finishedOn && isRecent(data.finishedOn),
+      reviewed: !!data.review,
+    };
+    return { id: save.id, news };
   });
 }
 
@@ -66,6 +85,7 @@ export async function updateSave(db: DbOrTx, userId: string, saveId: string, inp
   await assertWithinLimit(db, userId, "save");
   return db.transaction(async (tx) => {
     const save = await getOwnedSave(tx, userId, saveId);
+    let reviewed = false;
     if (data.review) {
       // The form sends the review along with every change: only new words ask for permission.
       const [was] = await tx
@@ -74,6 +94,7 @@ export async function updateSave(db: DbOrTx, userId: string, saveId: string, inp
         .where(eq(reviews.saveId, saveId));
       if (was?.body !== data.review.body || was.hasSpoilers !== data.review.hasSpoilers)
         await assertCanPostPublicly(tx, userId);
+      reviewed = !was;
     }
     const next = {
       platformId: data.platformId === undefined ? save.platformId : data.platformId,
@@ -114,7 +135,13 @@ export async function updateSave(db: DbOrTx, userId: string, saveId: string, inp
     }
     if (data.status) await writeStatus(tx, userId, save.gameId, data.status);
     await recomputeGameStats(tx, save.gameId);
-    return { gameId: save.gameId };
+    const finished =
+      (data.status ?? "finished") === "finished" &&
+      !save.finishedOn &&
+      !!next.finishedOn &&
+      isRecent(next.finishedOn);
+    const news: DiaryNews = { saveId, finished, reviewed };
+    return { gameId: save.gameId, news };
   });
 }
 
