@@ -34,6 +34,20 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-25-sales",
+    date: "2026-12-25",
+    title: "Your wishlist, on sale",
+    lines: [
+      "See which games on your wishlist are cheaper on Steam right now, with your country's prices and until when.",
+      "From then on we look every day, and tell you about the new ones in one notification, on your phone too.",
+      "It's off until you ask for it, on your wishlist or in Settings.",
+    ],
+    links: [
+      { label: "Your wishlist", href: "me:/queue?status=wishlist" },
+      { label: "Settings", href: "/settings#sales" },
+    ],
+  },
+  {
     id: "2026-12-25-series",
     date: "2026-12-25",
     title: "Every game of a series, in order",

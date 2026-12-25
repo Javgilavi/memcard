@@ -31,13 +31,14 @@ import {
 } from "./notices.ts";
 import type { RecommendationReason } from "./recommendations.ts";
 import { shelfShown } from "./safety.ts";
+import { listSaleNews, unreadSales } from "./sales.ts";
 
 /**
  * A player's inbox: likes and comments on their reviews and shelves, answers
  * where they commented (what moderators hid: left out), new followers,
  * friends from Steam who are here now, games people recommend and who played
  * the ones they recommended, games they waited for that came out
- * (core/releases.ts), what moderators decided about them and
+ * (core/releases.ts) or are on sale (core/sales.ts), what moderators decided about them and
  * why (unread again when they answer an appeal or take it back) or about what
  * they reported (unread again when that's taken back), and, where the
  * community is on, replies in threads they follow (hidden by moderators: left
@@ -75,7 +76,7 @@ export async function notifyMany(db: DbOrTx, events: NewsEvent[]) {
  * Kinds this version knows how to show (one added later, or seen by an older
  * deployment sharing the database, is left out rather than misread), and not
  * about comments, reviews or shelves moderators hid, or shelves that are private now. Needs
- * review_comments, reviews and lists left-joined.
+ * review_comments, reviews and lists left-joined. Sales go apart: one for many games.
  */
 const KINDS: Kind[] = [
   "review_like",
@@ -128,6 +129,8 @@ interface Actor {
   image: string | null;
 }
 
+type SaleNews = Awaited<ReturnType<typeof listSaleNews>>[number];
+
 export type InboxItem = { id: string; createdAt: Date; read: boolean } & (
   | {
       kind: "review_like" | "review_comment" | "comment_reply";
@@ -155,6 +158,14 @@ export type InboxItem = { id: string; createdAt: Date; read: boolean } & (
         GameSummary,
         "slug" | "title" | "coverUrl" | "firstReleasedOn" | "primaryGenre" | "goty"
       >;
+    }
+  | {
+      /** Games on their wishlist are on sale: a few of them, and how many there are. */
+      kind: "sale";
+      games: SaleNews["games"];
+      total: number;
+      /** The player's handle: it leads to their wishlist. */
+      owner: string;
     }
   | {
       kind: "community_reply" | "community_accepted";
@@ -191,7 +202,7 @@ export async function listInbox(
 ): Promise<InboxItem[]> {
   const limit = options.limit ?? 40;
   const shelfOwner = alias(users, "shelf_owner");
-  const [own, community, notices, answers] = await Promise.all([
+  const [own, community, notices, answers, sales] = await Promise.all([
     db
       .select({
         id: notifications.id,
@@ -288,6 +299,7 @@ export async function listInbox(
       .where(eq(reportAnswers.userId, userId))
       .orderBy(desc(reportAnswers.createdAt))
       .limit(limit),
+    listSaleNews(db, userId, limit),
   ]);
 
   const items: InboxItem[] = [];
@@ -317,6 +329,8 @@ export async function listInbox(
       case "recommendation":
       case "recommendation_played":
         if (row.reason && game) items.push({ ...base, kind: row.kind, game, reason: row.reason });
+        break;
+      case "sale": // Listed apart.
         break;
       default:
         if (row.saveId && game) items.push({ ...base, kind: row.kind, saveId: row.saveId, game });
@@ -348,6 +362,7 @@ export async function listInbox(
   }
   for (const { readAt, ...answer } of answers)
     items.push({ ...answer, kind: "report", read: !!readAt });
+  for (const news of sales) items.push({ ...news, kind: "sale" });
   return items.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, limit);
 }
 
@@ -414,8 +429,8 @@ export async function countUnread(db: DbOrTx, userId: string, options: { communi
     .where(unreadOwn(userId));
   const community = options.community ? countCommunity(db, userId) : sql`0`;
   const [row] = await db.execute<{ n: number }>(sql`
-    select (${own} + ${community} + ${countNotices(db, userId)} + ${countAnswers(db, userId)})::int
-      as n`);
+    select (${own} + ${community} + ${countNotices(db, userId)} + ${countAnswers(db, userId)}
+      + (select times from (${unreadSales(userId)}) sales))::int as n`);
   return row?.n ?? 0;
 }
 
@@ -431,6 +446,8 @@ export interface UnreadSummary {
   recommendationsPlayed: number;
   /** Games they waited for that came out. */
   releases: number;
+  /** Games on their wishlist that are on sale. */
+  sales: number;
   community: number;
   notices: number;
   /** What was decided about what they reported. */
@@ -444,7 +461,7 @@ export async function summarizeUnread(
   options: { since: Date; community: boolean },
 ): Promise<UnreadSummary> {
   const { since } = options;
-  const [own, [community], [notices], [answers]] = await Promise.all([
+  const [own, [community], [notices], [answers], [sales]] = await Promise.all([
     db
       .select({ kind: notifications.kind, n: count() })
       .from(notifications)
@@ -456,6 +473,7 @@ export async function summarizeUnread(
     options.community ? countCommunity(db, userId, since) : Promise.resolve([{ n: 0 }]),
     countNotices(db, userId, since),
     countAnswers(db, userId, since),
+    db.execute<{ games: number }>(unreadSales(userId, since)),
   ]);
   const of = (...kinds: Kind[]) =>
     own.filter((row) => kinds.includes(row.kind)).reduce((sum, row) => sum + row.n, 0);
@@ -467,6 +485,7 @@ export async function summarizeUnread(
     recommendations: of("recommendation"),
     recommendationsPlayed: of("recommendation_played"),
     releases: of("release"),
+    sales: sales?.games ?? 0,
     community: community?.n ?? 0,
     notices: notices?.n ?? 0,
     answers: answers?.n ?? 0,
@@ -487,14 +506,28 @@ export async function markNotificationRead(
   id: string,
   now = new Date(),
 ) {
-  await Promise.all(
-    [notifications, communityNotifications, moderationNotices, reportAnswers].map((table) =>
+  const together = sql`(select created_at from ${notifications} told
+    where told.id = ${id} and told.user_id = ${userId} and told.kind = 'sale')`;
+  await Promise.all([
+    ...[notifications, communityNotifications, moderationNotices, reportAnswers].map((table) =>
       db
         .update(table)
         .set({ readAt: now })
         .where(and(eq(table.id, id), eq(table.userId, userId), isNull(table.readAt))),
     ),
-  );
+    // One for each game, shown as one.
+    db
+      .update(notifications)
+      .set({ readAt: now })
+      .where(
+        and(
+          eq(notifications.userId, userId),
+          eq(notifications.kind, "sale"),
+          eq(notifications.createdAt, together),
+          isNull(notifications.readAt),
+        ),
+      ),
+  ]);
 }
 
 /** The ids of inbox items, split by where they're kept, for markInboxRead. */

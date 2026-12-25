@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: t("inbox.title"), robots: { index: fa
 
 /**
  * Everything that concerns the player: likes, comments, followers, replies, games they were waiting
- * for, and what moderators decided.
+ * for or that are on sale, and what moderators decided.
  */
 export default async function NotificationsPage() {
   if (!socialAvailable()) notFound();
@@ -65,9 +65,10 @@ export default async function NotificationsPage() {
           <ol className="divide-y divide-line border border-line bg-surface">
             {items.map((item) => {
               const { href, text, about } = describeNews(item);
-              // Moderators stay unnamed, and games come out by themselves.
+              // Moderators stay unnamed, and games come out and get cheaper by themselves.
               const actor = "actor" in item ? item.actor : null;
-              const game = item.kind === "release" ? item.game : null;
+              const game =
+                item.kind === "release" ? item.game : item.kind === "sale" ? item.games[0] : null;
               return (
                 <li
                   key={`${item.kind}-${item.id}`}

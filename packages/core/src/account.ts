@@ -33,6 +33,7 @@ import {
   reviewComments,
   reviewLikes,
   reviews,
+  saleAlerts,
   saves,
   userBlocks,
   userSuspensions,
@@ -272,7 +273,7 @@ export async function exportAccountData(
           review: notifications.saveId,
           shelf: social ? notifications.listId : sql<string | null>`null`,
           comment: social ? notifications.commentId : sql<string | null>`null`,
-          // The one that came out, which nobody did.
+          // The one that came out or is on sale, which nobody did.
           game: gameRef,
           readAt: notifications.readAt,
           createdAt: notifications.createdAt,
@@ -488,12 +489,18 @@ export async function exportAccountData(
       ])
     : [[], [], [], []];
   // The weekly email's setting (migration 0017; previews may not have it, like the social tables).
-  const [digest] = social
-    ? await db
-        .select({ weekly: emailDigests.weekly, lastSentAt: emailDigests.sentAt })
-        .from(emailDigests)
-        .where(eq(emailDigests.userId, userId))
-    : [];
+  const [[digest], [sales]] = social
+    ? await Promise.all([
+        db
+          .select({ weekly: emailDigests.weekly, lastSentAt: emailDigests.sentAt })
+          .from(emailDigests)
+          .where(eq(emailDigests.userId, userId)),
+        db
+          .select({ country: saleAlerts.country, since: saleAlerts.createdAt })
+          .from(saleAlerts)
+          .where(eq(saleAlerts.userId, userId)),
+      ])
+    : [[], []];
 
   const sessionsBySave = new Map<string, Omit<(typeof sessionRows)[number], "saveId">[]>();
   for (const { saveId, ...session } of sessionRows) {
@@ -509,6 +516,8 @@ export async function exportAccountData(
     profile: user,
     signInMethods: signIns.map((s) => s.method),
     weeklyEmail: { on: digest?.weekly ?? false, lastSentAt: digest?.lastSentAt ?? null },
+    /** Whether they hear about sales on Steam, and whose prices they see. */
+    saleAlerts: sales ?? null,
     /** Where they get notifications with memcard closed. */
     notificationDevices: pushDevices.map(({ name, since }) => ({ name, since })),
     saves: saveRows.map((s) => ({

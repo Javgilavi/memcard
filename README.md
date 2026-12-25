@@ -50,7 +50,7 @@ finish date.
 - **A goal for the year:** say how many games you want to finish, and a memory card fills with
   their covers as you do.
 - **A wishlist that waits for you:** hear when a game you wanted is out, on your phone too, with
-  dates checked on Steam every day.
+  dates checked on Steam every day, and when it's cheaper there, with your country's prices.
 - **A release calendar:** what's coming out, day by day, and what came out in any month since 1971.
 
 **Bring your games with you**
@@ -235,6 +235,7 @@ Stop it with `Ctrl + C`. Next time, start Docker, then `pnpm dev` is all you nee
 | `pnpm catalogue:series` | Which games belong to a series, from Wikidata (no key; weekly in the worker) |
 | `pnpm catalogue:covers` | Cover art, summaries and labels from Steam for games without them (`--limit N`) |
 | `pnpm catalogue:releases` | When the games to come are out, from Steam (no key; daily in the worker) |
+| `pnpm catalogue:sales ES` | Whether Steam still says what's on sale in a country the way we read it (no key; stores nothing) |
 | `pnpm catalogue:import` | Import from IGDB when `TWITCH_CLIENT_ID`/`SECRET` are set, else the seed |
 
 | Path | What lives there |

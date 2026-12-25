@@ -12,7 +12,8 @@
     "catalogue:wikidata": "tsx --env-file-if-exists=../../.env src/wikidata.ts",
     "catalogue:series": "tsx --env-file-if-exists=../../.env src/series.ts",
     "catalogue:covers": "tsx --env-file-if-exists=../../.env src/covers.ts",
-    "catalogue:releases": "tsx --env-file-if-exists=../../.env src/releases.ts"
+    "catalogue:releases": "tsx --env-file-if-exists=../../.env src/releases.ts",
+    "catalogue:sales": "tsx src/sales.ts"
   },
   "dependencies": {
     "@memcard/catalogue": "workspace:*",

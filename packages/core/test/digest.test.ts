@@ -124,6 +124,7 @@ describe("what the digest says", () => {
       recommendations: 0,
       recommendationsPlayed: 0,
       releases: 0,
+      sales: 0,
       community: 0,
       notices: 0,
       answers: 0,

@@ -1,25 +1,34 @@
 import {
   countByStatus,
+  getSaleAlerts,
   type LibrarySort,
   type LibraryStatus,
   listByStatus,
   listConnectedAccounts,
+  listSales,
   statusSchema,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { bringWishlistAction } from "@/app/settings/connections-actions";
+import { lookForSalesAction } from "@/app/settings/sales-actions";
 import { GameGrid } from "@/components/game/game-card";
 import { SteamWishlist } from "@/components/profile/steam-wishlist";
+import { LookForSales } from "@/components/sales/look-for-sales";
+import { WishlistSales } from "@/components/sales/wishlist-sales";
 import { EmptyState } from "@/components/ui/empty-state";
 import Link from "@/components/ui/link";
 import { Pager } from "@/components/ui/pager";
 import { buttonClass } from "@/components/ui/primitives";
 import { TabNav } from "@/components/ui/tab-nav";
 import { PageTransition } from "@/components/ui/transitions";
+import { guessCountry } from "@/lib/countries";
 import { todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { sharedEnd } from "@/lib/sale-text";
+import { salesAvailable } from "@/lib/sales";
 import { firstValues, pageNumber } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
 import { loadProfile } from "../../load";
@@ -37,7 +46,14 @@ const SHORT_LIST = 12;
 
 type Props = {
   params: Promise<{ handle: string }>;
-  searchParams: Promise<{ status?: string; sort?: string; q?: string; page?: string }>;
+  searchParams: Promise<{
+    status?: string;
+    sort?: string;
+    q?: string;
+    page?: string;
+    /** Only what's on sale, on one's own wishlist. */
+    sale?: string;
+  }>;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -60,24 +76,40 @@ export default async function QueuePage({ params, searchParams }: Props) {
     countByStatus(getDb(), profile.id),
     getViewer(),
   ]);
-  const games = found.slice(0, PAGE_SIZE);
-  const more = found.length > PAGE_SIZE;
   const isMe = viewer?.id === profile.id;
+  const mine = isMe && status === "wishlist" && salesAvailable();
+  const [alerts, sales] = mine
+    ? await Promise.all([getSaleAlerts(getDb(), profile.id), listSales(getDb(), profile.id)])
+    : [null, []];
+  // Where they buy, or probably do.
+  const country = alerts?.country ?? guessCountry(await headers());
+  const onlySales = Boolean(query.sale) && !search && sales.length > 0;
+  const list = onlySales ? sales.slice(offset) : found;
+  const games = list.slice(0, PAGE_SIZE);
+  const more = list.length > PAGE_SIZE;
+  const total = onlySales ? sales.length : counts[status];
   // Their wishlist may be on Steam: it can come here (Settings turns it off again). Not offered on
   // top of a long one, which they've made here themselves; Settings still does.
-  const wishing = isMe && status === "wishlist" && !search && page === 1;
+  const wishing = isMe && status === "wishlist" && !search && !onlySales && page === 1;
   const steam = wishing
     ? (await listConnectedAccounts(getDb(), profile.id)).find((a) => a.provider === "steam")
     : undefined;
   // Changing the status, sort or search starts again at the first page.
-  const href = (next: { status?: string; sort?: string; q?: string; page?: string }) => {
+  const href = (next: {
+    status?: string;
+    sort?: string;
+    q?: string;
+    page?: string;
+    sale?: string;
+  }) => {
     const params = { status, sort, q: search, ...next };
     return `?${new URLSearchParams(Object.entries(params).filter(([, value]) => value))}`;
   };
   // A page past the end (the list got shorter): the last one, or the first of a search.
   if (games.length === 0 && page > 1) {
-    const last = search ? 1 : Math.max(1, Math.ceil(counts[status] / PAGE_SIZE));
-    redirect(`/u/${encodeURIComponent(profile.handle)}/queue${href({ page: String(last) })}`);
+    const last = search ? 1 : Math.max(1, Math.ceil(total / PAGE_SIZE));
+    const sale = onlySales ? "1" : "";
+    redirect(`/u/${encodeURIComponent(profile.handle)}/queue${href({ page: String(last), sale })}`);
   }
 
   return (
@@ -100,7 +132,7 @@ export default async function QueuePage({ params, searchParams }: Props) {
             items={SORTS.map((s) => ({
               href: href({ sort: s.value }),
               label: s.label,
-              active: s.value === sort,
+              active: !onlySales && s.value === sort,
             }))}
           />
         </div>
@@ -112,8 +144,19 @@ export default async function QueuePage({ params, searchParams }: Props) {
         {steam?.status === "ok" && !steam.wishlist && counts.wishlist <= SHORT_LIST ? (
           <SteamWishlist on={false} act={bringWishlistAction} />
         ) : null}
+        {mine && games.length > 0 && !search ? (
+          <WishlistSales
+            country={country}
+            offer={alerts ? null : <LookForSales country={country} act={lookForSalesAction} />}
+            onSale={sales.length}
+            until={sharedEnd(sales.map(({ sale }) => sale))}
+            waiting={alerts?.checkedAt === null}
+            only={onlySales}
+            href={href(onlySales ? {} : { sale: "1" })}
+          />
+        ) : null}
         {/* Worth a search box when it's long. */}
-        {counts[status] > SHORT_LIST || search ? (
+        {(counts[status] > SHORT_LIST && !onlySales) || search ? (
           <search className="block max-w-md">
             <form className="flex gap-2">
               <input type="hidden" name="status" value={status} />
@@ -136,7 +179,11 @@ export default async function QueuePage({ params, searchParams }: Props) {
           </search>
         ) : null}
         {games.length > 0 ? (
-          <GameGrid games={games} datesAfter={todayIso()} />
+          <GameGrid
+            games={games}
+            datesAfter={todayIso()}
+            sales={new Map(sales.map(({ id, sale }) => [id, sale]))}
+          />
         ) : search ? (
           <EmptyState
             title={t("queue.noMatch", { query: search })}
@@ -167,10 +214,10 @@ export default async function QueuePage({ params, searchParams }: Props) {
         <Pager
           page={page}
           more={more}
-          href={(to) => href({ page: String(to) })}
+          href={(to) => href({ page: String(to), sale: onlySales ? "1" : "" })}
           shown={
             games.length > 0 && !search
-              ? { from: offset + 1, to: offset + games.length, total: counts[status] }
+              ? { from: offset + 1, to: offset + games.length, total }
               : undefined
           }
         />

@@ -1,7 +1,9 @@
+import type { Sale } from "@memcard/core";
 import { genreStyle } from "@memcard/core/genres";
 import { type CSSProperties, type ReactNode, ViewTransition } from "react";
 import { t } from "@/lib/i18n";
 import { titleWithin } from "@/lib/title-within";
+import { SaleTag } from "../sales/sale-price";
 import { CoverImage } from "./cover-image";
 import { MorphLink } from "./morph-link";
 import { PlayedMark } from "./played";
@@ -324,35 +326,42 @@ const EAGER_CARDS = 12;
 
 /**
  * `played` is what the reader has played of them, by id, with their ratings: those get a mark.
- * Those that came or come out after `datesAfter` say when. `within` is the series they're all in.
+ * Those that came or come out after `datesAfter` say when, and those in `sales`, by id, what they
+ * cost. `within` is the series they're all in.
  */
 export function GameGrid({
   games,
   played,
   datesAfter,
+  sales,
   within,
 }: {
   games: (CardGame & { id: string })[];
   played?: Map<string, number | null>;
   datesAfter?: string;
+  sales?: Map<string, Sale>;
   within?: string;
 }) {
   return (
     <ul className="appear grid grid-cols-2 gap-4 min-[420px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
-      {games.map((g, i) => (
-        <li key={g.slug}>
-          <GameCard
-            game={g}
-            size="fill"
-            eager={i < EAGER_CARDS}
-            mark={played?.has(g.id) ? <PlayedMark rating={played.get(g.id) ?? null} /> : null}
-            within={within}
-          />
-          {datesAfter && g.firstReleasedOn && g.firstReleasedOn > datesAfter ? (
-            <ReleaseDay date={g.firstReleasedOn} />
-          ) : null}
-        </li>
-      ))}
+      {games.map((g, i) => {
+        const sale = sales?.get(g.id);
+        return (
+          <li key={g.slug}>
+            <GameCard
+              game={g}
+              size="fill"
+              eager={i < EAGER_CARDS}
+              mark={played?.has(g.id) ? <PlayedMark rating={played.get(g.id) ?? null} /> : null}
+              within={within}
+            />
+            {datesAfter && g.firstReleasedOn && g.firstReleasedOn > datesAfter ? (
+              <ReleaseDay date={g.firstReleasedOn} />
+            ) : null}
+            {sale ? <SaleTag sale={sale} /> : null}
+          </li>
+        );
+      })}
     </ul>
   );
 }

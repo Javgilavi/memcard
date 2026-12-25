@@ -4,11 +4,13 @@ import {
   lastSyncedAt,
   SteamProvider,
   steamReleases,
+  steamSales,
   syncCatalogue,
   syncSeries,
   WikidataProvider,
 } from "@memcard/catalogue";
 import {
+  checkSales,
   recomputeAllGameStats,
   refreshReleases,
   tellRecommenders,
@@ -78,7 +80,7 @@ export async function catalogueReleases(db: Db) {
 
 /**
  * Re-reads every connected Steam and Riot account so diaries fill themselves. Then says who played
- * what was recommended to them, and which games someone was waiting for are out.
+ * what was recommended to them, which games someone was waiting for are out and which are on sale.
  */
 export async function accountsSync(db: Db) {
   const { results } = await syncDueAccounts(db, {
@@ -90,4 +92,5 @@ export async function accountsSync(db: Db) {
   console.log(`[accounts-sync] ${results.length} accounts, ${failed} need attention`);
   await tellRecommenders(db);
   await tellReleases(db, steamReleases);
+  await checkSales(db, steamSales);
 }
