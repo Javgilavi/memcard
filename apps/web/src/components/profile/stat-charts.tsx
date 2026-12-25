@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "@/components/ui/link";
 import { t } from "@/lib/i18n";
 
 /*
@@ -14,6 +15,8 @@ export interface Datum {
   value: number;
   /** Longer text for the tooltip and table; defaults to the label. */
   detail?: string;
+  /** The page about it, for the ones in a BarList. */
+  href?: string;
 }
 
 const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
@@ -158,7 +161,16 @@ export function BarList({ title, data, unit }: { title: string; data: Datum[]; u
             className="grid grid-cols-[minmax(0,9rem)_1fr] items-center gap-3 text-sm"
           >
             <span className="truncate text-ink-muted" title={d.label}>
-              {d.label}
+              {d.href ? (
+                <Link
+                  href={d.href}
+                  className="underline decoration-line underline-offset-4 hover:text-signal-text hover:decoration-current"
+                >
+                  {d.label}
+                </Link>
+              ) : (
+                d.label
+              )}
             </span>
             <span className="flex items-center gap-2">
               <span

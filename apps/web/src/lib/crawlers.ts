@@ -14,7 +14,8 @@
  *   day and night: every game and, once kept out of those, every mix of filters in the lists of
  *   them. It asks for the share pictures too. The CDN has no copy of nearly any of that, so each
  *   one is made for it alone, and it sends next to no players: vercel.json keeps it out of the
- *   catalogue (games, lists, search and the API behind them) and the pictures. It may read the rest.
+ *   catalogue (games, studios, lists, search and the API behind them) and the pictures. It may read
+ *   the rest.
  * - **Programs that pose as a browser** to copy the site, from thousands of addresses and under
  *   changing names. They say each page was reached by clicking a link of ours, but ask for it in
  *   a way our pages never make a browser ask: Next fetches the next page from inside this one,

@@ -12,6 +12,7 @@ import { z } from "zod";
 import { notFound } from "./errors.ts";
 import { type GameSummary, summaryColumns } from "./games.ts";
 import { assertWithinLimit } from "./limits.ts";
+import { playedGames } from "./played.ts";
 import { recomputeGameStats } from "./stats.ts";
 import { parse, ratingSchema } from "./validation.ts";
 
@@ -46,12 +47,7 @@ function toRate(userId: string, { skip = [] }: ToRateOptions) {
     ) known group by game_id
   )
   select mine.game_id, time.minutes
-    from (
-      select game_id from ${libraryEntries}
-       where user_id = ${userId} and status in ('finished', 'playing', 'paused', 'dropped')
-      union
-      select game_id from ${saves} where user_id = ${userId}
-    ) mine
+    from ${playedGames(userId)} mine
     left join ${libraryEntries} le on le.user_id = ${userId} and le.game_id = mine.game_id
     left join time on time.game_id = mine.game_id
    where not exists (select 1 from ${saves} s

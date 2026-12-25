@@ -1,8 +1,9 @@
 import { genreStyle } from "@memcard/core/genres";
-import { type CSSProperties, ViewTransition } from "react";
+import { type CSSProperties, type ReactNode, ViewTransition } from "react";
 import { t } from "@/lib/i18n";
 import { CoverImage } from "./cover-image";
 import { MorphLink } from "./morph-link";
+import { PlayedMark } from "./played";
 
 export interface CardGame {
   slug: string;
@@ -185,7 +186,7 @@ const widths = {
  * with title, genre and year. Clicking it morphs the card into the game
  * page's cover (see MorphLink). Pass `eager` for cards visible on first paint.
  * The small ones (`tile` fills its cell of a dense grid) and those in the pile to rate (RateDeck)
- * go without the label.
+ * go without the label. `mark` goes on a corner of the art.
  */
 export function GameCard({
   game,
@@ -193,12 +194,14 @@ export function GameCard({
   link = true,
   showStore = true,
   eager = false,
+  mark,
 }: {
   game: CardGame;
   size?: keyof typeof widths;
   link?: boolean;
   showStore?: boolean;
   eager?: boolean;
+  mark?: ReactNode;
 }) {
   const frame = frameFor(game);
   const small = size === "sm" || size === "tile";
@@ -208,13 +211,16 @@ export function GameCard({
       className={`relative ${frame.className} ${small ? "notch-sm p-[3px]" : `notch p-[7px] ${label ? "pb-0" : ""}`}`}
       style={frame.style}
     >
-      <Artwork
-        game={game}
-        small={small}
-        titled={size !== "sm"}
-        eager={eager}
-        sizes={CARD_SIZES[size]}
-      />
+      <div className="relative">
+        <Artwork
+          game={game}
+          small={small}
+          titled={size !== "sm"}
+          eager={eager}
+          sizes={CARD_SIZES[size]}
+        />
+        {mark ? <span className="absolute right-1.5 bottom-1.5 leading-none">{mark}</span> : null}
+      </div>
       {label ? (
         <div className="px-0.5 pt-2 pb-2">
           <span className="block truncate font-game text-[15px] leading-tight">{game.title}</span>
@@ -305,12 +311,24 @@ export function GameCover({ game }: { game: CardGame }) {
 /** The first rows load immediately; the rest lazily as you scroll. */
 const EAGER_CARDS = 12;
 
-export function GameGrid({ games }: { games: CardGame[] }) {
+/** `played` is what the reader has played of them, by id, with their ratings: those get a mark. */
+export function GameGrid({
+  games,
+  played,
+}: {
+  games: (CardGame & { id: string })[];
+  played?: Map<string, number | null>;
+}) {
   return (
     <ul className="appear grid grid-cols-2 gap-4 min-[420px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
       {games.map((g, i) => (
         <li key={g.slug}>
-          <GameCard game={g} size="fill" eager={i < EAGER_CARDS} />
+          <GameCard
+            game={g}
+            size="fill"
+            eager={i < EAGER_CARDS}
+            mark={played?.has(g.id) ? <PlayedMark rating={played.get(g.id) ?? null} /> : null}
+          />
         </li>
       ))}
     </ul>

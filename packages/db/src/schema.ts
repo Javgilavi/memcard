@@ -475,7 +475,11 @@ export const gameCompanies = pgTable(
       .references(() => companies.id, { onDelete: "cascade" }),
     role: companyRole("role").notNull(),
   },
-  (t) => [primaryKey({ columns: [t.gameId, t.companyId, t.role] })],
+  (t) => [
+    primaryKey({ columns: [t.gameId, t.companyId, t.role] }),
+    // A studio's games.
+    index("game_companies_company_idx").on(t.companyId, t.gameId),
+  ],
 );
 
 /** Aggregates recomputed from saves; never counted per page view. */

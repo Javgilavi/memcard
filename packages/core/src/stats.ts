@@ -13,6 +13,7 @@ import {
 } from "@memcard/db/schema";
 import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import { reviewShown, type SafetyOptions, shownReview } from "./safety.ts";
+import { listTopStudios } from "./studios.ts";
 
 /**
  * Recomputes one game's aggregates from its saves. Called after every write
@@ -126,67 +127,70 @@ export async function getUserCounts(db: DbOrTx, userId: string, options: SafetyO
 /** Everything the personal stats page shows, computed from the user's saves and sessions. */
 export async function getUserStats(db: DbOrTx, userId: string) {
   const playedYear = sql<number>`extract(year from coalesce(${saves.finishedOn}, ${saves.startedOn}, ${saves.createdAt}::date))::int`;
-  const [totalsRow, minutesRow, byYear, byPlatform, byGenre, ratings] = await Promise.all([
-    db
-      .select({
-        saves: count(),
-        finished: sql<number>`count(${saves.finishedOn})::int`,
-        rated: count(saves.rating),
-        ratingAvg: sql<number | null>`avg(${saves.rating})::real`,
-        games: sql<number>`count(distinct ${saves.gameId})::int`,
-      })
-      .from(saves)
-      .where(eq(saves.userId, userId)),
-    // Hours: sessions logged by hand or from Riot, plus Steam's lifetime totals
-    // (Steam sessions are already inside those totals, so they're left out;
-    // so are the apps we don't list, like a wallpaper that ran for 2,000 h).
-    db
-      .select({
-        minutes: sql<number>`(
+  const [totalsRow, minutesRow, byYear, byPlatform, byGenre, byStudio, ratings] = await Promise.all(
+    [
+      db
+        .select({
+          saves: count(),
+          finished: sql<number>`count(${saves.finishedOn})::int`,
+          rated: count(saves.rating),
+          ratingAvg: sql<number | null>`avg(${saves.rating})::real`,
+          games: sql<number>`count(distinct ${saves.gameId})::int`,
+        })
+        .from(saves)
+        .where(eq(saves.userId, userId)),
+      // Hours: sessions logged by hand or from Riot, plus Steam's lifetime totals
+      // (Steam sessions are already inside those totals, so they're left out;
+      // so are the apps we don't list, like a wallpaper that ran for 2,000 h).
+      db
+        .select({
+          minutes: sql<number>`(
           coalesce(sum(${playSessions.minutes}) filter (where ${playSessions.source} <> 'steam'), 0)
           + (select coalesce(sum(minutes_total), 0) from playtime_snapshots
               where user_id = ${userId} and game_id is not null)
         )::int`,
-        sessions: count(),
-      })
-      .from(playSessions)
-      .innerJoin(saves, eq(saves.id, playSessions.saveId))
-      .where(eq(saves.userId, userId)),
-    db
-      .select({ year: playedYear, count: count() })
-      .from(saves)
-      // An undated import was played some time before it was imported: it has no year.
-      .where(
-        and(
-          eq(saves.userId, userId),
-          sql`not (${saves.importedAt} is not null and ${saves.finishedOn} is null and ${saves.startedOn} is null)`,
-        ),
-      )
-      .groupBy(playedYear)
-      .orderBy(asc(playedYear)),
-    db
-      .select({ name: platforms.name, count: count() })
-      .from(saves)
-      .innerJoin(platforms, eq(platforms.id, saves.platformId))
-      .where(eq(saves.userId, userId))
-      .groupBy(platforms.id)
-      .orderBy(desc(count()), asc(platforms.name))
-      .limit(6),
-    db
-      .select({ name: genres.name, count: count() })
-      .from(saves)
-      .innerJoin(gameGenres, eq(gameGenres.gameId, saves.gameId))
-      .innerJoin(genres, eq(genres.id, gameGenres.genreId))
-      .where(eq(saves.userId, userId))
-      .groupBy(genres.id)
-      .orderBy(desc(count()), asc(genres.name))
-      .limit(8),
-    db
-      .select({ rating: saves.rating, count: count() })
-      .from(saves)
-      .where(sql`${saves.userId} = ${userId} and ${saves.rating} is not null`)
-      .groupBy(saves.rating),
-  ]);
+          sessions: count(),
+        })
+        .from(playSessions)
+        .innerJoin(saves, eq(saves.id, playSessions.saveId))
+        .where(eq(saves.userId, userId)),
+      db
+        .select({ year: playedYear, count: count() })
+        .from(saves)
+        // An undated import was played some time before it was imported: it has no year.
+        .where(
+          and(
+            eq(saves.userId, userId),
+            sql`not (${saves.importedAt} is not null and ${saves.finishedOn} is null and ${saves.startedOn} is null)`,
+          ),
+        )
+        .groupBy(playedYear)
+        .orderBy(asc(playedYear)),
+      db
+        .select({ name: platforms.name, count: count() })
+        .from(saves)
+        .innerJoin(platforms, eq(platforms.id, saves.platformId))
+        .where(eq(saves.userId, userId))
+        .groupBy(platforms.id)
+        .orderBy(desc(count()), asc(platforms.name))
+        .limit(6),
+      db
+        .select({ name: genres.name, count: count() })
+        .from(saves)
+        .innerJoin(gameGenres, eq(gameGenres.gameId, saves.gameId))
+        .innerJoin(genres, eq(genres.id, gameGenres.genreId))
+        .where(eq(saves.userId, userId))
+        .groupBy(genres.id)
+        .orderBy(desc(count()), asc(genres.name))
+        .limit(8),
+      listTopStudios(db, userId),
+      db
+        .select({ rating: saves.rating, count: count() })
+        .from(saves)
+        .where(sql`${saves.userId} = ${userId} and ${saves.rating} is not null`)
+        .groupBy(saves.rating),
+    ],
+  );
   const histogram = Array.from(
     { length: 10 },
     (_, i) => ratings.find((r) => r.rating === i + 1)?.count ?? 0,
@@ -204,6 +208,7 @@ export async function getUserStats(db: DbOrTx, userId: string) {
     byYear,
     byPlatform,
     byGenre,
+    byStudio,
     histogram,
   };
 }

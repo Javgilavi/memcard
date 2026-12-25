@@ -34,6 +34,20 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-25-studios",
+    date: "2026-12-25",
+    title: "Every studio has its page",
+    lines: [
+      "Tap who made a game to see everything they've made or published, and how many of those games you've played.",
+      "Search finds studios too, and your stats say which ones you play most.",
+      "Other players' shelves also tell you how many of their games you've played.",
+    ],
+    links: [
+      { label: "FromSoftware", href: "/studios/fromsoftware" },
+      { label: "Your stats", href: "me:/stats" },
+    ],
+  },
+  {
     id: "2026-12-25-wrapped",
     date: "2026-12-25",
     title: "Your 2026, ready to post",

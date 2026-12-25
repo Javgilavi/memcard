@@ -5,12 +5,15 @@ import {
   isCommunityModerator,
   listComments,
   listMoreLists,
+  listPlayedAmong,
+  summarizePlayed,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Comments } from "@/components/comments/comments";
 import { GameCard, GameGrid } from "@/components/game/game-card";
+import { PlayedBar, PlayedMark } from "@/components/game/played";
 import { gameCount, ListCard } from "@/components/list/list-card";
 import { ProfileBar } from "@/components/profile/profile-bar";
 import { StartYours } from "@/components/profile/start-yours";
@@ -67,7 +70,14 @@ export default async function ListPage({ params }: Props) {
   const db = getDb();
   // Only its owner sees it: nothing to like, talk about or share.
   const closed = list.isPrivate || list.isHidden;
-  const [more, [likes, comments, commentCounts, moderator, blocked]] = await Promise.all([
+  const [played, more, [likes, comments, commentCounts, moderator, blocked]] = await Promise.all([
+    viewer
+      ? listPlayedAmong(
+          db,
+          viewer.id,
+          list.items.map((game) => game.id),
+        )
+      : undefined,
     listMoreLists(db, list),
     closed
       ? ([null, null, null, false, false] as const)
@@ -79,6 +89,10 @@ export default async function ListPage({ params }: Props) {
           viewer && !isMe ? isBlockedEitherWay(db, viewer.id, profile.id) : false,
         ]),
   ]);
+  // Nobody needs telling that they've played everything on a shelf of their own.
+  const complete = played?.size === list.items.length;
+  const count =
+    played && list.items.length > 1 && !(isMe && complete) ? summarizePlayed(played) : null;
   const Items = list.ranked ? "ol" : "ul";
   // With no order to number and no notes to read, the covers say it all.
   const coversOnly = !list.ranked && list.items.every((game) => !game.note);
@@ -167,6 +181,8 @@ export default async function ListPage({ params }: Props) {
           ) : null}
         </header>
 
+        {count ? <PlayedBar count={count} total={list.items.length} /> : null}
+
         {list.items.length === 0 ? (
           <EmptyState
             title={t("lists.noGames")}
@@ -179,7 +195,7 @@ export default async function ListPage({ params }: Props) {
             }
           />
         ) : coversOnly ? (
-          <GameGrid games={list.items} />
+          <GameGrid games={list.items} played={played} />
         ) : (
           <Items className="divide-y divide-line border-y border-line">
             {list.items.map((game, i) => (
@@ -202,6 +218,11 @@ export default async function ListPage({ params }: Props) {
                   </Link>
                   {game.firstReleasedOn ? (
                     <Mono className="ml-2">{formatYear(game.firstReleasedOn)}</Mono>
+                  ) : null}
+                  {played?.has(game.id) ? (
+                    <span className="ml-2 align-middle">
+                      <PlayedMark rating={played.get(game.id) ?? null} />
+                    </span>
                   ) : null}
                   {game.note ? (
                     <p className="mt-1 text-sm whitespace-pre-line text-ink-muted">{game.note}</p>
