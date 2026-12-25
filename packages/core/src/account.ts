@@ -207,6 +207,7 @@ export async function exportAccountData(
         hasOwnApiKey: sql<boolean>`${connectedAccounts.encryptedApiKey} is not null`,
         connectedAt: connectedAccounts.createdAt,
         lastSyncedAt: connectedAccounts.lastSyncedAt,
+        friendsCanFindYouSince: connectedAccounts.findableSince,
       })
       .from(connectedAccounts)
       .where(eq(connectedAccounts.userId, userId)),

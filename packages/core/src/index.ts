@@ -50,6 +50,7 @@ export * from "./similar.ts";
 export * from "./sitemap.ts";
 export * from "./standing.ts";
 export * from "./stats.ts";
+export * from "./steam-friends.ts";
 export * from "./stores.ts";
 export * from "./suggestions.ts";
 export * from "./suspensions.ts";

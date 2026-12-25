@@ -75,6 +75,7 @@ const TITLES: Record<InboxItem["kind"], MessageKey> = {
   community_reply: "push.reply",
   community_accepted: "push.accepted",
   follow: "push.follow",
+  steam_friend: "push.steamFriend",
   moderation: "inbox.moderationFrom",
   report: "inbox.moderationFrom",
 };

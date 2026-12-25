@@ -749,6 +749,7 @@ export const notifications = pgTable(
         "shelf_like",
         "shelf_comment",
         "shelf_comment_reply",
+        "steam_friend",
       ],
     }).notNull(),
     /** The review or shelf: removing it takes its notifications with it. */
@@ -1280,6 +1281,8 @@ export const connectedAccounts = pgTable(
     playtimeSyncedAt: timestamp("playtime_synced_at", { withTimezone: true }),
     /** The player's time zone (from their browser), so a late night counts on the right day. */
     timeZone: text("time_zone"),
+    /** Since when their Steam friends can find them here: when they looked for theirs. Null: they can't. */
+    findableSince: timestamp("findable_since", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

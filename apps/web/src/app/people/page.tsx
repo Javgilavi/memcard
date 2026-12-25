@@ -1,8 +1,15 @@
-import { friendsPlaying, type PersonSuggestion, searchPeople, suggestPeople } from "@memcard/core";
+import {
+  friendsPlaying,
+  listConnectedAccounts,
+  type PersonSuggestion,
+  searchPeople,
+  suggestPeople,
+} from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { FriendsPlaying } from "@/components/people/friends-playing";
 import { PersonCard } from "@/components/people/person-card";
+import { SteamFriends } from "@/components/people/steam-friends";
 import { FollowButton } from "@/components/profile/follow-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import Link from "@/components/ui/link";
@@ -41,11 +48,13 @@ export default async function PeoplePage({
   const db = getDb();
   const viewer = await getViewer();
   const safety = socialAvailable();
-  const [found, playing, suggested] = await Promise.all([
+  const [found, playing, suggested, accounts] = await Promise.all([
     query ? searchPeople(db, query, { viewerId: viewer?.id, safety }) : Promise.resolve([]),
     viewer ? friendsPlaying(db, viewer.id, { limit: 24, safety }) : Promise.resolve([]),
     viewer ? suggestPeople(db, viewer.id, { limit: 12, safety }) : Promise.resolve([]),
+    viewer && safety ? listConnectedAccounts(db, viewer.id) : Promise.resolve([]),
   ]);
+  const steam = accounts.find((account) => account.provider === "steam");
   const matches = await viewerMatches([...found, ...suggested]);
   const followButton = (person: { id: string; name: string; following: boolean }) =>
     viewer ? (
@@ -133,6 +142,25 @@ export default async function PeoplePage({
                 </Link>
               </div>
             </section>
+
+            {safety ? (
+              <section id="steam-friends" className="scroll-mt-24">
+                <SectionTitle>{t("people.steamTitle")}</SectionTitle>
+                {steam ? (
+                  <SteamFriends handle={viewer.handle} findable={steam.findable} />
+                ) : (
+                  <p className="text-ink-muted">
+                    {t("people.steamConnectBody")}{" "}
+                    <Link
+                      href="/settings#connections"
+                      className="font-semibold text-signal-text hover:underline"
+                    >
+                      {t("people.steamConnect")}
+                    </Link>
+                  </p>
+                )}
+              </section>
+            ) : null}
 
             <section>
               <SectionTitle>{t("people.playingTitle")}</SectionTitle>

@@ -51,6 +51,19 @@ export async function playOnSteam(handle: string, slug: string, minutes: number)
   });
 }
 
+/** Connects a Steam account to a player, by its SteamID. */
+export async function connectSteam(handle: string, steamId: string) {
+  await withLocalDb(async (db) => {
+    const [user] = await db.select().from(users).where(eq(users.handle, handle));
+    if (!user) throw new Error(`No player ${handle}`);
+    await connectAccount(db, user.id, {
+      provider: "steam",
+      externalId: steamId,
+      displayName: `Steam ${handle}`,
+    });
+  });
+}
+
 /** Connects a made-up Steam account that has these games, by slug, with the minutes played. */
 export async function ownOnSteam(handle: string, library: Record<string, number>) {
   await withLocalDb(async (db) => {

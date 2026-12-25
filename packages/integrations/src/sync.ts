@@ -42,6 +42,41 @@ async function account(db: Db, userId: string, provider: "steam" | "riot") {
   return row ?? null;
 }
 
+/** The player's own Steam key when they gave one (it reads a private profile too), else the site's. */
+function steamKey(linked: { encryptedApiKey: string | null }, config: SyncConfig) {
+  const key = linked.encryptedApiKey
+    ? decryptSecret(linked.encryptedApiKey, config.secret)
+    : config.steamApiKey;
+  if (!key)
+    throw new IntegrationError("Add your own Steam Web API key in Settings to use your account.");
+  return key;
+}
+
+export type SteamFriendsRead =
+  | { status: "ok"; ids: string[] }
+  | { status: "private" }
+  | { status: "error"; error: string };
+
+/**
+ * Who a player's friends on Steam are (their SteamIDs), for finding them here. Only when the
+ * player asks, as Steam's terms want it, and nothing of it is stored.
+ */
+export async function readSteamFriends(
+  db: Db,
+  userId: string,
+  config: SyncConfig,
+): Promise<SteamFriendsRead> {
+  const linked = await account(db, userId, "steam");
+  if (!linked) return { status: "error", error: "Steam isn't connected" };
+  try {
+    const steam = new SteamWebApi(steamKey(linked, config), config.fetch);
+    const ids = await steam.friendIds(linked.externalId);
+    return ids ? { status: "ok", ids } : { status: "private" };
+  } catch (error) {
+    return { status: "error", error: playerMessage(error) };
+  }
+}
+
 /** Our game id for each Steam app id we know. */
 async function gamesBySteamApp(db: Db, appids: number[]) {
   if (appids.length === 0) return new Map<number, string>();
@@ -88,12 +123,8 @@ export async function syncSteamAccount(
   const linked = await account(db, userId, "steam");
   if (!linked) return { status: "error", error: "Steam isn't connected" };
   try {
-    const key = linked.encryptedApiKey
-      ? decryptSecret(linked.encryptedApiKey, config.secret)
-      : config.steamApiKey;
-    if (!key)
-      throw new IntegrationError("Add your own Steam Web API key below to bring your library in.");
-    const owned = await new SteamWebApi(key, config.fetch).ownedGames(linked.externalId);
+    const steam = new SteamWebApi(steamKey(linked, config), config.fetch);
+    const owned = await steam.ownedGames(linked.externalId);
     if (owned === null) {
       await recordSyncResult(db, userId, "steam", { status: "private" });
       return { status: "private" };
