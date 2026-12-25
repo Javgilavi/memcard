@@ -218,6 +218,13 @@
       "when": 1798166333757,
       "tag": "0030_studios",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798179442295,
+      "tag": "0031_recommendations",
+      "breakpoints": true
     }
   ]
 }

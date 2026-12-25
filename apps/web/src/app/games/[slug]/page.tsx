@@ -10,6 +10,7 @@ import {
   listCommunityThreads,
   listGameReviews,
   listListsWithGame,
+  listRecommenders,
   listUserSavesForGame,
   storeLinksFor,
 } from "@memcard/core";
@@ -30,6 +31,8 @@ import { WikipediaIntro } from "@/components/game/wikipedia-intro";
 import { AddToList } from "@/components/list/add-to-list";
 import { gameCount } from "@/components/list/list-card";
 import { FriendsOnGame } from "@/components/people/friends-on-game";
+import { RecommendButton } from "@/components/people/recommend-button";
+import { RecommendedBy } from "@/components/people/recommended-by";
 import { LogSaveDialog } from "@/components/save/log-save-dialog";
 import { ReviewCard } from "@/components/save/review-card";
 import { ReviewLike } from "@/components/save/review-like";
@@ -109,7 +112,10 @@ export default async function GamePage({ params }: Props) {
     viewer ? reviewLock() : Promise.resolve(null),
     viewer ? friendsOnGame(db, viewer.id, game.id, { safety: social }) : Promise.resolve([]),
   ]);
-  const [likes, commentCounts, myLists, featuring] = social
+  // Said until they've played it: from then on it's their own rating that counts.
+  const unplayed =
+    mySaves.length === 0 && (!myStatus || myStatus === "queued" || myStatus === "wishlist");
+  const [likes, commentCounts, myLists, featuring, recommenders] = social
     ? await Promise.all([
         getReviewLikes(
           db,
@@ -120,8 +126,9 @@ export default async function GamePage({ params }: Props) {
         viewer ? getListsForGame(db, viewer.id, game.id) : Promise.resolve(null),
         // One more than shown says whether there are others to see.
         listListsWithGame(db, game.id, { viewerId: viewer?.id, limit: SHELVES_SHOWN + 1 }),
+        viewer && unplayed ? listRecommenders(db, viewer.id, game.id, 3) : Promise.resolve([]),
       ])
-    : [null, null, null, []];
+    : [null, null, null, [], []];
   const average = formatAverage(stats?.ratingAvg ?? null);
   const stores = storeLinksFor(game);
   const structured = {
@@ -206,14 +213,19 @@ export default async function GamePage({ params }: Props) {
                   </Mono>
                 </div>
                 {stats?.ratingCount ? <RatingHistogram histogram={stats.histogram} /> : null}
-                <div className="ml-auto flex items-center gap-3">
+                <div className="ml-auto flex flex-wrap items-center gap-3">
                   <Mono>{tn("game.saves", stats?.saveCount ?? 0)}</Mono>
+                  {viewer && social ? (
+                    <RecommendButton game={{ id: game.id, title: game.title }} />
+                  ) : null}
                   <ShareButton
                     path={`/games/${game.slug}`}
                     text={t("share.gameText", { title: game.title })}
                   />
                 </div>
               </div>
+
+              {recommenders.length > 0 ? <RecommendedBy people={recommenders} /> : null}
 
               {viewer ? (
                 <div className="grid gap-4 border border-line bg-surface/80 p-4 backdrop-blur-sm sm:grid-cols-[12rem_1fr] sm:items-end">

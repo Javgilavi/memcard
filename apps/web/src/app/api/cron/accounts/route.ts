@@ -1,3 +1,4 @@
+import { tellRecommenders } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { syncDueAccounts } from "@memcard/integrations";
 import { NextResponse } from "next/server";
@@ -10,8 +11,9 @@ export const maxDuration = 60;
 
 /**
  * Refreshes connected Steam and League accounts, hourly: that often, Steam's totals tell when
- * someone played, not just on which day (core/playtime.ts). The worker does the same where it
- * runs. Accounts it doesn't reach go first next time.
+ * someone played, not just on which day (core/playtime.ts). Then tells players who followed their
+ * recommendations. The worker does the same where it runs. Accounts it doesn't reach go first next
+ * time.
  */
 export async function GET(request: Request) {
   if (!fromScheduler(request)) return new NextResponse("Unauthorized", { status: 401 });
@@ -22,7 +24,8 @@ export async function GET(request: Request) {
   console.log(
     `[accounts-sync] ${results.length} synced, ${failed} need attention, ${skipped} left`,
   );
-  // In case a server stopped before it had told someone.
+  await tellRecommenders(getDb());
+  // Also in case a server stopped before it had told someone.
   pushNewsAfter();
   return NextResponse.json({ synced: results.length, failed, skipped });
 }

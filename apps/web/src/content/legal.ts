@@ -29,7 +29,7 @@ export const privacy: LegalSection[] = [
     body: [
       [
         "Your account: email address, display name, handle, password (stored only as a one-way hash), bio and picture.",
-        "What you log and write: saves, ratings, reviews, play sessions and notes, statuses, shelves, yearly goals, comments, likes, follows, discussions, daily-game results, suggested games you said aren't for you, reports you send and players you block.",
+        "What you log and write: saves, ratings, reviews, play sessions and notes, statuses, shelves, yearly goals, comments, likes, follows, discussions, daily-game results, games you recommend to people and they to you, suggested games you said aren't for you, reports you send and players you block.",
         "What moderators decide, if they ever do: about you (what it was, why, your appeal and their answer), and about what you reported.",
         "Accounts you connect: your Steam ID, name and picture there, your games, the hours played and when you last played each, from which we work out your play sessions; or your Riot ID and League matches. Also your time zone, so a session lands on the right day. If you add your own Steam Web API key, it is stored encrypted. If you look for your Steam friends, we ask Steam for your list of friends that time and don't keep it, only that you looked.",
         "AI assistants you connect: which ones, and what you let them do.",

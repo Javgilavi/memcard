@@ -9,6 +9,7 @@ import {
   type PersonBrief,
   WAYS_TO_PLAY,
   type WayToPlay,
+  whoFollows,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
@@ -105,11 +106,12 @@ async function Group({
     const fresh = await listNewToAll(db, viewer.id, others, ids, { safety });
     return games.filter(({ id }) => fresh.has(id)).slice(0, 12);
   };
-  const [{ all, almost }, companions, counts, ideas] = await Promise.all([
+  const [{ all, almost }, companions, counts, ideas, followers] = await Promise.all([
     listGamesTogether(db, everyone, { way: how }),
     listCompanions(db, viewer.id, { safety }),
     countGamesToPlay(db, everyone),
     listIdeas(),
+    safety ? whoFollows(db, viewer.id, others) : undefined,
   ]);
   const two = people.length === 1;
   const handles = handlesOf(people);
@@ -127,6 +129,7 @@ async function Group({
               row={row}
               viewerId={viewer.id}
               people={people}
+              followers={followers}
               eager={i < eager}
             />
           ))}

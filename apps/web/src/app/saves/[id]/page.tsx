@@ -16,6 +16,7 @@ import { Comments } from "@/components/comments/comments";
 import { GameCard } from "@/components/game/game-card";
 import { RatingBlocks } from "@/components/game/rating-blocks";
 import { GoalStrip } from "@/components/goals/goal-strip";
+import { RecommendButton } from "@/components/people/recommend-button";
 import { PlayerLink } from "@/components/profile/player-link";
 import { SessionHours } from "@/components/profile/session-hours";
 import { ReviewLike } from "@/components/save/review-like";
@@ -155,6 +156,9 @@ export default async function SavePage({ params }: Props) {
               />
               {isOwner ? (
                 <>
+                  {socialAvailable() ? (
+                    <RecommendButton game={{ id: save.game.id, title: save.game.title }} />
+                  ) : null}
                   <Link
                     href={`/saves/${save.id}/edit`}
                     className={buttonClass("secondary", "px-3 py-1.5")}

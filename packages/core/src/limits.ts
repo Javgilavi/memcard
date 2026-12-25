@@ -30,6 +30,8 @@ export const HOURLY_LIMITS = {
   shelf: 500,
   /** Following, bookmarking and marking community discussions helpful. */
   community: 300,
+  /** Recommending a game, to several people at once or one. */
+  recommend: 30,
   /** Reports of reviews, comments, shelves, profiles and community posts. */
   report: 30,
   /** Blocking (unblocking isn't limited: the block count already stops loops). */

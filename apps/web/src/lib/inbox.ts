@@ -64,6 +64,17 @@ export function describeNews(item: InboxItem): { href: string; text: string; abo
         href: `/u/${encodeURIComponent(item.actor.handle)}`,
         text: t("inbox.steamFriend", { name }),
       };
+    case "recommendation":
+      return {
+        href: `/games/${item.game.slug}`,
+        text: t("inbox.recommendation", { name, title: item.game.title }),
+        about: `“${t(`recommend.reason.${item.reason}`)}”`,
+      };
+    case "recommendation_played":
+      return {
+        href: `/games/${item.game.slug}`,
+        text: t("inbox.recommendationPlayed", { name, title: item.game.title }),
+      };
     case "community_reply":
       return {
         href: `/community/${item.threadId}`,

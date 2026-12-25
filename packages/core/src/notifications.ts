@@ -7,6 +7,7 @@ import {
   lists,
   moderationNotices,
   notifications,
+  recommendations,
   reportAnswers,
   reviewComments,
   reviews,
@@ -27,12 +28,14 @@ import {
   type ReportOutcome,
   type ReportSubject,
 } from "./notices.ts";
+import type { RecommendationReason } from "./recommendations.ts";
 import { shelfShown } from "./safety.ts";
 
 /**
  * A player's inbox: likes and comments on their reviews and shelves, answers
  * where they commented (what moderators hid: left out), new followers,
- * friends from Steam who are here now, what moderators decided about them and
+ * friends from Steam who are here now, games people recommend and who played
+ * the ones they recommended, what moderators decided about them and
  * why (unread again when they answer an appeal or take it back) or about what
  * they reported (unread again when that's taken back), and, where the
  * community is on, replies in threads they follow (hidden by moderators: left
@@ -53,6 +56,7 @@ interface NewsEvent {
   saveId?: string | null;
   listId?: string | null;
   commentId?: string | null;
+  recommendationId?: string | null;
 }
 
 export async function notify(db: DbOrTx, event: NewsEvent) {
@@ -80,6 +84,8 @@ const KINDS: Kind[] = [
   "shelf_comment",
   "shelf_comment_reply",
   "steam_friend",
+  "recommendation",
+  "recommendation_played",
 ];
 const visibleOwn = and(
   inArray(notifications.kind, KINDS),
@@ -133,6 +139,13 @@ export type InboxItem = { id: string; createdAt: Date; read: boolean } & (
     }
   | { kind: "follow" | "steam_friend"; actor: Actor }
   | {
+      /** The actor thinks the player should play it, or did play it when the player said so. */
+      kind: "recommendation" | "recommendation_played";
+      actor: Actor;
+      game: { title: string; slug: string };
+      reason: RecommendationReason;
+    }
+  | {
       kind: "community_reply" | "community_accepted";
       actor: Actor;
       threadId: string;
@@ -180,11 +193,13 @@ export async function listInbox(
         listId: notifications.listId,
         shelf: lists.title,
         shelfOwner: shelfOwner.handle,
+        reason: recommendations.reason,
       })
       .from(notifications)
       .innerJoin(users, eq(users.id, notifications.actorId))
       .leftJoin(saves, eq(saves.id, notifications.saveId))
-      .leftJoin(games, eq(games.id, saves.gameId))
+      .leftJoin(recommendations, eq(recommendations.id, notifications.recommendationId))
+      .leftJoin(games, eq(games.id, sql`coalesce(${saves.gameId}, ${recommendations.gameId})`))
       .leftJoin(reviewComments, eq(reviewComments.id, notifications.commentId))
       .leftJoin(reviews, eq(reviews.saveId, notifications.saveId))
       .leftJoin(lists, eq(lists.id, notifications.listId))
@@ -267,6 +282,11 @@ export async function listInbox(
           items.push({ ...base, kind: row.kind, shelf: { id, title, owner } });
         break;
       }
+      case "recommendation":
+      case "recommendation_played":
+        if (row.reason && row.game?.slug)
+          items.push({ ...base, kind: row.kind, game: row.game, reason: row.reason });
+        break;
       default:
         if (row.saveId && row.game?.slug)
           items.push({ ...base, kind: row.kind, saveId: row.saveId, game: row.game });
@@ -376,6 +396,9 @@ export interface UnreadSummary {
   follows: number;
   /** Friends from Steam who are here now. */
   steamFriends: number;
+  /** Games people recommended to them, and people who played what they recommended. */
+  recommendations: number;
+  recommendationsPlayed: number;
   community: number;
   notices: number;
   /** What was decided about what they reported. */
@@ -409,6 +432,8 @@ export async function summarizeUnread(
     comments: of("review_comment", "comment_reply", "shelf_comment", "shelf_comment_reply"),
     follows: of("follow"),
     steamFriends: of("steam_friend"),
+    recommendations: of("recommendation"),
+    recommendationsPlayed: of("recommendation_played"),
     community: community?.n ?? 0,
     notices: notices?.n ?? 0,
     answers: answers?.n ?? 0,

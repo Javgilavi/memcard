@@ -27,6 +27,7 @@ import {
   playSessions,
   playtimeSnapshots,
   profileSlots,
+  recommendations,
   reportAnswers,
   reviewCommentReports,
   reviewComments,
@@ -38,7 +39,7 @@ import {
   users,
   yearGoals,
 } from "@memcard/db/schema";
-import { and, asc, count, eq, gt, isNotNull, like, lt, or, sql } from "drizzle-orm";
+import { type AnyColumn, and, asc, count, eq, gt, isNotNull, like, lt, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { disconnectAllApps, listConnectedApps } from "./connected-apps.ts";
 import { clearEmailChange } from "./email-change.ts";
@@ -445,7 +446,22 @@ export async function exportAccountData(
           .orderBy(asc(hiddenSuggestions.createdAt)),
       ])
     : [[], [], [], [], []];
-  const [pushDevices, goals] = social
+  /** Games recommended to or by the player: with whom, and why. */
+  const recommended = (own: AnyColumn, other: AnyColumn) =>
+    db
+      .select({
+        game: gameRef,
+        handle: users.handle,
+        reason: recommendations.reason,
+        playedAt: recommendations.playedAt,
+        createdAt: recommendations.createdAt,
+      })
+      .from(recommendations)
+      .innerJoin(games, eq(games.id, recommendations.gameId))
+      .innerJoin(users, eq(users.id, other))
+      .where(eq(own, userId))
+      .orderBy(asc(recommendations.createdAt));
+  const [pushDevices, goals, given, received] = social
     ? await Promise.all([
         listPushDevices(db, userId),
         db
@@ -458,8 +474,10 @@ export async function exportAccountData(
           .from(yearGoals)
           .where(eq(yearGoals.userId, userId))
           .orderBy(asc(yearGoals.year)),
+        recommended(recommendations.fromId, recommendations.toId),
+        recommended(recommendations.toId, recommendations.fromId),
       ])
-    : [[], []];
+    : [[], [], [], []];
   // The weekly email's setting (migration 0017; previews may not have it, like the social tables).
   const [digest] = social
     ? await db
@@ -512,6 +530,8 @@ export async function exportAccountData(
     goals,
     /** Games they said aren't for them, so we don't suggest them. */
     notForMe: notForThem,
+    /** Games they recommended (to whom), and the ones people recommended to them (from whom). */
+    recommendations: { given, received },
     lists: listRows.map(({ id, ...list }) => ({
       ...list,
       games: listGames.filter((g) => g.listId === id).map(({ listId: _, ...item }) => item),

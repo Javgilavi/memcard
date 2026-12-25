@@ -125,6 +125,15 @@ export async function findCompanions(
   return wanted.flatMap((handle) => byHandle.get(handle) ?? []).slice(0, MAX_COMPANIONS);
 }
 
+/** Whether a game can be played with others at all. */
+export async function hasWayToPlay(db: DbOrTx, gameId: string) {
+  const [game] = await db
+    .select({ playable: sql<boolean>`${waysOf} is not null` })
+    .from(games)
+    .where(eq(games.id, gameId));
+  return game?.playable ?? false;
+}
+
 /** How many games each of these players has that can be played with others, by their id. */
 export async function countGamesToPlay(
   db: DbOrTx,

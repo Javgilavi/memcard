@@ -47,6 +47,16 @@ export function digestEmail(recipient: DigestRecipient, digest: WeeklyDigest): E
     unread.steamFriends
       ? counted(unread.steamFriends, "digest.steamFriendsOne", "digest.steamFriendsOther")
       : null,
+    unread.recommendations
+      ? counted(unread.recommendations, "digest.recommendationsOne", "digest.recommendationsOther")
+      : null,
+    unread.recommendationsPlayed
+      ? counted(
+          unread.recommendationsPlayed,
+          "digest.recommendationsPlayedOne",
+          "digest.recommendationsPlayedOther",
+        )
+      : null,
     unread.community
       ? counted(unread.community, "digest.communityOne", "digest.communityOther")
       : null,
