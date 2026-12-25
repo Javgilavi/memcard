@@ -220,6 +220,23 @@
 }
 
 /*
+ * An iPhone zooms the page into a field whose text is smaller than 16px, and leaves it like that:
+ * for a finger, all of them are that big, whatever a page's own styles say.
+ */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 1rem !important;
+  }
+}
+/* The browser's own cross to empty a search is blue, unlike anything else here. */
+input[type="search"]::-webkit-search-cancel-button {
+  filter: grayscale(1);
+  cursor: pointer;
+}
+
+/*
  * Game of the Year winners: a holographic foil frame. The colours drift
  * slowly and a light sheen sweeps across, brighter on hover.
  */

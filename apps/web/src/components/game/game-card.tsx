@@ -46,6 +46,7 @@ const CARD_SIZES = {
   md: "(min-width: 640px) 144px, 128px",
   pile: "(min-width: 640px) 208px, 176px",
   tile: "(min-width: 640px) 96px, 64px",
+  pick: "(min-width: 1024px) 180px, (min-width: 640px) 22vw, 30vw",
   fill: "(min-width: 1024px) 170px, (min-width: 640px) 22vw, 45vw",
 } as const;
 
@@ -177,6 +178,7 @@ const widths = {
   md: "w-32 sm:w-36",
   pile: "w-44 sm:w-52 [@media(max-height:700px)]:w-36",
   tile: "w-full",
+  pick: "w-full",
   fill: "w-full",
 } as const;
 
@@ -185,8 +187,8 @@ const widths = {
  * of the Year winners), the cover art inset with the same notch, and a label
  * with title, genre and year. Clicking it morphs the card into the game
  * page's cover (see MorphLink). Pass `eager` for cards visible on first paint.
- * The small ones (`tile` fills its cell of a dense grid) and those in the pile to rate (RateDeck)
- * go without the label. `mark` goes on a corner of the art.
+ * The small ones (`tile` fills its cell of a dense grid), those in the pile to rate (RateDeck) and
+ * those to pick from (PickPlayed) go without the label. `mark` goes on a corner of the art.
  */
 export function GameCard({
   game,
@@ -205,7 +207,7 @@ export function GameCard({
 }) {
   const frame = frameFor(game);
   const small = size === "sm" || size === "tile";
-  const label = !small && size !== "pile";
+  const label = !small && size !== "pile" && size !== "pick";
   const body = (
     <div
       className={`relative ${frame.className} ${small ? "notch-sm p-[3px]" : `notch p-[7px] ${label ? "pb-0" : ""}`}`}

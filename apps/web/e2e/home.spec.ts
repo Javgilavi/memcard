@@ -44,7 +44,7 @@ test("signed-in players keep their home, with the popular row and new reviews ma
   await expect(page).toHaveURL(/\/saves\//);
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Now playing" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "First steps" })).toBeVisible();
   await expect(page.getByRole("region", { name: /every game you played/i })).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: /^Popular (this week|on memcard)$/ }),

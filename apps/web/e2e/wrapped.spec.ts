@@ -63,13 +63,13 @@ test("Home looks back on the year around New Year, until you close it", async ({
   const strip = page.getByRole("region", { name: `Your ${past} in games` });
   await rateGames(handle, { hades: 10, celeste: 9 }, `${past}-01-20`);
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Now playing" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "First steps" })).toBeVisible();
   // Two games aren't much of a year.
   await expect(strip).toHaveCount(0);
 
   await rateGames(handle, { "hollow-knight": 8 }, `${past}-01-21`);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Now playing" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "First steps" })).toBeVisible();
   if (!["12", "01"].includes(today.slice(5, 7))) {
     await expect(strip).toHaveCount(0);
     return;
@@ -86,7 +86,7 @@ test("Home looks back on the year around New Year, until you close it", async ({
   await strip.getByRole("button", { name: "Close Wrapped" }).click();
   await expect(strip).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Now playing" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "First steps" })).toBeVisible();
   await expect(strip).toHaveCount(0);
 });
 

@@ -70,8 +70,8 @@ export default async function ForYouPage() {
               title={t("forYou.emptyTitle")}
               body={t("forYou.emptyBody")}
               action={
-                <Link href={toRate > 0 ? "/rate" : "/log"} className={buttonClass("primary")}>
-                  {toRate > 0 ? t("rate.title") : t("log.cta")}
+                <Link href={toRate > 0 ? "/rate" : "/start"} className={buttonClass("primary")}>
+                  {toRate > 0 ? t("rate.title") : t("start.link")}
                 </Link>
               }
             />

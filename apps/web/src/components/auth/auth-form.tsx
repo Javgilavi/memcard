@@ -28,6 +28,8 @@ export function AuthForm({
   const [error, setError] = useState<AuthError | null>(null);
   const [pending, setPending] = useState(false);
   const destination = safeNext(next);
+  /** Whoever comes for no page in particular starts with the games they've played. */
+  const firstPage = next ? destination : "/start";
   // Set when an AI assistant sent the player here to connect it (lib/assistants.ts): the signed
   // request in the address must survive switching between sign-in and sign-up.
   const [assistantQuery, setAssistantQuery] = useState<string | null>(null);
@@ -63,7 +65,7 @@ export function AuthForm({
       window.location.assign(continued.url);
       return;
     }
-    router.push(destination);
+    router.push(mode === "sign-up" ? firstPage : destination);
     router.refresh();
   }
 
@@ -171,7 +173,13 @@ export function AuthForm({
               key={provider}
               type="button"
               className={buttonClass("secondary", "w-full")}
-              onClick={() => authClient.signIn.social({ provider, callbackURL: destination })}
+              onClick={() =>
+                authClient.signIn.social({
+                  provider,
+                  callbackURL: destination,
+                  newUserCallbackURL: firstPage,
+                })
+              }
             >
               {t(`auth.${provider}`)}
             </button>

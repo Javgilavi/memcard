@@ -133,8 +133,13 @@ test("only years that can have a goal have a page, and /goals opens your own", a
 test("Home invites you to set a goal around New Year, until you close it", async ({ page }) => {
   await signUp(page, "goalhome");
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Now playing" })).toBeVisible();
   const invitation = page.getByRole("link", { name: "Set a goal" });
+  // Not while there's still somewhere to start.
+  await expect(page.getByRole("region", { name: "First steps" })).toBeVisible();
+  await expect(invitation).toHaveCount(0);
+  await page.getByRole("button", { name: "Hide the first steps" }).click();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Now playing" })).toBeVisible();
   if (today.slice(5) < "12-15" && today.slice(5) > "01-31") {
     await expect(invitation).toHaveCount(0);
     return;

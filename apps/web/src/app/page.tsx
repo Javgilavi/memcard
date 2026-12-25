@@ -1,7 +1,9 @@
 import {
+  doneFirstSteps,
   finishedDaily,
   friendsPlaying,
   type GameSummary,
+  getFirstSteps,
   getPlayWeek,
   getReviewLikes,
   getYearSummary,
@@ -26,6 +28,7 @@ import { GameRow } from "@/components/game/game-row";
 import { PickedForYou } from "@/components/game/picked-for-you";
 import { GoalInvite } from "@/components/goals/goal-invite";
 import { GoalStrip } from "@/components/goals/goal-strip";
+import { FirstSteps } from "@/components/home/first-steps";
 import { WrappedStrip } from "@/components/home/wrapped-strip";
 import { ListCard } from "@/components/list/list-card";
 import { FriendsPlaying } from "@/components/people/friends-playing";
@@ -212,6 +215,7 @@ export default async function HomePage() {
     picked,
     goals,
     wrapped,
+    steps,
   ] = await Promise.all([
     cachedHomeRows(),
     listFrontPageReviews(db, 6, { viewerId: viewer?.id, safety }),
@@ -230,7 +234,13 @@ export default async function HomePage() {
     viewer && lookBack && !(await closed("wrapped", lookBack))
       ? getYearSummary(db, viewer.id, lookBack)
       : Promise.resolve(null),
+    viewer && !(await closed("steps", viewer.id.slice(0, 8)))
+      ? getFirstSteps(db, viewer.id)
+      : Promise.resolve(null),
   ]);
+  // What a new player has left to do, instead of rows with nothing in them.
+  const starting = steps && !doneFirstSteps(steps) ? steps : null;
+  const nothingYet = starting && !starting.queue && playing.length === 0 && feed.length === 0;
   const goal = goals.find(({ year }) => year === Number(today.slice(0, 4)));
   // Around New Year, the year that ends, for whoever has something to look back on.
   const showWrapped = wrapped !== null && wrapped.games >= WRAPPED_FROM;
@@ -241,6 +251,7 @@ export default async function HomePage() {
     viewer &&
     safety &&
     !showWrapped &&
+    !starting &&
     inGoalSeason(today) &&
     !goals.some(({ year }) => year === goalYear) &&
     !(await closed("goal", goalYear));
@@ -262,8 +273,11 @@ export default async function HomePage() {
     <PageTransition>
       <div className="space-y-9 sm:space-y-12">
         {viewer ? <h1 className="sr-only">{t("home.heading")}</h1> : null}
-        {showWrapped || showDaily || goal || inviteToGoal ? (
+        {starting || showWrapped || showDaily || goal || inviteToGoal ? (
           <div className="space-y-3">
+            {viewer && starting ? (
+              <FirstSteps steps={starting} closeAs={viewer.id.slice(0, 8)} />
+            ) : null}
             {viewer && showWrapped ? (
               <WrappedStrip wrapped={wrapped} handle={viewer.handle} />
             ) : null}
@@ -274,7 +288,7 @@ export default async function HomePage() {
             ) : null}
           </div>
         ) : null}
-        {viewer ? (
+        {nothingYet ? null : viewer ? (
           // Side by side on wide screens: what you're playing, and what friends are.
           <div className="grid gap-9 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-10">
             <section>
