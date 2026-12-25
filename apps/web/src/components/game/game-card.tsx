@@ -316,16 +316,16 @@ const EAGER_CARDS = 12;
 
 /**
  * `played` is what the reader has played of them, by id, with their ratings: those get a mark.
- * With `today`, those that come out later say when.
+ * Those that came or come out after `datesAfter` say when.
  */
 export function GameGrid({
   games,
   played,
-  today,
+  datesAfter,
 }: {
   games: (CardGame & { id: string })[];
   played?: Map<string, number | null>;
-  today?: string;
+  datesAfter?: string;
 }) {
   return (
     <ul className="appear grid grid-cols-2 gap-4 min-[420px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
@@ -337,7 +337,7 @@ export function GameGrid({
             eager={i < EAGER_CARDS}
             mark={played?.has(g.id) ? <PlayedMark rating={played.get(g.id) ?? null} /> : null}
           />
-          {today && g.firstReleasedOn && g.firstReleasedOn > today ? (
+          {datesAfter && g.firstReleasedOn && g.firstReleasedOn > datesAfter ? (
             <ReleaseDay date={g.firstReleasedOn} />
           ) : null}
         </li>

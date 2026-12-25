@@ -35,6 +35,31 @@ export async function getStatus(db: DbOrTx, userId: string, gameId: string) {
   return row?.status ?? null;
 }
 
+/**
+ * Puts a game on the user's wishlist, or takes it off, and returns the status it has then. One with
+ * another status (it's in their queue, say) stays as it is.
+ */
+export async function wishFor(db: DbOrTx, userId: string, gameId: string, wish: boolean) {
+  await assertWithinLimit(db, userId, "status");
+  if ((await getStatus(db, userId, gameId)) === (wish ? null : "wishlist"))
+    return writeStatus(db, userId, gameId, wish ? "wishlist" : null);
+  return getStatus(db, userId, gameId);
+}
+
+/** The user's status for each game that came out on a day or later, or is still to come, by its id. */
+export async function listStatusesSince(
+  db: DbOrTx,
+  userId: string,
+  day: string,
+): Promise<Record<string, LibraryStatus>> {
+  const rows = await db
+    .select({ id: libraryEntries.gameId, status: libraryEntries.status })
+    .from(libraryEntries)
+    .innerJoin(games, eq(games.id, libraryEntries.gameId))
+    .where(and(eq(libraryEntries.userId, userId), gte(games.firstReleasedOn, day)));
+  return Object.fromEntries(rows.map(({ id, status }) => [id, status]));
+}
+
 export type LibrarySort = "added" | "title" | "release";
 
 /** How many games the user has on each status; statuses without games are 0. */

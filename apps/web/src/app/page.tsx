@@ -13,6 +13,7 @@ import {
   listFrontPageReviews,
   listGamesToLog,
   listRecentShelves,
+  listStatusesSince,
   listYearGoals,
   utcDay,
   wrappedSeason,
@@ -25,6 +26,7 @@ import { DailyBanner } from "@/components/daily/daily-banner";
 import { AwaitedGames } from "@/components/game/awaited-games";
 import { GameCard } from "@/components/game/game-card";
 import { GameRow } from "@/components/game/game-row";
+import { GameToCome } from "@/components/game/game-to-come";
 import { PickedForYou } from "@/components/game/picked-for-you";
 import { GoalInvite } from "@/components/goals/goal-invite";
 import { GoalStrip } from "@/components/goals/goal-strip";
@@ -203,7 +205,8 @@ export default async function HomePage() {
     (await cookies()).get(HOME_STRIPS[strip].cookie)?.value === String(value);
   const lookBack = viewer ? wrappedSeason(today) : null;
   const [
-    { popular, fresh, topRated },
+    { popular, fresh, coming, topRated },
+    wishes,
     reviews,
     shelves,
     playing,
@@ -218,6 +221,7 @@ export default async function HomePage() {
     steps,
   ] = await Promise.all([
     cachedHomeRows(),
+    viewer ? listStatusesSince(db, viewer.id, today) : Promise.resolve(null),
     listFrontPageReviews(db, 6, { viewerId: viewer?.id, safety }),
     // A signed-in player sees fewer, and only other players'.
     safety ? listRecentShelves(db, viewer ? 3 : 6, viewer?.id) : Promise.resolve([]),
@@ -452,6 +456,15 @@ export default async function HomePage() {
           </section>
         ) : null}
         <CardRow title={t("home.newReleases")} games={fresh} href="/games?sort=newest" />
+        {coming.length > 0 ? (
+          <GameRow title={t("calendar.awaited")} href="/releases">
+            {coming.map((game) => (
+              <li key={game.id} className="w-32 shrink-0 snap-start sm:w-36">
+                <GameToCome game={game} wishes={wishes} size="md" />
+              </li>
+            ))}
+          </GameRow>
+        ) : null}
         <CardRow title={t("home.topRated")} games={topRated} href="/games?sort=rating" />
 
         {viewer ? <Reviews reviews={reviews} likes={likes} viewer={viewer} /> : <Pitch />}

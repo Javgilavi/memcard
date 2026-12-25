@@ -103,7 +103,8 @@ test("Vercel refuses the crawlers the site refuses, and nobody else", () => {
   const { metaSearch, ...others } = welcome;
   const picture = "/games/hades/opengraph-image";
   const catalogue = ["/games", "/games/hades", "/games/hades.md", picture, "/api/v1/games"];
-  for (const path of [...catalogue, "/studios/valve", "/search", "/u/ana/opengraph-image"])
+  const lists = ["/studios/valve", "/releases", "/releases/2027-01", "/search"];
+  for (const path of [...catalogue, ...lists, "/u/ana/opengraph-image"])
     expect(verdict(path, metaSearch), path).toBe("deny");
   // Everyone else reads it, and the apps that show link previews get their pictures.
   for (const agent of Object.values(others))

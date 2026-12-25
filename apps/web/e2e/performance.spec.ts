@@ -56,7 +56,7 @@ async function measure(page: Page, path: string) {
   };
 }
 
-for (const path of ["/", "/games", "/games/hades", "/search?q=zelda"]) {
+for (const path of ["/", "/games", "/games/hades", "/releases", "/search?q=zelda"]) {
   test(`${path} stays within the speed budget`, async ({ page }) => {
     const m = await measure(page, path);
     const report = `${path}: server ${Math.round(m.serverMs)} ms, paint ${Math.round(m.largestPaintMs)} ms, JS ${Math.round(m.scriptKB)} KB`;

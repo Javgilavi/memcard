@@ -3,12 +3,20 @@ import { getViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 import { TabNav } from "../ui/tab-nav";
 
-/** Browse's parts, on top of each: the catalogue, shelves players put together, and your picks. */
-export async function BrowseTabs({ active }: { active: "games" | "shelves" | "forYou" }) {
+/**
+ * Browse's parts, on top of each: the catalogue, the release calendar, shelves players put together,
+ * and your picks.
+ */
+export async function BrowseTabs({
+  active,
+}: {
+  active: "games" | "releases" | "shelves" | "forYou";
+}) {
   // Nothing personal for visitors, who share one copy of each page.
   const viewer = await getViewer();
   const items = [
     { href: "/games", label: t("browse.games"), active: active === "games" },
+    { href: "/releases", label: t("browse.releases"), active: active === "releases" },
     ...(socialAvailable()
       ? [{ href: "/shelves", label: t("browse.shelves"), active: active === "shelves" }]
       : []),
@@ -16,5 +24,5 @@ export async function BrowseTabs({ active }: { active: "games" | "shelves" | "fo
       ? [{ href: "/for-you", label: t("forYou.title"), active: active === "forYou" }]
       : []),
   ];
-  return items.length > 1 ? <TabNav label={t("browse.sections")} items={items} /> : null;
+  return <TabNav label={t("browse.sections")} items={items} />;
 }

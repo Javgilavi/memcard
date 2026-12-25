@@ -8,6 +8,7 @@ import {
   tags,
 } from "@memcard/db/schema";
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
+import { sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   blockUser,
@@ -27,6 +28,7 @@ import {
   showSuggestionAgain,
   suggestGames,
   suggestInRows,
+  suggestToCome,
 } from "../src/index.ts";
 
 const db = createTestDb();
@@ -347,5 +349,47 @@ describe("games the people they follow love", () => {
     ]);
     await hideSuggestion(db, me!.id, one!.id);
     expect(await gamesFriendsLove(db, me!.id)).toHaveLength(1);
+  });
+});
+
+describe("suggestions of games to come", () => {
+  const today = "2026-12-25";
+
+  it("picks those most like the ones a player loves, however little known", async () => {
+    const ana = await insertUser(db, { handle: "ana" });
+    const spire = await game("Spire", "deckbuilder roguelike");
+    await logSave(db, ana.id, { gameId: spire.id, status: "finished", rating: 10 });
+    const coming = { firstReleasedOn: "2027-03-26", popularity: 0 };
+    const next = await game("Next one", "deckbuilder roguelike", coming);
+    // Far less alike: how alike two are changes a little from day to day, and by their ids.
+    await game("Some day", "deckbuilder sci-fi 2d", {
+      ...coming,
+      firstReleasedOn: "2027-12-31",
+    });
+    await game("Something else", "soulslike open-world", { ...coming, popularity: 60 });
+    await game("Already out", "deckbuilder roguelike", { firstReleasedOn: today });
+
+    const suggested = async () =>
+      (await suggestToCome(db, ana.id, today)).map(({ game: { title }, because }) => [
+        title,
+        because.title,
+      ]);
+    expect(await suggested()).toEqual([
+      ["Next one", "Spire"],
+      ["Some day", "Spire"],
+    ]);
+
+    // The one they've just wished for stays a while, but not the ones they've had on their list.
+    await setStatus(db, ana.id, next.id, "wishlist");
+    expect(await suggested()).toHaveLength(2);
+    await db.execute(sql`update library_entries set updated_at = now() - interval '2 hours'
+      where game_id = ${next.id}`);
+    expect(await suggested()).toEqual([["Some day", "Spire"]]);
+  });
+
+  it("has none for someone whose taste isn't known", async () => {
+    const ana = await insertUser(db, { handle: "ana" });
+    await game("Next one", "deckbuilder", { firstReleasedOn: "2027-03-26" });
+    expect(await suggestToCome(db, ana.id, today)).toEqual([]);
   });
 });

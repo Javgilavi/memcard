@@ -136,7 +136,7 @@ export default async function QueuePage({ params, searchParams }: Props) {
           </search>
         ) : null}
         {games.length > 0 ? (
-          <GameGrid games={games} today={todayIso()} />
+          <GameGrid games={games} datesAfter={todayIso()} />
         ) : search ? (
           <EmptyState
             title={t("queue.noMatch", { query: search })}

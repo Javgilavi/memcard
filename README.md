@@ -50,6 +50,7 @@ finish date.
   their covers as you do.
 - **A wishlist that waits for you:** hear when a game you wanted is out, on your phone too, with
   dates checked on Steam every day.
+- **A release calendar:** what's coming out, day by day, and what came out in any month since 1971.
 
 **Bring your games with you**
 - **Steam:** sign in through Steam and every game you've played arrives with its hours. After that,

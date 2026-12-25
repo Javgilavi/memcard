@@ -10,7 +10,7 @@ import {
   saves,
   users,
 } from "@memcard/db/schema";
-import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
 import { listed } from "./browse.ts";
 import { notFound } from "./errors.ts";
 import {
@@ -24,7 +24,14 @@ import {
 import { assertWithinLimit } from "./limits.ts";
 import type { GameWithFriends } from "./people.ts";
 import { notBlocked, type SafetyOptions } from "./safety.ts";
-import { type Alike, type AlikeOption, getLikeness, readyToCompare } from "./similar.ts";
+import {
+  type Alike,
+  type AlikeOption,
+  compareWith,
+  getLikeness,
+  listGamesToCome,
+  readyToCompare,
+} from "./similar.ts";
 
 /**
  * Games picked for one player: those most like the ones they rated highest, pinned, finished or
@@ -174,11 +181,16 @@ function rank(taste: TasteGame[], similar: Map<string, Alike[]>, day: string) {
 
 type SuggestOptions = DayOption & SafetyOptions & AlikeOption;
 
+/** They put it on their wishlist less than an hour ago. */
+const justWished = (userId: string) => sql`${games.id} in (
+  select game_id from ${libraryEntries}
+   where user_id = ${userId} and status = 'wishlist' and updated_at > now() - interval '1 hour')`;
+
 /** Every game that could be suggested to a player, best match first. */
 async function rankFor(
   db: DbOrTx,
   userId: string,
-  { day = "", findAlike, safety }: SuggestOptions,
+  { day = "", findAlike, safety, keepWished }: SuggestOptions & { keepWished?: boolean },
 ) {
   const taste = await listTaste(db, userId, { day });
   if (taste.every((game) => game.why === "disliked")) return [];
@@ -196,7 +208,12 @@ async function rankFor(
   const rows = await db
     .select({ id: games.id, family: sql<string>`${family}` })
     .from(games)
-    .where(and(inArray(games.id, ids), isNewTo(userId, { safety })));
+    .where(
+      and(
+        inArray(games.id, ids),
+        or(isNewTo(userId, { safety }), keepWished ? justWished(userId) : undefined),
+      ),
+    );
   const families = new Map(rows.map((row) => [row.id, row.family]));
   const seen = new Set<string>();
   // The best edition of each game.
@@ -218,7 +235,7 @@ export interface Suggestion {
 export async function suggestGames(
   db: DbOrTx,
   userId: string,
-  { limit = 12, ...options }: { limit?: number } & SuggestOptions = {},
+  { limit = 12, ...options }: { limit?: number; keepWished?: boolean } & SuggestOptions = {},
 ): Promise<Suggestion[]> {
   const ranked = await rankFor(db, userId, options);
   const reasons = new Set(ranked.map((game) => game.because.id)).size;
@@ -240,6 +257,23 @@ export async function suggestGames(
     )
   ).map((game) => ({ game, because: because.get(game.id) as Reason }));
 }
+
+/**
+ * The games to come that are most like the ones a player loves, best match first. One they've just
+ * put on their wishlist stays for an hour: it shouldn't vanish under their finger.
+ */
+export const suggestToCome = (
+  db: DbOrTx,
+  userId: string,
+  today: string,
+  options: { limit?: number } & SafetyOptions = {},
+) =>
+  suggestGames(db, userId, {
+    ...options,
+    day: today,
+    findAlike: listGamesToCome(db, today).then(compareWith),
+    keepWished: true,
+  });
 
 /** Games suggested for the same reason. */
 export interface SuggestionRow {

@@ -44,6 +44,7 @@ import { buttonClass, Mono, SectionTitle } from "@/components/ui/primitives";
 import { ShareButton } from "@/components/ui/share-button";
 import { SignInLink } from "@/components/ui/sign-in-link";
 import { PageTransition } from "@/components/ui/transitions";
+import { monthPath } from "@/lib/calendar";
 import { similarGames } from "@/lib/catalogue-cache";
 import { communityAvailable } from "@/lib/community-availability";
 import { formatDate, formatRelease, formatYear, todayIso } from "@/lib/format";
@@ -411,7 +412,19 @@ export default async function GamePage({ params }: Props) {
                   <dt className="font-mono text-xs text-ink-muted">
                     {toCome ? t("game.toCome") : t("game.released")}
                   </dt>
-                  <dd>{formatRelease(released)}</dd>
+                  <dd>
+                    {toCome && !onlyYear(released) ? (
+                      // What else comes out then.
+                      <Link
+                        href={monthPath(released.slice(0, 7))}
+                        className="hover:text-signal-text hover:underline"
+                      >
+                        {formatRelease(released)}
+                      </Link>
+                    ) : (
+                      formatRelease(released)
+                    )}
+                  </dd>
                 </div>
               ) : null}
               {game.platforms.length > 0 ? (

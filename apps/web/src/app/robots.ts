@@ -49,6 +49,7 @@ const NOT_FOR_CRAWLING = [
   ...PRIVATE_AND_THIN,
   // Filtered and sorted lists of what the plain pages and the sitemap already hold.
   "/games?",
+  "/releases?",
   "/shelves?",
   "/community?",
   "/u/*?",
@@ -76,7 +77,11 @@ export default function robots(): MetadataRoute.Robots {
       { userAgent: AI_ASSISTANTS, allow: "/", disallow: NOT_FOR_CRAWLING },
       // Meta's search crawler reads the catalogue one page at a time, all day; the rest is welcome
       // to it (lib/crawlers.ts, vercel.json).
-      { userAgent: "meta-webindexer", allow: "/", disallow: [...NOT_FOR_CRAWLING, "/games"] },
+      {
+        userAgent: "meta-webindexer",
+        allow: "/",
+        disallow: [...NOT_FOR_CRAWLING, "/games", "/releases"],
+      },
       // Link previews need the share images, so they may read them.
       { userAgent: LINK_PREVIEWS, allow: "/", disallow: PRIVATE_AND_THIN },
       { userAgent: "*", allow: "/", disallow: NOT_FOR_CRAWLING },

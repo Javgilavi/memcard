@@ -66,6 +66,7 @@ for (const [path, words] of [
   ["/", "memcard"],
   ["/games", "Browse"],
   ["/games/hades", "Hades"],
+  ["/releases", "Release calendar"],
   ["/studios/fromsoftware", "FromSoftware"],
   ["/shelves", "Shelves"],
   ["/community", "Community"],

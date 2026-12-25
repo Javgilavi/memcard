@@ -9,6 +9,8 @@ const SHARED = {
   "/games": "browse",
   "/games?sort=title": "browse",
   "/games/hades": "game-pages,game-hades",
+  "/releases": "releases",
+  "/releases/2020-09": "releases",
   "/shelves": "shelves",
   "/community": "community",
   "/sign-in": "fixed-pages",

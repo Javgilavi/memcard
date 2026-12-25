@@ -1,4 +1,11 @@
-import { BROWSE_SORTS, type BrowseSort, genreStyle } from "@memcard/core";
+import {
+  BROWSE_SORTS,
+  type BrowseSort,
+  genreStyle,
+  listStatusesSince,
+  utcDay,
+} from "@memcard/core";
+import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { BrowseGrid } from "@/components/game/browse-grid";
 import { FilterSelect } from "@/components/game/filter-select";
@@ -11,6 +18,7 @@ import { PageTransition, TAB_TRANSITION } from "@/components/ui/transitions";
 import { browsePage, cachedBrowseFilters } from "@/lib/catalogue-cache";
 import { type MessageKey, t } from "@/lib/i18n";
 import { firstValues } from "@/lib/search-params";
+import { getViewer } from "@/lib/session";
 
 // Sorted and filtered views are the same catalogue; search engines index the plain list.
 export const metadata: Metadata = { title: t("browse.title"), alternates: { canonical: "/games" } };
@@ -54,8 +62,10 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
   const sort = (BROWSE_SORTS as readonly string[]).includes(search.sort ?? "")
     ? (search.sort as BrowseSort)
     : "popular";
-  const [filters, first] = await Promise.all([
+  const viewer = sort === "upcoming" ? await getViewer() : null;
+  const [filters, wishes, first] = await Promise.all([
     cachedBrowseFilters(),
+    viewer ? listStatusesSince(getDb(), viewer.id, utcDay()) : null,
     browsePage({
       sort,
       genre: search.genre,
@@ -192,7 +202,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
         {first.games.length === 0 ? (
           <EmptyState title={t("browse.emptyTitle")} body={t("browse.emptyBody")} />
         ) : (
-          <BrowseGrid first={first} query={query} />
+          <BrowseGrid first={first} query={query} wishes={wishes} />
         )}
       </div>
     </PageTransition>

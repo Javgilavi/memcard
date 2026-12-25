@@ -3,6 +3,7 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import Link from "@/components/ui/link";
 import { t } from "@/lib/i18n";
+import { BROWSE_PATHS } from "./browse-paths";
 import { useActiveTab } from "./use-active-tab";
 
 const icon = (d: ReactNode) => (
@@ -99,8 +100,7 @@ export function MobileNav({
       href: "/games",
       label: t("nav.browse"),
       icon: ICONS.browse,
-      match: (p: string) =>
-        ["/games", "/shelves", "/for-you", "/search"].some((part) => p.startsWith(part)),
+      match: (p: string) => BROWSE_PATHS.some((part) => p.startsWith(part)),
     },
     ...(handle
       ? [
