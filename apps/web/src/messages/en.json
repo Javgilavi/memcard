@@ -55,8 +55,18 @@
     "people": "Friends"
   },
   "home": {
-    "dailyTitle": "Today's daily puzzle is waiting",
-    "dailyBody": "A word, a cover or a set of clues. Six tries.",
+    "dailyAsks": {
+      "word": "Guess today's word",
+      "cover": "Guess today's cover",
+      "game": "Guess today's game",
+      "character": "Guess today's character"
+    },
+    "dailyHow": {
+      "word": "Five letters, six tries",
+      "cover": "One picture, six tries",
+      "game": "A new clue every try",
+      "character": "A new clue every try"
+    },
     "dailyCta": "Play today's game",
     "heroTitle": "A diary for the games you play.",
     "heroBody": "Log every playthrough, keep notes while you play, rate in blocks, and remember what each game meant to you.",
@@ -272,6 +282,7 @@
     "waitFor": "It isn't out yet. Put it on your wishlist and we'll tell you when it is.",
     "waiting": "It isn't out yet. We'll tell you when it is.",
     "waitForVisitor": "It isn't out yet. With it on your wishlist, we'll tell you when it is.",
+    "details": "Details",
     "platforms": "Platforms",
     "genres": "Genres",
     "series": "Series",
@@ -599,6 +610,7 @@
     "whereToPlay": "Where to play",
     "openOn": "Open {title} on {store}",
     "searchOn": "Search {store}",
+    "searches": "Search on",
     "exactHint": "The game's own store page",
     "searchHint": "A search on that store; results may vary"
   },
@@ -613,7 +625,11 @@
     "end": "That's everything so far.",
     "finished": "finished",
     "replayed": "replayed",
-    "logged": "is playing"
+    "logged": "is playing",
+    "finishedMany": "finished {count} games",
+    "loggedMany": "logged {count} games",
+    "moreFrom": "{count} more games from {name}",
+    "moreFromOne": "1 more game from {name}"
   },
   "stats": {
     "title": "{name}'s stats",

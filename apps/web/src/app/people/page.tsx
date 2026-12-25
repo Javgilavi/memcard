@@ -169,7 +169,7 @@ export default async function PeoplePage({
                     href="/together"
                     className="text-sm font-semibold text-signal-text hover:underline"
                   >
-                    {t("together.title")} →
+                    {t("together.link")} →
                   </Link>
                 }
               >

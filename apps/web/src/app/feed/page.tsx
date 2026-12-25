@@ -1,8 +1,8 @@
-import { listFeed } from "@memcard/core";
+import { groupFeed, listFeed } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { z } from "zod";
-import { ActivityCard } from "@/components/save/activity-card";
+import { ActivityGroup } from "@/components/save/activity-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import Link from "@/components/ui/link";
 import { buttonClass } from "@/components/ui/primitives";
@@ -50,9 +50,9 @@ export default async function FeedPage({
           />
         ) : (
           <ul className="grid grid-cols-1 gap-4">
-            {items.map((item) => (
-              <li key={item.saveId}>
-                <ActivityCard item={item} />
+            {groupFeed(items).map((group) => (
+              <li key={group[0]?.saveId}>
+                <ActivityGroup items={group} />
               </li>
             ))}
           </ul>

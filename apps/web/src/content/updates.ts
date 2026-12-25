@@ -34,6 +34,20 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-25-shorter-pages",
+    date: "2026-12-25",
+    title: "Shorter pages on a phone",
+    lines: [
+      "When a friend logs a whole evening of games, Home shows it as one entry with its covers. Their reviews still stand by themselves.",
+      "On a phone, shelves and reviews sit side by side: swipe to see the next. Your week comes right after what you're playing.",
+      "A game's page starts with your saves and your friends', then its platforms, series and studio, and then the reviews.",
+    ],
+    links: [
+      { label: "Home", href: "/" },
+      { label: "Friends' activity", href: "/feed" },
+    ],
+  },
+  {
     id: "2026-12-25-year-ready",
     date: "2026-12-25",
     title: "On 1 January, your 2026",

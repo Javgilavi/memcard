@@ -53,9 +53,9 @@ export function GameRow({
           {href ? (
             <Link
               href={href}
-              className="mr-2 text-sm font-semibold text-signal-text hover:underline"
+              className="text-sm font-semibold text-signal-text hover:underline sm:mr-2"
             >
-              {t("home.seeAll")}
+              {t("home.seeAll")} →
             </Link>
           ) : null}
           <button

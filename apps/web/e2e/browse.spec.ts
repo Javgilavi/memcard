@@ -29,6 +29,18 @@ test("game pages link to the exact Steam page and search other stores", async ({
   await expect(page.getByRole("heading", { name: "You might also like" })).toBeVisible();
 });
 
+test("a game's facts come before what people wrote about it, beside it on a wide screen", async ({
+  page,
+}, { project }) => {
+  await page.goto("/games/hades");
+  const facts = page.locator("dl", { hasText: "Developer" });
+  const reviews = page.getByRole("heading", { name: "Reviews" });
+  const [factsBox, reviewsBox] = [await facts.boundingBox(), await reviews.boundingBox()];
+  if (!factsBox || !reviewsBox) throw new Error("The page has no facts or no reviews");
+  if (project.name === "mobile") expect(factsBox.y + factsBox.height).toBeLessThan(reviewsBox.y);
+  else expect(factsBox.x).toBeGreaterThan(reviewsBox.x + reviewsBox.width);
+});
+
 test("games carry labels, award winners are marked, and labels filter Browse", async ({ page }) => {
   await page.goto("/games/elden-ring");
   // One award label for every winner; the year is the release date.

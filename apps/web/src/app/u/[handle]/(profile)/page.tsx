@@ -164,7 +164,7 @@ export default async function ProfilePage({ params }: Props) {
                     href={`/u/${encodeURIComponent(profile.handle)}/queue?status=playing`}
                     className="text-sm font-semibold text-signal-text hover:underline"
                   >
-                    {t("home.seeAll")}
+                    {t("home.seeAll")} →
                   </Link>
                 }
               >
@@ -197,7 +197,7 @@ export default async function ProfilePage({ params }: Props) {
                     href={`${diary}?view=sessions`}
                     className="text-sm font-semibold text-signal-text hover:underline"
                   >
-                    {t("home.seeAll")}
+                    {t("home.seeAll")} →
                   </Link>
                 }
               >

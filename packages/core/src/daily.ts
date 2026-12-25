@@ -55,6 +55,12 @@ export function pointsForAttempt(attempt: number) {
   return attempt >= 1 && attempt <= MAX_DAILY_GUESSES ? 70 - attempt * 10 : 0;
 }
 
+/** What a day's puzzle asks for, to announce it without opening it or giving anything away. */
+export function dailyAsks(day: string) {
+  const { kind, subject } = draftForDay(day);
+  return kind === "cover" ? "cover" : subject;
+}
+
 /** Idempotently freezes today's content in the database. No scheduler needed on Vercel. */
 export async function ensureDailyChallenge(db: DbOrTx, day: string) {
   if (!isValidDay(day)) throw new CoreError("invalid", "Invalid day");
