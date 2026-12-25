@@ -19,13 +19,13 @@ Production (https://thememcard.com) runs on Vercel with a Neon database (`docs/d
 | `pnpm e2e` | Playwright: flows, axe accessibility, speed budgets (builds needed: `pnpm build` first) |
 | `pnpm db:generate` | After changing `packages/db/src/schema.ts` — commit the migration |
 | `pnpm catalogue:discover` | Live Steam/SteamSpy discovery |
-| `pnpm catalogue:wikidata` / `catalogue:covers` | Every game from Wikidata (~175k, 3 min), then Steam art |
+| `pnpm catalogue:wikidata` / `catalogue:releases` / `catalogue:covers` | Every game from Wikidata (~175k, 3 min), then Steam's dates and art |
 
 ## Rules
 
 - **Business logic lives in `packages/core`.** Pages, server actions, API routes and the worker call it.
-  Client components import only the pure entries `@memcard/core/{ratings,avatars,stores,genres,import-choices}` or
-  `import type`.
+  Client components import only the pure entries
+  `@memcard/core/{ratings,avatars,stores,genres,import-choices,release-dates}` or `import type`.
 - Every core function gets a test in `packages/core/test` against the real test database.
 - External services (Steam, Riot, IGDB) are wrapped in `packages/catalogue` or `packages/integrations`
   and tested with a fake `fetch` — tests never touch the network.
@@ -38,6 +38,8 @@ Production (https://thememcard.com) runs on Vercel with a Neon database (`docs/d
   year. Platforms accumulate across sources, and genres and labels are only taken away by a source that knows
   them all: Wikidata's import once wiped Steam's from 120,000 games. `storeGames` is batched — keep it a fixed
   number of statements per page (bulk imports run against a remote database). See `docs/11`.
+- A release date on 1 January or 31 December only says the year (`onlyYear`): never "out since New Year". Whether
+  a game is out: `isOut` in queries, `surelyOut` elsewhere.
 - Removing games: only through `pruneGames` (skips anything a user logged/queued/pinned/listed/recommended or a source
   more trusted than the remover knows; records `catalogue_exclusions` so imports don't re-add it). "Adult" means adult-only (Steam descriptor 3, explicit top tags), never "has a Nudity
   tag" — that removed Rust and Kingdom Come once.

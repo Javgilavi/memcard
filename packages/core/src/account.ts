@@ -266,11 +266,14 @@ export async function exportAccountData(
           review: notifications.saveId,
           shelf: social ? notifications.listId : sql<string | null>`null`,
           comment: social ? notifications.commentId : sql<string | null>`null`,
+          // The one that came out, which nobody did.
+          game: gameRef,
           readAt: notifications.readAt,
           createdAt: notifications.createdAt,
         })
         .from(notifications)
-        .innerJoin(actor, eq(actor.id, notifications.actorId))
+        .leftJoin(actor, eq(actor.id, notifications.actorId))
+        .leftJoin(games, eq(games.id, social ? notifications.gameId : sql`null::uuid`))
         .where(eq(notifications.userId, userId))
         .orderBy(asc(notifications.createdAt)),
       social

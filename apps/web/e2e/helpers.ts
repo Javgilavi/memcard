@@ -62,6 +62,10 @@ export async function logFinished(page: Page, blocks: number, review?: string) {
 export const runDailyEmails = (request: APIRequestContext, secret = "e2e-cron-secret") =>
   request.get("/api/cron/digest", { headers: { authorization: `Bearer ${secret}` } });
 
+/** What the scheduler does every hour. */
+export const runHourlyJob = (request: APIRequestContext) =>
+  request.get("/api/cron/accounts", { headers: { authorization: "Bearer e2e-cron-secret" } });
+
 /** Card links point at game pages; this skips the separate "Steam ↗" chips. */
 export const gameCardLinks = (page: Page) => page.locator('main .game-card > a[href^="/games/"]');
 

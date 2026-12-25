@@ -2,7 +2,7 @@ import type { DbOrTx } from "@memcard/db";
 import { companies, gameCompanies, gameStats, games } from "@memcard/db/schema";
 import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { browseOrder, listed } from "./browse.ts";
-import { type GameSummary, normalizeSearchText, summaryColumns } from "./games.ts";
+import { type GameSummary, isOut, normalizeSearchText, summaryColumns } from "./games.ts";
 import { countPlayed, playedGames } from "./played.ts";
 
 /**
@@ -38,7 +38,7 @@ const countGames = sql<number>`(count(distinct ${games.id}))::int`;
 const countAs = (role: StudioRole) =>
   sql<number>`(count(distinct ${games.id}) filter (where ${gameCompanies.role} = ${role}))::int`;
 const yearOut = (of: "min" | "max") => sql<number | null>`extract(year from ${sql.raw(of)}(
-  ${games.firstReleasedOn}) filter (where ${games.firstReleasedOn} <= current_date))::int`;
+  ${games.firstReleasedOn}) filter (where ${isOut}))::int`;
 
 /** A studio by the last part of its address, or null when there's none with a game to show. */
 export async function getStudio(db: DbOrTx, slug: string): Promise<Studio | null> {

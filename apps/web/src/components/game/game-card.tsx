@@ -4,6 +4,7 @@ import { t } from "@/lib/i18n";
 import { CoverImage } from "./cover-image";
 import { MorphLink } from "./morph-link";
 import { PlayedMark } from "./played";
+import { ReleaseDay } from "./release-day";
 
 export interface CardGame {
   slug: string;
@@ -313,13 +314,18 @@ export function GameCover({ game }: { game: CardGame }) {
 /** The first rows load immediately; the rest lazily as you scroll. */
 const EAGER_CARDS = 12;
 
-/** `played` is what the reader has played of them, by id, with their ratings: those get a mark. */
+/**
+ * `played` is what the reader has played of them, by id, with their ratings: those get a mark.
+ * With `today`, those that come out later say when.
+ */
 export function GameGrid({
   games,
   played,
+  today,
 }: {
   games: (CardGame & { id: string })[];
   played?: Map<string, number | null>;
+  today?: string;
 }) {
   return (
     <ul className="appear grid grid-cols-2 gap-4 min-[420px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
@@ -331,6 +337,9 @@ export function GameGrid({
             eager={i < EAGER_CARDS}
             mark={played?.has(g.id) ? <PlayedMark rating={played.get(g.id) ?? null} /> : null}
           />
+          {today && g.firstReleasedOn && g.firstReleasedOn > today ? (
+            <ReleaseDay date={g.firstReleasedOn} />
+          ) : null}
         </li>
       ))}
     </ul>

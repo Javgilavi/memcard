@@ -55,7 +55,7 @@ A component goes in the folder of the thing it shows, not the page that uses it.
 - **Client components never import `@memcard/core`'s main entry** — it pulls in the database.
   Use type-only imports (`import type { … } from "@memcard/core"`) or the pure entry points:
   `@memcard/core/ratings`, `@memcard/core/avatars`, `@memcard/core/stores`, `@memcard/core/genres`,
-  `@memcard/core/import-choices`.
+  `@memcard/core/import-choices`, `@memcard/core/release-dates`.
 - **All interface text goes through `t("key")`** from `lib/i18n.ts`, with the string in
   `messages/en.json`. Keys are type-checked.
 - **Design tokens, not raw colours.** Use `bg-paper`, `text-ink-muted`, `bg-signal` and so on

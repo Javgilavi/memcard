@@ -15,6 +15,7 @@ import { Pager } from "@/components/ui/pager";
 import { buttonClass } from "@/components/ui/primitives";
 import { TabNav } from "@/components/ui/tab-nav";
 import { PageTransition } from "@/components/ui/transitions";
+import { todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { firstValues } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
@@ -121,7 +122,7 @@ export default async function QueuePage({ params, searchParams }: Props) {
           </search>
         ) : null}
         {games.length > 0 ? (
-          <GameGrid games={games} />
+          <GameGrid games={games} today={todayIso()} />
         ) : search ? (
           <EmptyState
             title={t("queue.noMatch", { query: search })}

@@ -225,6 +225,8 @@ describe("library and diary", () => {
     await add("Next year", "2027-12-01", "wishlist");
     await add("Already played", "2026-12-20", "finished");
     await add("No date", null, "wishlist");
+    await add("Some day in 2027", "2027-01-01", "wishlist");
+    await add("Some day in 2026", "2026-12-31", "queued");
 
     const games = await listAwaitedReleases(db, user.id, "2026-12-22");
     expect(games.map((g) => g.title)).toEqual(["Just out", "Next month"]);

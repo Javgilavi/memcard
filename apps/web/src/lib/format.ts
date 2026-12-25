@@ -1,3 +1,5 @@
+import { onlyYear } from "@memcard/core/release-dates";
+
 const LOCALE = "en-GB";
 
 /** Formats an ISO date (YYYY-MM-DD) or Date without shifting across time zones. */
@@ -14,6 +16,11 @@ export function formatDate(value: string | Date | null, style: "long" | "short" 
 
 export function formatYear(value: string | null): string {
   return value ? value.slice(0, 4) : "";
+}
+
+/** A release date as far as it's known: "5 March 2027", or "2027". */
+export function formatRelease(isoDate: string, style: "long" | "short" = "long"): string {
+  return onlyYear(isoDate) ? formatYear(isoDate) : formatDate(isoDate, style);
 }
 
 export function formatMonth(isoDate: string): string {
@@ -40,6 +47,11 @@ export function todayIso(): string {
 }
 
 const RELATIVE = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+
+/** "in 11 days", "tomorrow": how far a date is from another. */
+export function formatDaysAhead(isoDate: string, from: string): string {
+  return RELATIVE.format(Math.round((Date.parse(isoDate) - Date.parse(from)) / 86_400_000), "day");
+}
 
 /** "3 hours ago", "yesterday", then a plain date after a week. */
 export function formatRelative(date: Date, now = new Date()): string {

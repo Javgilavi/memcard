@@ -2,6 +2,7 @@ import { countModerationWork, inboxIds, listInbox } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { MiniCard } from "@/components/game/game-card";
 import { MarkInboxRead } from "@/components/layout/mark-inbox-read";
 import { Avatar } from "@/components/profile/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -19,7 +20,10 @@ import { markInboxReadAction } from "./actions";
 
 export const metadata: Metadata = { title: t("inbox.title"), robots: { index: false } };
 
-/** Everything that concerns the player: likes, comments, followers, replies, and what moderators decided. */
+/**
+ * Everything that concerns the player: likes, comments, followers, replies, games they were waiting
+ * for, and what moderators decided.
+ */
 export default async function NotificationsPage() {
   if (!socialAvailable()) notFound();
   const viewer = await requireViewer("/notifications");
@@ -61,8 +65,9 @@ export default async function NotificationsPage() {
           <ol className="divide-y divide-line border border-line bg-surface">
             {items.map((item) => {
               const { href, text, about } = describeNews(item);
-              // Moderators stay unnamed.
+              // Moderators stay unnamed, and games come out by themselves.
               const actor = "actor" in item ? item.actor : null;
+              const game = item.kind === "release" ? item.game : null;
               return (
                 <li
                   key={`${item.kind}-${item.id}`}
@@ -72,6 +77,8 @@ export default async function NotificationsPage() {
                   <span aria-hidden="true">
                     {actor ? (
                       <Avatar user={actor} size={36} />
+                    ) : game ? (
+                      <MiniCard game={game} />
                     ) : (
                       <span className="grid size-9 place-items-center rounded-full border border-line font-mono text-sm">
                         !
@@ -79,7 +86,7 @@ export default async function NotificationsPage() {
                     )}
                   </span>
                   <div className="min-w-0 flex-1">
-                    {actor ? null : (
+                    {actor || game ? null : (
                       <p className="font-mono text-xs text-ink-muted">
                         {t("inbox.moderationFrom")}
                       </p>

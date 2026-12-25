@@ -13,7 +13,16 @@ import {
   setStatus,
 } from "@memcard/core";
 import { createDb } from "@memcard/db";
-import { games, users } from "@memcard/db/schema";
+import {
+  gameGenres,
+  gameLinks,
+  gamePlatforms,
+  games,
+  genres,
+  libraryEntries,
+  platforms,
+  users,
+} from "@memcard/db/schema";
 import { eq, inArray } from "drizzle-orm";
 
 // The same .env the app reads (CI sets DATABASE_URL itself).
@@ -169,6 +178,44 @@ export async function haveGames(handle: string, statuses: Record<string, Library
       .where(inArray(games.slug, Object.keys(statuses)));
     for (const game of found) await setStatus(db, user.id, game.id, statuses[game.slug] ?? null);
   });
+}
+
+/** Adds a made-up game that's on Steam and comes out on that day (YYYY-MM-DD). `gone` removes it. */
+export async function announceGame(title: string, firstReleasedOn: string) {
+  const id = randomUUID();
+  const slug = `e2e-${id}`;
+  await withLocalDb(async (db) => {
+    const [genre] = await db.select().from(genres).where(eq(genres.slug, "puzzle"));
+    const [platform] = await db.select().from(platforms).where(eq(platforms.slug, "win"));
+    if (!genre || !platform) throw new Error("The catalogue has no puzzles, or none for Windows");
+    await db.insert(games).values({
+      id,
+      slug,
+      title,
+      firstReleasedOn,
+      coverUrl: "/covers/portal-2.webp",
+      primaryGenreId: genre.id,
+    });
+    await db.insert(gameGenres).values({ gameId: id, genreId: genre.id });
+    await db.insert(gamePlatforms).values({ gameId: id, platformId: platform.id });
+    const app = 1_000_000_000 + Math.floor(Math.random() * 1_000_000_000);
+    const url = `https://store.steampowered.com/app/${app}/`;
+    await db.insert(gameLinks).values({ gameId: id, kind: "steam", url });
+  });
+  return {
+    slug,
+    /** Its day comes: today, for those who have waited for it since yesterday. */
+    comesOut: () =>
+      withLocalDb(async (db) => {
+        const today = new Date().toISOString().slice(0, 10);
+        await db.update(games).set({ firstReleasedOn: today }).where(eq(games.id, id));
+        await db
+          .update(libraryEntries)
+          .set({ updatedAt: new Date(Date.now() - 86_400_000) })
+          .where(eq(libraryEntries.gameId, id));
+      }),
+    gone: () => withLocalDb((db) => db.delete(games).where(eq(games.id, id))),
+  };
 }
 
 /** Makes a player follow some new people: more than fit side by side on a phone's screen. */

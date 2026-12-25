@@ -37,6 +37,11 @@ flowchart LR
   that have a Steam page but no art, or none of the labels Steam gives nearly every game
   (single-player, co-op, split screen): ≈ 1,000 games per 10 s. It only *adds*: titles, dates and
   platforms from Wikidata stay.
+- **`pnpm catalogue:releases`** asks Steam about the games whose release date may still change: those
+  to come, just out or known only by the year, and those someone waits for that should be out by now.
+  Steam shows an exact day or a delay long before Wikidata does. Run it after Wikidata's import; it
+  takes seconds. A date that says more is never replaced by one that says less, nor a release on a
+  console by a later one on Steam (`betterDate` in `core/releases.ts`).
 - **Trust order** when sources overlap: curated seed > IGDB > Steam > Wikidata. Wikidata never
   overwrites a richer description; it only records that it knows the game. Platforms accumulate
   across sources, so a Steam refresh can't erase a game's consoles.
@@ -57,7 +62,7 @@ flowchart LR
   159 of the 169 curated games and every famous title tried were recognised, not duplicated.
 - **Browse** shows games with art first, keeps unreleased games out of *Newest*, and has a
   **Coming soon** tab. Everything is searchable (search uses the trigram index: ~15 ms at 175k games).
-- **Kept current**: the worker refreshes Wikidata weekly, and covers and labels daily; on Vercel (no worker),
+- **Kept current**: the worker refreshes Wikidata weekly, and dates, covers and labels daily; on Vercel (no worker),
   the `Catalogue` GitHub workflow does the same once a `CATALOGUE_DATABASE_URL` secret is set.
 
 ## Limits to know
@@ -68,7 +73,10 @@ flowchart LR
   Wikidata id (`fetchWikipediaIntro`). The page asks for it when someone opens it, keeps the answer
   for 30 days and works without it. It's credited on the page and never saved as the game's
   `summary`: the text is CC BY-SA, and a better source should still fill the gap.
-- Year-only dates in Wikidata (common for announced games) are stored as 1 January of that year.
+- Year-only dates in Wikidata (common for announced games) are stored as 1 January of that year, and
+  those of games Steam says are still to come as 31 December, so that they stay among those to come.
+  Both mean "only the year" everywhere (`onlyYear`, `surelyOut` in `core/release-dates.ts`): lists
+  don't take them for new releases on 1 January, and pages show the year alone.
 - Wikidata's coverage of tiny indie releases is thinner than Steam's or IGDB's; Steam discovery
   still adds popular ones daily.
 - QLever is a research service run by the University of Freiburg. If it's down, the import fails

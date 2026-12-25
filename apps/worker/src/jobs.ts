@@ -3,10 +3,16 @@ import {
   IgdbProvider,
   lastSyncedAt,
   SteamProvider,
+  steamReleases,
   syncCatalogue,
   WikidataProvider,
 } from "@memcard/catalogue";
-import { recomputeAllGameStats, tellRecommenders } from "@memcard/core";
+import {
+  recomputeAllGameStats,
+  refreshReleases,
+  tellRecommenders,
+  tellReleases,
+} from "@memcard/core";
 import type { Db } from "@memcard/db";
 import { serverSecrets, syncDueAccounts } from "@memcard/integrations";
 
@@ -57,7 +63,16 @@ export async function catalogueCovers(db: Db) {
   console.log(`[catalogue-covers] ${result.filled} of ${result.checked} games filled in`);
 }
 
-/** Re-reads every connected Steam and Riot account so diaries fill themselves, and then says who played what was recommended to them. */
+/** The dates of games to come, as Steam has them today. */
+export async function catalogueReleases(db: Db) {
+  const result = await refreshReleases(db, steamReleases);
+  console.log(`[catalogue-releases] ${result.changed} of ${result.asked} dates changed`);
+}
+
+/**
+ * Re-reads every connected Steam and Riot account so diaries fill themselves. Then says who played
+ * what was recommended to them, and which games someone was waiting for are out.
+ */
 export async function accountsSync(db: Db) {
   const { results } = await syncDueAccounts(db, {
     steamApiKey: process.env.STEAM_API_KEY || undefined,
@@ -67,4 +82,5 @@ export async function accountsSync(db: Db) {
   const failed = results.filter((r) => r.outcome.status !== "ok").length;
   console.log(`[accounts-sync] ${results.length} accounts, ${failed} need attention`);
   await tellRecommenders(db);
+  await tellReleases(db, steamReleases);
 }

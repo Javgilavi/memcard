@@ -132,6 +132,7 @@ describe("getBadgeCounts", () => {
     await day("2024-03-01", "2024-03-08"); // a week later: too late
     await day("2024-03-01", "2024-02-28"); // a preview before release: no
     await day("2024-01-01", "2024-01-02"); // "2024" from Wikidata, stored as 1 January: no
+    await day("2023-12-31", "2024-01-02"); // "2023" from Steam, stored as 31 December: no
     expect((await getBadgeCounts(db, ana.id)).dayOne).toBe(1);
   });
 

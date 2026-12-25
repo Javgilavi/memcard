@@ -27,7 +27,8 @@
     "catalogue:discover": "pnpm --filter @memcard/worker catalogue:discover",
     "catalogue:wikidata": "pnpm --filter @memcard/worker catalogue:wikidata",
     "covers:sizes": "pnpm --filter @memcard/web covers:sizes",
-    "catalogue:covers": "pnpm --filter @memcard/worker catalogue:covers"
+    "catalogue:covers": "pnpm --filter @memcard/worker catalogue:covers",
+    "catalogue:releases": "pnpm --filter @memcard/worker catalogue:releases"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
