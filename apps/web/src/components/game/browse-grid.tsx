@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { t, tn } from "@/lib/i18n";
 import { buttonClass } from "../ui/primitives";
 import { CardGridSkeleton } from "../ui/skeletons";
-import { GameCard } from "./game-card";
+import { EAGER_IN_GRID, GameCard } from "./game-card";
 import { GameToCome, type Wishes } from "./game-to-come";
 
 interface Page {
@@ -82,9 +82,9 @@ export function BrowseGrid({
         {games.map((game, i) => (
           <li key={game.id}>
             {query.sort === "upcoming" ? (
-              <GameToCome game={game} wishes={wishes} eager={i < 12} />
+              <GameToCome game={game} wishes={wishes} eager={i < EAGER_IN_GRID} />
             ) : (
-              <GameCard game={game} size="fill" eager={i < 12} />
+              <GameCard game={game} size="fill" eager={i < EAGER_IN_GRID} />
             )}
           </li>
         ))}

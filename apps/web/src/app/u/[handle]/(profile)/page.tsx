@@ -14,7 +14,7 @@ import type { Metadata, ResolvingMetadata } from "next";
 import { notFound } from "next/navigation";
 import { rememberTimeZoneAction } from "@/app/settings/connections-actions";
 import { ThreadCard } from "@/components/community/thread-card";
-import { GameCard } from "@/components/game/game-card";
+import { EAGER_IN_ROW, GameCard } from "@/components/game/game-card";
 import { GoalInvite } from "@/components/goals/goal-invite";
 import { GoalStrip } from "@/components/goals/goal-strip";
 import { BadgeTile } from "@/components/profile/badge-tile";
@@ -173,7 +173,7 @@ export default async function ProfilePage({ params }: Props) {
               <CardScroller className="appear">
                 {playing.map((game, i) => (
                   <li key={game.id} className="w-32 shrink-0 sm:w-36">
-                    <GameCard game={game} eager={i < 6} />
+                    <GameCard game={game} eager={i < EAGER_IN_ROW} />
                     <span className="mt-1.5 block font-mono text-[11px] text-ink-muted">
                       {t("profile.playingSince", { date: formatDate(game.since, "short") })}
                     </span>

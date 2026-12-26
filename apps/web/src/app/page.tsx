@@ -26,7 +26,7 @@ import { cookies } from "next/headers";
 import { ThreadCard } from "@/components/community/thread-card";
 import { DailyBanner } from "@/components/daily/daily-banner";
 import { AwaitedGames } from "@/components/game/awaited-games";
-import { GameCard } from "@/components/game/game-card";
+import { EAGER_IN_ROW, GameCard } from "@/components/game/game-card";
 import { GameRow } from "@/components/game/game-row";
 import { GameToCome } from "@/components/game/game-to-come";
 import { PickedForYou } from "@/components/game/picked-for-you";
@@ -73,14 +73,24 @@ const SWIPED =
   "max-sm:-mx-4 max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-4 max-sm:px-4 max-sm:[scrollbar-width:none] sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0";
 const SWIPED_CARD = "max-sm:w-[82%] max-sm:shrink-0 max-sm:snap-start";
 
-/** A titled, scrollable row of cards; the first few load immediately. */
-function CardRow({ title, games, href }: { title: string; games: GameSummary[]; href?: string }) {
+/** A titled, scrollable row of cards. `first` is the one near the top of the page. */
+function CardRow({
+  title,
+  games,
+  href,
+  first = false,
+}: {
+  title: string;
+  games: GameSummary[];
+  href?: string;
+  first?: boolean;
+}) {
   if (games.length === 0) return null;
   return (
     <GameRow title={title} href={href}>
       {games.map((game, i) => (
         <li key={game.id} className="snap-start">
-          <GameCard game={game} eager={i < 7} />
+          <GameCard game={game} eager={first && i < EAGER_IN_ROW} />
         </li>
       ))}
     </GameRow>
@@ -426,6 +436,7 @@ export default async function HomePage() {
           title={popular.thisWeek ? t("home.popularWeek") : t("home.popular")}
           games={popular.games}
           href="/games"
+          first={!viewer}
         />
         {viewer ? null : <Reviews reviews={reviews} likes={likes} viewer={viewer} />}
         {shelves.length > 0 ? (

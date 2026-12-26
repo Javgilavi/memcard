@@ -1,5 +1,5 @@
 import type { GoalProgress, listFinishedInYear } from "@memcard/core";
-import { coverTransitionName, MiniCard } from "@/components/game/game-card";
+import { coverTransitionName, MiniCard, PHONE_THUMB } from "@/components/game/game-card";
 import { MorphLink } from "@/components/game/morph-link";
 import Link from "@/components/ui/link";
 import { ProgressBar } from "@/components/ui/progress-bar";
@@ -52,7 +52,7 @@ export function GoalSlots({
                   <MiniCard
                     game={game}
                     className="w-full"
-                    sizes="(min-width: 1024px) 80px, (min-width: 640px) 11vw, 17vw"
+                    sizes={`(min-width: 1024px) 80px, (min-width: 640px) 11vw, ${PHONE_THUMB}`}
                   />
                   <span className="sr-only">{game.title}</span>
                 </MorphLink>

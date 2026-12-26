@@ -12,14 +12,20 @@ const BUDGET = {
   largestPaintMs: 2500,
   scriptKB: 650,
   imageKB: 250,
+  /**
+   * All the pictures a phone loads before anyone scrolls: those on screen and, how far depends on
+   * the browser, those further down. In the one CI uses, the front page's come to ~535 KB and
+   * Browse's to ~455 KB (Dec 2026); with covers made for bigger screens they were over 1.5 MB.
+   */
+  phoneImagesKB: 750,
 };
 
 async function measure(page: Page, path: string) {
   await page.goto(path); // warm the server's caches first
-  // By URL: each script counts once, even if the browser reports its response twice
+  // By URL: each file counts once, even if the browser reports its response twice
   // (seen in CI, where the measured total came out at exactly double).
   const scripts = new Map<string, number>();
-  const images: { url: string; kb: number }[] = [];
+  const images = new Map<string, number>();
   const pending: Promise<void>[] = [];
   page.on("response", (response) => {
     const type = response.request().resourceType();
@@ -28,8 +34,7 @@ async function measure(page: Page, path: string) {
       response
         .body()
         .then((body) => {
-          if (type === "script") scripts.set(response.url(), body.length);
-          else images.push({ url: response.url(), kb: body.length / 1024 });
+          (type === "script" ? scripts : images).set(response.url(), body.length / 1024);
         })
         .catch(() => {}),
     );
@@ -51,8 +56,8 @@ async function measure(page: Page, path: string) {
   return {
     serverMs,
     largestPaintMs,
-    scriptKB: [...scripts.values()].reduce((a, b) => a + b, 0) / 1024,
-    images,
+    scriptKB: [...scripts.values()].reduce((a, b) => a + b, 0),
+    images: [...images].map(([url, kb]) => ({ url, kb })),
   };
 }
 
@@ -68,5 +73,11 @@ for (const path of ["/", "/games", "/games/hades", "/releases", "/search?q=zelda
       .filter((i) => i.kb > BUDGET.imageKB)
       .map((i) => `${i.url} ${Math.round(i.kb)} KB`);
     expect(heavy, `images over ${BUDGET.imageKB} KB`).toEqual([]);
+    if (test.info().project.name === "mobile") {
+      const allKB = m.images.reduce((sum, { kb }) => sum + kb, 0);
+      expect(allKB, `${path}: ${Math.round(allKB)} KB of images`).toBeLessThan(
+        BUDGET.phoneImagesKB,
+      );
+    }
   });
 }
