@@ -17,6 +17,7 @@ import { GoalInvite } from "@/components/goals/goal-invite";
 import { GoalSlots } from "@/components/goals/goal-slots";
 import { ProfileBar } from "@/components/profile/profile-bar";
 import { StartYours } from "@/components/profile/start-yours";
+import { ActionForm } from "@/components/ui/action-form";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import Link from "@/components/ui/link";
@@ -161,14 +162,14 @@ export default async function GoalPage({ params }: Props) {
             </summary>
             <div className="mt-4 space-y-4">
               <GoalForm year={year} current={goal} />
-              <form action={removeGoalAction.bind(null, year)}>
+              <ActionForm action={removeGoalAction.bind(null, year)}>
                 <ConfirmButton
                   message={t("goals.removeConfirm", { year })}
                   className={buttonClass("danger", "px-3 py-1.5")}
                 >
                   {t("goals.remove")}
                 </ConfirmButton>
-              </form>
+              </ActionForm>
             </div>
           </details>
         ) : null}

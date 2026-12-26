@@ -1,10 +1,10 @@
 "use client";
 
 import type { DailyState } from "@memcard/core";
-import { unstable_rethrow } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "@/components/ui/link";
 import { buttonClass } from "@/components/ui/primitives";
+import { useSend } from "@/components/ui/use-send";
 import { formatDay } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
 import { ChallengeOutcome, ChallengeStrip, useChallenge } from "./challenge";
@@ -73,7 +73,9 @@ export function DailyGame({
   const [error, setError] = useState({ message: "", over: false });
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [outcomeEffect, setOutcomeEffect] = useState<"win" | "loss" | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, send] = useSend(
+    useCallback((message: string) => setError({ message, over: false }), []),
+  );
   const challenge = useChallenge(puzzle.day, me, !!past);
   const gameAnswer =
     puzzle.kind === "cover" || (puzzle.kind === "clues" && puzzle.subject === "game");
@@ -115,21 +117,15 @@ export function DailyGame({
   function submit(value = guess) {
     if (!value.trim() || pending) return;
     setError({ message: "", over: false });
-    startTransition(async () => {
-      try {
-        const result = await onGuess(value);
-        if (!result.ok) {
-          setError({ message: result.error, over: result.over });
-          return;
-        }
-        if (result.finished) setOutcomeEffect(result.solved ? "win" : "loss");
-        setGuess("");
-        setSuggestions([]);
-      } catch (cause) {
-        unstable_rethrow(cause);
-        // Most likely there's no connection: the guess stays where it was typed.
-        setError({ message: t("daily.notSent"), over: false });
+    send(async () => {
+      const result = await onGuess(value);
+      if (!result.ok) {
+        setError({ message: result.error, over: result.over });
+        return;
       }
+      if (result.finished) setOutcomeEffect(result.solved ? "win" : "loss");
+      setGuess("");
+      setSuggestions([]);
     });
   }
 

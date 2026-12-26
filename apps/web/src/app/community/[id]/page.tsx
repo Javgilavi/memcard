@@ -8,6 +8,7 @@ import { ThreadKind, threadGame } from "@/components/community/thread-card";
 import { GameCard } from "@/components/game/game-card";
 import { PlayerLink } from "@/components/profile/player-link";
 import { Spoiler } from "@/components/save/spoiler";
+import { ActionForm } from "@/components/ui/action-form";
 import Link from "@/components/ui/link";
 import { ReportForm } from "@/components/ui/report-form";
 import { SignInLink } from "@/components/ui/sign-in-link";
@@ -111,25 +112,25 @@ export default async function ThreadPage({ params }: Props) {
             <div className="community-post-toolbar">
               {viewer ? (
                 <>
-                  <form action={toggleFollowAction.bind(null, thread.id)}>
+                  <ActionForm action={toggleFollowAction.bind(null, thread.id)}>
                     <button type="submit" aria-pressed={thread.following}>
                       {thread.following ? "✓" : "+"}{" "}
                       {thread.following ? t("community.unfollow") : t("community.follow")}
                     </button>
-                  </form>
-                  <form action={toggleBookmarkAction.bind(null, thread.id)}>
+                  </ActionForm>
+                  <ActionForm action={toggleBookmarkAction.bind(null, thread.id)}>
                     <button type="submit" aria-pressed={thread.bookmarked}>
                       {thread.bookmarked ? "◆" : "◇"}{" "}
                       {thread.bookmarked ? t("community.removeBookmark") : t("community.bookmark")}
                     </button>
-                  </form>
+                  </ActionForm>
                   {thread.kind === "guide" && !canEdit ? (
-                    <form action={toggleHelpfulAction.bind(null, thread.id)}>
+                    <ActionForm action={toggleHelpfulAction.bind(null, thread.id)}>
                       <button type="submit" aria-pressed={thread.helped}>
                         ✦ {thread.helped ? t("community.unhelpful") : t("community.helpful")} ·{" "}
                         {thread.helpfulCount}
                       </button>
-                    </form>
+                    </ActionForm>
                   ) : null}
                 </>
               ) : null}
@@ -140,9 +141,9 @@ export default async function ThreadPage({ params }: Props) {
                   <Link href={`/community/${thread.id}/edit`}>{t("community.edit")}</Link>
                   <details className="community-mini-details">
                     <summary>{t("community.delete")}</summary>
-                    <form action={deleteThreadAction.bind(null, thread.id)}>
+                    <ActionForm action={deleteThreadAction.bind(null, thread.id)}>
                       <button type="submit">{t("community.delete")}</button>
-                    </form>
+                    </ActionForm>
                   </details>
                 </>
               ) : null}
@@ -187,9 +188,9 @@ export default async function ThreadPage({ params }: Props) {
                       </div>
                       <div className="community-reply-actions">
                         {viewer && thread.kind === "question" && canEdit && !reply.isAccepted ? (
-                          <form action={acceptReplyAction.bind(null, thread.id, reply.id)}>
+                          <ActionForm action={acceptReplyAction.bind(null, thread.id, reply.id)}>
                             <button type="submit">✓ {t("community.accept")}</button>
-                          </form>
+                          </ActionForm>
                         ) : null}
                         {ownReply ? (
                           <details className="community-mini-details">
@@ -205,9 +206,9 @@ export default async function ThreadPage({ params }: Props) {
                         {ownReply || admin ? (
                           <details className="community-mini-details">
                             <summary>{t("community.delete")}</summary>
-                            <form action={deleteReplyAction.bind(null, thread.id, reply.id)}>
+                            <ActionForm action={deleteReplyAction.bind(null, thread.id, reply.id)}>
                               <button type="submit">{t("community.delete")}</button>
-                            </form>
+                            </ActionForm>
                           </details>
                         ) : null}
                         {viewer && !ownReply ? (

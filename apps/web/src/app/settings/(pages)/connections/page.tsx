@@ -3,6 +3,7 @@ import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { ConnectedAccounts } from "@/components/profile/connected-accounts";
 import { DiscordChannel } from "@/components/profile/discord-channel";
+import { ActionForm } from "@/components/ui/action-form";
 import Link from "@/components/ui/link";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
@@ -112,7 +113,7 @@ export default async function ConnectionsPage({
                           .join(" · ")}
                       </p>
                     </div>
-                    <form action={disconnectAssistantAction.bind(null, app.clientId)}>
+                    <ActionForm action={disconnectAssistantAction.bind(null, app.clientId)}>
                       <button
                         type="submit"
                         className={buttonClass("secondary", "px-3 py-1.5")}
@@ -120,7 +121,7 @@ export default async function ConnectionsPage({
                       >
                         {t("settings.assistantsDisconnect")}
                       </button>
-                    </form>
+                    </ActionForm>
                   </li>
                 );
               })}

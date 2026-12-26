@@ -1,7 +1,7 @@
 "use client";
 
 import type { ConnectedAccountView } from "@memcard/core"; // type-only: erased at build
-import { type ReactNode, useEffect, useId, useState, useTransition } from "react";
+import { type ReactNode, useEffect, useId, useState } from "react";
 import type { FormState } from "@/lib/actions";
 import { formatRelative } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
@@ -11,6 +11,7 @@ import { buttonClass, Input, Select } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
 import { useToast } from "../ui/toast";
 import { useForm } from "../ui/use-form";
+import { useSend } from "../ui/use-send";
 import { SteamWishlist } from "./steam-wishlist";
 import { TimeZoneSync } from "./time-zone-sync";
 
@@ -79,12 +80,13 @@ function Linked({
   actions: Actions;
 }) {
   const toast = useToast();
-  const [pending, start] = useTransition();
+  const [pending, send] = useSend();
   const [leaving, setLeaving] = useState(false);
   const run = (fn: () => Promise<FormState>) =>
-    start(async () => {
+    send(async () => {
       const result = await fn();
-      if (result?.message) toast(result.message, result.ok ? "success" : "error");
+      if (result?.ok && result.message) toast(result.message);
+      return result;
     });
   return (
     <div className="space-y-2">
@@ -160,7 +162,7 @@ function Linked({
 
 function SteamKeyForm({ account, actions }: { account: ConnectedAccountView; actions: Actions }) {
   const { form, state } = useForm(actions.saveSteamKey);
-  const [, start] = useTransition();
+  const [, send] = useSend();
   const keyId = useId();
   const toast = useToast();
   useResultToast(state);
@@ -197,9 +199,10 @@ function SteamKeyForm({ account, actions }: { account: ConnectedAccountView; act
             type="button"
             className="text-ink-muted underline"
             onClick={() =>
-              start(async () => {
-                const r = await actions.removeSteamKey();
-                if (r?.message) toast(r.message);
+              send(async () => {
+                const result = await actions.removeSteamKey();
+                if (result?.ok && result.message) toast(result.message);
+                return result;
               })
             }
           >

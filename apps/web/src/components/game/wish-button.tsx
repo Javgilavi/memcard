@@ -1,10 +1,10 @@
 "use client";
 
 import type { LibraryStatus } from "@memcard/core"; // type-only: erased, so no server code reaches the client
-import { useOptimistic, useTransition } from "react";
+import { useOptimistic } from "react";
 import { t } from "@/lib/i18n";
 import { SignInLink } from "../ui/sign-in-link";
-import { useToast } from "../ui/toast";
+import { useSend } from "../ui/use-send";
 import { wishAction } from "./wish-action";
 
 const SHAPE =
@@ -26,9 +26,8 @@ export function WishButton({
   title: string;
   status: LibraryStatus | null | undefined;
 }) {
-  const toast = useToast();
   const [shown, show] = useOptimistic(status);
-  const [, start] = useTransition();
+  const [, send] = useSend();
   const wished = shown === "wishlist";
   const label = (
     <>
@@ -48,10 +47,9 @@ export function WishButton({
       type="button"
       aria-pressed={wished}
       onClick={() =>
-        start(async () => {
+        send(() => {
           show(wished ? null : "wishlist");
-          const result = await wishAction(gameId, !wished);
-          if (!result.ok) toast(result.message ?? t("errors.generic"), "error");
+          return wishAction(gameId, !wished);
         })
       }
       className={`${SHAPE} motion-safe:active:scale-95 ${wished ? WISHED : PLAIN}`}

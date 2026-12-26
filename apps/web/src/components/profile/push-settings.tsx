@@ -1,11 +1,13 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { ActionForm } from "@/components/ui/action-form";
 import Link from "@/components/ui/link";
 import { buttonClass } from "@/components/ui/primitives";
 import type { FormState } from "@/lib/actions";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { whyUnanswered } from "@/lib/unanswered";
 
 interface Props {
   /** The site's key: a browser only takes messages signed with the one it was given. */
@@ -76,8 +78,8 @@ export function PushSettings({ publicKey, here, others, turnOn, turnOff }: Props
     run(async () => {
       try {
         await turnOff(id);
-      } catch {
-        return t("errors.generic");
+      } catch (error) {
+        return whyUnanswered(error);
       }
       // Nothing else is sent there, so it doesn't matter if the browser can't forget it.
       const registration = await navigator.serviceWorker.getRegistration();
@@ -131,7 +133,7 @@ export function PushSettings({ publicKey, here, others, turnOn, turnOff }: Props
                     {t("push.since", { date: formatDate(since, "short") })}
                   </p>
                 </div>
-                <form action={turnOff.bind(null, id)}>
+                <ActionForm action={turnOff.bind(null, id)}>
                   <button
                     type="submit"
                     className={buttonClass("secondary", "px-3 py-1.5")}
@@ -139,7 +141,7 @@ export function PushSettings({ publicKey, here, others, turnOn, turnOff }: Props
                   >
                     {t("push.remove")}
                   </button>
-                </form>
+                </ActionForm>
               </li>
             ))}
           </ul>

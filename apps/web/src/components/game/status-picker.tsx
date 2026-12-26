@@ -1,9 +1,10 @@
 "use client";
 
 import type { LibraryStatus } from "@memcard/core"; // type-only: erased, so no server code reaches the client
-import { useOptimistic, useState, useTransition } from "react";
+import { useOptimistic, useState } from "react";
 import { t } from "@/lib/i18n";
 import { useToast } from "../ui/toast";
+import { useSend } from "../ui/use-send";
 
 const STATUSES: LibraryStatus[] = [
   "queued",
@@ -36,18 +37,18 @@ export function StatusPicker({
 }) {
   const toast = useToast();
   const [optimistic, setOptimistic] = useOptimistic(current);
-  const [, startTransition] = useTransition();
+  const [, send] = useSend();
   // Only the status just picked pops, not the saved one on every page load.
   const [picked, setPicked] = useState<LibraryStatus | null>(null);
 
   function choose(status: LibraryStatus) {
     const next = optimistic === status ? null : status;
     setPicked(next);
-    startTransition(async () => {
+    send(async () => {
       setOptimistic(next);
       const result = await change(next);
-      if (!result.ok) toast(result.message ?? t("errors.generic"), "error");
-      else toast(next ? t(`status.toast.${next}`) : t("status.toast.cleared"));
+      if (result.ok) toast(next ? t(`status.toast.${next}`) : t("status.toast.cleared"));
+      return result;
     });
   }
 

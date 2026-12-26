@@ -22,7 +22,7 @@ export async function startTimerAction(gameId: string) {
     await startPlayTimer(getDb(), viewer.id, gameId);
   } catch (error) {
     if (!isCoreError(error)) throw error;
-    return { message: coreErrorMessage(error) };
+    return { ok: false, message: coreErrorMessage(error) };
   }
   // The strip under the header shows on every page from now on.
   refresh();

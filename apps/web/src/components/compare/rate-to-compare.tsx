@@ -2,14 +2,16 @@
 
 import type { GameSummary } from "@memcard/core";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { rateToCompareAction } from "@/app/u/[handle]/compare/actions";
 import { t } from "@/lib/i18n";
+import { whyUnanswered } from "@/lib/unanswered";
 import { GameCard } from "../game/game-card";
 import { ratedEarlier, ratedKey } from "../game/rated-earlier";
 import { RatingSlider } from "../game/rating-input";
 import { buttonClass } from "../ui/primitives";
 import { useToast } from "../ui/toast";
+import { useSend } from "../ui/use-send";
 
 /**
  * Games someone else rated, to rate here until there are enough in common for a match: a new
@@ -36,8 +38,8 @@ export function RateToCompare({
     }
     return ratings;
   });
-  const [, startSaving] = useTransition();
-  const [loading, startLoading] = useTransition();
+  const [, send] = useSend();
+  const [loading, load] = useSend();
   const toast = useToast();
   const router = useRouter();
   const done = Math.min(shared + Object.keys(given).length, needed);
@@ -47,10 +49,10 @@ export function RateToCompare({
     if (rating === before) return;
     setGiven((all) => ({ ...all, [game.id]: rating }));
     ratedEarlier.set(ratedKey(handle, game.id), rating);
-    startSaving(async () => {
+    send(async () => {
       const failure = await rateToCompareAction(game.id, rating)
         .then((state) => (state?.ok ? null : (state?.message ?? "")))
-        .catch(() => t("rate.offline"));
+        .catch(whyUnanswered);
       if (failure === null) return;
       setGiven(({ [game.id]: _, ...others }) =>
         before ? { ...others, [game.id]: before } : others,
@@ -96,7 +98,7 @@ export function RateToCompare({
             type="button"
             disabled={done < needed || loading}
             onClick={() =>
-              startLoading(() => {
+              load(() => {
                 router.refresh();
                 window.scrollTo({ top: 0 });
               })

@@ -25,6 +25,7 @@ import { SessionForm } from "@/components/save/session-form";
 import { SessionNote } from "@/components/save/session-note";
 import { Spoiler } from "@/components/save/spoiler";
 import { JsonLd } from "@/components/seo/json-ld";
+import { ActionForm } from "@/components/ui/action-form";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import Link from "@/components/ui/link";
@@ -175,14 +176,14 @@ export default async function SavePage({ params }: Props) {
                   >
                     {t("save.edit")}
                   </Link>
-                  <form action={deleteSaveAction.bind(null, save.id)}>
+                  <ActionForm action={deleteSaveAction.bind(null, save.id)}>
                     <ConfirmButton
                       message={t("save.deleteConfirm")}
                       className={buttonClass("danger", "px-3 py-1.5")}
                     >
                       {t("save.delete")}
                     </ConfirmButton>
-                  </form>
+                  </ActionForm>
                 </>
               ) : null}
             </div>

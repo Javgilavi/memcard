@@ -162,3 +162,16 @@ export async function audit(page: Page) {
   );
   expect(small, `Fields that an iPhone would zoom into: ${page.url()}`).toEqual([]);
 }
+
+/**
+ * What the next thing that's sent from a page of Community gets after the site changed, if it changed
+ * what it's sent to.
+ */
+export const siteChanges = (page: Page) =>
+  page.route(
+    (url) => url.pathname.startsWith("/community"),
+    (route, request) =>
+      request.method() === "POST"
+        ? route.fulfill({ status: 404, headers: { "x-nextjs-action-not-found": "1" } })
+        : route.fallback(),
+  );

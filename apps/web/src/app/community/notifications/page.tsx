@@ -2,6 +2,7 @@ import { listCommunityNotifications } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { ActionForm } from "@/components/ui/action-form";
 import Link from "@/components/ui/link";
 import { PageTransition } from "@/components/ui/transitions";
 import { communityAvailable } from "@/lib/community-availability";
@@ -33,11 +34,11 @@ export default async function CommunityNotificationsPage() {
             <h1>{t("community.notifications")}</h1>
           </div>
           {hasUnread ? (
-            <form action={markNotificationsReadAction}>
+            <ActionForm action={markNotificationsReadAction}>
               <button className="community-quiet-button" type="submit">
                 {t("community.markRead")}
               </button>
-            </form>
+            </ActionForm>
           ) : null}
         </div>
         {notifications.length ? (

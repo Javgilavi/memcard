@@ -51,6 +51,7 @@ export const changelog: ChangelogEntry[] = [
     lines: [
       "When something can't be saved, because a date is wrong or your connection dropped, everything you filled in stays where it was.",
       "Half-written reviews, posts and comments are still there when the page reloads or you come back to it. Close the tab or sign out, and they're gone.",
+      "A tap that doesn't get through, on Follow or a like say, is undone and tells you so. The page stays.",
     ],
     links: [{ label: "Save a play", href: "/log" }],
   },

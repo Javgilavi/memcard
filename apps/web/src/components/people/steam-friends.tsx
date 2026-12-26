@@ -1,7 +1,7 @@
 "use client";
 
 import type { SteamFriend, TasteMatch } from "@memcard/core"; // type-only: erased at build
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import {
   findSteamFriendsAction,
   followPersonAction,
@@ -12,6 +12,7 @@ import { FollowButton } from "../profile/follow-button";
 import { buttonClass } from "../ui/primitives";
 import { ShareButton } from "../ui/share-button";
 import { useToast } from "../ui/toast";
+import { useSend } from "../ui/use-send";
 import { PersonCard } from "./person-card";
 
 export type SteamFriendsResult =
@@ -24,7 +25,7 @@ export type SteamFriendsResult =
  */
 export function SteamFriends({ handle, findable }: { handle: string; findable: boolean }) {
   const toast = useToast();
-  const [looking, look] = useTransition();
+  const [looking, look] = useSend();
   const [result, setResult] = useState<Exclude<SteamFriendsResult, { status: "error" }>>();
   // Followed or not since the list arrived.
   const [followed, setFollowed] = useState<Record<string, boolean>>({});
@@ -32,10 +33,7 @@ export function SteamFriends({ handle, findable }: { handle: string; findable: b
   const find = () =>
     look(async () => {
       const found = await findSteamFriendsAction();
-      if (found.status === "error") {
-        toast(found.message, "error");
-        return;
-      }
+      if (found.status === "error") return { ok: false, message: found.message };
       setFollowed({});
       setResult(found);
     });

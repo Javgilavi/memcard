@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { MiniCard } from "@/components/game/game-card";
 import { ListForm } from "@/components/list/list-form";
 import { NoteForm } from "@/components/list/note-form";
+import { ActionForm } from "@/components/ui/action-form";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import Link from "@/components/ui/link";
 import { buttonClass, Input, Mono, SectionTitle } from "@/components/ui/primitives";
@@ -92,7 +93,7 @@ export default async function EditListPage({ params, searchParams }: Props) {
                     {game.title}
                   </span>
                   <div className="ml-auto flex items-center gap-2">
-                    <form action={moveListItemAction.bind(null, list.id, game.id, index)}>
+                    <ActionForm action={moveListItemAction.bind(null, list.id, game.id, index)}>
                       <button
                         type="submit"
                         className={iconButton}
@@ -101,8 +102,8 @@ export default async function EditListPage({ params, searchParams }: Props) {
                       >
                         <span aria-hidden="true">↑</span>
                       </button>
-                    </form>
-                    <form action={moveListItemAction.bind(null, list.id, game.id, index + 2)}>
+                    </ActionForm>
+                    <ActionForm action={moveListItemAction.bind(null, list.id, game.id, index + 2)}>
                       <button
                         type="submit"
                         className={iconButton}
@@ -111,8 +112,8 @@ export default async function EditListPage({ params, searchParams }: Props) {
                       >
                         <span aria-hidden="true">↓</span>
                       </button>
-                    </form>
-                    <form action={removeFromListAction.bind(null, list.id, game.id)}>
+                    </ActionForm>
+                    <ActionForm action={removeFromListAction.bind(null, list.id, game.id)}>
                       <button
                         type="submit"
                         className={buttonClass("danger", "px-3 py-1.5")}
@@ -120,7 +121,7 @@ export default async function EditListPage({ params, searchParams }: Props) {
                       >
                         {t("lists.remove")}
                       </button>
-                    </form>
+                    </ActionForm>
                   </div>
                 </div>
                 <details className="ml-10">
@@ -183,7 +184,7 @@ export default async function EditListPage({ params, searchParams }: Props) {
                     {onList.has(game.id) ? (
                       <Mono>{t("lists.onList")}</Mono>
                     ) : (
-                      <form action={addToListAction.bind(null, list.id, game.id)}>
+                      <ActionForm action={addToListAction.bind(null, list.id, game.id)}>
                         <button
                           type="submit"
                           className={buttonClass("secondary", "px-3 py-1.5")}
@@ -191,7 +192,7 @@ export default async function EditListPage({ params, searchParams }: Props) {
                         >
                           {t("lists.addGame")}
                         </button>
-                      </form>
+                      </ActionForm>
                     )}
                   </li>
                 ))}
@@ -201,11 +202,14 @@ export default async function EditListPage({ params, searchParams }: Props) {
         )}
       </section>
 
-      <form action={deleteListAction.bind(null, list.id)} className="border-t border-line pt-6">
+      <ActionForm
+        action={deleteListAction.bind(null, list.id)}
+        className="border-t border-line pt-6"
+      >
         <ConfirmButton message={t("lists.deleteConfirm")} className={buttonClass("danger")}>
           {t("lists.delete")}
         </ConfirmButton>
-      </form>
+      </ActionForm>
     </div>
   );
 }

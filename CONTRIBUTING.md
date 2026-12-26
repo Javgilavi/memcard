@@ -53,6 +53,9 @@ A component goes in the folder of the thing it shows, not the page that uses it.
 - **Forms use `useForm`** (`components/ui/use-form.ts`), not React's `useActionState`: React empties
   a form after every send, also when it failed. Give a form for longer texts a name and it keeps a
   draft until the server has it. Lint enforces it.
+- **Buttons use `useSend`** (`components/ui/use-send.ts`), not React's `useTransition`, and a form
+  that's only its button is an `ActionForm`: without a connection, React's own replace the whole page
+  with an error. These say so and put things back. Lint enforces the first.
 - **Every server action checks the user** with `requireViewer()` first. Actions are public HTTP
   endpoints, whatever the UI shows.
 - **Client components never import `@memcard/core`'s main entry** — it pulls in the database.

@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  type ComponentProps,
-  type ReactNode,
-  useEffect,
-  useRef,
-  useState,
-  useTransition,
-} from "react";
+import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
 import {
   dropTimerAction,
   type SaveTimerState,
@@ -25,6 +18,7 @@ import { buttonClass, FieldError, Input, Label, Textarea } from "../ui/primitive
 import { SubmitButton } from "../ui/submit-button";
 import { useToast } from "../ui/toast";
 import { useForm } from "../ui/use-form";
+import { useSend } from "../ui/use-send";
 import { Clock } from "./clock";
 import { LiveDot } from "./live-dot";
 
@@ -101,7 +95,7 @@ function Running({
   const [note, setNote] = useState("");
   const [seen, setSeen] = useState(shared);
   const [timeZone, setTimeZone] = useState("");
-  const [busy, run] = useTransition();
+  const [busy, send] = useSend();
   const question = useRef<HTMLParagraphElement>(null);
   const toast = useToast();
 
@@ -238,7 +232,10 @@ function Running({
             onChange={(event) => {
               const next = event.target.checked;
               setSeen(next);
-              run(() => shareTimerAction(next));
+              send(
+                () => shareTimerAction(next),
+                () => setSeen(!next),
+              );
             }}
             className="size-4 accent-signal"
           />
@@ -249,7 +246,7 @@ function Running({
           disabled={busy}
           onClick={() => {
             if (!window.confirm(t("playing.dropConfirm"))) return;
-            run(async () => {
+            send(async () => {
               await dropTimerAction();
               draft.keep(since, "");
               toast(t("playing.dropped"));
