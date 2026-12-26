@@ -68,6 +68,8 @@ Production (https://thememcard.com) runs on Vercel with a Neon database (`docs/d
   programs named in `lib/crawlers.ts` read the catalogue (it says where else a name goes).
   Clicks that no browser makes get `app/browser-check` instead of the page: keep `public/sw.js` preloading pages.
 - **`searchParams` can be arrays** (`?q=a&q=b`): read them through `firstValues()`.
+- **React empties a form after every send,** also when it failed. Forms use `useForm` (`components/ui/use-form.ts`),
+  which keeps what's in them and says when the connection is gone. Lint enforces it.
 - Biome reformats files: re-read before scripted string replacements, and verify they applied.
 - `next start` keeps serving an old build: rebuild before `pnpm e2e`, and stop stray servers by PID
   (`ss -ltnp`), never with `pkill -f` patterns.

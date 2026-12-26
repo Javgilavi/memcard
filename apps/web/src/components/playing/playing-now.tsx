@@ -1,6 +1,13 @@
 "use client";
 
-import { type ReactNode, useActionState, useEffect, useRef, useState, useTransition } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import {
   dropTimerAction,
   type SaveTimerState,
@@ -8,6 +15,8 @@ import {
   shareTimerAction,
 } from "@/app/playing/actions";
 import Link from "@/components/ui/link";
+import type { FormState } from "@/lib/actions";
+import { PLAYING_NOTE } from "@/lib/drafts";
 import { formatMinutes } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { type CardGame, GameCard } from "../game/game-card";
@@ -15,6 +24,7 @@ import { SaveBurst } from "../save/quick-log";
 import { buttonClass, FieldError, Input, Label, Textarea } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
 import { useToast } from "../ui/toast";
+import { useForm } from "../ui/use-form";
 import { Clock } from "./clock";
 import { LiveDot } from "./live-dot";
 
@@ -31,13 +41,12 @@ export interface RunningTimer {
  * somebody plays for two hours.
  */
 const draft = {
-  key: "memcard:playing-note",
   read(since: number) {
     try {
-      const kept = JSON.parse(localStorage.getItem(draft.key) ?? "null");
+      const kept = JSON.parse(localStorage.getItem(PLAYING_NOTE) ?? "null");
       if (kept?.since === since && typeof kept.note === "string") return kept.note;
       // Of a clock that isn't running any more.
-      localStorage.removeItem(draft.key);
+      localStorage.removeItem(PLAYING_NOTE);
     } catch {
       // Storage can be blocked: there's nothing to go on from.
     }
@@ -45,8 +54,8 @@ const draft = {
   },
   keep(since: number, note: string) {
     try {
-      if (note) localStorage.setItem(draft.key, JSON.stringify({ since, note }));
-      else localStorage.removeItem(draft.key);
+      if (note) localStorage.setItem(PLAYING_NOTE, JSON.stringify({ since, note }));
+      else localStorage.removeItem(PLAYING_NOTE);
     } catch {
       // Storage can be blocked or full: the note is still in the page.
     }
@@ -63,14 +72,16 @@ export function PlayingNow({
   now: number;
   children: ReactNode;
 }) {
-  const [state, save] = useActionState<SaveTimerState, FormData>(saveTimerAction, null);
+  const { form, state } = useForm(saveTimerAction);
   // Once it's saved there's no clock any more: this says what it was.
   const [last, setLast] = useState(timer);
   if (timer && timer.since !== last?.since) setLast(timer);
-  // What went wrong with an earlier clock says nothing about this one.
-  const said = state && state.since === last?.since ? state : null;
-  if (timer) return <Running key={timer.since} timer={timer} now={now} state={said} save={save} />;
-  if (last && said?.saved) return <Saved {...last} saved={said.saved} />;
+  // What went wrong with an earlier clock says nothing about this one. An answer that never came
+  // is about the one on the page.
+  const about = state && "since" in state ? state.since : last?.since;
+  const said = about === last?.since ? state : null;
+  if (timer) return <Running key={timer.since} timer={timer} now={now} state={said} form={form} />;
+  if (last && said?.ok && said.saved) return <Saved {...last} saved={said.saved} />;
   return children;
 }
 
@@ -78,12 +89,12 @@ function Running({
   timer: { game, since, forgotten, shared },
   now,
   state,
-  save,
+  form,
 }: {
   timer: RunningTimer;
   now: number;
-  state: SaveTimerState;
-  save: (data: FormData) => void;
+  state: FormState;
+  form: ComponentProps<"form">;
 }) {
   const [stopped, setStopped] = useState(forgotten);
   const [length, setLength] = useState({ hours: "", minutes: "" });
@@ -123,7 +134,7 @@ function Running({
         </h1>
       </div>
 
-      <form action={save} className="mt-4 space-y-5">
+      <form {...form} className="mt-4 space-y-5">
         <input type="hidden" name="since" value={since} />
         <input type="hidden" name="timeZone" value={timeZone} />
         {stopped ? (

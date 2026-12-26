@@ -198,6 +198,7 @@ export default async function ThreadPage({ params }: Props) {
                               compact
                               initial={{ body: reply.body, hasSpoilers: reply.hasSpoilers }}
                               action={updateReplyAction.bind(null, reply.id, thread.id)}
+                              draftName={`reply:${reply.id}`}
                             />
                           </details>
                         ) : null}
@@ -224,7 +225,10 @@ export default async function ThreadPage({ params }: Props) {
               {thread.isLocked ? (
                 <p>{t("community.closed")}</p>
               ) : viewer ? (
-                <ReplyEditor action={createReplyAction.bind(null, thread.id)} />
+                <ReplyEditor
+                  action={createReplyAction.bind(null, thread.id)}
+                  draftName={`reply:${thread.id}`}
+                />
               ) : (
                 <SignInLink className="community-primary-button">
                   {t("community.signInReply")}

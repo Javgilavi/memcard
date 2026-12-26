@@ -1,11 +1,11 @@
 "use client";
 
-import { useActionState } from "react";
-import type { ReportState } from "@/lib/actions";
+import type { FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
 import { ReasonOptions } from "../moderation/reason-options";
 import { FieldError, Label, Select, Textarea } from "./primitives";
 import { SubmitButton } from "./submit-button";
+import { useForm } from "./use-form";
 
 /**
  * Sends something people wrote to the moderators, with a reason and what the player adds. When it's
@@ -16,10 +16,10 @@ export function ReportForm({
   action,
   id,
 }: {
-  action: (state: ReportState, data: FormData) => Promise<ReportState>;
+  action: (state: FormState, data: FormData) => Promise<FormState>;
   id: string;
 }) {
-  const [state, formAction] = useActionState(action, null);
+  const { form, state, errors } = useForm(action);
   if (state?.ok)
     return (
       <p role="status" className="max-w-md text-sm">
@@ -27,17 +27,10 @@ export function ReportForm({
       </p>
     );
   return (
-    <form action={formAction} className="group max-w-md space-y-3 text-sm">
+    <form {...form} className="group max-w-md space-y-3 text-sm">
       <div>
         <Label htmlFor={id}>{t("community.reportReason")}</Label>
-        {/* Keyed, so that the reason they chose stays after a failure. */}
-        <Select
-          key={state?.reason}
-          id={id}
-          name="reason"
-          required
-          defaultValue={state?.reason ?? "spam"}
-        >
+        <Select id={id} name="reason" required defaultValue="spam">
           <ReasonOptions />
         </Select>
       </div>
@@ -58,8 +51,7 @@ export function ReportForm({
           name="details"
           rows={2}
           maxLength={1000}
-          defaultValue={state?.draft}
-          aria-invalid={state?.fields?.details ? true : undefined}
+          aria-invalid={errors.details ? true : undefined}
           aria-describedby={state?.message ? `${id}-error` : undefined}
         />
         <FieldError id={`${id}-error`} message={state?.message} />

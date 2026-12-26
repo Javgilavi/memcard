@@ -34,6 +34,16 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-27-kept-writing",
+    date: "2026-12-27",
+    title: "What you write doesn't get lost",
+    lines: [
+      "When something can't be saved, because a date is wrong or your connection dropped, everything you filled in stays where it was.",
+      "Half-written reviews, posts and comments are still there when the page reloads or you come back to it. Close the tab or sign out, and they're gone.",
+    ],
+    links: [{ label: "Save a play", href: "/log" }],
+  },
+  {
     id: "2026-12-26-past-puzzles",
     date: "2026-12-26",
     title: "The puzzles you missed",

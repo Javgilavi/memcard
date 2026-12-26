@@ -19,13 +19,7 @@ import {
 import { getDb } from "@memcard/db";
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
-import {
-  type FormState,
-  formString,
-  type ReportState,
-  toFormState,
-  toReportState,
-} from "@/lib/actions";
+import { type FormState, formString, reportFromForm, toFormState } from "@/lib/actions";
 import { communityAvailable } from "@/lib/community-availability";
 import { pushNewsAfter } from "@/lib/push";
 import { requireViewer } from "@/lib/session";
@@ -172,13 +166,13 @@ export async function acceptReplyAction(threadId: string, replyId: string) {
 export async function reportContentAction(
   threadId: string,
   replyId: string | null,
-  _state: ReportState,
+  _state: FormState,
   data: FormData,
-): Promise<ReportState> {
+): Promise<FormState> {
   available();
   const viewer = await requireViewer(`/community/${threadId}`);
-  return toReportState(data, (report) =>
-    reportCommunityContent(getDb(), viewer.id, threadId, replyId, report),
+  return toFormState(() =>
+    reportCommunityContent(getDb(), viewer.id, threadId, replyId, reportFromForm(data)),
   );
 }
 

@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
 import type { FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
 import { buttonClass } from "../ui/primitives";
+import { useForm } from "../ui/use-form";
 
 /** Settings → Notifications: the evening reminder of the daily puzzle, on or off. */
 export function ReminderSettings({
@@ -15,12 +15,11 @@ export function ReminderSettings({
   turnOn: (timeZone: string) => Promise<FormState>;
   turnOff: () => Promise<FormState>;
 }) {
-  const [state, action, pending] = useActionState<FormState>(
-    () => (on ? turnOff() : turnOn(Intl.DateTimeFormat().resolvedOptions().timeZone)),
-    null,
+  const { form, state, pending } = useForm(() =>
+    on ? turnOff() : turnOn(Intl.DateTimeFormat().resolvedOptions().timeZone),
   );
   return (
-    <form action={action} className="flex flex-wrap items-center gap-3">
+    <form {...form} className="flex flex-wrap items-center gap-3">
       <p role="status" className="font-semibold">
         {t(on ? "daily.reminder.on" : "daily.reminder.off")}
       </p>

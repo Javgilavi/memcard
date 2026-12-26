@@ -1,11 +1,12 @@
 "use client";
 
 import type { ReportReason } from "@memcard/core";
-import { type ReactNode, useActionState } from "react";
-import type { DraftState, FormState } from "@/lib/actions";
+import type { ReactNode } from "react";
+import type { FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
 import { FieldError, Label, Select, Textarea } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
+import { useForm } from "../ui/use-form";
 import { ReasonOptions } from "./reason-options";
 
 const small = { variant: "secondary", className: "px-3 py-1.5" } as const;
@@ -20,17 +21,17 @@ export function DecideForm({
   hide,
   lock = false,
 }: {
-  action: (state: DraftState, data: FormData) => Promise<DraftState>;
+  action: (state: FormState, data: FormData) => Promise<FormState>;
   report: { id: string; author: string; reason: ReportReason };
   hide: string;
   lock?: boolean;
 }) {
-  const [state, formAction] = useActionState(action, null);
+  const { form, state } = useForm(action);
   const { author, reason } = report;
   const id = `note-${report.id}`;
   const error = state?.ok ? undefined : state?.message;
   return (
-    <form action={formAction} className="space-y-3">
+    <form {...form} className="space-y-3">
       <div>
         <Label htmlFor={id}>
           {reason === "illegal"
@@ -42,7 +43,6 @@ export function DecideForm({
           name="note"
           rows={2}
           maxLength={1000}
-          defaultValue={state?.draft}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
         />
@@ -71,18 +71,18 @@ export function AnswerForm({
   id,
   author,
 }: {
-  action: (state: DraftState, data: FormData) => Promise<DraftState>;
+  action: (state: FormState, data: FormData) => Promise<FormState>;
   id: string;
   author: string;
 }) {
-  const [state, formAction] = useActionState(action, null);
+  const { form, state } = useForm(action);
   return (
-    <form action={formAction} className="space-y-3">
+    <form {...form} className="space-y-3">
       <div>
         <Label htmlFor={id}>{t("moderation.answerLabel", { author })}</Label>
-        <Textarea id={id} name="answer" rows={2} maxLength={1000} defaultValue={state?.draft} />
+        <Textarea id={id} name="answer" rows={2} maxLength={1000} />
       </div>
-      <FieldError message={state?.ok ? undefined : (state?.fields?.answer ?? state?.message)} />
+      <FieldError message={state?.ok ? undefined : state?.message} />
       <div className="flex flex-wrap gap-2">
         <SubmitButton {...small} name="decision" value="keep">
           {t("moderation.keep")}
@@ -103,9 +103,9 @@ export function TakeBackForm({
   action: (state: FormState) => Promise<FormState>;
   children: ReactNode;
 }) {
-  const [state, formAction] = useActionState(action, null);
+  const { form, state } = useForm(action);
   return (
-    <form action={formAction} className="space-y-1">
+    <form {...form} className="space-y-1">
       <SubmitButton {...small}>{children}</SubmitButton>
       <FieldError message={state?.ok ? undefined : state?.message} />
     </form>
@@ -117,12 +117,12 @@ export function SuspendForm({
   action,
   handle,
 }: {
-  action: (state: DraftState, data: FormData) => Promise<DraftState>;
+  action: (state: FormState, data: FormData) => Promise<FormState>;
   handle: string;
 }) {
-  const [state, formAction] = useActionState(action, null);
+  const { form, state } = useForm(action);
   return (
-    <form action={formAction} className="space-y-4">
+    <form {...form} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <Label htmlFor="suspend-reason">{t("community.reportReason")}</Label>
@@ -142,15 +142,9 @@ export function SuspendForm({
       </div>
       <div>
         <Label htmlFor="suspend-note">{t("moderation.suspendNote")}</Label>
-        <Textarea
-          id="suspend-note"
-          name="note"
-          rows={3}
-          maxLength={1000}
-          defaultValue={state?.ok ? "" : state?.draft}
-        />
+        <Textarea id="suspend-note" name="note" rows={3} maxLength={1000} />
       </div>
-      <FieldError message={state?.ok ? undefined : (state?.fields?.note ?? state?.message)} />
+      <FieldError message={state?.ok ? undefined : state?.message} />
       <SubmitButton variant="danger">{t("moderation.suspendButton", { handle })}</SubmitButton>
     </form>
   );

@@ -29,8 +29,9 @@ export default async function EditThreadPage({ params }: { params: Promise<{ id:
         <ThreadEditor
           editing
           action={updateThreadAction.bind(null, id)}
+          draftName={`discussion:${id}`}
           initial={{
-            game: { id: thread.gameId, slug: thread.gameSlug, title: thread.gameTitle },
+            game: { id: thread.gameId, title: thread.gameTitle },
             kind: thread.kind,
             topic: thread.topic,
             title: thread.title,

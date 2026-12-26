@@ -1,21 +1,21 @@
 "use client";
 
-import { useActionState } from "react";
-import type { DraftState } from "@/lib/actions";
+import type { FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
 import { FieldError, Label, Textarea } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
+import { useForm } from "../ui/use-form";
 
-/** The player's side of a decision, sent once. A failed send keeps what was typed. */
+/** The player's side of a decision, sent once. */
 export function AppealForm({
   action,
 }: {
-  action: (state: DraftState, data: FormData) => Promise<DraftState>;
+  action: (state: FormState, data: FormData) => Promise<FormState>;
 }) {
-  const [state, formAction] = useActionState(action, null);
-  const error = state && !state.ok ? (state.fields?.appeal ?? state.message) : undefined;
+  const { form, errors, problem } = useForm(action);
+  const error = errors.appeal ?? problem;
   return (
-    <form action={formAction} className="space-y-3">
+    <form {...form} className="space-y-3">
       <div>
         <Label htmlFor="appeal">{t("decision.appealLabel")}</Label>
         <Textarea
@@ -25,7 +25,6 @@ export function AppealForm({
           minLength={10}
           maxLength={1000}
           required
-          defaultValue={state?.draft}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "appeal-error" : undefined}
         />

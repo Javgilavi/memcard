@@ -11,13 +11,7 @@ import {
 import { getDb } from "@memcard/db";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import {
-  type FormState,
-  formString,
-  type ReportState,
-  toFormState,
-  toReportState,
-} from "@/lib/actions";
+import { type FormState, formString, reportFromForm, toFormState } from "@/lib/actions";
 import { pushNewsAfter } from "@/lib/push";
 import { requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
@@ -25,11 +19,6 @@ import { clearCopies } from "@/lib/visitor-copies";
 
 /** What comments are under, and so the page they're on: a review, or a shelf (with its owner's handle). */
 export type CommentPlace = { saveId: string } | { listId: string; handle: string };
-
-/** What a comment form gets back: on failure, the draft too, so nothing typed is lost. */
-export type CommentFormState =
-  | (NonNullable<FormState> & { draft?: string; draftSpoilers?: boolean })
-  | null;
 
 const placeSchema = z.union([
   z.strictObject({ saveId: z.uuid() }),
@@ -56,31 +45,23 @@ function commentFields(data: FormData) {
   };
 }
 
-/** Runs a write; on success the page shows it, on failure the form keeps the draft. */
-async function write(
-  path: string,
-  input: ReturnType<typeof commentFields>,
-  run: () => Promise<unknown>,
-): Promise<CommentFormState> {
+/** Runs a write, and shows it on the page. */
+async function write(path: string, run: () => Promise<unknown>) {
   const state = await toFormState(run);
-  if (state?.ok) {
-    revalidatePath(path);
-    return state;
-  }
-  return { ok: false, ...state, draft: input.body, draftSpoilers: input.hasSpoilers };
+  if (state?.ok) revalidatePath(path);
+  return state;
 }
 
 export async function addCommentAction(
   rawPlace: CommentPlace,
-  _state: CommentFormState,
+  _state: FormState,
   data: FormData,
-): Promise<CommentFormState> {
+): Promise<FormState> {
   const place = readPlace(rawPlace);
   if (!place) return { ok: false };
   const viewer = await requireViewer(place.path);
-  const input = commentFields(data);
-  return write(place.path, input, async () => {
-    await addComment(getDb(), viewer.id, place.subject, input);
+  return write(place.path, async () => {
+    await addComment(getDb(), viewer.id, place.subject, commentFields(data));
     pushNewsAfter();
     countChanged(place.subject);
   });
@@ -89,14 +70,13 @@ export async function addCommentAction(
 export async function editCommentAction(
   commentId: string,
   rawPlace: CommentPlace,
-  _state: CommentFormState,
+  _state: FormState,
   data: FormData,
-): Promise<CommentFormState> {
+): Promise<FormState> {
   const place = readPlace(rawPlace);
   if (!place) return { ok: false };
   const viewer = await requireViewer(place.path);
-  const input = commentFields(data);
-  return write(place.path, input, () => editComment(getDb(), viewer.id, commentId, input));
+  return write(place.path, () => editComment(getDb(), viewer.id, commentId, commentFields(data)));
 }
 
 export async function deleteCommentAction(commentId: string, rawPlace: CommentPlace) {
@@ -115,11 +95,11 @@ export async function deleteCommentAction(commentId: string, rawPlace: CommentPl
 export async function reportCommentAction(
   commentId: string,
   rawPlace: CommentPlace,
-  _state: ReportState,
+  _state: FormState,
   data: FormData,
-): Promise<ReportState> {
+): Promise<FormState> {
   const place = readPlace(rawPlace);
   if (!place) return { ok: false };
   const viewer = await requireViewer(place.path);
-  return toReportState(data, (report) => reportComment(getDb(), viewer.id, commentId, report));
+  return toFormState(() => reportComment(getDb(), viewer.id, commentId, reportFromForm(data)));
 }

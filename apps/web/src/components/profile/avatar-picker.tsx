@@ -1,12 +1,13 @@
 "use client";
 
 import { AVATAR_PRESETS, avatarPresetFor, presetImage, presetUrl } from "@memcard/core/avatars";
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import type { FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
 import { FieldError } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
 import { useToast } from "../ui/toast";
+import { useForm } from "../ui/use-form";
 import { Avatar } from "./avatar";
 
 /**
@@ -25,14 +26,12 @@ export function AvatarPicker({
   const toast = useToast();
   const [current, setCurrent] = useState(user.image);
   const [pending, startTransition] = useTransition();
-  const [uploadState, uploadAction] = useActionState(upload, null);
+  const { form, state: uploadState } = useForm(upload);
   const [fileName, setFileName] = useState<string | null>(null);
-  const form = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (uploadState?.ok) {
       toast(t("settings.avatarSaved"));
-      form.current?.reset();
       setFileName(null);
     }
   }, [uploadState, toast]);
@@ -99,7 +98,7 @@ export function AvatarPicker({
         </div>
       </fieldset>
 
-      <form ref={form} action={uploadAction} className="flex flex-wrap items-center gap-3">
+      <form {...form} className="flex flex-wrap items-center gap-3">
         <label className="cursor-pointer rounded-sm border border-line bg-surface px-3 py-2 text-sm font-semibold hover:border-ink-muted">
           {t("settings.avatarUpload")}
           <input

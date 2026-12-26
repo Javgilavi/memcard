@@ -9,12 +9,6 @@ export type FormState = {
   fields?: Record<string, string>;
 } | null;
 
-/** With what was typed, for the form to keep after a failure (React empties it). */
-export type DraftState = (NonNullable<FormState> & { draft?: string }) | null;
-
-/** With the reason chosen too. */
-export type ReportState = (NonNullable<DraftState> & { reason?: string }) | null;
-
 /** What to tell the player about an expected failure: limits, verification and suspensions get our own wording. */
 export function coreErrorMessage(error: CoreError) {
   if (error.code === "rate_limited") return t("errors.rateLimited");
@@ -39,17 +33,6 @@ export async function toFormState(run: () => Promise<unknown>): Promise<FormStat
   }
 }
 
-/** Reads a report form and sends it. A failure gives back what the player chose and wrote. */
-export async function toReportState(
-  data: FormData,
-  send: (report: { reason?: string; details: string }) => Promise<unknown>,
-): Promise<ReportState> {
-  const reason = formString(data, "reason");
-  const details = formString(data, "details") ?? "";
-  const state = await toFormState(() => send({ reason, details }));
-  return state?.ok ? state : { ok: false, ...state, draft: details, reason };
-}
-
 export function formString(data: FormData, key: string): string | undefined {
   const value = data.get(key);
   return typeof value === "string" && value.trim() !== "" ? value.trim() : undefined;
@@ -59,6 +42,12 @@ export function formNumber(data: FormData, key: string): number | undefined {
   const value = formString(data, key);
   return value === undefined ? undefined : Number(value);
 }
+
+/** Reads the form that reports something to the moderators. */
+export const reportFromForm = (data: FormData) => ({
+  reason: formString(data, "reason"),
+  details: formString(data, "details") ?? "",
+});
 
 /** Reads the save form (create and edit share it). Empty fields mean "none". */
 export function saveFieldsFromForm(data: FormData) {

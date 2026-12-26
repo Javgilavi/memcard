@@ -10,7 +10,7 @@ import {
   rowsToImport,
 } from "@memcard/core/import-choices";
 import { formatBlocks } from "@memcard/core/ratings";
-import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type {
   ImportPreview,
   ImportPreviewGame,
@@ -22,6 +22,7 @@ import { t, tn } from "@/lib/i18n";
 import { SearchBox, type SearchHit } from "../layout/search-box";
 import { buttonClass, Label } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
+import { useForm } from "../ui/use-form";
 
 type ImportOutcome = { ok: true; result: ImportResult } | { ok: false; message: string };
 
@@ -408,10 +409,10 @@ export function ImportFlow({
   chooseGameAction: ChooseGame;
   handle: string;
 }) {
-  const [state, formAction] = useActionState(previewAction, null);
+  const { form, state } = useForm(previewAction);
   return (
     <div className="space-y-8">
-      <form action={formAction} className="space-y-3">
+      <form {...form} className="space-y-3">
         <Label htmlFor="import-file">{t("import.fileLabel")}</Label>
         <input
           id="import-file"

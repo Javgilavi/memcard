@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
 import Link from "@/components/ui/link";
 import type { FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
 import { buttonClass, FieldError, Input, Label } from "../ui/primitives";
+import { useForm } from "../ui/use-form";
 
 /** Asks for the account's email and sends the reset link. The answer is the same whether or not the address has an account. */
 export function ForgotPasswordForm({
@@ -12,7 +12,7 @@ export function ForgotPasswordForm({
 }: {
   action: (state: FormState, data: FormData) => Promise<FormState>;
 }) {
-  const [state, formAction, pending] = useActionState(action, null);
+  const { form, state, pending } = useForm(action);
 
   return (
     <div className="mx-auto max-w-sm">
@@ -24,7 +24,7 @@ export function ForgotPasswordForm({
       ) : (
         <>
           <p className="mb-6 text-ink-muted">{t("auth.forgotBody")}</p>
-          <form action={formAction} className="space-y-4">
+          <form {...form} className="space-y-4">
             <div>
               <Label htmlFor="email">{t("auth.email")}</Label>
               <Input id="email" name="email" type="email" autoComplete="email" required />

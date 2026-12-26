@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import type { FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
 import { GameCard } from "../game/game-card";
 import { SearchBox } from "../layout/search-box";
 import { FieldError } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
+import { useForm } from "../ui/use-form";
 
 interface SlotGame {
   id: string;
@@ -27,13 +28,13 @@ export function SlotsForm({
   action: (state: FormState, data: FormData) => Promise<FormState>;
   initial: (SlotGame | null)[];
 }) {
-  const [state, formAction] = useActionState(action, null);
+  const { form, state } = useForm(action);
   const [slots, setSlots] = useState<(SlotGame | null)[]>(initial);
   const setSlot = (index: number, game: SlotGame | null) =>
     setSlots((current) => current.map((g, i) => (i === index ? game : g)));
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form {...form} className="space-y-4">
       <ol className="grid gap-3 sm:grid-cols-4 sm:gap-4">
         {slots.map((game, i) => (
           <li

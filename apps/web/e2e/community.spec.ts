@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { startDiscussions } from "./database";
 import { audit, signUp } from "./helpers";
 
 test("a discussion shows its game as the same memory card as everywhere else", async ({ page }) => {
@@ -26,5 +27,17 @@ test("a discussion shows its game as the same memory card as everywhere else", a
 
   await page.goto("/community");
   await expect(page.locator(".community-thread-cover .game-card").first()).toBeVisible();
+  await audit(page);
+});
+
+test("every kind of discussion can be read, in both themes", async ({ page }) => {
+  const handle = await signUp(page, "kinds");
+  await startDiscussions(handle, ["debate", "question", "guide", "discovery"]);
+  await page.goto("/community");
+  for (const kind of ["Debate", "Question", "Guide", "Discovery"]) {
+    await expect(page.locator(".community-kind", { hasText: kind }).first()).toBeVisible();
+  }
+  await audit(page);
+  await page.emulateMedia({ colorScheme: "dark" });
   await audit(page);
 });

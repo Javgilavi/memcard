@@ -10,7 +10,7 @@ import {
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { revalidatePath } from "next/cache";
-import { coreErrorMessage, type ReportState, toReportState } from "@/lib/actions";
+import { coreErrorMessage, type FormState, reportFromForm, toFormState } from "@/lib/actions";
 import { pushNewsAfter } from "@/lib/push";
 import { requireViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
@@ -48,10 +48,10 @@ export async function setBlockedAction(targetId: string, handle: string, blocked
 export async function reportProfileAction(
   profileId: string,
   handle: string,
-  _state: ReportState,
+  _state: FormState,
   data: FormData,
-): Promise<ReportState> {
+): Promise<FormState> {
   const viewer = await requireViewer(`/u/${handle}`);
   if (!socialAvailable()) return { ok: false };
-  return toReportState(data, (report) => reportProfile(getDb(), viewer.id, profileId, report));
+  return toFormState(() => reportProfile(getDb(), viewer.id, profileId, reportFromForm(data)));
 }

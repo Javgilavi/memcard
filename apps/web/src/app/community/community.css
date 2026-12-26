@@ -356,10 +356,10 @@
   color: var(--teal);
 }
 .community-kind-guide {
-  color: color-mix(in srgb, var(--amber) 75%, var(--ink));
+  color: color-mix(in srgb, var(--amber) 55%, var(--ink));
 }
 .community-kind-discovery {
-  color: #8872c1;
+  color: color-mix(in srgb, #8872c1 75%, var(--ink));
 }
 .community-game-name {
   overflow: hidden;

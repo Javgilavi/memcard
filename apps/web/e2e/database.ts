@@ -3,7 +3,9 @@ import { existsSync } from "node:fs";
 import {
   addToList,
   applyPlaytime,
+  type CommunityKind,
   connectAccount,
+  createCommunityThread,
   createList,
   dropPlayTimer,
   follow,
@@ -46,6 +48,24 @@ export async function makeModerator(handle: string) {
   await withLocalDb((db) =>
     db.update(users).set({ role: "admin" }).where(eq(users.handle, handle)),
   );
+}
+
+/** Starts a discussion of each kind about Hades. */
+export async function startDiscussions(handle: string, kinds: CommunityKind[]) {
+  await withLocalDb(async (db) => {
+    const [user] = await db.select().from(users).where(eq(users.handle, handle));
+    const [game] = await db.select().from(games).where(eq(games.slug, "hades"));
+    if (!user || !game) throw new Error(`No player ${handle} or no Hades`);
+    for (const kind of kinds)
+      await createCommunityThread(db, user.id, {
+        gameId: game.id,
+        kind,
+        topic: "general",
+        title: `Something to say about it (${kind})`,
+        body: "Whatever it is, it should be easy to read.",
+        hasSpoilers: false,
+      });
+  });
 }
 
 /**

@@ -50,6 +50,9 @@ A component goes in the folder of the thing it shows, not the page that uses it.
 - **Expected failures are `CoreError`s** (`not_found`, `forbidden`, `invalid`, `conflict`).
   Actions turn them into form state with `toFormState`. Anything else is a bug and reaches the
   error page.
+- **Forms use `useForm`** (`components/ui/use-form.ts`), not React's `useActionState`: React empties
+  a form after every send, also when it failed. Give a form for longer texts a name and it keeps a
+  draft until the server has it. Lint enforces it.
 - **Every server action checks the user** with `requireViewer()` first. Actions are public HTTP
   endpoints, whatever the UI shows.
 - **Client components never import `@memcard/core`'s main entry** — it pulls in the database.

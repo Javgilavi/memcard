@@ -45,16 +45,22 @@ export function AuthForm({
     const data = new FormData(event.currentTarget);
     const email = String(data.get("email"));
     const password = String(data.get("password"));
-    const result =
+    const send = () =>
       mode === "sign-in"
-        ? await authClient.signIn.email({ email, password })
-        : await authClient.signUp.email({
+        ? authClient.signIn.email({ email, password })
+        : authClient.signUp.email({
             email,
             password,
             name: String(data.get("name")),
             handle: String(data.get("handle")).toLowerCase(),
           });
+    // It rejects when there's no connection.
+    const result = await send().catch(() => null);
     setPending(false);
+    if (!result) {
+      setError({ message: t("errors.offline") });
+      return;
+    }
     if (result.error) {
       setError(authError(result.error));
       return;

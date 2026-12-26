@@ -17,14 +17,12 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import {
   coreErrorMessage,
-  type DraftState,
   type FormState,
   formNumber,
   formString,
-  type ReportState,
+  reportFromForm,
   saveFieldsFromForm,
   toFormState,
-  toReportState,
 } from "@/lib/actions";
 import { tellDiscordAfter } from "@/lib/discord";
 import { t } from "@/lib/i18n";
@@ -38,7 +36,7 @@ export async function updateSaveAction(
   _state: FormState,
   data: FormData,
 ): Promise<FormState> {
-  const viewer = await requireViewer();
+  const viewer = await requireViewer(`/saves/${saveId}/edit`);
   const state = await toFormState(async () => {
     const save = await updateSave(getDb(), viewer.id, saveId, saveFieldsFromForm(data));
     clearReviewCopies(save);
@@ -59,7 +57,7 @@ export async function addSessionAction(
   _state: FormState,
   data: FormData,
 ): Promise<FormState> {
-  const viewer = await requireViewer();
+  const viewer = await requireViewer(`/saves/${saveId}`);
   const hours = formNumber(data, "hours");
   const state = await toFormState(() =>
     addSession(getDb(), viewer.id, saveId, {
@@ -75,15 +73,15 @@ export async function addSessionAction(
 export async function setSessionNoteAction(
   sessionId: string,
   saveId: string,
-  _state: DraftState,
+  _state: FormState,
   data: FormData,
-): Promise<DraftState> {
-  const viewer = await requireViewer();
+): Promise<FormState> {
+  const viewer = await requireViewer(`/saves/${saveId}`);
   if (!z.uuid().safeParse(sessionId).success) return { ok: false, message: t("errors.generic") };
-  const note = formString(data, "note") ?? "";
-  const state = await toFormState(() => setSessionNote(getDb(), viewer.id, sessionId, note));
-  if (!state?.ok) return { ok: false, ...state, draft: note };
-  revalidatePath(`/saves/${saveId}`);
+  const state = await toFormState(() =>
+    setSessionNote(getDb(), viewer.id, sessionId, formString(data, "note") ?? ""),
+  );
+  if (state?.ok) revalidatePath(`/saves/${saveId}`);
   return state;
 }
 
@@ -113,10 +111,10 @@ export async function setReviewLikedAction(saveId: string, liked: boolean) {
 
 export async function reportReviewAction(
   saveId: string,
-  _state: ReportState,
+  _state: FormState,
   data: FormData,
-): Promise<ReportState> {
+): Promise<FormState> {
   const viewer = await requireViewer(`/saves/${saveId}`);
   if (!socialAvailable()) return { ok: false };
-  return toReportState(data, (report) => reportReview(getDb(), viewer.id, saveId, report));
+  return toFormState(() => reportReview(getDb(), viewer.id, saveId, reportFromForm(data)));
 }

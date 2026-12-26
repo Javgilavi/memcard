@@ -1,11 +1,11 @@
 "use client";
 
-import { useActionState } from "react";
 import type { FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
 import { PasswordInput } from "../ui/password-input";
 import { FieldError, Label } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
+import { useForm } from "../ui/use-form";
 
 /** Changing the password: the current one, then the new one twice. */
 export function ChangePasswordForm({
@@ -13,12 +13,11 @@ export function ChangePasswordForm({
 }: {
   action: (state: FormState, data: FormData) => Promise<FormState>;
 }) {
-  const [state, formAction] = useActionState(action, null);
-  const errors = state?.fields ?? {};
+  const { form, state, errors } = useForm(action);
   return (
     <details className="border border-line bg-surface/70 p-4">
       <summary className="cursor-pointer font-semibold">{t("account.changePasswordOpen")}</summary>
-      <form action={formAction} className="mt-4 space-y-4">
+      <form {...form} className="mt-4 space-y-4">
         <div>
           <Label htmlFor="password-current">{t("account.currentPasswordLabel")}</Label>
           <PasswordInput

@@ -4,13 +4,7 @@ import { removeYearGoal, setFinishDate, setYearGoal } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import {
-  type DraftState,
-  type FormState,
-  formNumber,
-  formString,
-  toFormState,
-} from "@/lib/actions";
+import { type FormState, formNumber, formString, toFormState } from "@/lib/actions";
 import { tellDiscordAfter } from "@/lib/discord";
 import { t } from "@/lib/i18n";
 import { requireViewer } from "@/lib/session";
@@ -28,15 +22,14 @@ function refresh() {
 /** One tap on a suggestion ("preset"), or the number typed. */
 export async function setGoalAction(
   year: number,
-  _state: DraftState,
+  _state: FormState,
   data: FormData,
-): Promise<DraftState> {
+): Promise<FormState> {
   const viewer = await requireViewer("/goals");
   if (!socialAvailable() || !isYear(year)) return { ok: false, message: t("errors.generic") };
   const target = formNumber(data, "preset") ?? formNumber(data, "target");
   const state = await toFormState(() => setYearGoal(getDb(), viewer.id, year, target));
-  if (!state?.ok) return { ok: false, ...state, draft: formString(data, "target") };
-  refresh();
+  if (state?.ok) refresh();
   return state;
 }
 
