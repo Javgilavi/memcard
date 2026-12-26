@@ -1,10 +1,18 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
-import { BLOCKED_CRAWLERS, isBlockedCrawler } from "../src/lib/crawlers";
+import {
+  AI_ASSISTANTS,
+  BLOCKED_CRAWLERS,
+  isBlockedCrawler,
+  LINK_PREVIEWS,
+  SAYS_ITS_A_PROGRAM,
+  SEARCH_ENGINES,
+  WELCOME_IN_THE_CATALOGUE,
+} from "../src/lib/crawlers";
 import { audit } from "./helpers";
 
-// Training and SEO crawlers are turned away; AI assistants and search engines are welcome
-// (lib/crawlers.ts, vercel.json, proxy.ts, app/robots.ts).
+// Training and SEO crawlers are turned away, and unknown ones from the catalogue; search engines, AI
+// assistants and link previews are welcome (lib/crawlers.ts, vercel.json, proxy.ts, app/robots.ts).
 const ua = {
   gptbot:
     "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)",
@@ -23,22 +31,44 @@ const ua = {
   whatsapp: "WhatsApp/2.23.20.0",
   facebook: "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
   discord: "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)",
+  mastodon: "http.rb/5.1.1 (Mastodon/4.2.0; +https://mastodon.social/) Bot",
+  yandexImages: "Mozilla/5.0 (compatible; YandexImages/3.0; +http://yandex.com/bots)",
   metaSearch:
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 (compatible; meta-webindexer/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler))",
 };
 
-type Rule = { src: string; has: { value: string }[]; mitigate: { action: string } };
+/** Real people: a phone of a brand called Cubot, and one of any other. */
+const phones = [
+  "Mozilla/5.0 (Linux; Android 11; CUBOT NOTE 20) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/28.0 Chrome/130.0.0.0 Mobile Safari/537.36",
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
+];
+/** Programs nobody has written down: a new crawler, and one of a company we know. */
+const strangers = [
+  "Mozilla/5.0 (compatible; BrandNewBot/1.0; +https://example.com/about)",
+  "SomeCrawler/0.1",
+  "examplespider (+https://example.com)",
+  "Mozilla/5.0 (compatible; SERankingPCFBot/1.0; +https://seranking.com/pcf)",
+];
+
+type Condition = { value: string };
+type Rule = {
+  src: string;
+  has: Condition[];
+  missing?: Condition[];
+  mitigate: { action: string };
+};
 const { routes } = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8")) as {
   routes: Rule[];
 };
 
 /** What Vercel does with a visitor before it reaches the site: the first rule for its name. */
-const verdict = (path: string, agent: string) =>
-  routes.find(
-    ({ src, has }) =>
-      new RegExp(`^(?:${src})$`).test(path) &&
-      has.every(({ value }) => new RegExp(`^(?:${value})$`).test(agent)),
+const verdict = (path: string, agent: string) => {
+  const says = ({ value }: Condition) => new RegExp(`^(?:${value})$`).test(agent);
+  return routes.find(
+    ({ src, has, missing = [] }) =>
+      new RegExp(`^(?:${src})$`).test(path) && has.every(says) && !missing.some(says),
   )?.mitigate.action;
+};
 
 test("training crawlers get a 403 everywhere but robots.txt", async ({ request }) => {
   for (const agent of [ua.gptbot, ua.claudebot, ua.elevenlabs]) {
@@ -54,11 +84,16 @@ test("training crawlers get a 403 everywhere but robots.txt", async ({ request }
 
 // The names have to be written out in each: none of the three can read the list.
 test("every place that refuses crawlers knows the same names", () => {
+  const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
   const names = BLOCKED_CRAWLERS.join("|");
-  for (const file of ["vercel.json", "src/proxy.ts", "../../deploy/Caddyfile"])
-    expect(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"), file).toContain(
-      `(${file.endsWith("Caddyfile") ? "" : "?:"}${names})`,
-    );
+  const welcome = WELCOME_IN_THE_CATALOGUE.join("|").replaceAll(".", "\\.");
+  expect(read("src/proxy.ts")).toContain(`(?:${names})`);
+  const caddy = read("../../deploy/Caddyfile");
+  for (const list of [names, welcome, SAYS_ITS_A_PROGRAM]) expect(caddy).toContain(`(${list})`);
+  const lists = routes.flatMap(({ has, missing = [] }) => [...has, ...missing]);
+  expect(lists.map(({ value }) => value)).toEqual(
+    [names, SAYS_ITS_A_PROGRAM, welcome].map((list) => `.*(?:${list}).*`),
+  );
   for (const agent of [ua.googlebot, ua.applebot, ua.whatsapp, ua.facebook, ua.discord])
     expect(isBlockedCrawler(agent), agent).toBe(false);
 });
@@ -75,19 +110,21 @@ test("AI assistants, search engines and link previews read game pages", async ({
 test("robots.txt names the welcome and the blocked", async ({ request }) => {
   const robots = await (await request.get("/robots.txt")).text();
   const groups = robots.split(/\n\s*\n/);
-  const blocked = groups.find((g) => /User-Agent: GPTBot/i.test(g)) ?? "";
-  expect(blocked).toMatch(/Disallow: \/$/m);
-  expect(blocked).not.toMatch(/PerplexityBot|ChatGPT-User|Claude-User/);
-  const assistants = groups.find((g) => /User-Agent: ChatGPT-User/i.test(g)) ?? "";
-  expect(assistants).toMatch(/User-Agent: Claude-User/i);
-  expect(assistants).toMatch(/User-Agent: PerplexityBot/i);
-  expect(assistants).toMatch(/Allow: \/$/m);
-  expect(assistants).not.toMatch(/Disallow: \/$/m);
-  // The catalogue is what Meta's search crawler is asked not to read, and only it.
-  const meta = groups.find((g) => /User-Agent: meta-webindexer/i.test(g)) ?? "";
-  expect(meta).toMatch(/Allow: \/$/m);
-  expect(meta).toMatch(/Disallow: \/games$/m);
-  expect(robots.match(/Disallow: \/games\/?$/gm)).toHaveLength(1);
+  const group = (name: string) =>
+    groups.find((g) => g.toLowerCase().includes(`user-agent: ${name.toLowerCase()}\n`)) ?? "";
+  for (const name of BLOCKED_CRAWLERS) expect(group(name), name).toMatch(/^Disallow: \/$/m);
+  // Search engines and assistants read the games, and link previews their pictures too.
+  for (const name of [...SEARCH_ENGINES, ...AI_ASSISTANTS, ...LINK_PREVIEWS]) {
+    expect(group(name), name).toMatch(/^Allow: \/$/m);
+    expect(group(name), name).not.toMatch(/^Disallow: \/(games)?$/m);
+  }
+  const pictures = /^Disallow: \/\*opengraph-image$/m;
+  expect(group("Googlebot")).toMatch(pictures);
+  expect(group("WhatsApp")).not.toMatch(pictures);
+  // Everyone else is asked to stay out of the catalogue.
+  for (const path of ["games", "releases", "series/", "studios/", "search", "api/"])
+    expect(group("*"), path).toMatch(new RegExp(`^Disallow: /${path}$`, "m"));
+  expect(group("*")).toMatch(/^Allow: \/$/m);
 });
 
 test("Vercel refuses the crawlers the site refuses, and nobody else", () => {
@@ -96,18 +133,20 @@ test("Vercel refuses the crawlers the site refuses, and nobody else", () => {
     expect(verdict("/games/hades", agent), agent).toBe("deny");
     expect(verdict("/robots.txt", agent), agent).toBeUndefined();
   }
-  for (const agent of Object.values(welcome))
-    for (const path of ["/", "/community", "/shelves", "/u/ana", "/robots.txt"])
+  for (const agent of [...Object.values(welcome), ...phones, ...strangers])
+    for (const path of ["/", "/daily", "/community", "/shelves", "/u/ana", "/robots.txt"])
       expect(verdict(path, agent), `${agent} ${path}`).toBeUndefined();
-  // Meta's search crawler reads the catalogue one page at a time and keeps the database awake.
+  // Those nobody knows, and Meta's search crawler, read the catalogue one page at a time, day and
+  // night, and keep the database awake.
   const { metaSearch, ...others } = welcome;
   const picture = "/games/hades/opengraph-image";
   const catalogue = ["/games", "/games/hades", "/games/hades.md", picture, "/api/v1/games"];
   const lists = ["/series/portal", "/studios/valve", "/releases", "/releases/2027-01", "/search"];
-  for (const path of [...catalogue, ...lists, "/u/ana/opengraph-image"])
-    expect(verdict(path, metaSearch), path).toBe("deny");
+  for (const agent of [metaSearch, ...strangers])
+    for (const path of [...catalogue, ...lists, "/u/ana/opengraph-image"])
+      expect(verdict(path, agent), `${agent} ${path}`).toBe("deny");
   // Everyone else reads it, and the apps that show link previews get their pictures.
-  for (const agent of Object.values(others))
+  for (const agent of [...Object.values(others), ...phones])
     for (const path of catalogue) expect(verdict(path, agent), `${agent} ${path}`).toBeUndefined();
 });
 

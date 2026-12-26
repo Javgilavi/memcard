@@ -54,7 +54,7 @@ export const config = {
           type: "header",
           key: "user-agent",
           value:
-            ".*(?:GPTBot|ClaudeBot|anthropic-ai|CCBot|Google-Extended|Applebot-Extended|Bytespider|meta-externalagent|Amazonbot|cohere-training-data-crawler|Diffbot|ImagesiftBot|Timpibot|omgili|ElevenlabsCrawler|AI2Bot|PanguBot|AhrefsBot|SemrushBot|MJ12bot|DotBot|PetalBot|DataForSeoBot|BLEXBot|Barkrowler|serpstatbot).*",
+            ".*(?:GPTBot|ClaudeBot|anthropic-ai|CCBot|Google-Extended|Applebot-Extended|Bytespider|meta-externalagent|Amazonbot|cohere-training-data-crawler|Diffbot|ImagesiftBot|Timpibot|omgili|ElevenlabsCrawler|AI2Bot|PanguBot|AhrefsBot|SemrushBot|MJ12bot|DotBot|PetalBot|DataForSeoBot|BLEXBot|Barkrowler|serpstatbot|SERankingBacklinksBot).*",
         },
       ],
     },

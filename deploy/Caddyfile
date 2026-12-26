@@ -8,10 +8,19 @@
 	# get only robots.txt, which tells them to stay out; anything else from them is refused
 	# here, before it costs the site anything. AI assistants and search engines pass.
 	@bulk {
-		header_regexp User-Agent (?i)(GPTBot|ClaudeBot|anthropic-ai|CCBot|Google-Extended|Applebot-Extended|Bytespider|meta-externalagent|Amazonbot|cohere-training-data-crawler|Diffbot|ImagesiftBot|Timpibot|omgili|ElevenlabsCrawler|AI2Bot|PanguBot|AhrefsBot|SemrushBot|MJ12bot|DotBot|PetalBot|DataForSeoBot|BLEXBot|Barkrowler|serpstatbot)
+		header_regexp User-Agent (?i)(GPTBot|ClaudeBot|anthropic-ai|CCBot|Google-Extended|Applebot-Extended|Bytespider|meta-externalagent|Amazonbot|cohere-training-data-crawler|Diffbot|ImagesiftBot|Timpibot|omgili|ElevenlabsCrawler|AI2Bot|PanguBot|AhrefsBot|SemrushBot|MJ12bot|DotBot|PetalBot|DataForSeoBot|BLEXBot|Barkrowler|serpstatbot|SERankingBacklinksBot)
 		not path /robots.txt
 	}
 	respond @bulk 403
+
+	# Any other program that says it's one stays out of the catalogue, except for those that bring
+	# players: search engines, AI assistants and link previews (the same file).
+	@unknown {
+		header_regexp User-Agent ([Bb]ot|BOT|[Cc]rawl|[Ss]pider)
+		not header_regexp User-Agent (Googlebot|Google-InspectionTool|bingbot|DuckDuckBot|Applebot|Yandex|Yeti|SeznamBot|Qwantbot|MojeekBot|Kagibot|Bravebot|archive\.org_bot|OAI-SearchBot|ChatGPT-User|Claude-SearchBot|Claude-User|PerplexityBot|Perplexity-User|DuckAssistBot|MistralAI-User|facebookexternalhit|Facebot|Twitterbot|LinkedInBot|Slackbot|Slackbot-LinkExpanding|Slack-ImgProxy|Discordbot|TelegramBot|WhatsApp|redditbot|Pinterest|Pinterestbot|Mastodon|Synapse|Mattermost-Bot|SkypeUriPreview|Embedly|Iframely|Preview|Cubot|CUBOT)
+		path_regexp ^/(?:(?:games|releases|series|studios|search|api)(?:/.*)?|(?:.*/)?opengraph-image.*)$
+	}
+	respond @unknown 403
 
 	encode zstd gzip
 	reverse_proxy web:3000

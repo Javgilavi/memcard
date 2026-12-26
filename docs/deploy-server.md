@@ -17,7 +17,7 @@ What runs where:
 |---|---|---|
 | Site | `Dockerfile`, `deploy/start-web.sh` | Brings the database up to date (migrations, seed catalogue), then starts Next.js. |
 | Database | `db` service | Postgres, on the server's disk. No size limit beyond the disk (40 GB). |
-| HTTPS | `deploy/Caddyfile` | Certificates from Let's Encrypt, renewed by themselves. `www` redirects to the bare domain. AI-training and SEO crawlers get a 403 (robots.txt stays readable). |
+| HTTPS | `deploy/Caddyfile` | Certificates from Let's Encrypt, renewed by themselves. `www` redirects to the bare domain. AI-training and SEO crawlers get a 403 (robots.txt stays readable), and unknown ones get it in the catalogue. |
 | Scheduled jobs | `deploy/cron.sh` | Weekly digest check and moderators' email (daily, 08:17 UTC) and Steam/League sync (every hour). |
 | Backups | `deploy/backup.sh` | A database dump every night at 03:30 UTC; the last 14 are kept. |
 | Updates | `deploy/update.sh` | Deploys `main` when it changes (systemd timer, every 2 minutes). |

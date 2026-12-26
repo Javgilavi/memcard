@@ -83,9 +83,11 @@ use, so what you see is always current.
     changes by itself, like the week's popular games, waits for them to grow old.
   - **A page has few addresses to follow.** No link carries something of its own for each of the 175,000 games (sign in,
     start a discussion): `SignInLink` adds where to return to when someone is about to use it.
-  - **AI-training and SEO crawlers are refused by Vercel itself** (`routes` in `vercel.json`, from the list in
-    `lib/crawlers.ts`), and `proxy.ts` runs only for them (on other hosts) and for broken addresses. On Vercel a proxy
-    run counts like a page.
+  - **Only programs that bring players read the catalogue:** search engines, AI assistants and link previews. Any other
+    that says it's one is refused there, and those that train AI models or sell SEO data, everywhere. The names are in
+    `lib/crawlers.ts`, and Vercel itself does it (`routes` in `vercel.json`); `proxy.ts` runs only for the last ones (on
+    other hosts) and for broken addresses, since on Vercel a proxy run counts like a page. If a search engine or an app's
+    link previews can't read a game's page, add its name.
   - **Programs that pose as a browser get a small fixed page** instead of the one they ask for, so nothing runs
     (`app/browser-check`, chosen by `POSING_AS_A_CLICK` in `next.config.ts` and explained in `lib/crawlers.ts`). It only
     concerns page loads that claim to be a click on one of our links but look like none a browser makes. People hardly
