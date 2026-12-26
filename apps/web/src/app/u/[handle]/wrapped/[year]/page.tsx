@@ -32,6 +32,7 @@ import { ShareButton } from "@/components/ui/share-button";
 import { PageTransition, TAB_TRANSITION } from "@/components/ui/transitions";
 import { goalPath, goalYearToSet, inGoalSeason } from "@/lib/goals";
 import { t } from "@/lib/i18n";
+import { MISSING } from "@/lib/missing";
 import { getViewer } from "@/lib/session";
 import { openGraphBase } from "@/lib/site";
 import { socialAvailable } from "@/lib/social-availability";
@@ -51,7 +52,7 @@ async function load(params: Props["params"]) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const found = await load(params);
-  if (!found) return {};
+  if (!found) return MISSING;
   return {
     title: t("wrapped.title", { name: found.profile.name, year: found.year }),
     description: t("wrapped.description", { name: found.profile.name, year: found.year }),

@@ -1,7 +1,6 @@
 import type { TasteMatch } from "@memcard/core";
 import Link from "@/components/ui/link";
 import { MatchChip } from "../compare/match-link";
-import { EmptyState } from "../ui/empty-state";
 import { Avatar } from "./avatar";
 
 interface Person {
@@ -15,15 +14,12 @@ interface Person {
 /** A list of people with their avatar and bio, each linking to their profile. */
 export function PeopleList({
   people,
-  emptyTitle,
   matches,
 }: {
   people: Person[];
-  emptyTitle: string;
   /** How well the viewer's taste matches theirs, by id. */
   matches?: Map<string, TasteMatch>;
 }) {
-  if (people.length === 0) return <EmptyState title={emptyTitle} />;
   return (
     <ul className="grid gap-3 sm:grid-cols-2">
       {people.map((person) => (

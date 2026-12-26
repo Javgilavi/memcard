@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { monthPath } from "@/lib/calendar";
 import { formatMonth } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
+import { MISSING } from "@/lib/missing";
 import { getViewer } from "@/lib/session";
 import { openGraphBase } from "@/lib/site";
 import { loadMonth } from "./load";
@@ -17,7 +18,7 @@ type Props = { params: Promise<{ month: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const found = await loadMonth((await params).month);
-  if (!found) return {};
+  if (!found) return MISSING;
   const month = formatMonth(found.month);
   const title = t("calendar.monthTitle", { month });
   const names = found.games.slice(0, 3).map((game) => game.title);

@@ -56,6 +56,24 @@ describe("community discussions", () => {
     ).rejects.toMatchObject({ code: "forbidden" });
   });
 
+  it("finds discussions by their words and by the game they're about", async () => {
+    const owner = await insertUser(db);
+    const pokemon = await insertGame(db, { title: "Pokémon Emerald" });
+    const thread = await newThread(owner.id, pokemon.id);
+    await newThread(owner.id, (await insertGame(db, { title: "Celeste" })).id);
+    const found = async (query: string) =>
+      (await listCommunityThreads(db, { query })).threads.map(({ id }) => id);
+
+    expect(await found("pokemon")).toEqual([thread.id]);
+    // Every word, wherever it is: the game's title, the discussion's, or its text.
+    expect(await found("EMERALD passage northern")).toEqual([thread.id]);
+    expect(await found("emerald dragon")).toEqual([]);
+    expect(await found("hidden")).toHaveLength(2);
+    // Signs are looked for as they are, not as wildcards.
+    expect(await found("%")).toHaveLength(2);
+    expect(await found("100_percent")).toEqual([]);
+  });
+
   it("says which game a changed or deleted discussion was about, so its page can be refreshed", async () => {
     const owner = await insertUser(db);
     const game = await insertGame(db);

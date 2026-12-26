@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { BadgeTile } from "@/components/profile/badge-tile";
 import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
+import { MISSING } from "@/lib/missing";
 import { getViewer } from "@/lib/session";
 import { loadProfile } from "../../load";
 
@@ -12,7 +13,7 @@ type Props = { params: Promise<{ handle: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const profile = await loadProfile((await params).handle);
-  return profile ? { title: t("badges.title", { name: profile.name }) } : {};
+  return profile ? { title: t("badges.title", { name: profile.name }) } : MISSING;
 }
 
 /** Every badge, earned ones first, with progress on the rest. */

@@ -107,8 +107,10 @@ test("visitors sign in first, and a player with nothing to rate is told so", asy
   await page.goto("/rate");
   await expect(page).toHaveURL(/\/sign-in\?next=%2Frate$/);
   await signUp(page, "ratenone");
+  // Nobody has everything rated who hasn't said what they've played.
   await page.goto("/rate");
-  await expect(page.getByText("Every game you've played has a rating.")).toBeVisible();
+  await expect(page.getByText("First tap the games you've played")).toBeVisible();
+  await expect(page.getByText("Every game you've played has a rating.")).toHaveCount(0);
   await page.goto("/for-you");
   await expect(page.getByRole("heading", { level: 1, name: "For you" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Rate them" })).toHaveCount(0);

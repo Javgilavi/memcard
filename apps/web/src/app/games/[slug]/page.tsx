@@ -58,6 +58,7 @@ import { similarGames } from "@/lib/catalogue-cache";
 import { communityAvailable } from "@/lib/community-availability";
 import { formatDate, formatRelease, formatYear, todayIso } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
+import { MISSING } from "@/lib/missing";
 import { canStartTimer } from "@/lib/play-timer";
 import { getViewer, reviewLock } from "@/lib/session";
 import { absoluteUrl, openGraphBase } from "@/lib/site";
@@ -74,7 +75,7 @@ const loadGame = cache((slug: string) => getGameBySlug(getDb(), slug));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const game = await loadGame((await params).slug);
-  if (!game) return {};
+  if (!game) return MISSING;
   const year = formatYear(game.firstReleasedOn);
   const description = game.summary
     ? truncate(game.summary, 200)

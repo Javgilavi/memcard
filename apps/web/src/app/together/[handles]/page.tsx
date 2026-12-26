@@ -29,6 +29,7 @@ import { TabNav } from "@/components/ui/tab-nav";
 import { PageTransition } from "@/components/ui/transitions";
 import { browsePage } from "@/lib/catalogue-cache";
 import { t } from "@/lib/i18n";
+import { MISSING } from "@/lib/missing";
 import { firstValues } from "@/lib/search-params";
 import { getViewer, type Viewer } from "@/lib/session";
 import { openGraphBase } from "@/lib/site";
@@ -45,7 +46,7 @@ const handlesOf = (people: PersonBrief[]) => people.map(({ handle }) => handle);
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const viewer = await getViewer();
   const people = await loadParty((await params).handles, viewer?.id ?? null);
-  if (people.length === 0) return {};
+  if (people.length === 0) return MISSING;
   const title = t("together.visitorTitle", { names: namesOf(people) });
   const description = t("together.description");
   const url = togetherPath(handlesOf(people));
