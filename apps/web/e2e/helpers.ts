@@ -1,5 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { type APIRequestContext, expect, type Page } from "@playwright/test";
+import { type APIRequestContext, expect, type Locator, type Page } from "@playwright/test";
+import decodeQR from "qr/decode.js";
+import sharp from "sharp";
 import { latestEmailTo } from "./outbox";
 
 export function uniqueHandle(prefix = "e2e") {
@@ -23,6 +25,15 @@ export async function signUp(page: Page, prefix?: string, { verify = true } = {}
   await expect(page.locator('a[href="/log"]:visible').first()).toBeVisible();
   if (verify) await verifyEmail(page, `${handle}@example.test`);
   return handle;
+}
+
+/** The address that a phone's camera reads in a code on the screen. */
+export async function readCode(code: Locator) {
+  const { data, info } = await sharp(await code.screenshot())
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  return decodeQR({ data, width: info.width, height: info.height });
 }
 
 /** The link in the newest verification email to `address`. */

@@ -22,6 +22,7 @@ const SHARED = {
   "/guidelines": "fixed-pages",
   "/privacy": "fixed-pages",
   "/daily": "fixed-pages",
+  "/install": "fixed-pages",
 };
 
 test("visitors share copies of public pages, and players never get one", async ({

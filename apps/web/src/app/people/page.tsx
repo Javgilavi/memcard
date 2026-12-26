@@ -15,6 +15,7 @@ import { FollowButton } from "@/components/profile/follow-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import Link from "@/components/ui/link";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
+import { QrCode } from "@/components/ui/qr-code";
 import { ShareButton } from "@/components/ui/share-button";
 import { PageTransition } from "@/components/ui/transitions";
 import { discordAvailable } from "@/lib/discord";
@@ -131,6 +132,17 @@ export default async function PeoplePage({
               <div>
                 <h2 className="text-xl font-bold">{t("people.inviteTitle")}</h2>
                 <p className="mt-1 max-w-xl text-ink-muted">{t("people.inviteBody")}</p>
+                <details className="mt-3">
+                  <summary className="cursor-pointer text-sm font-semibold text-signal-text">
+                    {t("people.code")}
+                  </summary>
+                  <figure className="mt-3 space-y-2">
+                    <QrCode path={`/u/${viewer.handle}`} label={t("people.codeLabel")} />
+                    <figcaption className="text-sm text-ink-muted">
+                      {t("people.codeHow")}
+                    </figcaption>
+                  </figure>
+                </details>
                 {offerDiscord && !discord ? (
                   <p className="mt-2 text-sm">
                     <Link

@@ -34,6 +34,20 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-26-install",
+    date: "2026-12-26",
+    title: "memcard as an app",
+    lines: [
+      "There's a page that puts memcard on your phone or computer: one button where the browser allows it, and three steps where it doesn't.",
+      "On Android, hold its icon to go straight to today's puzzle.",
+      "With a friend next to you? Find friends has a code that opens your profile on their phone when they point its camera at it.",
+    ],
+    links: [
+      { label: "Get the app", href: "/install" },
+      { label: "Find friends", href: "/people" },
+    ],
+  },
+  {
     id: "2026-12-26-challenge",
     date: "2026-12-26",
     title: "Challenge a friend",

@@ -26,6 +26,7 @@
   "app": {
     "description": "Your game diary: log what you play, rate it, see what friends are playing.",
     "shortcutPlaying": "I'm playing now",
+    "shortcutDaily": "Today's puzzle",
     "shortcutBrowse": "Browse games",
     "shortcutSearch": "Search",
     "offlineTitle": "You're offline",
@@ -1775,6 +1776,9 @@
     "inviteTitle": "Invite your friends",
     "inviteBody": "Send them your profile. Once they sign up, follow each other to see what you're both playing.",
     "inviteDiscord": "On Discord together? Have what you finish posted there",
+    "code": "With a friend right now? Show them your code",
+    "codeLabel": "A code that opens your profile",
+    "codeHow": "They point their phone's camera at it, and your profile opens.",
     "inviteText": "Follow me on memcard, my game diary",
     "inviteButton": "Share my profile",
     "yourFollowing": "People you follow",
@@ -1848,6 +1852,7 @@
     "blocked": "This browser is blocking memcard's notifications. Allow them in its settings for this site, then come back here.",
     "unsupported": "This browser can't show notifications from websites.",
     "homeScreen": "On an iPhone or iPad, first add memcard to your Home Screen: tap Share, then Add to Home Screen. Open it from there and turn them on here.",
+    "homeScreenHow": "Show me how",
     "failed": "This browser couldn't turn them on. Try again in a moment, or in another browser.",
     "others": "Also on",
     "since": "Since {date}",
@@ -2133,5 +2138,43 @@
     "pastMonth": "Month",
     "pastYear": "Year",
     "pastShow": "Show me"
+  },
+  "install": {
+    "title": "Get the app",
+    "description": "Put memcard on your phone or computer. It installs from the browser in a few seconds, with nothing to download from a store.",
+    "intro": "memcard installs from your browser in a few seconds. There's no store to go through, and it updates by itself.",
+    "perk": {
+      "icon": "It has its own icon and uses the whole screen, without the address bar.",
+      "notifications": "It can tell you about likes, replies and games coming out while it's closed, if you want. iPhones only allow that in the app.",
+      "sharing": "On Android, share a game's page from Steam or another shop to memcard, and it finds the game."
+    },
+    "button": "Install memcard",
+    "installed": "Installed. Look for the red card among your apps.",
+    "inApp": "You're using the app right now. To have it on another device, open this page there.",
+    "codeTitle": "On your phone",
+    "codeHow": "Point its camera at the code, and follow the steps there.",
+    "code": "A code that opens this page on a phone",
+    "iphone": {
+      "title": "iPhone and iPad",
+      "one": "Open memcard in Safari.",
+      "two": "Tap Share. If you can't see it, it's behind the ••• button.",
+      "three": "Choose Add to Home Screen, and then Add.",
+      "note": "You may have to sign in once more when you first open it."
+    },
+    "android": {
+      "title": "Android",
+      "one": "Open memcard in Chrome.",
+      "two": "Open the ⋮ menu, at the top right.",
+      "three": "Choose Install app, or Add to Home screen and then Install.",
+      "note": "Samsung Internet, Edge and Firefox have it in their menus too. Hold the icon for shortcuts to today's puzzle, the timer and the search."
+    },
+    "computer": {
+      "title": "Computer",
+      "one": "Open memcard in Chrome or Edge.",
+      "two": "Click the install button, at the right end of the address bar.",
+      "three": "Choose Install.",
+      "note": "On a Mac you can also do it in Safari: File, and then Add to Dock."
+    },
+    "daily": "Tomorrow's puzzle, one tap away:"
   }
 }

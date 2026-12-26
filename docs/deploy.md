@@ -47,9 +47,8 @@ runs any new migrations the same way (`scripts/vercel-build.sh`).
 
 Open the address Vercel shows, like `https://memcard-xxxx.vercel.app`, and sign up as usual.
 
-On a phone, install it like an app: in Chrome on Android choose **Install app** (or **Add to Home
-screen**) from the menu; on iPhone use **Share → Add to Home Screen** in Safari. It gets the memcard
-card icon and opens full screen, without the address bar. With no connection it shows a short
+On a phone, install it like an app: open `/install`, which has a button for Android and the steps
+for an iPhone. It gets the memcard card icon and opens full screen, without the address bar. With no connection it shows a short
 "You're offline" page and reloads by itself when you're back online; nothing is stored for offline
 use, so what you see is always current.
 

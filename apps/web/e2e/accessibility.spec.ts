@@ -57,7 +57,15 @@ test.describe("accessibility", () => {
 
   test("public pages in the dark theme", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
-    for (const path of ["/", "/games", "/games/hades", "/releases", "/community", "/daily"]) {
+    for (const path of [
+      "/",
+      "/games",
+      "/games/hades",
+      "/releases",
+      "/community",
+      "/daily",
+      "/install",
+    ]) {
       await page.goto(path);
       await audit(page);
     }

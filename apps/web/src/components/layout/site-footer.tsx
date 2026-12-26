@@ -15,6 +15,9 @@ export async function SiteFooter() {
         aria-label={t("updates.footer")}
         className="flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-4 text-sm"
       >
+        <Link href="/install" className={`${linkClass} in-app:hidden`}>
+          {t("install.title")}
+        </Link>
         <WhatsNewLink
           latestId={latestChangelogId()}
           signedIn={Boolean(viewer)}

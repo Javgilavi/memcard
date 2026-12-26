@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { dailyAvailable } from "@/lib/daily-availability";
 import { t } from "@/lib/i18n";
 
 /**
@@ -34,8 +35,10 @@ export default function manifest(): MetadataRoute.Manifest {
     },
     shortcuts: [
       { name: t("app.shortcutPlaying"), url: "/playing" },
-      { name: t("app.shortcutBrowse"), url: "/games" },
+      ...(dailyAvailable() ? [{ name: t("app.shortcutDaily"), url: "/daily" }] : []),
+      // Android shows the first three.
       { name: t("app.shortcutSearch"), url: "/search" },
+      { name: t("app.shortcutBrowse"), url: "/games" },
     ],
   };
 }
