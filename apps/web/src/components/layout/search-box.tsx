@@ -178,7 +178,7 @@ export function SearchBox({
               href={`/search?q=${encodeURIComponent(query.trim())}`}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => setOpen(false)}
-              className="block border-t border-line px-3 py-2 text-sm font-semibold text-signal-text hover:bg-paper"
+              className="block truncate border-t border-line px-3 py-2 text-sm font-semibold text-signal-text hover:bg-paper"
             >
               {t("search.seeAll", { query: query.trim() })}
             </a>

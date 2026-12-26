@@ -34,6 +34,17 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-25-links",
+    date: "2026-12-25",
+    title: "Paste a link, find the game",
+    lines: [
+      "The search takes links: paste the address of a game on Steam, or in most other shops, and it finds the game here.",
+      "On Android, install memcard on your home screen and it's one of the apps to share a game's page with.",
+      "The search page starts with something to pick: a genre, when you don't know what to look for.",
+    ],
+    links: [{ label: "Search", href: "/search" }],
+  },
+  {
     id: "2026-12-25-discord",
     date: "2026-12-25",
     title: "Your Discord server hears what you finish",

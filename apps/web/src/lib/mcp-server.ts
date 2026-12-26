@@ -59,7 +59,9 @@ export function buildMcpServer(viewer?: AssistantViewer) {
       description:
         "Find games in memcard's catalogue by title. Returns each match's slug, title, year and page.",
       inputSchema: z.object({
-        query: words(100).describe("Part of the title, e.g. 'zelda breath'"),
+        query: words(300).describe(
+          "Part of the title, e.g. 'zelda breath', or the link of a game's page on Steam",
+        ),
         limit: z.number().int().min(1).max(20).optional().describe("How many results (default 10)"),
       }),
       annotations: readOnly,

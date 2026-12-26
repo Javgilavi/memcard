@@ -1,3 +1,4 @@
+import { gameLinks } from "@memcard/db/schema";
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -6,10 +7,13 @@ import {
   formatBlocks,
   getProfileByHandle,
   handleFromText,
+  linkedGame,
   normalizeSearchText,
+  readLink,
   resolveNewHandle,
   searchGames,
   setSlots,
+  steamPage,
   updateProfile,
 } from "../src/index.ts";
 
@@ -92,6 +96,47 @@ describe("searchGames", () => {
            order by i`,
     );
     expect(rows.map((r) => r.t)).toEqual(titles.map(normalizeSearchText));
+  });
+
+  it("finds the game of a link, by its page on Steam or by its name in the address", async () => {
+    const hades = await insertGame(db, { title: "Hades", popularity: 20 });
+    await insertGame(db, { title: "Hades II", popularity: 30 });
+    await insertGame(db, { title: "Disco Elysium: The Final Cut" });
+    const page = "https://store.steampowered.com/app/1145360/";
+    await db.insert(gameLinks).values({ gameId: hades.id, kind: "steam", url: page });
+
+    const titles = async (q: string) => (await searchGames(db, q)).map((g) => g.title);
+    expect(await titles(page)).toEqual(["Hades"]);
+    expect(await titles("Look: https://store.steampowered.com/app/1145360/Hades/?l=es")).toEqual([
+      "Hades",
+    ]);
+    expect(await titles("https://s.team/a/1145360")).toEqual(["Hades"]);
+    // A page of Steam's we don't know still says what it's called.
+    const unknown = await titles("https://store.steampowered.com/app/1145350/Hades_II/");
+    expect(unknown[0]).toBe("Hades II");
+    expect(await titles("https://www.gog.com/en/game/disco_elysium_the_final_cut")).toEqual([
+      "Disco Elysium: The Final Cut",
+    ]);
+    expect(await titles("https://store.steampowered.com/app/999")).toEqual([]);
+  });
+
+  it("knows the game a link leads to, unless two are called the same", async () => {
+    const old = await insertGame(db, { title: "Resident Evil 4", popularity: 9 });
+    await insertGame(db, { title: "Resident Evil 4", popularity: 30 });
+    const hades = await insertGame(db, { title: "Hades" });
+    await insertGame(db, { title: "Hades II" });
+    const page = steamPage(254700);
+    await db.insert(gameLinks).values({ gameId: old.id, kind: "steam", url: page });
+
+    const leadsTo = async (text: string) => {
+      const link = readLink(text);
+      return link && linkedGame(link, await searchGames(db, text))?.slug;
+    };
+    expect(await leadsTo("https://www.gog.com/en/game/hades")).toBe(hades.slug);
+    expect(await leadsTo(page)).toBe(old.slug);
+    expect(await leadsTo("https://www.gog.com/en/game/resident_evil_4")).toBeUndefined();
+    expect(await leadsTo("https://www.gog.com/en/game/hades_original_soundtrack")).toBeUndefined();
+    expect(await leadsTo("https://www.gog.com/")).toBeUndefined();
   });
 
   it("treats % and _ literally", async () => {

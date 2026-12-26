@@ -24,6 +24,7 @@ export * from "./feed.ts";
 export * from "./first-steps.ts";
 export * from "./follows.ts";
 export * from "./game-groups.ts";
+export * from "./game-link.ts";
 export * from "./games.ts";
 export * from "./genres.ts";
 export * from "./goals.ts";
