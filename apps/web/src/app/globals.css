@@ -52,6 +52,9 @@
   }
 }
 
+/* In memcard opened as an app, from its own icon (/install). */
+@custom-variant in-app (@media (display-mode: standalone));
+
 @theme inline {
   --color-paper: var(--paper);
   --color-surface: var(--surface);

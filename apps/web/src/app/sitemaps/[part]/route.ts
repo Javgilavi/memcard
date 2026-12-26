@@ -56,6 +56,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ par
       ...(dailyAvailable() ? [{ url: absoluteUrl("/daily") }] : []),
       { url: absoluteUrl("/changelog"), lastModified: changelogUpdated() },
       { url: absoluteUrl("/roadmap") },
+      { url: absoluteUrl("/install") },
       { url: absoluteUrl("/guidelines") },
       { url: absoluteUrl("/privacy") },
       ...profiles.map((p) => ({

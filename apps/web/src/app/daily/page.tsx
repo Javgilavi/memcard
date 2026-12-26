@@ -138,6 +138,16 @@ export default async function DailyPage({
           </section>
         ) : null}
 
+        {/* For those who come back, once they've finished. */}
+        {puzzle.finished && record.played > 1 ? (
+          <p className="text-center text-sm text-ink-muted in-app:hidden">
+            {t("install.daily")}{" "}
+            <Link href="/install" className="font-semibold text-signal-text hover:underline">
+              {t("install.title")}
+            </Link>
+          </p>
+        ) : null}
+
         <DailyFriends friends={friends} finished={puzzle.finished} />
 
         <section className="grid gap-6 sm:grid-cols-2">

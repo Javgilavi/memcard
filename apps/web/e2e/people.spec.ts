@@ -1,16 +1,20 @@
 import { expect, test } from "@playwright/test";
-import { audit, openGame, signUp } from "./helpers";
+import { audit, openGame, readCode, signUp } from "./helpers";
 
 test("find a friend, follow them back, and see what they're playing", async ({ browser }) => {
   const meContext = await browser.newContext();
   const me = await meContext.newPage();
   const myHandle = await signUp(me, "me");
 
-  // A friend follows me and starts playing Hades.
+  // I show my code to a friend, who follows me and starts playing Hades.
+  await me.goto("/people");
+  await me.getByText("With a friend right now? Show them your code").click();
+  const card = await readCode(me.getByRole("img", { name: "A code that opens your profile" }));
+  expect(new URL(card).pathname).toBe(`/u/${myHandle}`);
   const palContext = await browser.newContext();
   const pal = await palContext.newPage();
   const palHandle = await signUp(pal, "pal");
-  await pal.goto(`/u/${myHandle}`);
+  await pal.goto(card);
   await pal.getByRole("button", { name: "Follow" }).click();
   await expect(pal.getByText(/You're following/)).toBeVisible();
   await openGame(pal, "hades", "Hades");

@@ -43,6 +43,7 @@ test("a visitor's page wakes neither the database nor what draws pictures", asyn
       "/roadmap",
       "/guidelines",
       "/privacy",
+      "/install",
     ])
       expect(await status(path), path).toBe(200);
     expect(calls, "calls to the database").toBe(0);

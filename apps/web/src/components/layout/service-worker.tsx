@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+// Listens, from the first page on, for the browser saying that it can install the site.
+import "@/components/install/offer";
 
 /**
  * Registers public/sw.js, which shows an offline page instead of the browser's

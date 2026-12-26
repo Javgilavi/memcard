@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import Link from "@/components/ui/link";
 import { buttonClass } from "@/components/ui/primitives";
 import type { FormState } from "@/lib/actions";
 import { formatDate } from "@/lib/format";
@@ -88,7 +89,14 @@ export function PushSettings({ publicKey, here, others, turnOn, turnOff }: Props
   return (
     <div className="space-y-4">
       {browser === "homeScreen" || browser === "unsupported" ? (
-        <p>{t(`push.${browser}`)}</p>
+        <p>
+          {t(`push.${browser}`)}{" "}
+          {browser === "homeScreen" ? (
+            <Link href="/install" className="font-semibold text-signal-text hover:underline">
+              {t("push.homeScreenHow")}
+            </Link>
+          ) : null}
+        </p>
       ) : browser === "denied" ? (
         <p>{t("push.blocked")}</p>
       ) : (
