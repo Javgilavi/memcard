@@ -126,6 +126,7 @@ describe("a copy of what players made", () => {
       "content_reports",
       "daily_challenges",
       "daily_progress",
+      "daily_reminders",
       "discord_channels",
       "email_digests",
       "follows",

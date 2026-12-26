@@ -34,6 +34,16 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-26-daily-reminder",
+    date: "2026-12-26",
+    title: "A nudge for the daily puzzle",
+    lines: [
+      "Ask for it, and memcard reminds you in the evening when you haven't played that day's puzzle.",
+      "It comes as a notification on your phone or computer, once a day at most, and it goes quiet if you stop playing.",
+    ],
+    links: [{ label: "Turn it on", href: "/settings/notifications#daily" }],
+  },
+  {
     id: "2026-12-26-install",
     date: "2026-12-26",
     title: "memcard as an app",

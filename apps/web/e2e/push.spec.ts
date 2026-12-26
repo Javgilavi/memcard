@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { audit, signUp } from "./helpers";
+import { playedDaily } from "./database";
+import { audit, runHourlyJob, signUp } from "./helpers";
 import { pushesTo } from "./outbox";
 
 // Playwright's usual browser is a light one that refuses every notification: this is the full one.
@@ -196,4 +197,45 @@ test("a browser that can't have them says why", async ({ page }) => {
   await page.reload();
   await expect(section(page).getByText(/first add memcard to your Home Screen/)).toBeVisible();
   await audit(page);
+});
+
+/** A time zone where it's between 8 and 9 in the evening right now. */
+function whereItsEvening() {
+  const ahead = (20 - new Date().getUTCHours() + 24) % 24;
+  // Named the other way round: Etc/GMT-3 is three hours ahead.
+  return ahead > 12 ? `Etc/GMT+${24 - ahead}` : `Etc/GMT-${ahead}`;
+}
+
+test("the daily puzzle's reminder comes in the evening, until it's played", async ({ browser }) => {
+  test.slow(); // The hourly job does a lot more than this.
+  const context = await browser.newContext({ timezoneId: whereItsEvening() });
+  const page = await context.newPage();
+  const endpoint = await withPushService(page);
+  const handle = await signUp(page, "reminded");
+  await playedDaily(handle, [1, 2]);
+
+  // It needs notifications: they're a tap away on the same page.
+  const daily = page.locator("#daily");
+  await page.goto("/settings/notifications");
+  await expect(daily.getByText("turn those on first, above")).toBeVisible();
+  await expect(daily.getByRole("button")).toHaveCount(0);
+  await turnOn(page);
+  await daily.getByRole("button", { name: "Remind me" }).click();
+  await expect(daily.getByRole("status")).toHaveText("On.");
+  await audit(page);
+
+  await runHourlyJob(page.request);
+  await runHourlyJob(page.request);
+  const reminders = async () => (await pushesTo(endpoint)).filter(({ tag }) => tag === "daily");
+  await expect.poll(async () => (await reminders()).length).toBe(1);
+  expect((await reminders())[0]).toMatchObject({ title: "2 days in a row", url: "/daily" });
+
+  await daily.getByRole("button", { name: "Stop reminding me" }).click();
+  await expect(daily.getByRole("status")).toHaveText("Off.");
+  // Whoever has played finds the way to it under the puzzle.
+  await playedDaily(handle, [0]);
+  await page.goto("/daily");
+  await page.getByRole("link", { name: "Remind me in the evening" }).click();
+  await expect(daily.getByRole("button", { name: "Remind me" })).toBeVisible();
+  await context.close();
 });

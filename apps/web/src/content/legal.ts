@@ -37,7 +37,7 @@ export const privacy: LegalSection[] = [
         "If you connect a Discord channel: what its webhook is called, and its address, stored encrypted.",
         "To keep you signed in and safe: a session cookie, and for each session the IP address and browser it came from. Short-lived counters limit how often an account or address can do some things, such as sign-in attempts and password checks.",
         "Emails we send you: whether you turned the weekly email on, and when we last sent it.",
-        "Notifications outside memcard, if you turn them on: each browser or phone where you did, and the address and keys it gave us to reach it.",
+        "Notifications outside memcard, if you turn them on: each browser or phone where you did, and the address and keys it gave us to reach it. If you ask to be reminded of the daily puzzle, also your time zone, so it comes in your evening, and when we last did.",
       ],
     ],
   },

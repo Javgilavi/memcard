@@ -204,7 +204,20 @@
     "friendsGrids": "Their tries, without the letters.",
     "friendSolved": "Solved in {tries}",
     "friendFailed": "Out of tries",
-    "friendPlaying": "Playing · {tries} of 6 tries"
+    "friendPlaying": "Playing · {tries} of 6 tries",
+    "forTomorrow": "For tomorrow:",
+    "reminder": {
+      "title": "Daily puzzle",
+      "hint": "A reminder around 7:30 in the evening, where you are, when you haven't played yet. If you stop playing for three days it goes quiet until you're back.",
+      "needsPush": "It comes as a notification, so turn those on first, above.",
+      "on": "On.",
+      "off": "Off.",
+      "turnOn": "Remind me",
+      "turnOff": "Stop reminding me",
+      "offer": "Remind me in the evening",
+      "waiting": "Today's puzzle is waiting",
+      "keepGoing": "{asks} to keep it going."
+    }
   },
   "community": {
     "title": "Community",
@@ -2174,7 +2187,6 @@
       "two": "Click the install button, at the right end of the address bar.",
       "three": "Choose Install.",
       "note": "On a Mac you can also do it in Safari: File, and then Add to Dock."
-    },
-    "daily": "Tomorrow's puzzle, one tap away:"
+    }
   }
 }

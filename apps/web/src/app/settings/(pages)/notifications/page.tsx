@@ -1,7 +1,8 @@
-import { getDigestPreference, getSaleAlerts } from "@memcard/core";
+import { getDailyReminder, getDigestPreference, getSaleAlerts } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import { ReminderSettings } from "@/components/daily/reminder-settings";
 import { PushSettings } from "@/components/profile/push-settings";
 import { SaleSettings } from "@/components/sales/sale-settings";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
@@ -10,10 +11,11 @@ import { countryOptions, guessCountry } from "@/lib/countries";
 import { digestAvailable } from "@/lib/digest";
 import { emailAvailable } from "@/lib/email";
 import { t } from "@/lib/i18n";
-import { pushSettings } from "@/lib/push";
+import { dailyReminderAvailable, pushSettings } from "@/lib/push";
 import { salesAvailable } from "@/lib/sales";
 import { requireViewer } from "@/lib/session";
 import { setWeeklyEmailAction } from "../../actions";
+import { turnOffDailyReminderAction, turnOnDailyReminderAction } from "../../daily-actions";
 import { turnOffPushAction, turnOnPushAction } from "../../push-actions";
 import { turnOffSalesAction, turnOnSalesAction } from "../../sales-actions";
 
@@ -25,8 +27,9 @@ export const metadata: Metadata = {
 export default async function NotificationSettingsPage() {
   const viewer = await requireViewer("/settings/notifications");
   const digest = digestAvailable();
-  const [push, sales, weeklyEmail] = await Promise.all([
+  const [push, reminder, sales, weeklyEmail] = await Promise.all([
     pushSettings(viewer.id),
+    dailyReminderAvailable() ? getDailyReminder(getDb(), viewer.id) : Promise.resolve(null),
     salesAvailable() ? getSaleAlerts(getDb(), viewer.id) : Promise.resolve(null),
     digest ? getDigestPreference(getDb(), viewer.id) : Promise.resolve(false),
   ]);
@@ -38,6 +41,22 @@ export default async function NotificationSettingsPage() {
             <SectionTitle>{t("push.title")}</SectionTitle>
             <p className="text-sm text-ink-muted">{t("push.hint")}</p>
             <PushSettings {...push} turnOn={turnOnPushAction} turnOff={turnOffPushAction} />
+          </section>
+        ) : null}
+        {push && dailyReminderAvailable() ? (
+          <section id="daily" className="space-y-4">
+            <SectionTitle>{t("daily.reminder.title")}</SectionTitle>
+            <p className="text-sm text-ink-muted">{t("daily.reminder.hint")}</p>
+            {reminder || push.here || push.others.length > 0 ? (
+              <ReminderSettings
+                on={reminder !== null}
+                turnOn={turnOnDailyReminderAction}
+                turnOff={turnOffDailyReminderAction}
+              />
+            ) : null}
+            {push.here || push.others.length > 0 ? null : (
+              <p className="font-semibold">{t("daily.reminder.needsPush")}</p>
+            )}
           </section>
         ) : null}
         {salesAvailable() ? (

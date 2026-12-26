@@ -43,6 +43,7 @@ import {
 import { type AnyColumn, and, asc, count, eq, gt, isNotNull, like, lt, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { disconnectAllApps, listConnectedApps } from "./connected-apps.ts";
+import { getDailyReminder } from "./daily-reminders.ts";
 import { getDiscordChannel } from "./discord.ts";
 import { clearEmailChange } from "./email-change.ts";
 import { clearEmailVerification } from "./email-verification.ts";
@@ -491,7 +492,7 @@ export async function exportAccountData(
       ])
     : [[], [], [], []];
   // The weekly email's setting (migration 0017; previews may not have it, like the social tables).
-  const [[digest], [sales], timer, discord] = social
+  const [[digest], [sales], timer, discord, reminder] = social
     ? await Promise.all([
         db
           .select({ weekly: emailDigests.weekly, lastSentAt: emailDigests.sentAt })
@@ -503,8 +504,9 @@ export async function exportAccountData(
           .where(eq(saleAlerts.userId, userId)),
         getPlayTimer(db, userId),
         getDiscordChannel(db, userId),
+        getDailyReminder(db, userId),
       ])
-    : [[], [], null, null];
+    : [[], [], null, null, null];
 
   const sessionsBySave = new Map<string, Omit<(typeof sessionRows)[number], "saveId">[]>();
   for (const { saveId, ...session } of sessionRows) {
@@ -522,6 +524,8 @@ export async function exportAccountData(
     weeklyEmail: { on: digest?.weekly ?? false, lastSentAt: digest?.lastSentAt ?? null },
     /** Whether they hear about sales on Steam, and whose prices they see. */
     saleAlerts: sales ?? null,
+    /** Whether they're reminded of the daily puzzle in the evening, and where that is. */
+    dailyReminder: reminder,
     /** What they're playing right now, on a clock of theirs. */
     playTimer: timer
       ? { game: timer.game.slug, since: timer.startedAt, seenByPeopleYouFollow: timer.shared }

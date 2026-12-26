@@ -1,19 +1,28 @@
-import { dailyFriendsToday, dailyLeaderboards, getDailyRecord, getDailyState } from "@memcard/core";
+import {
+  dailyFriendsToday,
+  dailyLeaderboards,
+  getDailyRecord,
+  getDailyReminder,
+  getDailyState,
+} from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DailyFriends } from "@/components/daily/daily-friends";
 import { PlayerDaily } from "@/components/daily/player-daily";
 import { VisitorDaily } from "@/components/daily/visitor-daily";
+import { TimeZoneSync } from "@/components/profile/time-zone-sync";
 import Link from "@/components/ui/link";
 import { buttonClass } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { dailyAvailable } from "@/lib/daily-availability";
 import { formatMonth } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { dailyReminderAvailable } from "@/lib/push";
 import { firstValues } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
+import { moveDailyReminderAction } from "../settings/daily-actions";
 import { resetDailyProgressAction } from "./actions";
 import { selectedDailyDay } from "./day";
 import "./daily.css";
@@ -77,10 +86,11 @@ export default async function DailyPage({
   const viewer = await getViewer();
   if (!viewer) return <VisitorPage date={date && day === date ? date : undefined} />;
   const db = getDb();
-  const [puzzle, record, boards] = await Promise.all([
+  const [puzzle, record, boards, reminder] = await Promise.all([
     getDailyState(db, viewer.id, day),
     getDailyRecord(db, viewer.id, day),
     dailyLeaderboards(db, viewer.id, day, { safety: socialAvailable() }),
+    dailyReminderAvailable() ? getDailyReminder(db, viewer.id) : null,
   ]);
   // After the puzzle: the first visit of the day is what creates it.
   const friends = await dailyFriendsToday(db, viewer.id, day, { safety: socialAvailable() });
@@ -138,14 +148,30 @@ export default async function DailyPage({
           </section>
         ) : null}
 
-        {/* For those who come back, once they've finished. */}
+        {/* For those who come back, once they've finished: whatever of it they don't have yet. */}
         {puzzle.finished && record.played > 1 ? (
-          <p className="text-center text-sm text-ink-muted in-app:hidden">
-            {t("install.daily")}{" "}
-            <Link href="/install" className="font-semibold text-signal-text hover:underline">
+          <p
+            className={`flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-ink-muted ${reminder ? "in-app:hidden" : ""}`}
+          >
+            {t("daily.forTomorrow")}
+            {reminder || !dailyReminderAvailable() ? null : (
+              <Link
+                href="/settings/notifications#daily"
+                className="font-semibold text-signal-text hover:underline"
+              >
+                {t("daily.reminder.offer")}
+              </Link>
+            )}
+            <Link
+              href="/install"
+              className="font-semibold text-signal-text hover:underline in-app:hidden"
+            >
               {t("install.title")}
             </Link>
           </p>
+        ) : null}
+        {reminder ? (
+          <TimeZoneSync known={[reminder.timeZone]} remember={moveDailyReminderAction} />
         ) : null}
 
         <DailyFriends friends={friends} finished={puzzle.finished} />

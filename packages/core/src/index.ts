@@ -14,6 +14,7 @@ export * from "./community.ts";
 export * from "./compare.ts";
 export * from "./connected-apps.ts";
 export * from "./daily.ts";
+export * from "./daily-reminders.ts";
 export * from "./decisions.ts";
 export * from "./digest.ts";
 export * from "./discord.ts";
