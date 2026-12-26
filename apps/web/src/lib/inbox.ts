@@ -116,6 +116,12 @@ export function describeNews(item: InboxItem): { href: string; text: string; abo
         href: `/games/${item.game.slug}`,
         text: t("inbox.recommendationPlayed", { name, title: item.game.title }),
       };
+    case "played_with":
+      return {
+        href: `/saves/${item.saveId}`,
+        text: t("inbox.playedWith", { name, title: item.game.title }),
+        about: t("inbox.playedWithAbout"),
+      };
     case "community_reply":
       return {
         href: `/community/${item.threadId}`,

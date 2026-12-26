@@ -78,6 +78,7 @@ finish date.
   a tap finds the Steam friends who are here and looked for theirs too.
 - **Play together**: pick a few friends and see the games you all have and can play with each other.
 - **Recommend a game** to people who follow you, and hear when they've played it.
+- **Say who you played with**: they hear about it and can have it in their diary with a tap.
 - **Start in a minute**: tap the games you've played, rate them, and get suggestions.
 - **Find other players' shelves:** the most liked, the latest, by people you follow, or with a
   certain game.

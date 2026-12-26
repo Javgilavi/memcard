@@ -7,6 +7,7 @@ import {
   lists,
   moderationNotices,
   notifications,
+  playedWith,
   recommendations,
   reportAnswers,
   reviewComments,
@@ -37,7 +38,8 @@ import { listSaleNews, unreadSales } from "./sales.ts";
  * A player's inbox: likes and comments on their reviews and shelves, answers
  * where they commented (what moderators hid: left out), new followers,
  * friends from Steam who are here now, games people recommend and who played
- * the ones they recommended, games they waited for that came out
+ * the ones they recommended, people who say they played together
+ * (core/played-with.ts), games they waited for that came out
  * (core/releases.ts) or are on sale (core/sales.ts), their year in games once
  * it's over (core/wrapped.ts), what moderators decided about them and
  * why (unread again when they answer an appeal or take it back) or about what
@@ -61,6 +63,7 @@ interface NewsEvent {
   listId?: string | null;
   commentId?: string | null;
   recommendationId?: string | null;
+  playedWithId?: string | null;
 }
 
 export async function notify(db: DbOrTx, event: NewsEvent) {
@@ -90,6 +93,7 @@ const KINDS: Kind[] = [
   "steam_friend",
   "recommendation",
   "recommendation_played",
+  "played_with",
   "release",
   "year",
 ];
@@ -135,7 +139,8 @@ type SaleNews = Awaited<ReturnType<typeof listSaleNews>>[number];
 
 export type InboxItem = { id: string; createdAt: Date; read: boolean } & (
   | {
-      kind: "review_like" | "review_comment" | "comment_reply";
+      /** `played_with`: the actor says so of the player, on a save of theirs. */
+      kind: "review_like" | "review_comment" | "comment_reply" | "played_with";
       actor: Actor;
       saveId: string;
       game: { title: string; slug: string };
@@ -217,7 +222,7 @@ export async function listInbox(
       .select({
         id: notifications.id,
         kind: notifications.kind,
-        saveId: notifications.saveId,
+        saveId: saves.id,
         readAt: notifications.readAt,
         createdAt: notifications.createdAt,
         actor: actorColumns,
@@ -238,7 +243,8 @@ export async function listInbox(
       .from(notifications)
       .innerJoin(player, eq(player.id, notifications.userId))
       .leftJoin(users, eq(users.id, notifications.actorId))
-      .leftJoin(saves, eq(saves.id, notifications.saveId))
+      .leftJoin(playedWith, eq(playedWith.id, notifications.playedWithId))
+      .leftJoin(saves, eq(saves.id, sql`coalesce(${notifications.saveId}, ${playedWith.saveId})`))
       .leftJoin(recommendations, eq(recommendations.id, notifications.recommendationId))
       .leftJoin(
         games,
@@ -462,6 +468,8 @@ export interface UnreadSummary {
   /** Games people recommended to them, and people who played what they recommended. */
   recommendations: number;
   recommendationsPlayed: number;
+  /** People who say they played a game with them. */
+  playedWith: number;
   /** Games they waited for that came out. */
   releases: number;
   /** Games on their wishlist that are on sale. */
@@ -504,6 +512,7 @@ export async function summarizeUnread(
     steamFriends: of("steam_friend"),
     recommendations: of("recommendation"),
     recommendationsPlayed: of("recommendation_played"),
+    playedWith: of("played_with"),
     releases: of("release"),
     sales: sales?.games ?? 0,
     years: of("year"),

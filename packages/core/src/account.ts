@@ -24,6 +24,7 @@ import {
   moderationNotices,
   notifications,
   platforms,
+  playedWith,
   playSessions,
   playtimeSnapshots,
   profileSlots,
@@ -474,7 +475,23 @@ export async function exportAccountData(
       .innerJoin(users, eq(users.id, other))
       .where(eq(own, userId))
       .orderBy(asc(recommendations.createdAt));
-  const [pushDevices, goals, given, received] = social
+  /** On whose saves they're named as played with, and who took whose name off. */
+  const namedOn = (own: AnyColumn, other: AnyColumn) =>
+    db
+      .select({
+        save: playedWith.saveId,
+        game: gameRef,
+        handle: users.handle,
+        since: playedWith.createdAt,
+        nameTakenOffAt: playedWith.declinedAt,
+      })
+      .from(playedWith)
+      .innerJoin(saves, eq(saves.id, playedWith.saveId))
+      .innerJoin(games, eq(games.id, saves.gameId))
+      .innerJoin(users, eq(users.id, other))
+      .where(eq(own, userId))
+      .orderBy(asc(playedWith.createdAt));
+  const [pushDevices, goals, given, received, named, namedBy] = social
     ? await Promise.all([
         listPushDevices(db, userId),
         db
@@ -489,8 +506,10 @@ export async function exportAccountData(
           .orderBy(asc(yearGoals.year)),
         recommended(recommendations.fromId, recommendations.toId),
         recommended(recommendations.toId, recommendations.fromId),
+        namedOn(saves.userId, playedWith.userId),
+        namedOn(playedWith.userId, saves.userId),
       ])
-    : [[], [], [], []];
+    : [[], [], [], [], [], []];
   // The weekly email's setting (migration 0017; previews may not have it, like the social tables).
   const [[digest], [sales], timer, discord, reminder] = social
     ? await Promise.all([
@@ -554,8 +573,14 @@ export async function exportAccountData(
               writtenAt: s.reviewWrittenAt,
               hiddenByModerators: Boolean(s.reviewHidden),
             },
+      /** Who they played it with, except for those who took their name off. */
+      playedWith: named
+        .filter((one) => one.save === s.id && !one.nameTakenOffAt)
+        .map((one) => one.handle),
       sessions: sessionsBySave.get(s.id) ?? [],
     })),
+    /** Other people's saves that name them as played with. */
+    namedInSaves: namedBy.map(({ save: _, handle, ...one }) => ({ ...one, by: handle })),
     library,
     slots,
     /** How many games they want to finish, per year. */

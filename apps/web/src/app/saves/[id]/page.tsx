@@ -19,6 +19,7 @@ import { GoalStrip } from "@/components/goals/goal-strip";
 import { RecommendButton } from "@/components/people/recommend-button";
 import { PlayerLink } from "@/components/profile/player-link";
 import { SessionHours } from "@/components/profile/session-hours";
+import { NamedHere } from "@/components/save/named-here";
 import { ReviewLike } from "@/components/save/review-like";
 import { SessionForm } from "@/components/save/session-form";
 import { SessionNote } from "@/components/save/session-note";
@@ -150,6 +151,14 @@ export default async function SavePage({ params }: Props) {
               {save.platform ? <Mono>{save.platform}</Mono> : null}
               {save.isReplay ? <Mono>{t("save.replayBadge")}</Mono> : null}
             </p>
+            {save.playedWith.length > 0 ? (
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-muted">
+                {t("save.playedWith.title")}
+                {save.playedWith.map((person) => (
+                  <PlayerLink key={person.id} player={person} size={24} />
+                ))}
+              </p>
+            ) : null}
             <div className="flex flex-wrap gap-2 pt-2">
               <ShareButton
                 path={`/saves/${save.id}`}
@@ -181,6 +190,9 @@ export default async function SavePage({ params }: Props) {
         </header>
 
         {goal ? <GoalStrip goal={goal} handle={save.author.handle} /> : null}
+        {viewer && save.playedWith.some(({ id }) => id === viewer.id) ? (
+          <NamedHere save={save} viewerId={viewer.id} />
+        ) : null}
 
         {save.review ? (
           <section className="prose-review border-l-4 border-signal pl-4">

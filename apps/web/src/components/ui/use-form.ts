@@ -149,6 +149,8 @@ function useDraft(name: string | undefined) {
         return typeof value === "string" ? value : start;
       },
       ticked: (field: string, start = false) => (found ? found.has(field) : start),
+      /** Which are ticked of several with the same name. */
+      picked: (field: string, start: string[] = []) => found?.getAll(field).map(String) ?? start,
       discard() {
         startOver();
         // The button they pressed goes too.

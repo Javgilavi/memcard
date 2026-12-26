@@ -3,7 +3,9 @@ import {
   communityNotifications,
   follows,
   notifications,
+  playedWith,
   recommendations,
+  saves,
   userBlocks,
   users,
 } from "@memcard/db/schema";
@@ -64,8 +66,9 @@ export async function hasBlocked(db: DbOrTx, blockerId: string, blockedId: strin
 }
 
 /**
- * Blocks a player: removes follows between the two either way, and the
- * notifications each sent the other. Blocking twice changes nothing.
+ * Blocks a player: removes follows between the two either way, their names from
+ * each other's saves, and the notifications each sent the other. Blocking twice
+ * changes nothing.
  */
 export async function blockUser(db: DbOrTx, blockerId: string, blockedId: string) {
   if (blockerId === blockedId) throw new CoreError("invalid", "You can't block yourself.");
@@ -81,7 +84,7 @@ export async function blockUser(db: DbOrTx, blockerId: string, blockedId: string
       .for("no key update");
     if (!locked.some((user) => user.id === blockedId)) throw notFound("User");
     await tx.insert(userBlocks).values({ blockerId, blockedId }).onConflictDoNothing();
-    const between = (a: AnyColumn, b: AnyColumn) =>
+    const between = (a: AnyColumn, b: AnyColumn | SQL) =>
       or(
         and(sql`${a} = ${blockerId}`, sql`${b} = ${blockedId}`),
         and(sql`${a} = ${blockedId}`, sql`${b} = ${blockerId}`),
@@ -89,6 +92,8 @@ export async function blockUser(db: DbOrTx, blockerId: string, blockedId: string
     await tx.delete(follows).where(between(follows.followerId, follows.followedId));
     await tx.delete(notifications).where(between(notifications.userId, notifications.actorId));
     await tx.delete(recommendations).where(between(recommendations.fromId, recommendations.toId));
+    const saver = sql`(select s.user_id from ${saves} s where s.id = ${playedWith.saveId})`;
+    await tx.delete(playedWith).where(between(playedWith.userId, saver));
     await tx
       .delete(communityNotifications)
       .where(between(communityNotifications.userId, communityNotifications.actorId));

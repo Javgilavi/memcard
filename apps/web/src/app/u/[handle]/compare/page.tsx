@@ -2,6 +2,7 @@ import {
   compareTastes,
   hasBlocked,
   listFriendMatches,
+  listPlayedTogether,
   listToCompareOn,
   MATCH_FROM,
 } from "@memcard/core";
@@ -13,6 +14,7 @@ import { RateToCompare } from "@/components/compare/rate-to-compare";
 import { TasteRows } from "@/components/compare/taste-rows";
 import { Versus } from "@/components/compare/versus";
 import { GameCard } from "@/components/game/game-card";
+import { GameRow } from "@/components/game/game-row";
 import { RateNudge } from "@/components/game/rate-nudge";
 import { Avatar } from "@/components/profile/avatar";
 import { ProfileBar } from "@/components/profile/profile-bar";
@@ -87,9 +89,11 @@ async function Comparison({ profile, viewer }: { profile: Profile; viewer: Viewe
   const safety = socialAvailable();
   if (safety && (await hasBlocked(db, viewer.id, profile.id)))
     redirect(`/u/${encodeURIComponent(profile.handle)}`);
-  const [taste, toRate] = await Promise.all([
+  const [taste, toRate, together] = await Promise.all([
     compareTastes(db, viewer.id, profile.id, { safety }),
     countViewerToRate(viewer.id),
+    // Previews don't have the names (migration 0039).
+    safety ? listPlayedTogether(db, viewer.id, profile.id) : [],
   ]);
   const { percent, shared, played } = taste;
   const missing = MATCH_FROM - shared;
@@ -135,6 +139,16 @@ async function Comparison({ profile, viewer }: { profile: Profile; viewer: Viewe
           {t("together.title")} →
         </Link>
       </Versus>
+
+      {together.length > 0 ? (
+        <GameRow title={t("compare.together")}>
+          {together.map((game) => (
+            <li key={game.id} className="w-32 shrink-0 snap-start sm:w-36">
+              <GameCard game={game} />
+            </li>
+          ))}
+        </GameRow>
+      ) : null}
 
       {percent === null && reachable ? (
         <section>

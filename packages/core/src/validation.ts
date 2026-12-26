@@ -67,6 +67,14 @@ export const reviewSchema = z.object({
   hasSpoilers: z.boolean().default(false),
 });
 
+/** How many people a save can say it was played with. */
+export const MAX_PLAYED_WITH = 10;
+const playedWithSchema = z
+  .array(z.string().max(100))
+  .max(MAX_PLAYED_WITH, `Up to ${MAX_PLAYED_WITH} people`)
+  .transform((ids) => [...new Set(ids)])
+  .optional();
+
 export const saveInputSchema = z
   .object({
     gameId: z.uuid(),
@@ -77,6 +85,8 @@ export const saveInputSchema = z
     rating: ratingSchema.nullish(),
     isReplay: z.boolean().default(false),
     review: reviewSchema.nullish(),
+    /** The ids of those they played it with (played-with.ts). */
+    playedWith: playedWithSchema,
   })
   .refine((s) => !s.startedOn || !s.finishedOn || s.startedOn <= s.finishedOn, {
     message: "Finish date is before the start date",
@@ -97,6 +107,8 @@ export const saveUpdateSchema = z.object({
   isReplay: z.boolean().optional(),
   /** `null` removes the review; `undefined` leaves it unchanged. */
   review: reviewSchema.nullish(),
+  /** Everyone they played it with; `undefined` leaves them unchanged. */
+  playedWith: playedWithSchema,
 });
 export type SaveUpdate = z.input<typeof saveUpdateSchema>;
 

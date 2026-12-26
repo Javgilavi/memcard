@@ -302,6 +302,18 @@ export async function followPeople(handle: string, count = 6) {
   });
 }
 
+/** One player starts to follow another, without going to their profile. */
+export async function startFollowing(handle: string, whom: string) {
+  await withLocalDb(async (db) => {
+    const idOf = async (one: string) => {
+      const [user] = await db.select().from(users).where(eq(users.handle, one));
+      if (!user) throw new Error(`No player ${one}`);
+      return user.id;
+    };
+    await follow(db, await idOf(handle), await idOf(whom), { notify: false });
+  });
+}
+
 /** What solves today's puzzle. */
 export async function dailyAnswer(day = utcDay()) {
   let answer = "";

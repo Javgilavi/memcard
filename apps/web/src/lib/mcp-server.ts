@@ -6,7 +6,9 @@ import {
   isCoreError,
   listByStatus,
   listDiary,
+  listWhoCanBeNamed,
   logSave,
+  MAX_PLAYED_WITH,
   searchGames,
   setStatus,
 } from "@memcard/core";
@@ -15,6 +17,8 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { loadAgentGame } from "./agent-views";
 import { tellDiscordAfter } from "./discord";
+import { namesOf } from "./names";
+import { pushNewsAfter } from "./push";
 import { absoluteUrl, siteOrigin } from "./site";
 import { socialAvailable } from "./social-availability";
 import { becauseOf, pickedFor } from "./suggestions";
@@ -275,29 +279,50 @@ function registerPersonalTools(server: McpServer, viewer: AssistantViewer) {
           .regex(/^\d{4}-\d{2}-\d{2}$/)
           .optional()
           .describe("When they finished, YYYY-MM-DD"),
+        played_with: z
+          .array(words(50))
+          .max(MAX_PLAYED_WITH)
+          .optional()
+          .describe(
+            "Handles of the people they played it with. Only people who follow the player can be named, and they're told",
+          ),
       }),
       annotations: writes,
     },
-    answering(async ({ slug, status, rating, review, has_spoilers, finished_on }) => {
+    answering(async ({ slug, status, rating, review, has_spoilers, finished_on, played_with }) => {
       if (!canWrite) return readOnlyConnection();
       const game = await getGameBySlug(getDb(), slug);
       if (!game) return notFound(slug);
+      const handles = (played_with ?? []).map((handle) => handle.replace(/^@/, "").toLowerCase());
+      const canBeNamed =
+        handles.length > 0 && socialAvailable()
+          ? await listWhoCanBeNamed(getDb(), userId, game.id, 1000)
+          : [];
+      const named = canBeNamed.filter(({ handle }) => handles.includes(handle));
       const save = await logSave(getDb(), userId, {
         gameId: game.id,
         status: status ?? "finished",
         rating: rating === undefined ? null : blocksToRating(rating),
         finishedOn: finished_on ?? null,
         review: review ? { body: review, hasSpoilers: has_spoilers ?? false } : null,
+        playedWith: named.map(({ id }) => id),
       });
       clearCopies({ gameId: game.id });
       tellDiscordAfter(userId, save.news);
+      if (named.length > 0) pushNewsAfter();
       const url = absoluteUrl(`/saves/${save.id}`);
       const rated = rating === undefined ? "" : `, rated ${rating} / 5`;
+      const withWhom = named.length > 0 ? `, played with ${namesOf(named)}` : "";
+      const strangers = handles.filter((handle) => !named.some((one) => one.handle === handle));
+      const notNamed =
+        strangers.length > 0
+          ? ` Not named, since only people who follow the player can be: ${strangers.join(", ")}.`
+          : "";
       return {
         content: [
           {
             type: "text",
-            text: `Logged ${game.title} as ${status ?? "finished"}${rated}. ${url}`,
+            text: `Logged ${game.title} as ${status ?? "finished"}${rated}${withWhom}. ${url}${notNamed}`,
           },
         ],
         structuredContent: { saveId: save.id, url },

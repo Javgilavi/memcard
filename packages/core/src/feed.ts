@@ -3,6 +3,7 @@ import { follows, games, reviews, saves, users } from "@memcard/db/schema";
 import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import { utcDay } from "./daily.ts";
 import { isGoty, primaryGenreSlug } from "./games.ts";
+import { listPlayedWith } from "./played-with.ts";
 import { notBlocked, reviewShown, type SafetyOptions } from "./safety.ts";
 
 /**
@@ -60,7 +61,16 @@ export async function listFeed(
     )
     .orderBy(desc(saves.createdAt), desc(saves.id))
     .limit(options.limit ?? 30);
-  return rows.map((r) => ({ ...r, review: r.review?.body ? r.review : null }));
+  const playedWith = await listPlayedWith(
+    db,
+    rows.map(({ saveId }) => saveId),
+    { ...options, viewerId: userId },
+  );
+  return rows.map((r) => ({
+    ...r,
+    review: r.review?.body ? r.review : null,
+    playedWith: playedWith.get(r.saveId) ?? [],
+  }));
 }
 
 export type FeedItem = Awaited<ReturnType<typeof listFeed>>[number];

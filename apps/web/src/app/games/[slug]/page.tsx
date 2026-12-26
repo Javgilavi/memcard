@@ -340,6 +340,7 @@ export default async function GamePage({ params }: Props) {
                     gameTitle={game.title}
                     platforms={game.platforms}
                     action={logSaveAction.bind(null, game.id, game.slug)}
+                    playedWith={social ? { gameId: game.id } : undefined}
                     reviewLocked={reviewLocked}
                   />
                   <StatusPicker

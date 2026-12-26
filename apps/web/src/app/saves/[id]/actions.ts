@@ -6,8 +6,11 @@ import {
   deleteSession,
   isCoreError,
   likeReview,
+  listWhoCanBeNamed,
+  type PersonBrief,
   reportReview,
   setSessionNote,
+  takeNameOff,
   unlikeReview,
   updateSave,
 } from "@memcard/core";
@@ -38,12 +41,35 @@ export async function updateSaveAction(
 ): Promise<FormState> {
   const viewer = await requireViewer(`/saves/${saveId}/edit`);
   const state = await toFormState(async () => {
-    const save = await updateSave(getDb(), viewer.id, saveId, saveFieldsFromForm(data));
+    const fields = saveFieldsFromForm(data);
+    const save = await updateSave(getDb(), viewer.id, saveId, fields);
     clearReviewCopies(save);
     tellDiscordAfter(viewer.id, save.news);
+    if (fields.playedWith?.length) pushNewsAfter();
   });
   if (!state?.ok) return state;
   redirect(`/saves/${saveId}`);
+}
+
+/** Who the player can say they played a game with, for the form that logs it. */
+export async function loadPlayedWithAction(gameId: string): Promise<PersonBrief[]> {
+  const viewer = await requireViewer();
+  if (!socialAvailable() || !z.uuid().safeParse(gameId).success) return [];
+  return listWhoCanBeNamed(getDb(), viewer.id, gameId);
+}
+
+/** Takes the player's name off someone else's save. */
+export async function takeNameOffAction(saveId: string) {
+  const viewer = await requireViewer();
+  if (!z.uuid().safeParse(saveId).success) return { ok: false, message: t("errors.generic") };
+  try {
+    await takeNameOff(getDb(), viewer.id, saveId);
+  } catch (error) {
+    if (isCoreError(error)) return { ok: false, message: coreErrorMessage(error) };
+    throw error;
+  }
+  revalidatePath(`/saves/${saveId}`);
+  return { ok: true };
 }
 
 export async function deleteSaveAction(saveId: string) {

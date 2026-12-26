@@ -400,7 +400,7 @@ export default async function HomePage() {
                     .slice(0, NEWS_WIDE)
                     .map((items, i) => (
                       <li key={items[0]?.saveId} className={i < NEWS ? "" : "max-lg:hidden"}>
-                        <ActivityGroup items={items} covers={5} />
+                        <ActivityGroup items={items} viewerId={viewer.id} covers={5} />
                       </li>
                     ))}
                 </ul>

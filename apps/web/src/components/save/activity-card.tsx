@@ -2,14 +2,18 @@ import type { FeedItem } from "@memcard/core";
 import Link from "@/components/ui/link";
 import { formatRelative } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
+import { namesOf } from "@/lib/names";
 import { GameCard } from "../game/game-card";
 import { RatingBlocks } from "../game/rating-blocks";
 import { PlayerLink } from "../profile/player-link";
 import { Mono } from "../ui/primitives";
 import { Spoiler } from "./spoiler";
 
-/** One entry in the friends feed: who played what, how they rated it, and what they wrote. */
-export function ActivityCard({ item }: { item: FeedItem }) {
+/**
+ * One entry in the friends feed: who played what and with whom, how they rated it, and what they
+ * wrote.
+ */
+export function ActivityCard({ item, viewerId }: { item: FeedItem; viewerId: string }) {
   const verb = item.finishedOn
     ? item.isReplay
       ? t("feed.replayed")
@@ -28,6 +32,16 @@ export function ActivityCard({ item }: { item: FeedItem }) {
           >
             {item.game.title}
           </Link>
+          {item.playedWith.length > 0 ? (
+            <span className="min-w-0 text-ink-muted">
+              {t("feed.with", {
+                names: namesOf(
+                  item.playedWith.filter(({ id }) => id !== viewerId),
+                  { withYou: item.playedWith.some(({ id }) => id === viewerId) },
+                ),
+              })}
+            </span>
+          ) : null}
         </p>
         <div className="flex flex-wrap items-center gap-x-3">
           <RatingBlocks rating={item.rating} size="sm" />
@@ -54,14 +68,16 @@ export function ActivityCard({ item }: { item: FeedItem }) {
  */
 export function ActivityGroup({
   items,
+  viewerId,
   covers = items.length,
 }: {
   items: FeedItem[];
+  viewerId: string;
   covers?: number;
 }) {
   const [first] = items;
   if (!first) return null;
-  if (items.length === 1) return <ActivityCard item={first} />;
+  if (items.length === 1) return <ActivityCard item={first} viewerId={viewerId} />;
   const { author } = first;
   const shown = items.length > covers ? items.slice(0, covers - 1) : items;
   const rest = items.length - shown.length;

@@ -78,6 +78,7 @@ const TITLES: Record<InboxItem["kind"], MessageKey> = {
   steam_friend: "push.steamFriend",
   recommendation: "push.recommendation",
   recommendation_played: "push.recommendationPlayed",
+  played_with: "push.playedWith",
   release: "push.release",
   sale: "push.sale",
   year: "push.year",
@@ -85,9 +86,13 @@ const TITLES: Record<InboxItem["kind"], MessageKey> = {
   report: "inbox.moderationFrom",
 };
 
-/** Likes on one thing, and new followers, take a single place on the screen however many come. */
+/**
+ * Likes on one thing, new followers, and the games someone says they played with the player take a
+ * single place on the screen however many come.
+ */
 function tagOf(item: InboxItem) {
   if (item.kind === "review_like") return `like-${item.saveId}`;
+  if (item.kind === "played_with") return `played-with-${item.actor.handle}`;
   if (item.kind === "shelf_like") return `like-${item.shelf.id}`;
   return item.kind === "follow" ? "follow" : item.id;
 }

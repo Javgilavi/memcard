@@ -4,6 +4,7 @@ import { and, asc, desc, eq, lt, type SQL, sql } from "drizzle-orm";
 import { forbidden, notFound } from "./errors.ts";
 import { isGoty, primaryGenreSlug } from "./games.ts";
 import { assertWithinLimit } from "./limits.ts";
+import { listPlayedWith, setPlayedWith } from "./played-with.ts";
 import { notBlocked, reviewShown, type SafetyOptions } from "./safety.ts";
 import { sessionColumns } from "./session-list.ts";
 import { assertCanPostPublicly } from "./standing.ts";
@@ -62,6 +63,8 @@ export async function logSave(db: DbOrTx, userId: string, input: SaveInput) {
     if (data.review) {
       await tx.insert(reviews).values({ saveId: save.id, ...data.review });
     }
+    if (data.playedWith?.length)
+      await setPlayedWith(tx, userId, { id: save.id, gameId: data.gameId }, data.playedWith);
     await writeStatus(tx, userId, data.gameId, data.status);
     await recomputeGameStats(tx, data.gameId);
     const news: DiaryNews = {
@@ -133,6 +136,7 @@ export async function updateSave(db: DbOrTx, userId: string, saveId: string, inp
           set: { ...data.review, updatedAt: new Date() },
         });
     }
+    if (data.playedWith) await setPlayedWith(tx, userId, save, data.playedWith);
     if (data.status) await writeStatus(tx, userId, save.gameId, data.status);
     await recomputeGameStats(tx, save.gameId);
     const finished =
@@ -175,7 +179,7 @@ const saveListColumns = {
 };
 
 /**
- * A save with its game, review, sessions and owner. Saves are public. A review
+ * A save with its game, review, sessions, owner and who they played with. Saves are public. A review
  * moderators hid comes back as null, with `reviewHidden` set and the text in
  * `hiddenReview`, only for its author's edit form (so saving keeps it).
  */
@@ -200,11 +204,14 @@ export async function getSave(
   if (!row) return null;
   // The hours someone plays at are theirs alone; everyone else gets the day and the minutes.
   const own = options.viewerId === row.author.id;
-  const sessions = await db
-    .select(sessionColumns(own))
-    .from(playSessions)
-    .where(eq(playSessions.saveId, saveId))
-    .orderBy(desc(playSessions.playedOn), desc(playSessions.createdAt));
+  const [sessions, playedWith] = await Promise.all([
+    db
+      .select(sessionColumns(own))
+      .from(playSessions)
+      .where(eq(playSessions.saveId, saveId))
+      .orderBy(desc(playSessions.playedOn), desc(playSessions.createdAt)),
+    listPlayedWith(db, [saveId], options),
+  ]);
   const { reviewHidden, ...save } = row;
   const hidden = Boolean(reviewHidden) && Boolean(row.review?.body);
   const review = row.review?.body ? row.review : null;
@@ -214,6 +221,7 @@ export async function getSave(
     reviewHidden: hidden,
     hiddenReview: hidden ? review : null,
     sessions,
+    playedWith: playedWith.get(saveId) ?? [],
   };
 }
 
