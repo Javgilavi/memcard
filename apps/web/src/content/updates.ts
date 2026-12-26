@@ -34,6 +34,17 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-26-daily-for-all",
+    date: "2026-12-26",
+    title: "A daily puzzle to share",
+    lines: [
+      "Anyone can play the daily puzzle now, without an account: send your result to a friend and they can try at once.",
+      "If they join afterwards, their guesses come with them.",
+      "When you finish, you see how long until the next one, and the way to the game it was about.",
+    ],
+    links: [{ label: "Today's puzzle", href: "/daily" }],
+  },
+  {
     id: "2026-12-26-next-step",
     date: "2026-12-26",
     title: "No more dead ends",

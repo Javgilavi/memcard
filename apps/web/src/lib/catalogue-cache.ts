@@ -5,6 +5,7 @@ import {
   browseGames,
   compareWith,
   type FindAlike,
+  getDailyPuzzle,
   getWikidataId,
   type KnownGame,
   listBrowseFilters,
@@ -134,6 +135,13 @@ export function browsePage(input: BrowseInput) {
   const filters = [input.genre, input.platform, input.tag].filter(Boolean).length;
   return filters > 1 || input.offset ? browseGames(getDb(), input) : keptBrowsePage(input);
 }
+
+/** The day's puzzle, its answer included: it doesn't change once its day has started. */
+export const cachedDailyPuzzle = shared(
+  (day: string) => getDailyPuzzle(getDb(), day),
+  "daily-puzzle",
+  2 * 86_400,
+);
 
 /**
  * The home page's game rows: popular this week (all-time when the week is

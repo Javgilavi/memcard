@@ -22,6 +22,7 @@ export function GET() {
 - [Browse games](${absoluteUrl("/games")})
 - [Release calendar](${absoluteUrl("/releases")}): what's coming out, day by day. Every month since 1971 has a page of its own, ${siteOrigin()}/releases/<YYYY-MM>.
 - [Shelves](${absoluteUrl("/shelves")}): lists of games that players put together.
+- [Daily puzzle](${absoluteUrl("/daily")}): one video game puzzle a day, the same for everyone. People can play it without an account.
 
 ## MCP server
 

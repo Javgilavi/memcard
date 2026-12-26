@@ -8,6 +8,7 @@ import { notBlocked, type SafetyOptions } from "./safety.ts";
 export const MAX_DAILY_GUESSES = 6;
 export type DailyKind = "wordle" | "clues" | "cover" | "audio";
 type Mark = "correct" | "present" | "absent";
+type Challenge = typeof dailyChallenges.$inferSelect;
 
 export function utcDay(date = new Date()) {
   return date.toISOString().slice(0, 10);
@@ -101,8 +102,114 @@ export async function ensureDailyChallenge(db: DbOrTx, day: string) {
   return concurrent;
 }
 
-function completed(progress: typeof dailyProgress.$inferSelect | undefined) {
-  return !!progress?.completedAt;
+/**
+ * The day's puzzle with everything in it, the answer too, and the game behind it. For the server:
+ * people get what `getDailyState` and `playAsVisitor` make of it.
+ */
+export async function getDailyPuzzle(db: DbOrTx, day: string) {
+  const { kind, subject, answer, aliases, clues, coverUrl, gameId } = await ensureDailyChallenge(
+    db,
+    day,
+  );
+  const [game] = gameId
+    ? await db
+        .select({ slug: games.slug, title: games.title })
+        .from(games)
+        .where(eq(games.id, gameId))
+    : [];
+  return { day, kind, subject, answer, aliases, clues, coverUrl, game: game ?? null };
+}
+export type DailyPuzzle = Awaited<ReturnType<typeof getDailyPuzzle>>;
+
+/** How far someone is with a puzzle. */
+interface Progress {
+  guesses: string[];
+  finished: boolean;
+  points: number;
+}
+const NOT_STARTED: Progress = { guesses: [], finished: false, points: 0 };
+
+/** What one more guess leads to. Says why when it can't be one. */
+function takeGuess(
+  puzzle: Pick<Challenge, "kind" | "answer" | "aliases">,
+  { guesses: previous, finished }: Progress,
+  raw: string,
+): Progress {
+  if (finished) throw new CoreError("invalid", "This puzzle is already finished");
+  if (puzzle.kind === "audio")
+    throw new CoreError("invalid", "Audio puzzles are not available yet");
+  const guess = raw.trim().slice(0, 100);
+  const said = normalizeAnswer(guess);
+  if (puzzle.kind === "wordle" && !/^[a-zA-Z]{5}$/.test(guess)) {
+    throw new CoreError("invalid", "Enter a five-letter word");
+  }
+  if (puzzle.kind !== "wordle" && said.length < 2) {
+    throw new CoreError("invalid", "Enter a game or character name");
+  }
+  if (previous.some((other) => normalizeAnswer(other) === said)) {
+    throw new CoreError("invalid", "You already tried that answer");
+  }
+  const guesses = [...previous, puzzle.kind === "wordle" ? guess.toUpperCase() : guess];
+  const solved = [puzzle.answer, ...puzzle.aliases].map(normalizeAnswer).includes(said);
+  return {
+    guesses,
+    finished: solved || guesses.length >= MAX_DAILY_GUESSES,
+    points: solved ? pointsForAttempt(guesses.length) : 0,
+  };
+}
+
+/** What someone may know after their guesses: never the answer, or its game, before the end. */
+function dailyState(puzzle: DailyPuzzle, { guesses, finished, points }: Progress) {
+  return {
+    day: puzzle.day,
+    kind: puzzle.kind,
+    subject: puzzle.subject,
+    clues: puzzle.kind === "clues" ? puzzle.clues.slice(0, Math.min(guesses.length + 1, 6)) : [],
+    guesses: guesses.map((guess) => ({
+      value: guess,
+      marks: puzzle.kind === "wordle" ? wordleMarks(puzzle.answer, guess) : null,
+    })),
+    finished,
+    solved: finished && points > 0,
+    points,
+    answer: finished ? puzzle.answer : null,
+    game: finished ? puzzle.game : null,
+    coverSrc: puzzle.kind === "cover" ? `/daily/cover?day=${puzzle.day}` : null,
+  };
+}
+export type DailyState = ReturnType<typeof dailyState>;
+
+/**
+ * The puzzle for someone without an account, after the guesses their browser remembers. What those
+ * show is worked out from the start each time, and nothing is saved.
+ */
+export function playAsVisitor(puzzle: DailyPuzzle, guesses: string[]) {
+  return dailyState(
+    puzzle,
+    guesses.reduce<Progress>((progress, guess) => takeGuess(puzzle, progress, guess), NOT_STARTED),
+  );
+}
+
+/**
+ * Gives a player the guesses they made today before signing in, unless they've started the puzzle
+ * with their account already. Returns whether they got them.
+ */
+export async function keepVisitorGuesses(db: Db, userId: string, day: string, guesses: string[]) {
+  if (guesses.length === 0) return false;
+  const puzzle = await getDailyPuzzle(db, day);
+  const { points, ...played } = playAsVisitor(puzzle, guesses);
+  const kept = await db
+    .insert(dailyProgress)
+    .values({
+      day,
+      userId,
+      guesses: played.guesses.map(({ value }) => value),
+      points,
+      completedAt: played.finished ? new Date() : null,
+    })
+    .onConflictDoNothing()
+    .returning({ day: dailyProgress.day });
+  return kept.length > 0;
 }
 
 /** Whether the user has finished the day's puzzle (solved it or used every try). */
@@ -116,43 +223,20 @@ export async function finishedDaily(db: DbOrTx, userId: string, day: string) {
 
 /** Only public puzzle state and this user's own attempts. */
 export async function getDailyState(db: DbOrTx, userId: string, day: string) {
-  const challenge = await ensureDailyChallenge(db, day);
-  const [progress] = await db
-    .select()
-    .from(dailyProgress)
-    .where(and(eq(dailyProgress.day, day), eq(dailyProgress.userId, userId)));
-  const done = completed(progress);
-  const guesses = progress?.guesses ?? [];
-  return {
-    day,
-    kind: challenge.kind,
-    subject: challenge.subject,
-    clues:
-      challenge.kind === "clues" ? challenge.clues.slice(0, Math.min(guesses.length + 1, 6)) : [],
-    guesses: guesses.map((guess) => ({
-      value: guess,
-      marks: challenge.kind === "wordle" ? wordleMarks(challenge.answer, guess) : null,
-    })),
-    finished: done,
-    solved: done && (progress?.points ?? 0) > 0,
-    points: progress?.points ?? 0,
-    answer: done ? challenge.answer : null,
-    coverSrc: challenge.kind === "cover" ? `/daily/cover?day=${day}` : null,
-  };
+  const [puzzle, [progress]] = await Promise.all([
+    getDailyPuzzle(db, day),
+    db
+      .select()
+      .from(dailyProgress)
+      .where(and(eq(dailyProgress.day, day), eq(dailyProgress.userId, userId))),
+  ]);
+  if (!progress) return dailyState(puzzle, NOT_STARTED);
+  const { guesses, points, completedAt } = progress;
+  return dailyState(puzzle, { guesses, points, finished: !!completedAt });
 }
 
 export async function submitDailyGuess(db: Db, userId: string, day: string, rawGuess: string) {
   const challenge = await ensureDailyChallenge(db, day);
-  const guess = rawGuess.trim().slice(0, 100);
-  if (challenge.kind === "audio")
-    throw new CoreError("invalid", "Audio puzzles are not available yet");
-  if (challenge.kind === "wordle" && !/^[a-zA-Z]{5}$/.test(guess)) {
-    throw new CoreError("invalid", "Enter a five-letter word");
-  }
-  if (challenge.kind !== "wordle" && normalizeAnswer(guess).length < 2) {
-    throw new CoreError("invalid", "Enter a game or character name");
-  }
-
   return db.transaction(async (tx) => {
     await tx.insert(dailyProgress).values({ day, userId }).onConflictDoNothing();
     const [progress] = await tx
@@ -160,28 +244,22 @@ export async function submitDailyGuess(db: Db, userId: string, day: string, rawG
       .from(dailyProgress)
       .where(and(eq(dailyProgress.day, day), eq(dailyProgress.userId, userId)))
       .for("update");
-    if (!progress || progress.completedAt)
-      throw new CoreError("invalid", "This puzzle is already finished");
-    if (progress.guesses.some((previous) => normalizeAnswer(previous) === normalizeAnswer(guess))) {
-      throw new CoreError("invalid", "You already tried that answer");
-    }
-    const guesses = [
-      ...progress.guesses,
-      challenge.kind === "wordle" ? guess.toUpperCase() : guess,
-    ];
-    const accepted = [challenge.answer, ...challenge.aliases].map(normalizeAnswer);
-    const solved = accepted.includes(normalizeAnswer(guess));
-    const finished = solved || guesses.length >= MAX_DAILY_GUESSES;
+    if (!progress) throw new Error("Daily progress could not be created");
+    const { guesses, points, finished } = takeGuess(
+      challenge,
+      { ...progress, finished: !!progress.completedAt },
+      rawGuess,
+    );
     await tx
       .update(dailyProgress)
       .set({
         guesses,
-        points: solved ? pointsForAttempt(guesses.length) : 0,
+        points,
         completedAt: finished ? new Date() : null,
         updatedAt: new Date(),
       })
       .where(and(eq(dailyProgress.day, day), eq(dailyProgress.userId, userId)));
-    return { solved, finished };
+    return { solved: points > 0, finished };
   });
 }
 

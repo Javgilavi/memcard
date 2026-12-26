@@ -44,7 +44,7 @@ const VISITOR_PAGES = [
   { source: "/community/:id([0-9a-f-]{36})", fresh: 6 * HOUR, stale: DAY, tags: "community" },
   // These change with the code, and a new version of the site starts without copies.
   {
-    source: "/:page(sign-in|sign-up|changelog|roadmap|guidelines|privacy)",
+    source: "/:page(sign-in|sign-up|changelog|roadmap|guidelines|privacy|daily)",
     fresh: DAY,
     stale: 7 * DAY,
     tags: "fixed-pages",

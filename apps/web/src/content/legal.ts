@@ -5,7 +5,7 @@
  * moderate changes, change it here in the same pull request and move
  * LEGAL_UPDATED.
  */
-export const LEGAL_UPDATED = "2026-12-25";
+export const LEGAL_UPDATED = "2026-12-26";
 
 export interface LegalSection {
   id: string;
@@ -83,7 +83,7 @@ export const privacy: LegalSection[] = [
     id: "cookies",
     title: "Cookies",
     body: [
-      "Only cookies the site needs to work: the ones that keep you signed in, a ten-minute one while you connect Steam, ones that remember what you closed or skipped (the first steps, the daily puzzle's banner, the invitation to set a goal, your Wrapped on the front page, games you didn't want to rate), one that tells which of your devices this is if you turn on notifications, and one that remembers, until you close your browser, that you're not a program copying the site. Your browser also remembers, in its own storage, when you last read What's new; that never leaves your device. No tracking or advertising cookies, so there's no cookie banner.",
+      "Only cookies the site needs to work: the ones that keep you signed in, a ten-minute one while you connect Steam, ones that remember what you closed or skipped (the first steps, the daily puzzle's banner, the invitation to set a goal, your Wrapped on the front page, games you didn't want to rate), one that tells which of your devices this is if you turn on notifications, and one that remembers, until you close your browser, that you're not a program copying the site. Your browser also remembers, in its own storage, when you last read What's new and, if you play the daily puzzle without an account, the day's guesses: we check them as you play but don't save them unless you sign in. No tracking or advertising cookies, so there's no cookie banner.",
     ],
   },
   {

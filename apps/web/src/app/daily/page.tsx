@@ -3,20 +3,26 @@ import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DailyFriends } from "@/components/daily/daily-friends";
-import { DailyGame } from "@/components/daily/daily-game";
+import { PlayerDaily } from "@/components/daily/player-daily";
+import { VisitorDaily } from "@/components/daily/visitor-daily";
 import Link from "@/components/ui/link";
+import { buttonClass } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { dailyAvailable } from "@/lib/daily-availability";
 import { formatMonth } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { firstValues } from "@/lib/search-params";
-import { requireViewer } from "@/lib/session";
+import { getViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 import { resetDailyProgressAction } from "./actions";
 import { selectedDailyDay } from "./day";
 import "./daily.css";
 
-export const metadata: Metadata = { title: t("daily.title") };
+export const metadata: Metadata = {
+  title: t("daily.title"),
+  description: t("daily.description"),
+  alternates: { canonical: "/daily" },
+};
 export const dynamic = "force-dynamic";
 
 function dateHref(day: string, delta: number) {
@@ -25,15 +31,51 @@ function dateHref(day: string, delta: number) {
   return `/daily?date=${date.toISOString().slice(0, 10)}`;
 }
 
+/**
+ * What anyone without an account gets: a copy that all visitors share for a day (VISITOR_PAGES in
+ * next.config.ts), so the puzzle isn't in it: the browser asks for the one of its day.
+ */
+function VisitorPage({ date }: { date?: string }) {
+  return (
+    <PageTransition>
+      <div className="mx-auto max-w-2xl space-y-8">
+        <header className="space-y-2">
+          <h1 className="text-4xl font-bold">{t("daily.title")}</h1>
+          <p className="text-ink-muted">{t("daily.visitorIntro")}</p>
+        </header>
+        <VisitorDaily date={date} />
+        <section
+          aria-labelledby="daily-pitch"
+          className="notch border border-line bg-surface px-6 py-8 sm:px-10"
+        >
+          <h2 id="daily-pitch" className="text-2xl font-bold">
+            {t("daily.pitchTitle")}
+          </h2>
+          <p className="mt-2 text-ink-muted">{t("daily.pitchBody")}</p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href="/sign-up?next=/daily" className={buttonClass("primary")}>
+              {t("home.pitchCta")}
+            </Link>
+            <Link href="/sign-in?next=/daily" className={buttonClass("secondary")}>
+              {t("home.pitchSignIn")}
+            </Link>
+          </div>
+        </section>
+      </div>
+    </PageTransition>
+  );
+}
+
 export default async function DailyPage({
   searchParams,
 }: {
   searchParams: Promise<{ date?: string }>;
 }) {
   if (!dailyAvailable()) notFound();
-  const viewer = await requireViewer("/daily");
   const { date } = firstValues(await searchParams);
   const day = selectedDailyDay(date);
+  const viewer = await getViewer();
+  if (!viewer) return <VisitorPage date={date && day === date ? date : undefined} />;
   const db = getDb();
   const [puzzle, boards] = await Promise.all([
     getDailyState(db, viewer.id, day),
@@ -72,7 +114,7 @@ export default async function DailyPage({
           ) : null}
         </header>
 
-        <DailyGame key={day} puzzle={puzzle} />
+        <PlayerDaily key={day} puzzle={puzzle} />
 
         <DailyFriends friends={friends} finished={puzzle.finished} />
 
