@@ -9,6 +9,7 @@ import {
 import { getDb } from "@memcard/db";
 import { sortedChangelog } from "@/content/updates";
 import { monthPath } from "@/lib/calendar";
+import { dailyAvailable } from "@/lib/daily-availability";
 import { absoluteUrl } from "@/lib/site";
 import { urlset, xmlResponse } from "@/lib/sitemap-xml";
 import { socialAvailable } from "@/lib/social-availability";
@@ -52,6 +53,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ par
       { url: absoluteUrl("/releases") },
       ...months.map(({ month }) => ({ url: absoluteUrl(monthPath(month)) })),
       ...(socialAvailable() ? [{ url: absoluteUrl("/shelves") }] : []),
+      ...(dailyAvailable() ? [{ url: absoluteUrl("/daily") }] : []),
       { url: absoluteUrl("/changelog"), lastModified: changelogUpdated() },
       { url: absoluteUrl("/roadmap") },
       { url: absoluteUrl("/guidelines") },

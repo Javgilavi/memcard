@@ -21,6 +21,7 @@ const SHARED = {
   "/roadmap": "fixed-pages",
   "/guidelines": "fixed-pages",
   "/privacy": "fixed-pages",
+  "/daily": "fixed-pages",
 };
 
 test("visitors share copies of public pages, and players never get one", async ({
@@ -53,10 +54,24 @@ test("visitors share copies of public pages, and players never get one", async (
 test("pages that can be personal, and ones nobody shares, are never marked for the CDN", async ({
   request,
 }) => {
-  for (const path of ["/search", "/people", "/settings", "/feed", "/daily", "/community/new"]) {
+  for (const path of ["/search", "/people", "/settings", "/feed", "/community/new"]) {
     const response = await request.get(path, { maxRedirects: 0 });
     expect(response.headers()["vercel-cdn-cache-control"], path).toBeUndefined();
   }
+});
+
+test("the page of the daily puzzle outlasts the puzzle, which is kept until its day ends", async ({
+  request,
+}) => {
+  const puzzle = await request.get("/api/v1/daily");
+  expect((await puzzle.json()).answer).toBeNull();
+  const kept = Number(puzzle.headers()["vercel-cdn-cache-control"]?.replace("max-age=", ""));
+  const left = 86_400 - (Math.floor(Date.now() / 1000) % 86_400);
+  expect(kept).toBeGreaterThan(0);
+  expect(kept).toBeLessThanOrEqual(left + 60);
+  const page = await (await request.get("/daily")).text();
+  expect(page).toContain("Getting the puzzle of the day");
+  expect(page).not.toContain("attempts used");
 });
 
 test("every copy is filed under an address only visitors get", async () => {

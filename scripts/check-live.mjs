@@ -72,6 +72,7 @@ for (const [path, words, games] of [
   ["/studios/fromsoftware", "FromSoftware", 5],
   ["/shelves", "Shelves"],
   ["/community", "Community"],
+  ["/daily", "Daily games"],
   ["/search?q=zelda", "Zelda", 5],
   ["/sign-in", "Sign in"],
   ["/changelog", "What"],
@@ -86,6 +87,15 @@ await check("a player's own pages send visitors to sign in", async () => {
 await check("the database answers", async () => {
   const answer = await get("/api/v1/games?limit=1");
   return answer.status === 200 ? JSON.parse(answer.text).games.length === 1 : describe(answer);
+});
+await check("today's puzzle is there for everyone, without its answer", async () => {
+  const puzzle = await get("/api/v1/daily");
+  if (puzzle.status !== 200) return describe(puzzle);
+  const { day, answer, coverSrc } = JSON.parse(puzzle.text);
+  if (day !== new Date().toISOString().slice(0, 10) || answer !== null) return describe(puzzle);
+  if (!coverSrc) return true;
+  const { status, headers } = await get(coverSrc);
+  return (status === 200 && headers["content-type"] === "image/webp") || `its cover: ${status}`;
 });
 await check("links have a picture, with the game's cover", async () => {
   const { status, headers, body } = await get("/games/hades/opengraph-image");

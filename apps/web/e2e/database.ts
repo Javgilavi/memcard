@@ -7,12 +7,14 @@ import {
   createList,
   dropPlayTimer,
   follow,
+  getDailyPuzzle,
   type LibraryStatus,
   logSave,
   rateGame,
   recordSyncResult,
   setStatus,
   startPlayTimer,
+  utcDay,
 } from "@memcard/core";
 import { createDb } from "@memcard/db";
 import {
@@ -277,6 +279,15 @@ export async function followPeople(handle: string, count = 6) {
     await db.insert(users).values(people);
     for (const person of people) await follow(db, user.id, person.id);
   });
+}
+
+/** What solves today's puzzle. */
+export async function dailyAnswer() {
+  let answer = "";
+  await withLocalDb(async (db) => {
+    ({ answer } = await getDailyPuzzle(db, utcDay()));
+  });
+  return answer;
 }
 
 async function withLocalDb(run: (db: ReturnType<typeof createDb>) => Promise<unknown>) {

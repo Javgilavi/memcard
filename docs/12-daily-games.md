@@ -1,15 +1,24 @@
 # Daily games
 
-The Daily tab has one shared puzzle per UTC day. Playing requires a Memcard account.
-The first release has three formats: a five-letter gaming word, written clues for a
+The Daily tab has one shared puzzle per UTC day, and anyone can play it: shared results
+lead there. It has three formats: a five-letter gaming word, written clues for a
 recognisable game or character, and a partly revealed catalogue cover. Audio is a
 reserved challenge kind; no audio is included or served.
+
+## Playing without an account
+
+Visitors share a copy of `/daily` that lasts longer than a day, so the puzzle isn't in it:
+the browser asks `GET /api/v1/daily` for the one of the day, which the CDN keeps until
+midnight UTC. Their guesses stay in the browser (`components/daily/kept-guesses.ts`).
+`POST /api/v1/daily` works out what they show from the start each time and saves nothing
+(`playAsVisitor`). When the visitor signs up or signs in, `/daily` gives those guesses to
+the account, unless it has started the puzzle by itself (`keepVisitorGuesses`).
 
 ## Local testing
 
 After updating this branch, run `pnpm db:migrate && pnpm db:migrate:test` once, then
-`pnpm dev`. Sign in and open `/daily`. The local development server alone accepts
-`?date=YYYY-MM-DD`; Previous day, Next day and Today links are shown on the page.
+`pnpm dev`. Open `/daily`. The local development server alone accepts
+`?date=YYYY-MM-DD`; signed in, Previous day, Next day and Today links are shown on the page.
 For example, 2026-10-04 is written clues, 2026-10-05 is a cover, and 2026-10-06 is
 a five-letter word. Each date has its own saved attempts, so changing the test date
 does not erase progress. Production ignores the date parameter.

@@ -1,14 +1,19 @@
 "use client";
 
-import type { getDailyState } from "@memcard/core";
-import { useRouter } from "next/navigation";
+import type { DailyState } from "@memcard/core";
+import { unstable_rethrow } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { submitDailyGuessAction } from "@/app/daily/actions";
-import { t } from "@/lib/i18n";
+import Link from "@/components/ui/link";
+import { t, tn } from "@/lib/i18n";
 import { DailyKeyboard, LETTER_LABELS, letterStates } from "./daily-keyboard";
 import { DailyShare } from "./daily-share";
+import { NewPuzzleButton, NextPuzzle } from "./next-puzzle";
 
-type Puzzle = Awaited<ReturnType<typeof getDailyState>>;
+/** What came of a guess. `over`: the day has changed, and this puzzle with it. */
+export type GuessOutcome =
+  | { ok: true; solved: boolean; finished: boolean }
+  | { ok: false; error: string; over: boolean };
+
 type Suggestion = { id: string; title: string };
 const coverReveals = [
   "M17 37C24 11 55 8 72 20c16 11 14 28 6 43-11 21-35 24-53 13C9 65 9 51 17 37Z",
@@ -26,6 +31,7 @@ const wordPositions = [
   { id: "fifth", index: 4 },
 ];
 const attemptSlots = ["attempt-1", "attempt-2", "attempt-3", "attempt-4", "attempt-5", "attempt-6"];
+const MAX_GUESSES = attemptSlots.length;
 const celebrationBits = [
   "spark-1",
   "spark-2",
@@ -37,16 +43,25 @@ const celebrationBits = [
   "spark-8",
 ];
 
-export function DailyGame({ puzzle }: { puzzle: Puzzle }) {
-  const router = useRouter();
+/** The day's puzzle. `onGuess` takes a guess wherever it's kept, and has `puzzle` follow. */
+export function DailyGame({
+  puzzle,
+  onGuess,
+  visitor = false,
+}: {
+  puzzle: DailyState;
+  onGuess: (guess: string) => Promise<GuessOutcome>;
+  /** Without an account there are no points to earn. */
+  visitor?: boolean;
+}) {
   const [guess, setGuess] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState({ message: "", over: false });
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [outcomeEffect, setOutcomeEffect] = useState<"win" | "loss" | null>(null);
   const [pending, startTransition] = useTransition();
   const gameAnswer =
     puzzle.kind === "cover" || (puzzle.kind === "clues" && puzzle.subject === "game");
-  const activeAttempt = puzzle.finished ? 6 : Math.min(puzzle.guesses.length + 1, 6);
+  const activeAttempt = puzzle.finished ? MAX_GUESSES : puzzle.guesses.length + 1;
   const letters = useMemo(() => letterStates(puzzle.guesses), [puzzle.guesses]);
   const modeLabel =
     puzzle.kind === "wordle"
@@ -83,17 +98,22 @@ export function DailyGame({ puzzle }: { puzzle: Puzzle }) {
 
   function submit(value = guess) {
     if (!value.trim() || pending) return;
-    setError("");
+    setError({ message: "", over: false });
     startTransition(async () => {
-      const result = await submitDailyGuessAction(puzzle.day, value);
-      if (!result.ok) {
-        setError(result.error);
-        return;
+      try {
+        const result = await onGuess(value);
+        if (!result.ok) {
+          setError({ message: result.error, over: result.over });
+          return;
+        }
+        if (result.finished) setOutcomeEffect(result.solved ? "win" : "loss");
+        setGuess("");
+        setSuggestions([]);
+      } catch (cause) {
+        unstable_rethrow(cause);
+        // Most likely there's no connection: the guess stays where it was typed.
+        setError({ message: t("daily.notSent"), over: false });
       }
-      if (result.finished) setOutcomeEffect(result.solved ? "win" : "loss");
-      setGuess("");
-      setSuggestions([]);
-      router.refresh();
     });
   }
 
@@ -124,7 +144,7 @@ export function DailyGame({ puzzle }: { puzzle: Puzzle }) {
               : t("daily.coverPrompt")}
         </h2>
         <p className="daily-attempts">
-          {t("daily.attempts", { used: puzzle.guesses.length, max: 6 })}
+          {t("daily.attempts", { used: puzzle.guesses.length, max: MAX_GUESSES })}
         </p>
         <div className="daily-progress" aria-hidden="true">
           {attemptSlots.map((slot, index) => (
@@ -181,7 +201,9 @@ export function DailyGame({ puzzle }: { puzzle: Puzzle }) {
             </div>
             <div className="daily-cover-caption" aria-hidden="true">
               <span className="daily-caption-line" />
-              <span>0{activeAttempt} / 06</span>
+              <span>
+                0{puzzle.finished ? puzzle.guesses.length : activeAttempt} / 0{MAX_GUESSES}
+              </span>
               <span className="daily-caption-line" />
             </div>
           </div>
@@ -251,16 +273,32 @@ export function DailyGame({ puzzle }: { puzzle: Puzzle }) {
               {puzzle.solved ? "✦" : "×"}
             </span>
             <strong className="daily-result-title">
-              {puzzle.solved ? t("daily.solved", { points: puzzle.points }) : t("daily.failed")}
+              {!puzzle.solved
+                ? t("daily.failed")
+                : visitor
+                  ? tn("daily.solvedIn", puzzle.guesses.length)
+                  : t("daily.solved", { points: puzzle.points })}
             </strong>
             <p className="mt-1 text-sm">{t("daily.answer", { answer: puzzle.answer ?? "" })}</p>
+            {puzzle.game ? (
+              <p className="text-sm">
+                <Link
+                  href={`/games/${puzzle.game.slug}`}
+                  className="font-semibold text-signal-text hover:underline"
+                >
+                  {t("daily.seeGame", { title: puzzle.game.title })}
+                </Link>
+              </p>
+            ) : null}
             <DailyShare
               day={puzzle.day}
               mode={modeLabel}
               solved={puzzle.solved}
               guesses={puzzle.guesses}
             />
-            <p className="mt-2 text-xs text-ink-muted">{t("daily.comeBack")}</p>
+            <p className="mt-2 text-xs text-ink-muted">
+              <NextPuzzle day={puzzle.day} />
+            </p>
           </div>
         ) : (
           <form
@@ -324,9 +362,9 @@ export function DailyGame({ puzzle }: { puzzle: Puzzle }) {
                 ))}
               </ul>
             ) : null}
-            {error ? (
-              <p className="text-sm text-red-600" role="alert">
-                {error}
+            {error.message ? (
+              <p className="mt-2 text-sm text-signal-text" role="alert">
+                {error.message} {error.over ? <NewPuzzleButton /> : null}
               </p>
             ) : null}
             {puzzle.kind === "wordle" ? (

@@ -7,8 +7,11 @@ import {
   dailyLeaderboards,
   ensureDailyChallenge,
   follow,
+  getDailyPuzzle,
   getDailyState,
   isValidDay,
+  keepVisitorGuesses,
+  playAsVisitor,
   pointsForAttempt,
   submitDailyGuess,
   wordleMarks,
@@ -88,6 +91,73 @@ describe("daily puzzles", () => {
     expect((await getDailyState(db, user.id, clueDay)).clues).toHaveLength(1);
     await submitDailyGuess(db, user.id, clueDay, "Wrong answer");
     expect((await getDailyState(db, user.id, clueDay)).clues).toHaveLength(2);
+  });
+
+  it("lets someone without an account play, and tells them nothing before the end", async () => {
+    const day = "2026-10-06";
+    const draft = draftForDay(day);
+    if (draft.kind !== "wordle") return;
+    const word = await getDailyPuzzle(db, day);
+    expect(playAsVisitor(word, [])).toMatchObject({ guesses: [], finished: false, answer: null });
+    const wrong = playAsVisitor(word, ["zzzzz", "aaaaa"]);
+    expect(wrong.guesses).toEqual([
+      { value: "ZZZZZ", marks: wordleMarks(draft.answer, "ZZZZZ") },
+      { value: "AAAAA", marks: wordleMarks(draft.answer, "AAAAA") },
+    ]);
+    expect(JSON.stringify(wrong)).not.toContain(draft.answer);
+    expect(playAsVisitor(word, ["zzzzz", draft.answer])).toMatchObject({
+      finished: true,
+      solved: true,
+      points: 50,
+      answer: draft.answer,
+    });
+    // The rules are the ones players have.
+    expect(() => playAsVisitor(word, ["abc"])).toThrow("five-letter");
+    expect(() => playAsVisitor(word, ["zzzzz", "ZZZZZ"])).toThrow("already tried");
+    expect(() => playAsVisitor(word, [draft.answer, "zzzzz"])).toThrow("already finished");
+    const six = ["AAAAA", "BBBBB", "CCCCC", "DDDDD", "FFFFF", "GGGGG"];
+    expect(playAsVisitor(word, six)).toMatchObject({ finished: true, solved: false, points: 0 });
+
+    const clueDay = "2026-10-04";
+    const clueDraft = draftForDay(clueDay);
+    if (clueDraft.kind !== "clues") return;
+    const game = await insertGame(db, { slug: clueDraft.gameSlug, title: "The game behind it" });
+    const clues = await getDailyPuzzle(db, clueDay);
+    const started = playAsVisitor(clues, ["Something else"]);
+    expect(started.clues).toEqual(clueDraft.clues.slice(0, 2));
+    // The game would give the answer away.
+    expect(started.game).toBeNull();
+    expect(playAsVisitor(clues, [clueDraft.answer]).game).toEqual({
+      slug: game.slug,
+      title: "The game behind it",
+    });
+  });
+
+  it("gives new players the guesses they made before, never over their own", async () => {
+    const day = "2026-10-06";
+    const draft = draftForDay(day);
+    if (draft.kind !== "wordle") return;
+    const me = await insertUser(db);
+    expect(await keepVisitorGuesses(db, me.id, day, [])).toBe(false);
+    await expect(keepVisitorGuesses(db, me.id, day, ["no"])).rejects.toThrow("five-letter");
+    expect(await keepVisitorGuesses(db, me.id, day, ["zzzzz", draft.answer])).toBe(true);
+    expect(await getDailyState(db, me.id, day)).toMatchObject({
+      finished: true,
+      solved: true,
+      points: 50,
+      guesses: [{ value: "ZZZZZ" }, { value: draft.answer }],
+    });
+    expect((await dailyLeaderboards(db, me.id, day)).global[0]).toMatchObject({ points: 50 });
+
+    // Half a puzzle goes on where it was.
+    const other = await insertUser(db);
+    expect(await keepVisitorGuesses(db, other.id, day, ["AAAAA"])).toBe(true);
+    await submitDailyGuess(db, other.id, day, "BBBBB");
+    expect(await keepVisitorGuesses(db, other.id, day, [draft.answer])).toBe(false);
+    expect((await getDailyState(db, other.id, day)).guesses.map((g) => g.value)).toEqual([
+      "AAAAA",
+      "BBBBB",
+    ]);
   });
 
   it("shows friends' results, and their grids without letters only once you've finished", async () => {

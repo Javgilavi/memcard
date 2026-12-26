@@ -7,3 +7,8 @@ export function selectedDailyDay(requested?: string) {
   }
   return utcDay();
 }
+
+/** Seconds until the next puzzle, for as long as today's may be kept. */
+export function dailySecondsLeft() {
+  return 86_400 - (Math.floor(Date.now() / 1000) % 86_400);
+}
