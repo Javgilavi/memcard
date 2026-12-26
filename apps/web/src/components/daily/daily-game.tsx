@@ -5,6 +5,7 @@ import { unstable_rethrow } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "@/components/ui/link";
 import { t, tn } from "@/lib/i18n";
+import { ChallengeOutcome, ChallengeStrip, useChallenge } from "./challenge";
 import { DailyKeyboard, LETTER_LABELS, letterStates } from "./daily-keyboard";
 import { DailyShare } from "./daily-share";
 import { NewPuzzleButton, NextPuzzle } from "./next-puzzle";
@@ -49,9 +50,12 @@ export function DailyGame({
   puzzle,
   onGuess,
   streak,
+  me,
 }: {
   puzzle: DailyState;
   onGuess: (guess: string) => Promise<GuessOutcome>;
+  /** The player's handle, if they have one. */
+  me?: string;
   /** The player's days in a row. Undefined without an account, which earns no points either. */
   streak?: number;
 }) {
@@ -60,6 +64,7 @@ export function DailyGame({
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [outcomeEffect, setOutcomeEffect] = useState<"win" | "loss" | null>(null);
   const [pending, startTransition] = useTransition();
+  const challenge = useChallenge(puzzle.day, me);
   const gameAnswer =
     puzzle.kind === "cover" || (puzzle.kind === "clues" && puzzle.subject === "game");
   const activeAttempt = puzzle.finished ? MAX_GUESSES : puzzle.guesses.length + 1;
@@ -129,6 +134,7 @@ export function DailyGame({
         </span>
       </div>
       <div className="daily-machine-content">
+        {challenge && !puzzle.finished ? <ChallengeStrip challenge={challenge} /> : null}
         <div className="daily-heading">
           <p className="daily-mode-label">{modeLabel}</p>
           <span className="daily-challenge-mark" aria-hidden="true">
@@ -299,7 +305,9 @@ export function DailyGame({
                 </Link>
               </p>
             ) : null}
+            {challenge ? <ChallengeOutcome challenge={challenge} puzzle={puzzle} /> : null}
             <DailyShare
+              me={me}
               day={puzzle.day}
               mode={modeLabel}
               solved={puzzle.solved}

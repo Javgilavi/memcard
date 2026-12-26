@@ -115,7 +115,7 @@ export default async function DailyPage({
           ) : null}
         </header>
 
-        <PlayerDaily key={day} puzzle={puzzle} streak={record.streak} />
+        <PlayerDaily key={day} puzzle={puzzle} streak={record.streak} me={viewer.handle} />
 
         {record.played > 0 ? (
           <section

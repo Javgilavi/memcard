@@ -2,6 +2,9 @@ import { expect, type Page, test } from "@playwright/test";
 import { dailyAnswer, playedDaily } from "./database";
 import { audit, signUp, uniqueHandle } from "./helpers";
 
+const today = () => new Date().toISOString().slice(0, 10);
+const copied = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
+
 const isWord = (page: Page) =>
   page.getByRole("heading", { name: "Guess the five-letter gaming word" }).isVisible();
 
@@ -82,7 +85,8 @@ test("days in a row count, and are part of the result", async ({ browser }) => {
     permissions: ["clipboard-read", "clipboard-write"],
   });
   const page = await context.newPage();
-  await playedDaily(await signUp(page, "streak"), [1, 2, 4]);
+  const handle = await signUp(page, "streak");
+  await playedDaily(handle, [1, 2, 4]);
   await page.goto("/");
   await expect(page.getByText("2 days in a row. Keep it going!")).toBeVisible();
 
@@ -94,14 +98,53 @@ test("days in a row count, and are part of the result", async ({ browser }) => {
   await expect(record.getByRole("definition")).toHaveText(["4", "4", "3", "3"]);
   await page.getByRole("button", { name: "Share result" }).click();
   await expect(page.getByText("Copied. Paste it to your friends.")).toBeVisible();
-  const shared = await page.evaluate(() => navigator.clipboard.readText());
-  expect(shared).toMatch(/ 1\/6\n\n🟩+\n🔥 3 days in a row\n\n.*\/daily$/s);
+  // The result doesn't say whose it is; a challenge does.
+  expect(await copied(page)).toMatch(/ 1\/6\n\n🟩+\n🔥 3 days in a row\n\n.*\/daily#1-[\d-]+$/s);
+  await page.getByRole("button", { name: "Challenge a friend" }).click();
+  await expect
+    .poll(() => copied(page))
+    .toMatch(new RegExp(`at the first try\\. Can you\\?\\n.*/daily#${handle}-1-${today()}$`));
   await audit(page);
 
   // Finished: Home has nothing left to remind of.
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Your memcard" })).toBeAttached();
   await expect(page.getByText("days in a row")).toHaveCount(0);
+});
+
+test("whoever opens a challenge sees what there is to beat, and in the end who won", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    permissions: ["clipboard-read", "clipboard-write"],
+  });
+  const page = await context.newPage();
+  // One that comes late.
+  await page.goto("/daily#ana-2-2026-01-01");
+  await expect(page.getByText("@ana sent you an earlier puzzle. Here's today's.")).toBeVisible();
+  await page.goto(`/daily#ana-3-${today()}`);
+  await expect(page.getByText("@ana solved it in 3 tries. Can you beat that?")).toBeVisible();
+  await audit(page);
+
+  await guess(page, await dailyAnswer());
+  await expect(page.getByText("@ana needed 2 more tries. You win!")).toBeVisible();
+  await expect(page.getByRole("link", { name: "See @ana's card" })).toHaveAttribute(
+    "href",
+    "/u/ana",
+  );
+  await audit(page);
+  await page.getByRole("button", { name: "Challenge a friend" }).click();
+  await expect(page.getByText("Copied. Paste it to your friends.")).toBeVisible();
+  expect(await copied(page)).toContain(`/daily#1-${today()}`);
+
+  // Theirs isn't signed: there's no account behind it.
+  const friend = await (await browser.newContext()).newPage();
+  await friend.goto(`/daily#1-${today()}`);
+  await expect(friend.getByText("Your friend solved it at the first try. Can you?")).toBeVisible();
+  // Not everything after a # is a challenge.
+  await friend.goto(`/daily#ana-9-${today()}`);
+  await expect(friend.getByLabel("Your guess")).toBeVisible();
+  await expect(friend.getByText(/solved it|sent you/)).toHaveCount(0);
 });
 
 test("a cover opens where the server says, and a game of the same series is a hint", async ({

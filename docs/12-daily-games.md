@@ -14,6 +14,14 @@ midnight UTC. Their guesses stay in the browser (`components/daily/kept-guesses.
 (`playAsVisitor`). When the visitor signs up or signs in, `/daily` gives those guesses to
 the account, unless it has started the puzzle by itself (`keepVisitorGuesses`).
 
+## Challenges
+
+A shared link ends in how its sender did: `/daily#2-2026-12-26` (two tries; `x` is none), and
+`/daily#ana-2-2026-12-26` when they pressed "Challenge a friend", which signs it. What comes
+after the # stays in the browser (`components/daily/challenge.tsx`), so there's nothing to
+store and the page is still one copy for everyone. Anyone can write such a link by hand:
+it only ever shows a handle and a number.
+
 ## Local testing
 
 After updating this branch, run `pnpm db:migrate && pnpm db:migrate:test` once, then

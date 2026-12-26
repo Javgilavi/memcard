@@ -794,6 +794,25 @@
   background: #565b60;
 }
 
+/* A friend's result, to beat. */
+.daily-dare {
+  margin-bottom: 1.2rem;
+  padding: 0.6rem 0.85rem;
+  border-left: 4px solid var(--amber);
+  background: color-mix(in srgb, var(--amber) 16%, var(--paper));
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.daily-result .daily-dare {
+  margin-bottom: 0;
+}
+.daily-result .daily-dare p {
+  margin-top: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
 .daily-share {
   display: flex;
   flex-wrap: wrap;
@@ -813,6 +832,11 @@
   font-weight: 650;
   cursor: pointer;
   transition: transform 120ms var(--ease-out);
+}
+.daily-share-button.is-dare {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
 }
 .daily-share-button:hover {
   transform: translateY(-1px);

@@ -34,6 +34,16 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-26-challenge",
+    date: "2026-12-26",
+    title: "Challenge a friend",
+    lines: [
+      "Once you've finished the daily puzzle, send it to a friend: they see how many tries you needed before they start, and who won when they finish.",
+      "They don't need an account to play.",
+    ],
+    links: [{ label: "Today's puzzle", href: "/daily" }],
+  },
+  {
     id: "2026-12-26-daily-streaks",
     date: "2026-12-26",
     title: "Days in a row",
