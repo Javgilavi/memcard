@@ -1,4 +1,4 @@
-import { dailyFriendsToday, dailyLeaderboards, getDailyState } from "@memcard/core";
+import { dailyFriendsToday, dailyLeaderboards, getDailyRecord, getDailyState } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -77,8 +77,9 @@ export default async function DailyPage({
   const viewer = await getViewer();
   if (!viewer) return <VisitorPage date={date && day === date ? date : undefined} />;
   const db = getDb();
-  const [puzzle, boards] = await Promise.all([
+  const [puzzle, record, boards] = await Promise.all([
     getDailyState(db, viewer.id, day),
+    getDailyRecord(db, viewer.id, day),
     dailyLeaderboards(db, viewer.id, day, { safety: socialAvailable() }),
   ]);
   // After the puzzle: the first visit of the day is what creates it.
@@ -114,7 +115,28 @@ export default async function DailyPage({
           ) : null}
         </header>
 
-        <PlayerDaily key={day} puzzle={puzzle} />
+        <PlayerDaily key={day} puzzle={puzzle} streak={record.streak} />
+
+        {record.played > 0 ? (
+          <section
+            className="rounded-xl border border-line bg-surface p-5"
+            aria-labelledby="daily-record"
+          >
+            <h2 id="daily-record" className="mb-4 text-xl font-bold">
+              {t("daily.record")}
+            </h2>
+            <dl className="grid grid-cols-4 gap-px overflow-hidden rounded-sm border border-line bg-line">
+              {(["played", "solved", "streak", "best"] as const).map((key) => (
+                <div key={key} className="flex flex-col bg-surface px-1 py-2 text-center sm:px-3">
+                  <dd className="font-display text-2xl font-bold">{record[key]}</dd>
+                  <dt className="order-last text-[11px] leading-tight text-ink-muted sm:text-xs">
+                    {t(`daily.recordOf.${key}`)}
+                  </dt>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ) : null}
 
         <DailyFriends friends={friends} finished={puzzle.finished} />
 
@@ -138,7 +160,7 @@ export default async function DailyPage({
                         {index + 1}. {row.name}
                         {row.id === viewer.id ? ` (${t("daily.you")})` : ""}
                       </Link>
-                      <strong>
+                      <strong className="shrink-0">
                         {row.points} {t("daily.pointsShort")}
                       </strong>
                     </li>

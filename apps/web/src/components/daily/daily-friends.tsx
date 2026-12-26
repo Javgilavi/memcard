@@ -18,7 +18,7 @@ function MiniGrid({ pattern }: { pattern: NonNullable<Friend["pattern"]> }) {
       {pattern.map((row, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: one row per try, in order
         <span key={i} className="daily-mini-row">
-          {(typeof row === "string" ? [row === "hit" ? "correct" : "miss"] : row).map((mark, j) => (
+          {(typeof row === "string" ? [row] : row).map((mark, j) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: fixed letter positions
             <span key={j} className={`daily-mini-cell is-${mark}`} />
           ))}

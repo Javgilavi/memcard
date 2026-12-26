@@ -139,7 +139,7 @@ export function browsePage(input: BrowseInput) {
 /** The day's puzzle, its answer included: it doesn't change once its day has started. */
 export const cachedDailyPuzzle = shared(
   (day: string) => getDailyPuzzle(getDb(), day),
-  "daily-puzzle",
+  "daily-puzzle-2",
   2 * 86_400,
 );
 

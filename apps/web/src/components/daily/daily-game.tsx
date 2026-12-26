@@ -15,7 +15,8 @@ export type GuessOutcome =
   | { ok: false; error: string; over: boolean };
 
 type Suggestion = { id: string; title: string };
-const coverReveals = [
+/** Top left, top right, middle, left, right and bottom. Which one opens when is up to the server. */
+const coverParts = [
   "M17 37C24 11 55 8 72 20c16 11 14 28 6 43-11 21-35 24-53 13C9 65 9 51 17 37Z",
   "M166 19c22-13 49-7 57 13 8 18-4 39-21 47-19 8-42-4-45-22-3-15-2-29 9-38Z",
   "M84 111c18-20 46-24 65-11 20 13 19 39 3 57-18 20-50 19-65 3-14-15-17-32-3-49Z",
@@ -47,12 +48,12 @@ const celebrationBits = [
 export function DailyGame({
   puzzle,
   onGuess,
-  visitor = false,
+  streak,
 }: {
   puzzle: DailyState;
   onGuess: (guess: string) => Promise<GuessOutcome>;
-  /** Without an account there are no points to earn. */
-  visitor?: boolean;
+  /** The player's days in a row. Undefined without an account, which earns no points either. */
+  streak?: number;
 }) {
   const [guess, setGuess] = useState("");
   const [error, setError] = useState({ message: "", over: false });
@@ -182,8 +183,8 @@ export function DailyGame({
                   <defs>
                     <mask id="daily-cover-reveal">
                       <rect width="240" height="360" fill="white" />
-                      {coverReveals.slice(0, activeAttempt).map((path) => (
-                        <path key={path} d={path} fill="black" />
+                      {puzzle.open.map((part) => (
+                        <path key={part} d={coverParts[part]} fill="black" />
                       ))}
                     </mask>
                   </defs>
@@ -228,7 +229,7 @@ export function DailyGame({
         {puzzle.guesses.length ? (
           <section className="daily-history" aria-label={t("daily.previousGuesses")}>
             {puzzle.guesses.map((item, index) => (
-              <div key={item.value} className="daily-history-row">
+              <div key={item.value} className={`daily-history-row is-${item.how}`}>
                 <span className="daily-history-index">{String(index + 1).padStart(2, "0")}</span>
                 {item.marks ? (
                   <div className="daily-word-tiles">
@@ -247,7 +248,12 @@ export function DailyGame({
                     })}
                   </div>
                 ) : (
-                  <span className="daily-history-answer">{item.value}</span>
+                  <>
+                    <span className="daily-history-answer">{item.value}</span>
+                    {item.how === "miss" ? null : (
+                      <span className="daily-history-how">{t(`daily.how.${item.how}`)}</span>
+                    )}
+                  </>
                 )}
               </div>
             ))}
@@ -275,11 +281,14 @@ export function DailyGame({
             <strong className="daily-result-title">
               {!puzzle.solved
                 ? t("daily.failed")
-                : visitor
+                : streak === undefined
                   ? tn("daily.solvedIn", puzzle.guesses.length)
                   : t("daily.solved", { points: puzzle.points })}
             </strong>
             <p className="mt-1 text-sm">{t("daily.answer", { answer: puzzle.answer ?? "" })}</p>
+            {streak && streak > 1 ? (
+              <p className="text-sm font-semibold">{t("daily.streak", { count: streak })}</p>
+            ) : null}
             {puzzle.game ? (
               <p className="text-sm">
                 <Link
@@ -295,6 +304,7 @@ export function DailyGame({
               mode={modeLabel}
               solved={puzzle.solved}
               guesses={puzzle.guesses}
+              streak={streak}
             />
             <p className="mt-2 text-xs text-ink-muted">
               <NextPuzzle day={puzzle.day} />

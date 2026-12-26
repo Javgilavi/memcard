@@ -14,6 +14,7 @@ import {
   recordSyncResult,
   setStatus,
   startPlayTimer,
+  submitDailyGuess,
   utcDay,
 } from "@memcard/core";
 import { createDb } from "@memcard/db";
@@ -288,6 +289,19 @@ export async function dailyAnswer() {
     ({ answer } = await getDailyPuzzle(db, utcDay()));
   });
   return answer;
+}
+
+/** A player solved the daily puzzle at the first try, that many days ago each time. */
+export async function playedDaily(handle: string, daysAgo: number[]) {
+  await withLocalDb(async (db) => {
+    const [user] = await db.select().from(users).where(eq(users.handle, handle));
+    if (!user) throw new Error(`No player ${handle}`);
+    for (const days of daysAgo) {
+      const day = utcDay(new Date(Date.now() - days * 86_400_000));
+      const { answer } = await getDailyPuzzle(db, day);
+      await submitDailyGuess(db, user.id, day, answer);
+    }
+  });
 }
 
 async function withLocalDb(run: (db: ReturnType<typeof createDb>) => Promise<unknown>) {

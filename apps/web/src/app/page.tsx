@@ -1,8 +1,8 @@
 import {
   doneFirstSteps,
-  finishedDaily,
   friendsPlaying,
   type GameSummary,
+  getDailyRecord,
   getFirstSteps,
   getPlayWeek,
   getReviewLikes,
@@ -285,11 +285,11 @@ export default async function HomePage() {
     !goals.some(({ year }) => year === goalYear) &&
     !(await closed("goal", goalYear));
   // Today's puzzle, until it's played or closed for the day.
-  const showDaily =
-    viewer &&
-    dailyAvailable() &&
-    !(await closed("daily", today)) &&
-    !(await finishedDaily(db, viewer.id, today));
+  const daily =
+    viewer && dailyAvailable() && !(await closed("daily", today))
+      ? await getDailyRecord(db, viewer.id, today)
+      : null;
+  const showDaily = daily && !daily.finished;
   const likes = safety
     ? await getReviewLikes(
         db,
@@ -310,7 +310,7 @@ export default async function HomePage() {
             {viewer && showWrapped ? (
               <WrappedStrip wrapped={wrapped} handle={viewer.handle} />
             ) : null}
-            {showDaily ? <DailyBanner day={today} /> : null}
+            {showDaily ? <DailyBanner day={today} streak={daily.streak} /> : null}
             {viewer && goal ? <GoalStrip goal={goal} handle={viewer.handle} /> : null}
             {viewer && inviteToGoal ? (
               <GoalInvite year={goalYear} href={goalPath(viewer.handle, goalYear)} closable />

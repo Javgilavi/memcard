@@ -96,6 +96,7 @@
     "pitchShelves": "Make shelves of favourites and see what friends are playing.",
     "pitchCta": "Create your free card",
     "pitchSignIn": "I already have one",
+    "dailyStreak": "{count} days in a row. Keep it going!",
     "dailyPlay": "Play",
     "dailyClose": "Hide for today",
     "session": "Session"
@@ -115,11 +116,23 @@
     "solvedIn": "Solved in {count} tries!",
     "solvedInOne": "Solved at the first try!",
     "seeGame": "See {title}",
+    "streak": "{count} days in a row",
+    "how": {
+      "hit": "Right",
+      "close": "Same series"
+    },
+    "record": "Your record",
+    "recordOf": {
+      "played": "played",
+      "solved": "solved",
+      "streak": "days in a row",
+      "best": "most in a row"
+    },
     "kept": "Your guesses came with you",
     "cardAlt": "Daily games, written in the tiles of a word puzzle",
     "cardLine": "One video game puzzle a day, the same for everyone. Six tries.",
     "pitchTitle": "Better with friends",
-    "pitchBody": "With a free card you see how your friends did, climb the monthly board and keep a diary of the games you play. What you've guessed today comes with you.",
+    "pitchBody": "With a free card your days in a row count, you see how your friends did, climb the monthly board and keep a diary of the games you play. What you've guessed today comes with you.",
     "devDate": "Local test date:",
     "previous": "Previous day",
     "next": "Next day",

@@ -1,6 +1,7 @@
+import { dailyChallenges, dailyProgress, gameSeries, series } from "@memcard/db/schema";
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { draftForDay } from "../src/daily-content.ts";
+import { coverOpening, draftForDay } from "../src/daily-content.ts";
 import {
   blockUser,
   dailyFriendsToday,
@@ -8,6 +9,7 @@ import {
   ensureDailyChallenge,
   follow,
   getDailyPuzzle,
+  getDailyRecord,
   getDailyState,
   isValidDay,
   keepVisitorGuesses,
@@ -93,6 +95,100 @@ describe("daily puzzles", () => {
     expect((await getDailyState(db, user.id, clueDay)).clues).toHaveLength(2);
   });
 
+  it("says when a guess is another game of the same series, and opens a cover part by part", async () => {
+    const day = "2026-10-05";
+    const draft = draftForDay(day);
+    if (draft.kind !== "cover") return;
+    const me = await insertUser(db);
+    const friend = await insertUser(db);
+    await follow(db, me.id, friend.id);
+    const answer = await insertGame(db, { slug: draft.gameSlug, title: "Star Quest II" });
+    const [first, unrelated] = [
+      await insertGame(db, { title: "Star Quest" }),
+      await insertGame(db, { title: "Moon Quest" }),
+    ];
+    const [saga] = await db
+      .insert(series)
+      .values({ slug: "star-quest", name: "Star Quest" })
+      .returning();
+    if (!saga) throw new Error("No series");
+    await db.insert(gameSeries).values([
+      { gameId: answer.id, seriesId: saga.id },
+      { gameId: first.id, seriesId: saga.id },
+    ]);
+    const puzzle = await getDailyPuzzle(db, day);
+    const opening = coverOpening(draft.gameSlug);
+    expect(playAsVisitor(puzzle, []).open).toEqual(opening.slice(0, 1));
+
+    for (const guess of [unrelated.title, "star quest 1", "The Star Quest", "Star Quest 2"])
+      await submitDailyGuess(db, friend.id, day, guess).catch((error) =>
+        expect(error).toMatchObject({ message: "You already tried that answer" }),
+      );
+    const state = await getDailyState(db, friend.id, day);
+    expect(state.guesses.map(({ value, how }) => [value, how])).toEqual([
+      ["Moon Quest", "miss"],
+      ["star quest 1", "miss"],
+      ["The Star Quest", "close"],
+      ["Star Quest 2", "hit"],
+    ]);
+    expect(state).toMatchObject({ solved: true, points: 30, open: opening.slice(0, 5) });
+    // The titles of the series would be a hint too many before that.
+    expect(state).not.toHaveProperty("series");
+
+    await submitDailyGuess(db, me.id, day, "Star Quest II");
+    expect((await dailyFriendsToday(db, me.id, day))[0]?.pattern).toEqual([
+      "miss",
+      "miss",
+      "close",
+      "hit",
+    ]);
+  });
+
+  it("counts the days in a row that a player finished, solved or not", async () => {
+    const me = await insertUser(db);
+    const other = await insertUser(db);
+    const days = ["2026-10-01", "2026-10-02", "2026-10-03", "2026-10-05", "2026-10-06"];
+    const today = "2026-10-07";
+    const none = { played: 0, solved: 0, streak: 0, best: 0, finished: false };
+    expect(await getDailyRecord(db, me.id, today)).toEqual(none);
+    await db.insert(dailyChallenges).values(
+      [...days, today, "2026-10-08"].map((day) => ({
+        day,
+        kind: "wordle" as const,
+        subject: "word" as const,
+        answer: "PIXEL",
+      })),
+    );
+    const played = (day: string, points: number, userId = me.id) =>
+      db.insert(dailyProgress).values({ day, userId, points, completedAt: new Date() });
+    for (const [i, day] of days.entries()) await played(day, i === 1 ? 0 : 50);
+    await played(today, 60, other.id);
+
+    // Two days up to yesterday: today can still be the third.
+    const soFar = { played: 5, solved: 4, streak: 2, best: 3, finished: false };
+    expect(await getDailyRecord(db, me.id, today)).toEqual(soFar);
+    // Started, but not finished.
+    await db.insert(dailyProgress).values({ day: today, userId: me.id, guesses: ["AAAAA"] });
+    expect(await getDailyRecord(db, me.id, today)).toEqual(soFar);
+    // A day without playing, and it's over.
+    expect(await getDailyRecord(db, me.id, "2026-10-08")).toEqual({ ...soFar, streak: 0 });
+    // As it was on an earlier day.
+    expect(await getDailyRecord(db, me.id, "2026-10-03")).toEqual({
+      played: 3,
+      solved: 2,
+      streak: 3,
+      best: 3,
+      finished: true,
+    });
+    expect(await getDailyRecord(db, other.id, today)).toEqual({
+      played: 1,
+      solved: 1,
+      streak: 1,
+      best: 1,
+      finished: true,
+    });
+  });
+
   it("lets someone without an account play, and tells them nothing before the end", async () => {
     const day = "2026-10-06";
     const draft = draftForDay(day);
@@ -101,8 +197,8 @@ describe("daily puzzles", () => {
     expect(playAsVisitor(word, [])).toMatchObject({ guesses: [], finished: false, answer: null });
     const wrong = playAsVisitor(word, ["zzzzz", "aaaaa"]);
     expect(wrong.guesses).toEqual([
-      { value: "ZZZZZ", marks: wordleMarks(draft.answer, "ZZZZZ") },
-      { value: "AAAAA", marks: wordleMarks(draft.answer, "AAAAA") },
+      { value: "ZZZZZ", marks: wordleMarks(draft.answer, "ZZZZZ"), how: "miss" },
+      { value: "AAAAA", marks: wordleMarks(draft.answer, "AAAAA"), how: "miss" },
     ]);
     expect(JSON.stringify(wrong)).not.toContain(draft.answer);
     expect(playAsVisitor(word, ["zzzzz", draft.answer])).toMatchObject({
