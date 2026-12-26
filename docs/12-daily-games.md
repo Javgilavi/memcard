@@ -22,6 +22,13 @@ after the # stays in the browser (`components/daily/challenge.tsx`), so there's 
 store and the page is still one copy for everyone. Anyone can write such a link by hand:
 it only ever shows a handle and a number.
 
+## The evening reminder
+
+Players can ask for it in Settings → Notifications (`daily_reminders`, `core/daily-reminders.ts`).
+The hourly job (`/api/cron/accounts`) sends it as a notification to their devices, from 7 in the
+evening in the time zone of their browser. Not when they've finished the puzzle, and not after three
+days without playing: then it waits until they're back.
+
 ## Local testing
 
 After updating this branch, run `pnpm db:migrate && pnpm db:migrate:test` once, then

@@ -1,11 +1,14 @@
 import "server-only";
 import { join } from "node:path";
 import {
+  type DailyNudge,
+  dailyAsks,
   type InboxItem,
   listPushDevices,
   type PushDevice,
   type PushNews,
   pushNews,
+  remindDaily,
   removePushDevice,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
@@ -17,6 +20,7 @@ import { cookies } from "next/headers";
 import { after } from "next/server";
 import { z } from "zod";
 import { communityAvailable } from "./community-availability";
+import { dailyAvailable } from "./daily-availability";
 import { type MessageKey, t, tn } from "./i18n";
 import { describeNews } from "./inbox";
 import { siteOrigin } from "./site";
@@ -157,6 +161,35 @@ export function pushNewsAfter() {
       console.error("[push]", error);
     }
   });
+}
+
+/** Whether players can be reminded of the daily puzzle. */
+export const dailyReminderAvailable = () => dailyAvailable() && pushAvailable();
+
+function dailyMessage({ day, streak, unread }: DailyNudge): Message {
+  const asks = t(`home.dailyAsks.${dailyAsks(day)}`);
+  return {
+    ...(streak > 1
+      ? {
+          title: t("daily.streak", { count: streak }),
+          body: t("daily.reminder.keepGoing", { asks }),
+        }
+      : { title: t("daily.reminder.waiting"), body: `${asks}.` }),
+    url: "/daily",
+    tag: "daily",
+    unread,
+  };
+}
+
+/** Reminds those who asked for it, and haven't played yet, if it's their evening. Every hour. */
+export async function remindOfDaily() {
+  if (!dailyReminderAvailable()) return;
+  const { sent, gone, failed } = await remindDaily(getDb(), {
+    community: communityAvailable(),
+    send: (device, nudge) => send(device, [dailyMessage(nudge)]),
+  });
+  if (sent + gone + failed > 0)
+    console.log(`[daily] ${sent} reminded, ${gone} gone, ${failed} failed`);
 }
 
 /** This browser's device, as its cookie says (it may be gone by now, or another player's). */

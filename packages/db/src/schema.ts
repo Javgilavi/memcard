@@ -1354,6 +1354,18 @@ export const dailyProgress = pgTable(
   ],
 );
 
+/** Players who asked to be reminded of the daily puzzle, in the evening where they live. */
+export const dailyReminders = pgTable("daily_reminders", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  /** Like "Europe/Madrid", as their browser says. */
+  timeZone: text("time_zone").notNull(),
+  /** The last time they were. */
+  remindedAt: timestamp("reminded_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 // ---------------------------------------------------------------------------
 // Connected accounts (Steam, Riot) and what we've imported from them
 // ---------------------------------------------------------------------------

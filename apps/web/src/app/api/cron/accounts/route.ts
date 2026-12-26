@@ -9,7 +9,7 @@ import { getDb } from "@memcard/db";
 import { syncDueAccounts } from "@memcard/integrations";
 import { NextResponse } from "next/server";
 import { syncConfig } from "@/lib/integrations";
-import { pushNewsAfter } from "@/lib/push";
+import { pushNewsAfter, remindOfDaily } from "@/lib/push";
 import { askSales } from "@/lib/sales";
 import { fromScheduler } from "@/lib/scheduler";
 
@@ -23,15 +23,18 @@ const askSteam: AskSteam = async (appIds) => {
 };
 
 /**
- * Refreshes connected Steam and League accounts, hourly: that often, Steam's totals tell when
- * someone played, not just on which day (core/playtime.ts). Then tells players who followed their
+ * Every hour. First reminds of the daily puzzle where it's evening, which can't wait. Then it
+ * refreshes connected Steam and League accounts: that often, Steam's totals tell when someone
+ * played, not just on which day (core/playtime.ts). Then tells players who followed their
  * recommendations, which games they were waiting for are out and, once a day, which ones on their
  * wishlist are on sale; and on 1 January, that their year in games is ready. The worker does the
- * same where it runs. Accounts it doesn't reach go first next time.
+ * same where it runs, but for the reminders. Accounts it doesn't reach go first next time.
  */
 export async function GET(request: Request) {
   if (!fromScheduler(request)) return new NextResponse("Unauthorized", { status: 401 });
   const started = Date.now();
+  // The rest doesn't depend on it.
+  await remindOfDaily().catch((error) => console.error("[daily]", error));
   const { results, skipped } = await syncDueAccounts(getDb(), syncConfig(), {
     deadline: started + 40_000,
   });

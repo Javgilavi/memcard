@@ -2,12 +2,15 @@
 
 import { useEffect } from "react";
 
-/** Tells memcard this browser's time zone when a connected account has another one (or none). */
+/**
+ * Tells memcard this browser's time zone where it goes by another one (or none): in a connected
+ * account, or the daily puzzle's reminder.
+ */
 export function TimeZoneSync({
   known,
   remember,
 }: {
-  /** What each connected account has. */
+  /** The ones it goes by. */
   known: (string | null)[];
   remember: (timeZone: string) => Promise<void>;
 }) {

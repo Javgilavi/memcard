@@ -332,7 +332,8 @@ const SPARE_MINUTES = 30;
 /** Play that starts within this long of the last session's end carries that session on. */
 const SAME_SESSION_MINUTES = 45;
 
-function isTimeZone(name: string) {
+/** Whether it's a time zone by name, like "Europe/Madrid". */
+export function isTimeZone(name: string) {
   try {
     new Intl.DateTimeFormat("en", { timeZone: name });
     return name.length <= 64;
