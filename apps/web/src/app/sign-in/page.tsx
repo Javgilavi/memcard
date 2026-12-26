@@ -12,17 +12,25 @@ export const metadata: Metadata = { title: t("auth.signInTitle") };
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; reset?: string }>;
+  searchParams: Promise<{ next?: string; reset?: string; steam?: string }>;
 }) {
   if (await getViewer()) redirect("/");
-  const { next, reset } = firstValues(await searchParams);
+  const { next, reset, steam } = firstValues(await searchParams);
   return (
     <AuthForm
       mode="sign-in"
       next={next}
       socialProviders={enabledSocialProviders}
       canResetPassword={emailAvailable()}
-      notice={reset === "done" ? t("auth.resetDone") : undefined}
+      notice={
+        reset === "done"
+          ? t("auth.resetDone")
+          : steam === "off"
+            ? t("steamSignIn.off")
+            : steam === "expired" || steam === "failed"
+              ? t(`connections.steamResult.${steam}`)
+              : undefined
+      }
     />
   );
 }

@@ -11,9 +11,16 @@ export const metadata: Metadata = { title: t("auth.signUpTitle") };
 export default async function SignUpPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; steam?: string }>;
 }) {
   if (await getViewer()) redirect("/");
-  const { next } = firstValues(await searchParams);
-  return <AuthForm mode="sign-up" next={next} socialProviders={enabledSocialProviders} />;
+  const { next, steam } = firstValues(await searchParams);
+  return (
+    <AuthForm
+      mode="sign-up"
+      next={next}
+      socialProviders={enabledSocialProviders}
+      notice={steam === "expired" ? t("connections.steamResult.expired") : undefined}
+    />
+  );
 }

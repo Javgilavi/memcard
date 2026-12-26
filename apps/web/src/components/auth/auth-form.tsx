@@ -8,6 +8,8 @@ import { t } from "@/lib/i18n";
 import { safeNext } from "@/lib/safe-next";
 import { PasswordInput } from "../ui/password-input";
 import { buttonClass, FieldError, Input, Label } from "../ui/primitives";
+import { Agreement } from "./agreement";
+import { SteamLink } from "./steam-link";
 
 export function AuthForm({
   mode,
@@ -85,6 +87,21 @@ export function AuthForm({
           {notice}
         </p>
       ) : null}
+      <div className="mb-6">
+        <SteamLink
+          signIn
+          next={next ? destination : undefined}
+          assistant={assistantQuery?.slice(1)}
+          look="secondary"
+          className="w-full"
+        >
+          {t("steamSignIn.continue")}
+        </SteamLink>
+        {mode === "sign-up" ? (
+          <p className="mt-2 text-xs text-ink-muted">{t("steamSignIn.why")}</p>
+        ) : null}
+        <p className="mt-4 text-center text-sm text-ink-muted">{t("steamSignIn.orEmail")}</p>
+      </div>
       <form onSubmit={onSubmit} className="space-y-4">
         {mode === "sign-up" ? (
           <>
@@ -149,19 +166,7 @@ export function AuthForm({
             ) : null}
           </p>
         ) : null}
-        {mode === "sign-up" ? (
-          <p className="text-xs text-ink-muted">
-            {t("legal.agreeLead")}{" "}
-            <Link href="/guidelines" className="underline hover:text-ink">
-              {t("legal.agreeGuidelines")}
-            </Link>{" "}
-            {t("legal.agreeAnd")}{" "}
-            <Link href="/privacy" className="underline hover:text-ink">
-              {t("legal.agreePrivacy")}
-            </Link>
-            .
-          </p>
-        ) : null}
+        {mode === "sign-up" ? <Agreement /> : null}
         <button type="submit" disabled={pending} className={buttonClass("primary", "w-full")}>
           {pending
             ? t("auth.working")

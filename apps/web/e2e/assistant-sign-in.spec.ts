@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
 import { startFollowing } from "./database";
-import { signUp } from "./helpers";
+import { newSteamId, signUp, steamSays, uniqueHandle } from "./helpers";
 
 // An AI assistant connecting to a player's account the way MCP clients do: it registers
 // itself, sends the player to sign in and approve it on /connect, swaps the code for tokens
@@ -245,6 +245,30 @@ test("a signed-out player signs in on the way, and can say no", async ({
   const back = new URL((await returned).url());
   expect(back.searchParams.get("error")).toBe("access_denied");
   expect(back.searchParams.get("code")).toBeNull();
+});
+
+test("an assistant waits while the player signs up, or in, with Steam", async ({
+  page,
+  context,
+  request,
+  baseURL,
+}) => {
+  await steamSays(page, newSteamId());
+  const clientId = await registerAssistant(request, "Patient Bot");
+  const { challenge } = pkce();
+  const asked = page.getByRole("heading", { name: "Connect Patient Bot to your memcard?" });
+  await authorize(page, baseURL!, clientId, challenge);
+  await page.getByRole("link", { name: "Continue with Steam" }).click();
+  const handle = uniqueHandle("agent");
+  await page.getByLabel("Handle").fill(handle);
+  await page.getByLabel("Email").fill(`${handle}@example.test`);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(asked).toBeVisible();
+
+  await context.clearCookies();
+  await authorize(page, baseURL!, clientId, challenge);
+  await page.getByRole("link", { name: "Continue with Steam" }).click();
+  await expect(asked).toBeVisible();
 });
 
 test("tokens for other places, or none at all, are refused", async ({ request }) => {

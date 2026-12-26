@@ -12,6 +12,7 @@ import {
   requireEmailVerification,
   reserveResetEmail,
   resolveNewHandle,
+  STEAM_SIGN_IN,
   secureLinkedAccount,
   secureResetAccount,
 } from "@memcard/core";
@@ -45,6 +46,7 @@ import { deleteAllAvatars } from "./media";
 import { PUSH_COOKIE, pushAvailable } from "./push";
 import { configuredSiteUrl, previewOrigins } from "./site";
 import { socialProviders } from "./social-providers";
+import { steamAuth } from "./steam-auth";
 
 const env = process.env;
 
@@ -248,7 +250,7 @@ const createAuth = () =>
           // password may not own that address, so the password and every session go
           // (core/account.ts). Better Auth signs the new owner in after this runs.
           after: async (account) => {
-            if (account.providerId !== "credential")
+            if (account.providerId !== "credential" && account.providerId !== STEAM_SIGN_IN)
               await secureLinkedAccount(getDb(), account.userId);
           },
         },
@@ -279,6 +281,7 @@ const createAuth = () =>
       },
     },
     plugins: [
+      steamAuth(),
       // Signs the access tokens assistants get (keys in auth_jwks), so /mcp/me checks them
       // without a database read.
       jwt({ disableSettingJwtHeader: true }),

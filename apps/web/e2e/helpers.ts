@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { type APIRequestContext, expect, type Locator, type Page } from "@playwright/test";
 import decodeQR from "qr/decode.js";
@@ -175,3 +176,30 @@ export const siteChanges = (page: Page) =>
         ? route.fulfill({ status: 404, headers: { "x-nextjs-action-not-found": "1" } })
         : route.fallback(),
   );
+
+/** A SteamID nobody has used in this database. */
+export const newSteamId = () => `7656119${String(randomInt(1e10)).padStart(10, "0")}`;
+
+/** Plays Steam's sign-in page, where the browser is already signed in: sends it straight back. */
+export async function steamSays(page: Page, steamId: string, signature = "by-steam") {
+  const login = "https://steamcommunity.com/openid/login";
+  await page.unroute(`${login}*`);
+  await page.route(`${login}*`, (route, request) => {
+    const back = new URL(new URL(request.url()).searchParams.get("openid.return_to") ?? "");
+    const says = {
+      ns: "http://specs.openid.net/auth/2.0",
+      mode: "id_res",
+      op_endpoint: login,
+      claimed_id: `https://steamcommunity.com/openid/id/${steamId}`,
+      identity: `https://steamcommunity.com/openid/id/${steamId}`,
+      return_to: back.toString(),
+      response_nonce: new Date().toISOString(),
+      assoc_handle: "1234567890",
+      signed: "signed,op_endpoint,claimed_id,identity,return_to,response_nonce,assoc_handle",
+      sig: signature,
+    };
+    for (const [name, value] of Object.entries(says))
+      back.searchParams.set(`openid.${name}`, value);
+    return route.fulfill({ status: 302, headers: { location: back.toString() } });
+  });
+}

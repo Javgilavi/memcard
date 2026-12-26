@@ -56,9 +56,9 @@ finish date.
 - **A release calendar:** what's coming out, day by day, and what came out in any month since 1971.
 
 **Bring your games with you**
-- **Steam:** sign in through Steam and every game you've played arrives with its hours. After that,
-  each sync (every hour, or *Sync now*) turns new playtime into dated diary sessions. Your wishlist
-  there can come too, and keep coming.
+- **Steam:** make your account with Steam, or connect it, and every game you've played arrives with
+  its hours. After that, each sync (every hour, or *Sync now*) turns new playtime into dated diary
+  sessions. Your wishlist there can come too, and keep coming.
 - **League of Legends:** connect a Riot ID and your matches become daily sessions ("3 matches ·
   2 wins · Jinx, Ahri").
 - **CSV import** from other trackers (Backloggd, spreadsheets…): a preview, close-match checks, and

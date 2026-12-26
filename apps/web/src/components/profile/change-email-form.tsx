@@ -11,11 +11,14 @@ import { useForm } from "../ui/use-form";
 export function ChangeEmailForm({
   current,
   open,
+  needsPassword,
   action,
 }: {
   current: string;
   /** Open from the start while the address isn't verified: it may be mistyped. */
   open: boolean;
+  /** Accounts made with Steam have none. */
+  needsPassword: boolean;
   action: (state: FormState, data: FormData) => Promise<FormState>;
 }) {
   const { form, state, errors } = useForm(action);
@@ -38,16 +41,18 @@ export function ChangeEmailForm({
           />
           <FieldError message={errors.email} />
         </div>
-        <div>
-          <Label htmlFor="email-password">{t("account.passwordLabel")}</Label>
-          <PasswordInput
-            id="email-password"
-            name="password"
-            autoComplete="current-password"
-            required
-          />
-          <FieldError message={errors.password} />
-        </div>
+        {needsPassword ? (
+          <div>
+            <Label htmlFor="email-password">{t("account.passwordLabel")}</Label>
+            <PasswordInput
+              id="email-password"
+              name="password"
+              autoComplete="current-password"
+              required
+            />
+            <FieldError message={errors.password} />
+          </div>
+        ) : null}
         {state?.message ? (
           <p
             role={state.ok ? "status" : "alert"}

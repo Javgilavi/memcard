@@ -27,7 +27,7 @@ Priority: **M** = must have for public v1, **S** = should have soon after, **L**
 
 | ID | Requirement | Pri |
 |----|-------------|-----|
-| A1 | Sign up and sign in with email (magic link or password) and with Google / Discord | M |
+| A1 | Sign up and sign in with email (magic link or password), with Steam and with Google / Discord | M |
 | A2 | Public profile: avatar, bio, four Slots, recent saves, counts | M |
 | A3 | Private account option (followers approved manually) | S |
 | A4 | Export all my data as a file; delete my account and data | M |

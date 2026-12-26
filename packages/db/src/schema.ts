@@ -85,7 +85,11 @@ export const authAccounts = pgTable(
     password: text("password"),
     ...timestamps,
   },
-  (t) => [index("auth_accounts_user_idx").on(t.userId)],
+  (t) => [
+    index("auth_accounts_user_idx").on(t.userId),
+    // A Steam account signs in one player.
+    unique("auth_accounts_provider_account").on(t.providerId, t.accountId),
+  ],
 );
 
 export const authVerifications = pgTable(

@@ -7,6 +7,7 @@ import { clearEmailVerification, needsEmailVerification } from "./email-verifica
 import { CoreError } from "./errors.ts";
 import { assertWithinLimit } from "./limits.ts";
 import { clearResetLinks } from "./password-reset.ts";
+import { emailSchema, parse } from "./validation.ts";
 
 /**
  * Changing an account's email address. The address only changes once someone
@@ -21,8 +22,6 @@ const pendingId = (userId: string) => `email-change:${userId}`;
 const HOUR = 60 * 60 * 1000;
 const digest = (secret: string) => createHash("sha256").update(secret).digest("hex");
 
-const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
-
 /**
  * Notes the change and returns what to email to the new address, or null when
  * another account has it: the player is told the same either way, so the form
@@ -34,10 +33,7 @@ export async function requestEmailChange(
   input: string,
   now = new Date(),
 ): Promise<{ email: string; token: string } | null> {
-  const parsed = emailSchema.safeParse(input);
-  if (!parsed.success)
-    throw new CoreError("invalid", "Enter an email address", { email: "Enter an email address" });
-  const email = parsed.data;
+  const { email } = parse(z.object({ email: emailSchema }), { email: input });
   const [user] = await db.select({ email: users.email }).from(users).where(eq(users.id, userId));
   if (user?.email === email)
     throw new CoreError("invalid", "That's already your address", {

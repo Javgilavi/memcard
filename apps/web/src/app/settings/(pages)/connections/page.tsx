@@ -1,4 +1,10 @@
-import { getDiscordChannel, listConnectedAccounts, listConnectedApps } from "@memcard/core";
+import {
+  getDiscordChannel,
+  getSteamSignIn,
+  hasPassword,
+  listConnectedAccounts,
+  listConnectedApps,
+} from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { ConnectedAccounts } from "@/components/profile/connected-accounts";
@@ -14,6 +20,7 @@ import { integrationsAvailable } from "@/lib/integrations";
 import { firstValues } from "@/lib/search-params";
 import { requireViewer } from "@/lib/session";
 import { countViewerToRate } from "@/lib/to-rate";
+import { allowSteamSignInAction, stopSteamSignInAction } from "../../actions";
 import { disconnectAssistantAction } from "../../assistant-actions";
 import {
   bringWishlistAction,
@@ -39,12 +46,14 @@ export default async function ConnectionsPage({
   searchParams: Promise<{ steam?: string }>;
 }) {
   const viewer = await requireViewer("/settings/connections");
-  const [accounts, assistants, toRate, { steam }, discord] = await Promise.all([
+  const [accounts, assistants, toRate, { steam }, discord, now, needsPassword] = await Promise.all([
     listConnectedAccounts(getDb(), viewer.id),
     listConnectedApps(getDb(), viewer.id),
     countViewerToRate(viewer.id),
     searchParams.then(firstValues),
     discordAvailable() ? getDiscordChannel(getDb(), viewer.id) : null,
+    getSteamSignIn(getDb(), viewer.id),
+    hasPassword(getDb(), viewer.id),
   ]);
   return (
     <PageTransition>
@@ -56,6 +65,12 @@ export default async function ConnectionsPage({
             available={integrationsAvailable()}
             steamResult={steam ?? null}
             toRate={toRate}
+            steamSignIn={{
+              now,
+              needsPassword,
+              allow: allowSteamSignInAction,
+              stop: stopSteamSignInAction,
+            }}
             actions={{
               sync: syncAccountAction,
               disconnect: disconnectAccountAction,
