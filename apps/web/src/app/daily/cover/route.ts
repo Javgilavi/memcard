@@ -1,6 +1,6 @@
 import { cachedDailyPuzzle } from "@/lib/catalogue-cache";
 import { dailyAvailable } from "@/lib/daily-availability";
-import { dailySecondsLeft, selectedDailyDay } from "../day";
+import { DAY_FOR_GOOD, playableDay } from "../day";
 
 export const runtime = "nodejs";
 
@@ -9,7 +9,7 @@ export async function GET(request: Request) {
   if (!dailyAvailable()) return new Response(null, { status: 404 });
   const url = new URL(request.url);
   const requested = url.searchParams.get("day") ?? "";
-  if (requested !== selectedDailyDay(requested)) return new Response(null, { status: 404 });
+  if (!playableDay(requested)) return new Response(null, { status: 404 });
   const puzzle = await cachedDailyPuzzle(requested);
   if (puzzle.kind !== "cover" || !puzzle.coverUrl) return new Response(null, { status: 404 });
   if (!/^\/covers\/[a-z0-9-]+\.webp$/.test(puzzle.coverUrl)) {
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
     headers: {
       "Content-Type": "image/webp",
       "Cache-Control": "public, max-age=3600",
-      "Vercel-CDN-Cache-Control": `max-age=${dailySecondsLeft()}`,
+      ...DAY_FOR_GOOD,
     },
   });
 }

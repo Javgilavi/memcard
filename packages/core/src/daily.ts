@@ -7,15 +7,19 @@ import {
   games,
   users,
 } from "@memcard/db/schema";
-import { and, asc, desc, eq, gt, gte, inArray, lt, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, lt, lte, ne, sql } from "drizzle-orm";
 import { coverOpening, draftForDay } from "./daily-content.ts";
-import { CoreError } from "./errors.ts";
+import { CoreError, isCoreError } from "./errors.ts";
+import { dayAfter } from "./release-dates.ts";
 import { notBlocked, type SafetyOptions } from "./safety.ts";
 
 export const MAX_DAILY_GUESSES = 6;
 export type DailyKind = "wordle" | "clues" | "cover" | "audio";
 type Mark = "correct" | "present" | "absent";
 type Challenge = typeof dailyChallenges.$inferSelect;
+
+/** The day of the first puzzle. */
+export const FIRST_DAILY = "2026-10-04";
 
 export function utcDay(date = new Date()) {
   return date.toISOString().slice(0, 10);
@@ -25,6 +29,11 @@ export function isValidDay(day: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
   const date = new Date(`${day}T00:00:00Z`);
   return !Number.isNaN(date.getTime()) && utcDay(date) === day;
+}
+
+/** Whether a day has had its puzzle, or has it now: nobody plays one before its day. */
+export function dailyIsOut(day: string, now = new Date()) {
+  return isValidDay(day) && day >= FIRST_DAILY && day <= utcDay(now);
 }
 
 const NUMERALS = "i ii iii iv v vi vii viii ix x xi xii xiii xiv xv xvi".split(" ");
@@ -165,6 +174,9 @@ type Names = Pick<Challenge, "answer" | "aliases">;
 const accepts = ({ answer, aliases }: Names, guess: string) =>
   [answer, ...aliases].map(normalizeAnswer).includes(normalizeAnswer(guess));
 
+/** Whether someone who has finished got it right: only their last guess can be the answer. */
+const solvedBy = (puzzle: Names, guesses: string[]) => accepts(puzzle, guesses.at(-1) ?? "");
+
 /** "close": it's another game of the same series. */
 export type DailyTry = "hit" | "close" | "miss";
 
@@ -173,7 +185,7 @@ function howClose(puzzle: DailyPuzzle, guess: string): DailyTry {
   return puzzle.series.map(normalizeAnswer).includes(normalizeAnswer(guess)) ? "close" : "miss";
 }
 
-/** How far someone is with a puzzle. */
+/** How far someone is with a puzzle. The points are for solving it on its day. */
 interface Progress {
   guesses: string[];
   finished: boolean;
@@ -223,7 +235,7 @@ function dailyState(puzzle: DailyPuzzle, { guesses, finished, points }: Progress
       how: howClose(puzzle, guess),
     })),
     finished,
-    solved: finished && points > 0,
+    solved: finished && solvedBy(puzzle, guesses),
     points,
     answer: finished ? puzzle.answer : null,
     game: finished ? puzzle.game : null,
@@ -246,26 +258,46 @@ export function playAsVisitor(puzzle: DailyPuzzle, guesses: string[]) {
   );
 }
 
+/** What a puzzle is worth: its points on its day, and nothing after that. */
+const earned = (points: number, day: string, now: Date) => (day < utcDay(now) ? 0 : points);
+
 /**
- * Gives a player the guesses they made today before signing in, unless they've started the puzzle
- * with their account already. Returns whether they got them.
+ * Gives a player the puzzles they played before signing in, unless they've started them with their
+ * account already. Returns how many they got.
  */
-export async function keepVisitorGuesses(db: Db, userId: string, day: string, guesses: string[]) {
-  if (guesses.length === 0) return false;
-  const puzzle = await getDailyPuzzle(db, day);
-  const { points, ...played } = playAsVisitor(puzzle, guesses);
-  const kept = await db
+export async function keepVisitorGuesses(
+  db: Db,
+  userId: string,
+  played: { day: string; guesses: string[] }[],
+  now = new Date(),
+) {
+  const kept = await Promise.all(
+    played.map(async ({ day, guesses }) => {
+      if (guesses.length === 0 || !dailyIsOut(day, now)) return [];
+      try {
+        const state = playAsVisitor(await getDailyPuzzle(db, day), guesses);
+        return {
+          day,
+          userId,
+          guesses: state.guesses.map(({ value }) => value),
+          points: earned(state.points, day, now),
+          completedAt: state.finished ? now : null,
+        };
+      } catch (error) {
+        // Not something our page would have kept.
+        if (isCoreError(error)) return [];
+        throw error;
+      }
+    }),
+  );
+  const rows = kept.flat();
+  if (rows.length === 0) return 0;
+  const given = await db
     .insert(dailyProgress)
-    .values({
-      day,
-      userId,
-      guesses: played.guesses.map(({ value }) => value),
-      points,
-      completedAt: played.finished ? new Date() : null,
-    })
+    .values(rows)
     .onConflictDoNothing()
     .returning({ day: dailyProgress.day });
-  return kept.length > 0;
+  return given.length;
 }
 
 /** Whether the user has finished the day's puzzle (solved it or used every try). */
@@ -278,7 +310,7 @@ export async function finishedDaily(db: DbOrTx, userId: string, day: string) {
 }
 
 export interface DailyRecord {
-  /** Puzzles played to the end, on `day` or before it, and how many of them were solved. */
+  /** Puzzles played to the end on their own day, up to `day`, and how many of them were solved. */
   played: number;
   solved: number;
   /** Days in a row, up to `day` or, while there's still time to play, the day before. */
@@ -289,7 +321,10 @@ export interface DailyRecord {
   finished: boolean;
 }
 
-/** How a player has been doing. A day counts once its puzzle is finished, solved or not. */
+/**
+ * How a player has been doing, day by day. One counts once its puzzle is finished, solved or not,
+ * if that was on its day: the ones played later are for the fun of it.
+ */
 export async function getDailyRecord(
   db: DbOrTx,
   userId: string,
@@ -309,7 +344,7 @@ export async function getDailyRecord(
         from ${dailyProgress}
        where ${and(
          eq(dailyProgress.userId, userId),
-         sql`${dailyProgress.completedAt} is not null`,
+         sql`${dailyProgress.completedAt} < (${dailyProgress.day} + 1)::timestamp at time zone 'UTC'`,
          sql`${dailyProgress.day} <= ${day}::date`,
        )}
     ), runs as (
@@ -340,7 +375,14 @@ export async function getDailyState(db: DbOrTx, userId: string, day: string) {
   return dailyState(puzzle, { guesses, points, finished: !!completedAt });
 }
 
-export async function submitDailyGuess(db: Db, userId: string, day: string, rawGuess: string) {
+/** Saves a guess. A puzzle finished after its day gives no points. */
+export async function submitDailyGuess(
+  db: Db,
+  userId: string,
+  day: string,
+  rawGuess: string,
+  now = new Date(),
+) {
   const challenge = await ensureDailyChallenge(db, day);
   return db.transaction(async (tx) => {
     await tx.insert(dailyProgress).values({ day, userId }).onConflictDoNothing();
@@ -359,9 +401,9 @@ export async function submitDailyGuess(db: Db, userId: string, day: string, rawG
       .update(dailyProgress)
       .set({
         guesses,
-        points,
-        completedAt: finished ? new Date() : null,
-        updatedAt: new Date(),
+        points: earned(points, day, now),
+        completedAt: finished ? now : null,
+        updatedAt: now,
       })
       .where(and(eq(dailyProgress.day, day), eq(dailyProgress.userId, userId)));
     return { solved: points > 0, finished };
@@ -372,6 +414,62 @@ function nextMonth(day: string) {
   const year = Number(day.slice(0, 4));
   const month = Number(day.slice(5, 7));
   return new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
+}
+
+export interface DailyInCalendar {
+  day: string;
+  asks: ReturnType<typeof dailyAsks>;
+}
+
+/** Every puzzle there has been, today's first, and what each asks for. */
+export async function listDailies(db: DbOrTx, now = new Date()): Promise<DailyInCalendar[]> {
+  const today = utcDay(now);
+  // What was asked is what's stored; the days nobody has opened yet are still to be drawn.
+  const asked = await db
+    .select({
+      day: dailyChallenges.day,
+      kind: dailyChallenges.kind,
+      subject: dailyChallenges.subject,
+    })
+    .from(dailyChallenges)
+    .where(and(gte(dailyChallenges.day, FIRST_DAILY), lte(dailyChallenges.day, today)));
+  const stored = new Map(
+    asked.map(({ day, kind, subject }) => [day, kind === "cover" ? kind : subject] as const),
+  );
+  const days: DailyInCalendar[] = [];
+  for (let day = today; day >= FIRST_DAILY; day = dayAfter(day, -1)) {
+    days.push({ day, asks: stored.get(day) ?? dailyAsks(day) });
+  }
+  return days;
+}
+
+/** How someone did with a day's puzzle. */
+export interface DailyResult {
+  day: string;
+  tries: number;
+  /** Null: they've started it, and it isn't over. */
+  solved: boolean | null;
+}
+
+/** Every puzzle a player has started, whenever they played it. */
+export async function listDailyResults(db: DbOrTx, userId: string): Promise<DailyResult[]> {
+  const rows = await db
+    .select({
+      day: dailyProgress.day,
+      guesses: dailyProgress.guesses,
+      completedAt: dailyProgress.completedAt,
+      answer: dailyChallenges.answer,
+      aliases: dailyChallenges.aliases,
+    })
+    .from(dailyProgress)
+    .innerJoin(dailyChallenges, eq(dailyChallenges.day, dailyProgress.day))
+    .where(eq(dailyProgress.userId, userId))
+    .orderBy(desc(dailyProgress.day));
+  return rows.map(({ day, guesses, completedAt, ...names }) => ({
+    day,
+    tries: guesses.length,
+    solved: completedAt ? solvedBy(names, guesses) : null,
+  }));
 }
 
 /** Monthly totals; the personal board includes the viewer and people they follow. */
@@ -448,7 +546,7 @@ export type DailyPatternRow = Mark[] | DailyTry;
  * how many tries they used and, once the viewer has finished too, the pattern of each try
  * (Wordle colours without the letters, or how close each try was), like a shared Wordle grid.
  */
-export async function dailyFriendsToday(
+export async function listDailyFriends(
   db: DbOrTx,
   viewerId: string,
   day: string,
@@ -480,14 +578,17 @@ export async function dailyFriendsToday(
     .orderBy(desc(dailyProgress.points), asc(users.handle))
     .limit(50);
   if (rows.length === 0) return [];
-  const puzzle = (await finishedDaily(db, viewerId, day)) ? await getDailyPuzzle(db, day) : null;
+  const [puzzle, finished] = await Promise.all([
+    getDailyPuzzle(db, day),
+    finishedDaily(db, viewerId, day),
+  ]);
   return rows.map(({ guesses, points, completedAt, ...person }) => ({
     ...person,
     tries: guesses.length,
     finished: !!completedAt,
-    solved: !!completedAt && points > 0,
+    solved: !!completedAt && solvedBy(puzzle, guesses),
     points,
-    pattern: puzzle
+    pattern: finished
       ? guesses.map(
           (guess): DailyPatternRow =>
             puzzle.kind === "wordle" ? wordleMarks(puzzle.answer, guess) : howClose(puzzle, guess),

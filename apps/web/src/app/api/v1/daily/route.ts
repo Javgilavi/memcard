@@ -1,17 +1,16 @@
-import { isCoreError, playAsVisitor } from "@memcard/core";
-import type { NextRequest } from "next/server";
-import { dailySecondsLeft, selectedDailyDay } from "@/app/daily/day";
+import { playAsVisitor, utcDay } from "@memcard/core";
+import { dailySecondsLeft } from "@/app/daily/day";
 import { cachedDailyPuzzle } from "@/lib/catalogue-cache";
 import { dailyAvailable } from "@/lib/daily-availability";
 import { t } from "@/lib/i18n";
+import { play, readBody, refuse } from "./play";
 
-const refuse = (error: string, status: number) => Response.json({ error }, { status });
+export const dynamic = "force-dynamic";
 
 /** GET /api/v1/daily: today's puzzle before any guess, the same for everyone until midnight UTC. */
-export async function GET(request: NextRequest) {
+export async function GET() {
   if (!dailyAvailable()) return refuse("Not found", 404);
-  const day = selectedDailyDay(request.nextUrl.searchParams.get("date") ?? undefined);
-  return Response.json(playAsVisitor(await cachedDailyPuzzle(day), []), {
+  return Response.json(playAsVisitor(await cachedDailyPuzzle(utcDay()), []), {
     headers: {
       "Cache-Control": "public, max-age=0, must-revalidate",
       "Vercel-CDN-Cache-Control": `max-age=${dailySecondsLeft()}`,
@@ -19,28 +18,9 @@ export async function GET(request: NextRequest) {
   });
 }
 
-/**
- * POST /api/v1/daily with { day, guesses }: what those guesses show, for someone without an
- * account. They stay in the browser; nothing is saved here.
- */
+/** POST /api/v1/daily with { day, guesses }: what those guesses show, while it's still that day. */
 export async function POST(request: Request) {
   if (!dailyAvailable()) return refuse("Not found", 404);
-  const { day, guesses } = await request
-    .json()
-    .then((body) => Object(body) as { day?: unknown; guesses?: unknown })
-    .catch(() => ({ day: undefined, guesses: undefined }));
-  if (
-    typeof day !== "string" ||
-    !Array.isArray(guesses) ||
-    !guesses.every((guess) => typeof guess === "string")
-  ) {
-    return refuse('Send { "day": "YYYY-MM-DD", "guesses": ["…"] }', 400);
-  }
-  if (day !== selectedDailyDay(day)) return refuse(t("daily.over"), 409);
-  try {
-    return Response.json(playAsVisitor(await cachedDailyPuzzle(day), guesses));
-  } catch (error) {
-    if (isCoreError(error)) return refuse(error.message, 422);
-    throw error;
-  }
+  const { day, guesses } = await readBody(request);
+  return day === utcDay() ? play(day, guesses) : refuse(t("daily.over"), 409);
 }

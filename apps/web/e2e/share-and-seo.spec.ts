@@ -38,6 +38,7 @@ test("search engines get robots.txt, a sitemap index and its parts", async ({ re
   const main = await (await request.get("/sitemap-0.xml")).text();
   expect(main).toContain("<urlset");
   expect(main).toMatch(/<loc>http[^<]+\/games<\/loc>/);
+  expect(main).toContain("/daily/past</loc>");
   expect(await (await request.get("/sitemap-1.xml")).text()).toContain("/games/hades</loc>");
   const lists = await (await request.get("/sitemap-2.xml")).text();
   expect(lists).toContain("/games-like/hades</loc>");

@@ -2,7 +2,12 @@ import { expect, type Page, test } from "@playwright/test";
 import { dailyAnswer, playedDaily } from "./database";
 import { audit, signUp, uniqueHandle } from "./helpers";
 
-const today = () => new Date().toISOString().slice(0, 10);
+const daysAgo = (days: number) =>
+  new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+const today = () => daysAgo(0);
+/** "25 December", as the calendar of past puzzles calls it. */
+const inWords = (day: string) =>
+  new Date(day).toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "long" });
 const copied = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
 
 const isWord = (page: Page) =>
@@ -119,9 +124,6 @@ test("whoever opens a challenge sees what there is to beat, and in the end who w
     permissions: ["clipboard-read", "clipboard-write"],
   });
   const page = await context.newPage();
-  // One that comes late.
-  await page.goto("/daily#ana-2-2026-01-01");
-  await expect(page.getByText("@ana sent you an earlier puzzle. Here's today's.")).toBeVisible();
   await page.goto(`/daily#ana-3-${today()}`);
   await expect(page.getByText("@ana solved it in 3 tries. Can you beat that?")).toBeVisible();
   await audit(page);
@@ -145,6 +147,118 @@ test("whoever opens a challenge sees what there is to beat, and in the end who w
   await friend.goto(`/daily#ana-9-${today()}`);
   await expect(friend.getByLabel("Your guess")).toBeVisible();
   await expect(friend.getByText(/solved it|sent you/)).toHaveCount(0);
+});
+
+test("a challenge that's opened days later still has its puzzle", async ({ browser }) => {
+  const context = await browser.newContext({
+    permissions: ["clipboard-read", "clipboard-write"],
+  });
+  const page = await context.newPage();
+  const day = daysAgo(2);
+  await page.goto(`/daily#ana-2-${day}`);
+  await expect(page.getByText("@ana sent you an earlier puzzle. This is today's.")).toBeVisible();
+  await audit(page);
+  await page.getByRole("link", { name: "Play that one" }).click();
+  await expect(page).toHaveURL(`/daily/${day}#ana-2-${day}`);
+  await expect(page.getByText("@ana solved it in 2 tries. Can you beat that?")).toBeVisible();
+  await guess(page, await dailyAnswer(day));
+  await expect(page.getByText("@ana needed one more try. You win!")).toBeVisible();
+
+  // And it can go on to someone else.
+  await page.getByRole("button", { name: "Challenge a friend" }).click();
+  await expect
+    .poll(() => copied(page))
+    .toMatch(
+      new RegExp(
+        `I solved memcard's puzzle of ${inWords(day)} \\d+ at the first try\\. Can you\\?\\n.*/daily/${day}#1-${day}$`,
+      ),
+    );
+});
+
+test("anyone can play the puzzles they missed, and those come with them too", async ({
+  browser,
+}) => {
+  const page = await (await browser.newContext()).newPage();
+  const main = page.getByRole("main");
+  const day = daysAgo(1);
+  await page.goto("/daily");
+  await main.getByRole("link", { name: "All past puzzles" }).click();
+  await expect(page).toHaveURL("/daily/past");
+  await expect(main.getByRole("link", { name: /^4 October, Clues$/ })).toBeVisible();
+  await expect(main.getByText(/ of \d+ played$/)).toHaveCount(0);
+  await audit(page);
+
+  await main.getByRole("link", { name: new RegExp(`^${inWords(day)}, \\w+$`) }).click();
+  await expect(page).toHaveURL(`/daily/${day}`);
+  await guess(page);
+  await expect(page.getByText("1 of 6 attempts used")).toBeVisible();
+  await page.goBack();
+  const cell = main.getByRole("link", { name: new RegExp(`^${inWords(day)}, `) });
+  await expect(cell).toHaveAccessibleName(/: started$/);
+  await cell.click();
+  await guess(page, await dailyAnswer(day));
+  await expect(page.getByText("Solved in 2 tries!")).toBeVisible();
+  await audit(page);
+  // One leads to the next.
+  await main.getByRole("link", { name: `Play the one of ${inWords(daysAgo(2))}` }).click();
+  await expect(page).toHaveURL(`/daily/${daysAgo(2)}`);
+  await expect(page.getByText("0 of 6 attempts used")).toBeVisible();
+  await main.getByRole("link", { name: "← Past puzzles" }).click();
+  await expect(cell).toHaveAccessibleName(/: solved in 2 tries$/);
+  await expect(main.getByText(/^1 of \d+ played$/)).toHaveCount(2);
+  await audit(page);
+
+  await signUp(page, "missed");
+  await page.goto("/daily/past");
+  await expect(page.getByText("Your guesses came with you")).toBeVisible();
+  await expect(cell).toHaveAccessibleName(/: solved in 2 tries$/);
+  expect(await page.evaluate(() => localStorage.getItem("memcard:daily"))).toBeNull();
+  // It wasn't played on its day: there's nothing to record yet.
+  await page.goto("/daily");
+  await expect(page.getByLabel("Your guess")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Your record" })).toHaveCount(0);
+});
+
+test("past puzzles are for fun: no points, and no days in a row", async ({ page }) => {
+  const main = page.getByRole("main");
+  const handle = await signUp(page, "late");
+  await playedDaily(handle, [1, 3]);
+  await page.goto("/daily/past");
+  await expect(main.getByText(/^2 of \d+ played$/).first()).toBeVisible();
+  await main.getByRole("link", { name: new RegExp(`^${inWords(daysAgo(1))}, `) }).click();
+  await expect(page.getByText("You solved it on its day, for 60 points.")).toBeVisible();
+  await page.goBack();
+  // It offers the latest that's left. Today's, which isn't one of the past, has its own page.
+  await main.getByRole("link", { name: `Play the one of ${inWords(daysAgo(2))}` }).click();
+  await expect(page).toHaveURL(`/daily/${daysAgo(2)}`);
+  await guess(page, await dailyAnswer(daysAgo(2)));
+  await expect(page.getByText("Solved at the first try!")).toBeVisible();
+  await expect(page.getByText(/You earned/)).toHaveCount(0);
+  await expect(main.getByRole("link", { name: /^Play the one of/ })).toHaveAccessibleName(
+    `Play the one of ${inWords(daysAgo(4))}`,
+  );
+  await audit(page);
+  await page.goto("/daily");
+  const record = page.getByRole("region", { name: "Your record" });
+  await expect(record.getByRole("definition")).toHaveText(["2", "2", "1", "1"]);
+  await page.goto("/daily/past");
+  await expect(main.getByText(/^3 of \d+ played$/).first()).toBeVisible();
+});
+
+test("every day has an address, but nobody plays tomorrow's", async ({ page }) => {
+  const tomorrow = daysAgo(-1);
+  for (const day of ["2026-10-03", "2026-13-01", "yesterday"])
+    expect((await page.goto(`/daily/${day}`))?.status(), day).toBe(404);
+  await page.goto(`/daily/${today()}`);
+  await expect(page.getByLabel("Your guess")).toBeVisible();
+  await page.goto(`/daily/${tomorrow}`);
+  await expect(page.getByText("This puzzle isn't out yet.")).toBeVisible();
+  await audit(page);
+
+  await signUp(page, "future");
+  await page.goto(`/daily/${today()}`);
+  await expect(page).toHaveURL("/daily");
+  expect((await page.goto(`/daily/${tomorrow}`))?.status()).toBe(404);
 });
 
 test("a cover opens where the server says, and a game of the same series is a hint", async ({
@@ -210,6 +324,10 @@ test("a guess that doesn't get there isn't lost, and a puzzle that ended leads t
   );
   await page.getByRole("button", { name: "Guess", exact: true }).click();
   await expect(page.getByText("This puzzle is over: there's a new one.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Finish this one" })).toHaveAttribute(
+    "href",
+    `/daily/${today()}`,
+  );
   await page.getByRole("button", { name: "Play the new puzzle" }).click();
   await expect(page.getByLabel("Your guess")).toHaveValue("");
 

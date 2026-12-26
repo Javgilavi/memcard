@@ -14,6 +14,7 @@ for (const path of [
   "/series/dark-souls",
   "/shelves",
   "/community",
+  "/daily/past",
 ]) {
   test(`${path} asks the server for one page, not for every link on it`, async ({ page }) => {
     const prefetches: string[] = [];

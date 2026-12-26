@@ -12,12 +12,23 @@ the browser asks `GET /api/v1/daily` for the one of the day, which the CDN keeps
 midnight UTC. Their guesses stay in the browser (`components/daily/kept-guesses.ts`).
 `POST /api/v1/daily` works out what they show from the start each time and saves nothing
 (`playAsVisitor`). When the visitor signs up or signs in, `/daily` gives those guesses to
-the account, unless it has started the puzzle by itself (`keepVisitorGuesses`).
+the account, except for the puzzles it has started by itself (`keepVisitorGuesses`).
+
+## Past puzzles
+
+`/daily/past` is a calendar of every puzzle since the first one (`FIRST_DAILY`), and `/daily/<day>`
+plays one of them. They're for fun: they give no points and don't count for the days in a row
+(`submitDailyGuess` compares the day with the clock, `getDailyRecord` with when each was finished).
+
+A visitor's page of a day is the same copy whenever it's made, so it never says whether the
+puzzle is out: the browser asks `/api/v1/daily/<day>`, which refuses days to come. The page
+of a day mustn't redirect or be missing for a visitor either, because the CDN keeps that too.
 
 ## Challenges
 
 A shared link ends in how its sender did: `/daily#2-2026-12-26` (two tries; `x` is none), and
-`/daily#ana-2-2026-12-26` when they pressed "Challenge a friend", which signs it. What comes
+`/daily#ana-2-2026-12-26` when they pressed "Challenge a friend", which signs it. Whoever opens it
+on another day is offered that day's puzzle at its own address. What comes
 after the # stays in the browser (`components/daily/challenge.tsx`), so there's nothing to
 store and the page is still one copy for everyone. Anyone can write such a link by hand:
 it only ever shows a handle and a number.
@@ -32,11 +43,9 @@ days without playing: then it waits until they're back.
 ## Local testing
 
 After updating this branch, run `pnpm db:migrate && pnpm db:migrate:test` once, then
-`pnpm dev`. Open `/daily`. The local development server alone accepts
-`?date=YYYY-MM-DD`; signed in, Previous day, Next day and Today links are shown on the page.
-For example, 2026-10-04 is written clues, 2026-10-05 is a cover, and 2026-10-06 is
-a five-letter word. Each date has its own saved attempts, so changing the test date
-does not erase progress. Production ignores the date parameter.
+`pnpm dev`. Open `/daily`, or any day at `/daily/YYYY-MM-DD`: the local development server
+alone also plays the ones to come. For example, 2026-10-04 is written clues, 2026-10-05 is a
+cover, and 2026-10-06 is a five-letter word. Each day has its own saved attempts.
 Use **Reset my test progress** to clear your own local daily attempts and points
 across all dates; the shared puzzles and other users' results remain in place.
 The reset control and server action are disabled outside development.
@@ -74,7 +83,8 @@ including the viewer and accounts they follow. The global board shows five users
 
 A wrong guess that's another game of the same series says so, and counts as a try like any
 other. A day counts for the days in a row once its puzzle is finished, solved or not
-(`getDailyRecord`); the row is alive until the end of the day after its last one.
+(`getDailyRecord`); the row is alive until the end of the day after its last one. Points and days
+in a row are only for the puzzle of the day: the ones from before give neither.
 
 Vercel previews share the production database and do not run migrations. Daily
 routes and navigation are disabled when `VERCEL_ENV=preview`; test database changes

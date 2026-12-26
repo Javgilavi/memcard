@@ -283,23 +283,23 @@ export async function followPeople(handle: string, count = 6) {
 }
 
 /** What solves today's puzzle. */
-export async function dailyAnswer() {
+export async function dailyAnswer(day = utcDay()) {
   let answer = "";
   await withLocalDb(async (db) => {
-    ({ answer } = await getDailyPuzzle(db, utcDay()));
+    ({ answer } = await getDailyPuzzle(db, day));
   });
   return answer;
 }
 
-/** A player solved the daily puzzle at the first try, that many days ago each time. */
+/** A player solved the daily puzzle at the first try, on its day, that many days ago each time. */
 export async function playedDaily(handle: string, daysAgo: number[]) {
   await withLocalDb(async (db) => {
     const [user] = await db.select().from(users).where(eq(users.handle, handle));
     if (!user) throw new Error(`No player ${handle}`);
     for (const days of daysAgo) {
-      const day = utcDay(new Date(Date.now() - days * 86_400_000));
-      const { answer } = await getDailyPuzzle(db, day);
-      await submitDailyGuess(db, user.id, day, answer);
+      const then = new Date(Date.now() - days * 86_400_000);
+      const { day, answer } = await getDailyPuzzle(db, utcDay(then));
+      await submitDailyGuess(db, user.id, day, answer, then);
     }
   });
 }

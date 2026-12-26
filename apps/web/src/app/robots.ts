@@ -38,6 +38,8 @@ const NOT_FOR_CRAWLING = [
   "/shelves?",
   "/community?",
   "/u/*?",
+  // A past puzzle's page: the browser asks for the puzzle, so there's nothing to read in it.
+  "/daily/20",
   // How a player's taste compares with the reader's, and what they could play together.
   "/u/*/compare",
   "/together",

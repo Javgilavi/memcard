@@ -74,6 +74,7 @@ for (const [path, words, games] of [
   ["/shelves", "Shelves"],
   ["/community", "Community"],
   ["/daily", "Daily games"],
+  ["/daily/past", "Past puzzles"],
   ["/search?q=zelda", "Zelda", 5],
   ["/sign-in", "Sign in"],
   ["/changelog", "What"],

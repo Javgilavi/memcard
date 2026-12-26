@@ -66,7 +66,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ par
       { url: absoluteUrl("/releases") },
       ...months.map(({ month }) => ({ url: absoluteUrl(monthPath(month)) })),
       ...(socialAvailable() ? [{ url: absoluteUrl("/shelves") }] : []),
-      ...(dailyAvailable() ? [{ url: absoluteUrl("/daily") }] : []),
+      ...(dailyAvailable()
+        ? [{ url: absoluteUrl("/daily") }, { url: absoluteUrl("/daily/past") }]
+        : []),
       { url: absoluteUrl("/changelog"), lastModified: changelogUpdated() },
       { url: absoluteUrl("/roadmap") },
       { url: absoluteUrl("/install") },

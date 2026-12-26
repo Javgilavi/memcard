@@ -9,6 +9,7 @@ import {
   getWikidataId,
   type KnownGame,
   listBrowseFilters,
+  listDailies,
   listGamesLike,
   listKnownGames,
   listMostAwaited,
@@ -165,6 +166,13 @@ export function browsePage(input: BrowseInput) {
 export const cachedDailyPuzzle = shared(
   (day: string) => getDailyPuzzle(getDb(), day),
   "daily-puzzle-2",
+  2 * 86_400,
+);
+
+/** Every puzzle there has been until a day, for the calendar: it's the same until the next one. */
+export const cachedDailies = shared(
+  (day: string) => listDailies(getDb(), new Date(day)),
+  "daily-calendar",
   2 * 86_400,
 );
 

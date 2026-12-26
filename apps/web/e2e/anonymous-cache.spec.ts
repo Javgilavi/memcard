@@ -23,6 +23,8 @@ const SHARED = {
   "/guidelines": "fixed-pages",
   "/privacy": "fixed-pages",
   "/daily": "fixed-pages",
+  "/daily/past": "fixed-pages",
+  "/daily/2026-12-01": "fixed-pages",
   "/install": "fixed-pages",
 };
 
@@ -71,9 +73,17 @@ test("the page of the daily puzzle outlasts the puzzle, which is kept until its 
   const left = 86_400 - (Math.floor(Date.now() / 1000) % 86_400);
   expect(kept).toBeGreaterThan(0);
   expect(kept).toBeLessThanOrEqual(left + 60);
-  const page = await (await request.get("/daily")).text();
-  expect(page).toContain("Getting the puzzle of the day");
-  expect(page).not.toContain("attempts used");
+  // The page of a day is made before it, on it or after: it looks the same.
+  for (const path of ["/daily", "/daily/2026-12-01", "/daily/2040-01-01"]) {
+    const page = await (await request.get(path)).text();
+    expect(page, path).toContain("Getting the puzzle");
+    expect(page, path).not.toMatch(/attempts used|isn't out yet/);
+  }
+  const over = await request.get("/api/v1/daily/2026-12-01");
+  expect(over.headers()["vercel-cdn-cache-control"]).toMatch(/^max-age=\d{7}$/);
+  const toCome = await request.get("/api/v1/daily/2040-01-01");
+  expect(toCome.status()).toBe(404);
+  expect(toCome.headers()["vercel-cdn-cache-control"]).toBeUndefined();
 });
 
 test("every copy is filed under an address only visitors get", async () => {
