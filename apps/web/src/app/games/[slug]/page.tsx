@@ -54,7 +54,7 @@ import { ShareButton } from "@/components/ui/share-button";
 import { SignInLink } from "@/components/ui/sign-in-link";
 import { PageTransition } from "@/components/ui/transitions";
 import { monthPath } from "@/lib/calendar";
-import { similarGames } from "@/lib/catalogue-cache";
+import { isWellKnown, similarGames } from "@/lib/catalogue-cache";
 import { communityAvailable } from "@/lib/community-availability";
 import { formatDate, formatRelease, formatYear, todayIso } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
@@ -99,19 +99,19 @@ const orNone = (games: Promise<GameSummary[]>) =>
 
 /** The rest of its closest series, then games like it that aren't in that row. */
 async function MoreGames({
-  gameId,
+  game,
   series,
   editions,
   viewerId,
 }: {
-  gameId: string;
+  game: { id: string; slug: string; title: string };
   series: SeriesBrief | undefined;
   /** Its own editions, already on the page. */
   editions: { id: string }[];
   viewerId: string | undefined;
 }) {
   const db = getDb();
-  const found = series ? await orNone(listRestOfSeries(db, series.id, gameId)) : [];
+  const found = series ? await orNone(listRestOfSeries(db, series.id, game.id)) : [];
   const rest = found.filter(({ id }) => !editions.some((edition) => edition.id === id));
   const ids = rest.map((game) => game.id);
   const played = viewerId ? await listPlayedAmong(db, viewerId, ids) : undefined;
@@ -122,16 +122,25 @@ async function MoreGames({
       ) : null}
       {/* Finding these takes longer. */}
       <Suspense>
-        <SimilarGames gameId={gameId} without={ids} />
+        <SimilarGames game={game} without={ids} />
       </Suspense>
     </>
   );
 }
 
-async function SimilarGames({ gameId, without }: { gameId: string; without: string[] }) {
-  const similar = await orNone(similarGames(gameId, without));
+async function SimilarGames({
+  game,
+  without,
+}: {
+  game: { id: string; slug: string; title: string };
+  without: string[];
+}) {
+  const similar = await orNone(similarGames(game.id, without));
+  const all = (await isWellKnown(game.id).catch(() => false))
+    ? `/games-like/${game.slug}`
+    : undefined;
   return similar.length > 0 ? (
-    <GameRow title={t("game.similar")}>
+    <GameRow title={t("game.similar", { title: game.title })} href={all}>
       {similar.map((g) => (
         <li key={g.id} className="snap-start">
           <GameCard game={g} />
@@ -621,12 +630,7 @@ export default async function GamePage({ params }: Props) {
         ) : null}
 
         <Suspense>
-          <MoreGames
-            gameId={game.id}
-            series={series[0]}
-            editions={game.related}
-            viewerId={viewer?.id}
-          />
+          <MoreGames game={game} series={series[0]} editions={game.related} viewerId={viewer?.id} />
         </Suspense>
       </article>
     </PageTransition>

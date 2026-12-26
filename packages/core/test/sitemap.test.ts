@@ -1,3 +1,4 @@
+import { gameSeries, series } from "@memcard/db/schema";
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
@@ -5,9 +6,11 @@ import {
   createList,
   deleteSave,
   listSitemapGames,
+  listSitemapGamesLike,
   listSitemapLists,
   listSitemapProfiles,
   listSitemapReviews,
+  listSitemapSeries,
   logSave,
   SITEMAP_KNOWN_GAMES,
 } from "../src/index.ts";
@@ -33,6 +36,29 @@ describe("sitemap", () => {
     expect(await slugs(1)).toEqual([known.slug]);
     // One sitemap file may hold 50,000 addresses.
     expect(SITEMAP_KNOWN_GAMES).toBeLessThan(50_000);
+  });
+
+  it("lists the series and the lists of games like another that people look for", async () => {
+    const make = async (slug: string, popularities: number[]) => {
+      const [made] = await db.insert(series).values({ slug, name: slug }).returning();
+      for (const popularity of popularities) {
+        const game = await insertGame(db, { slug: `${slug}-${popularity}`, popularity });
+        await db.insert(gameSeries).values({ seriesId: made!.id, gameId: game.id });
+      }
+    };
+    await make("quiet", [10, 12, 11]);
+    await make("famous", [5, 95, 0]);
+    // Two games are in order as they are.
+    await make("short", [99, 98]);
+    expect(await listSitemapSeries(db)).toEqual([{ slug: "famous" }, { slug: "quiet" }]);
+    expect(await listSitemapSeries(db, 1)).toEqual([{ slug: "famous" }]);
+
+    await insertGame(db, { title: "No art", coverUrl: null, popularity: 99 });
+    expect(await listSitemapGamesLike(db, 3)).toEqual([
+      { slug: "short-99" },
+      { slug: "short-98" },
+      { slug: "famous-95" },
+    ]);
   });
 
   it("lists people who saved something, and saves with a written review", async () => {

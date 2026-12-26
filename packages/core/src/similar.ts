@@ -3,7 +3,7 @@ import { games, type tagCategory } from "@memcard/db/schema";
 import { inArray, type SQL, sql } from "drizzle-orm";
 import { listed } from "./browse.ts";
 import { toCome } from "./calendar.ts";
-import { family, type GameSummary, getGamesInOrder, hasCover } from "./games.ts";
+import { family, type GameSummary, getGamesInOrder, hasCover, summaryColumns } from "./games.ts";
 
 /**
  * How alike two games are, from the labels and genres they carry. Each weighs as much as it says
@@ -175,6 +175,55 @@ export function compareWith(known: KnownGame[]): FindAlike {
 
 /** `compareWith` the best-known games there are now, for callers that didn't keep them. */
 export const readyToCompare = async (db: DbOrTx) => compareWith(await listKnownGames(db));
+
+/** A game like another, and why. */
+export interface GameLike extends GameSummary {
+  summary: string | null;
+  /** The labels and genres both carry, as in `Likeness`: first the ones that say most about them. */
+  shared: string[];
+  /** The same people made both. */
+  sameDeveloper: boolean;
+}
+
+/** What two games have in common, what says most about them first. */
+const inCommon = (one: Likeness, other: Likeness) =>
+  one.traits
+    .filter((trait) => other.traits.includes(trait))
+    .sort((a, b) => worth(b) - worth(a) || a.localeCompare(b));
+
+/**
+ * The games most like one of the best known, best match first, and what they share with it: a page
+ * of its own. Null for a game that isn't among them. `without` some, say the rest of its series.
+ */
+export async function listGamesLike(
+  db: DbOrTx,
+  gameId: string,
+  {
+    known,
+    findAlike,
+    without = [],
+    limit = 24,
+  }: { known: KnownGame[]; findAlike: FindAlike; without?: string[]; limit?: number },
+): Promise<GameLike[] | null> {
+  const byId = new Map(known.map((game) => [game.id, game]));
+  const game = byId.get(gameId);
+  if (!game) return null;
+  const ids = findAlike(game)
+    .map(({ id }) => id)
+    .filter((id) => !without.includes(id))
+    .slice(0, limit);
+  const found = await db
+    .select({ ...summaryColumns, summary: games.summary })
+    .from(games)
+    .where(inArray(games.id, ids));
+  return ids.flatMap((id) => {
+    const card = found.find((row) => row.id === id);
+    const other = byId.get(id);
+    if (!card || !other) return [];
+    const sameDeveloper = other.developers.some((maker) => game.developers.includes(maker));
+    return [{ ...card, shared: inCommon(game, other), sameDeveloper }];
+  });
+}
 
 /** The games most like this one, best match first, as cards. `without` some, say those shown already. */
 export async function listSimilarGames(

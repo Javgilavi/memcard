@@ -18,7 +18,7 @@
       }
     },
     {
-      "src": "/(?:(?:games|releases|series|studios|search|api)(?:/.*)?|(?:.*/)?opengraph-image.*)",
+      "src": "/(?:(?:games|games-like|releases|series|studios|search|api)(?:/.*)?|(?:.*/)?opengraph-image.*)",
       "has": [
         {
           "type": "header",

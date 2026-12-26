@@ -36,6 +36,7 @@ const VISITOR_PAGES = [
   // Nothing players wrote in these: they only change with the catalogue.
   { source: "/series/:slug([^/.]+)", fresh: DAY, stale: DAY, tags: "series" },
   { source: "/studios/:slug([^/.]+)", fresh: DAY, stale: DAY, tags: "studios" },
+  { source: "/games-like/:slug([^/.]+)", fresh: DAY, stale: 7 * DAY, tags: "games-like" },
   { source: "/releases", fresh: 6 * HOUR, stale: DAY, tags: "releases" },
   { source: "/releases/:month(\\d{4}-\\d{2})", fresh: DAY, stale: DAY, tags: "releases" },
   { source: "/shelves", fresh: 6 * HOUR, stale: DAY, tags: "shelves" },

@@ -13,6 +13,7 @@ const SHARED = {
   "/releases/2020-09": "releases",
   "/series/dark-souls": "series",
   "/studios/fromsoftware": "studios",
+  "/games-like/hades": "games-like",
   "/shelves": "shelves",
   "/community": "community",
   "/sign-in": "fixed-pages",

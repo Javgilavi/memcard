@@ -26,7 +26,7 @@ test("game pages link to the exact Steam page and search other stores", async ({
     "href",
     /q=Hades/,
   );
-  await expect(page.getByRole("heading", { name: "You might also like" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Games like Hades" })).toBeVisible();
 });
 
 test("a game's facts come before what people wrote about it, beside it on a wide screen", async ({

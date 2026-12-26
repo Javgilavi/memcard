@@ -34,6 +34,20 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-26-games-like",
+    date: "2026-12-26",
+    title: "What to play after a game you loved",
+    lines: [
+      "Every well-known game now has a page with the 24 games most like it, what each has in common with it and what it's about.",
+      "Put the ones you like on your wishlist right there. The ones you've played are marked.",
+      "Find it at the end of a game's page, under “Games like…”.",
+    ],
+    links: [
+      { label: "Games like Hades", href: "/games-like/hades" },
+      { label: "Games like Stardew Valley", href: "/games-like/stardew-valley" },
+    ],
+  },
+  {
     id: "2026-12-26-daily-reminder",
     date: "2026-12-26",
     title: "A nudge for the daily puzzle",

@@ -20,6 +20,7 @@ import {
   gamesFriendsLove,
   getLikeness,
   hideSuggestion,
+  listGamesLike,
   listKnownGames,
   listSimilarGames,
   listTaste,
@@ -117,6 +118,37 @@ describe("similar games", () => {
       "Same look",
     ]);
     expect(similar[0]!.match).toBeGreaterThan(2 * similar[1]!.match);
+  });
+
+  it("lists the ones like a well-known game with what they share, the most telling first", async () => {
+    const spire = await game("Spire", "deckbuilder roguelike fantasy 2d single-player genre:indie");
+    const same = await game("Same kind", "deckbuilder roguelike fantasy 3d", {
+      summary: "Cards, again.",
+    });
+    const look = await game("Same look", "2d single-player genre:indie");
+    for (const { id } of [spire, look]) await madeBy(id, "mega");
+    await game("Nothing in common", "soulslike 3d");
+    const known = await listKnownGames(db);
+    const compared = { known, findAlike: compareWith(known) };
+
+    const alike = await listGamesLike(db, spire.id, compared);
+    expect(alike).toMatchObject([
+      {
+        id: same.id,
+        slug: same.slug,
+        summary: "Cards, again.",
+        shared: ["deckbuilder", "roguelike", "fantasy"],
+        sameDeveloper: false,
+      },
+      { id: look.id, shared: ["2d", "genre:indie"], sameDeveloper: true },
+    ]);
+    // Its page doesn't repeat the rest of its series, say.
+    const others = await listGamesLike(db, spire.id, { ...compared, without: [same.id] });
+    expect(titles(others!)).toEqual(["Same look"]);
+    expect(await listGamesLike(db, spire.id, { ...compared, limit: 1 })).toHaveLength(1);
+    // One that few people know has no list.
+    const unknown = await game("Nobody knows it", "deckbuilder roguelike", { popularity: 0 });
+    expect(await listGamesLike(db, unknown.id, compared)).toBeNull();
   });
 
   it("leaves age ratings, content and awards out of it", async () => {

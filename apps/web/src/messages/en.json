@@ -381,7 +381,7 @@
     "logIt": "Save a play",
     "signInToLog": "Sign in to log this game",
     "status": "Status",
-    "similar": "You might also like",
+    "similar": "Games like {title}",
     "noReviewsTitle": "No reviews yet",
     "wikipediaFrom": "From",
     "wikipediaArticle": "Wikipedia",
@@ -1347,6 +1347,17 @@
     "previous": "Previous page",
     "next": "Next page",
     "discover": "Shelves by other players"
+  },
+  "alike": {
+    "title": "Games like {title}",
+    "metaTitle": "Games like {title}: {count} to play next",
+    "metaDescription": "{names} and more: {count} games like {title}, what each one has in common with it, and a free wishlist for the ones you like.",
+    "intro": "The ones that share the most with it, the closest first.",
+    "series": "See its own series: {name}, {count} games",
+    "inCommon": "In common:",
+    "sameDeveloper": "Same studio",
+    "more": "More lists",
+    "startYours": "Keep track of the games you play and what you thought of them, and memcard finds the next ones for you."
   },
   "series": {
     "kicker": "Series",

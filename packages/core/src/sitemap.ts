@@ -1,6 +1,17 @@
 import type { DbOrTx } from "@memcard/db";
-import { gameStats, games, listItems, lists, reviews, saves, users } from "@memcard/db/schema";
-import { and, asc, desc, eq, gt, inArray, max, ne, or, sql } from "drizzle-orm";
+import {
+  gameSeries,
+  gameStats,
+  games,
+  listItems,
+  lists,
+  reviews,
+  saves,
+  series,
+  users,
+} from "@memcard/db/schema";
+import { and, asc, count, desc, eq, gt, gte, inArray, max, ne, or, sql } from "drizzle-orm";
+import { listed } from "./browse.ts";
 import { hasCover } from "./games.ts";
 import { reviewShown, type SafetyOptions, shelfShown } from "./safety.ts";
 
@@ -36,6 +47,29 @@ export async function listSitemapGames(db: DbOrTx, known = SITEMAP_KNOWN_GAMES) 
     .where(and(hasCover, or(inArray(games.id, best), inArray(games.id, logged))))
     .orderBy(desc(games.popularity), asc(games.id))
     .limit(SITEMAP_MAX);
+}
+
+/** The games whose page of games like them people look for: the best known of those that have one. */
+export async function listSitemapGamesLike(db: DbOrTx, limit = 1_000) {
+  return db
+    .select({ slug: games.slug })
+    .from(games)
+    .where(and(listed, hasCover))
+    .orderBy(desc(games.popularity), asc(games.id))
+    .limit(limit);
+}
+
+/** Series of three games or more, best known first: people look for the order they came out in. */
+export async function listSitemapSeries(db: DbOrTx, limit = 1_000) {
+  return db
+    .select({ slug: series.slug })
+    .from(series)
+    .innerJoin(gameSeries, eq(gameSeries.seriesId, series.id))
+    .innerJoin(games, and(eq(games.id, gameSeries.gameId), listed))
+    .groupBy(series.id)
+    .having(gte(count(), 3))
+    .orderBy(desc(max(games.popularity)), asc(series.slug))
+    .limit(limit);
 }
 
 /** Profiles with at least one save, most recently active first. */
