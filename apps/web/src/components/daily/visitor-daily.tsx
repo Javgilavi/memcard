@@ -55,7 +55,7 @@ export function VisitorDaily({ date }: { date?: string }) {
     return { ok: true, solved: after.puzzle.solved, finished: after.puzzle.finished };
   }
 
-  if (puzzle) return <DailyGame puzzle={puzzle} onGuess={guess} visitor />;
+  if (puzzle) return <DailyGame puzzle={puzzle} onGuess={guess} />;
   return (
     <div className="daily-machine daily-waiting" aria-busy={!failed}>
       <p role="status">{failed ? t("daily.loadFailed") : t("daily.loading")}</p>

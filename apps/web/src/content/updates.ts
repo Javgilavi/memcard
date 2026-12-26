@@ -34,6 +34,18 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-26-daily-streaks",
+    date: "2026-12-26",
+    title: "Days in a row",
+    lines: [
+      "The daily puzzle counts the days you've played in a row, and keeps your record. Your shared result says it too.",
+      "There are new puzzles every day until November: 131 more covers, 104 words and 70 games and characters to guess from clues.",
+      "Covers show their title last now, and a guess from the right series tells you you're close.",
+      "It's less picky about names: Hades 2 will do for Hades II, and so will any edition of a game.",
+    ],
+    links: [{ label: "Today's puzzle", href: "/daily" }],
+  },
+  {
     id: "2026-12-26-daily-for-all",
     date: "2026-12-26",
     title: "A daily puzzle to share",

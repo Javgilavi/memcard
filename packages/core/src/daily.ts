@@ -1,7 +1,14 @@
 import type { Db, DbOrTx } from "@memcard/db";
-import { dailyChallenges, dailyProgress, follows, games, users } from "@memcard/db/schema";
-import { and, asc, desc, eq, gt, gte, inArray, lt, sql } from "drizzle-orm";
-import { draftForDay } from "./daily-content.ts";
+import {
+  dailyChallenges,
+  dailyProgress,
+  follows,
+  gameSeries,
+  games,
+  users,
+} from "@memcard/db/schema";
+import { and, asc, desc, eq, gt, gte, inArray, lt, ne, sql } from "drizzle-orm";
+import { coverOpening, draftForDay } from "./daily-content.ts";
 import { CoreError } from "./errors.ts";
 import { notBlocked, type SafetyOptions } from "./safety.ts";
 
@@ -20,12 +27,28 @@ export function isValidDay(day: string) {
   return !Number.isNaN(date.getTime()) && utcDay(date) === day;
 }
 
+const NUMERALS = "i ii iii iv v vi vii viii ix x xi xii xiii xiv xv xvi".split(" ");
+/** What only says which edition of a game it is. */
+const EDITION =
+  / ((game of the year|goty|[a-z]+) edition|remastered|directors cut|game of the year|goty)$/;
+
+/**
+ * An answer as the puzzle compares it, so that what counts is knowing it: "dark souls 3" is Dark
+ * Souls III, "last of us" is The Last of Us, and any edition of a game is that game.
+ */
 export function normalizeAnswer(value: string) {
   return value
     .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\u0300-\u036f'’]/g, "")
     .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
+    .replaceAll("&", " and ")
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+    .map((word) => (NUMERALS.includes(word) ? `${NUMERALS.indexOf(word) + 1}` : word))
+    .join(" ")
+    .replace(/^(the|an?) (?=.)/, "")
+    .replace(EDITION, "")
+    .replaceAll(" ", "");
 }
 
 export function wordleMarks(answer: string, guess: string): Mark[] {
@@ -111,15 +134,44 @@ export async function getDailyPuzzle(db: DbOrTx, day: string) {
     db,
     day,
   );
-  const [game] = gameId
-    ? await db
-        .select({ slug: games.slug, title: games.title })
-        .from(games)
-        .where(eq(games.id, gameId))
-    : [];
-  return { day, kind, subject, answer, aliases, clues, coverUrl, game: game ?? null };
+  const [[game], series] = gameId
+    ? await Promise.all([
+        db.select({ slug: games.slug, title: games.title }).from(games).where(eq(games.id, gameId)),
+        subject === "game" ? titlesInItsSeries(db, gameId) : [],
+      ])
+    : [[], []];
+  return { day, kind, subject, answer, aliases, clues, coverUrl, game: game ?? null, series };
 }
 export type DailyPuzzle = Awaited<ReturnType<typeof getDailyPuzzle>>;
+
+/** What the other games of its series are called. Mario has hundreds: the best known are enough. */
+async function titlesInItsSeries(db: DbOrTx, gameId: string) {
+  const itsSeries = db
+    .select({ id: gameSeries.seriesId })
+    .from(gameSeries)
+    .where(eq(gameSeries.gameId, gameId));
+  const others = await db
+    .select({ title: games.title })
+    .from(gameSeries)
+    .innerJoin(games, eq(games.id, gameSeries.gameId))
+    .where(and(inArray(gameSeries.seriesId, itsSeries), ne(games.id, gameId)))
+    .groupBy(games.id)
+    .orderBy(desc(games.popularity), asc(games.id))
+    .limit(300);
+  return others.map(({ title }) => title);
+}
+
+type Names = Pick<Challenge, "answer" | "aliases">;
+const accepts = ({ answer, aliases }: Names, guess: string) =>
+  [answer, ...aliases].map(normalizeAnswer).includes(normalizeAnswer(guess));
+
+/** "close": it's another game of the same series. */
+export type DailyTry = "hit" | "close" | "miss";
+
+function howClose(puzzle: DailyPuzzle, guess: string): DailyTry {
+  if (accepts(puzzle, guess)) return "hit";
+  return puzzle.series.map(normalizeAnswer).includes(normalizeAnswer(guess)) ? "close" : "miss";
+}
 
 /** How far someone is with a puzzle. */
 interface Progress {
@@ -150,7 +202,7 @@ function takeGuess(
     throw new CoreError("invalid", "You already tried that answer");
   }
   const guesses = [...previous, puzzle.kind === "wordle" ? guess.toUpperCase() : guess];
-  const solved = [puzzle.answer, ...puzzle.aliases].map(normalizeAnswer).includes(said);
+  const solved = accepts(puzzle, guess);
   return {
     guesses,
     finished: solved || guesses.length >= MAX_DAILY_GUESSES,
@@ -168,6 +220,7 @@ function dailyState(puzzle: DailyPuzzle, { guesses, finished, points }: Progress
     guesses: guesses.map((guess) => ({
       value: guess,
       marks: puzzle.kind === "wordle" ? wordleMarks(puzzle.answer, guess) : null,
+      how: howClose(puzzle, guess),
     })),
     finished,
     solved: finished && points > 0,
@@ -175,6 +228,9 @@ function dailyState(puzzle: DailyPuzzle, { guesses, finished, points }: Progress
     answer: finished ? puzzle.answer : null,
     game: finished ? puzzle.game : null,
     coverSrc: puzzle.kind === "cover" ? `/daily/cover?day=${puzzle.day}` : null,
+    /** The parts of the cover that are open: one more with each guess, its title last. */
+    open:
+      puzzle.kind === "cover" ? coverOpening(puzzle.game?.slug).slice(0, guesses.length + 1) : [],
   };
 }
 export type DailyState = ReturnType<typeof dailyState>;
@@ -219,6 +275,55 @@ export async function finishedDaily(db: DbOrTx, userId: string, day: string) {
     .from(dailyProgress)
     .where(and(eq(dailyProgress.day, day), eq(dailyProgress.userId, userId)));
   return !!progress?.completedAt;
+}
+
+export interface DailyRecord {
+  /** Puzzles played to the end, on `day` or before it, and how many of them were solved. */
+  played: number;
+  solved: number;
+  /** Days in a row, up to `day` or, while there's still time to play, the day before. */
+  streak: number;
+  /** The most days in a row ever. */
+  best: number;
+  /** Whether the puzzle of `day` is one of them. */
+  finished: boolean;
+}
+
+/** How a player has been doing. A day counts once its puzzle is finished, solved or not. */
+export async function getDailyRecord(
+  db: DbOrTx,
+  userId: string,
+  day: string,
+): Promise<DailyRecord> {
+  // Counting back from the last day, day + position is the same for all the days of a run.
+  const [record] = await db.execute<{
+    played: number;
+    solved: number;
+    streak: number;
+    best: number;
+    finished: boolean;
+  }>(sql`
+    with days as (
+      select ${dailyProgress.day} as day, ${dailyProgress.points} > 0 as solved,
+             ${dailyProgress.day} + (row_number() over (order by ${dailyProgress.day} desc))::int as run
+        from ${dailyProgress}
+       where ${and(
+         eq(dailyProgress.userId, userId),
+         sql`${dailyProgress.completedAt} is not null`,
+         sql`${dailyProgress.day} <= ${day}::date`,
+       )}
+    ), runs as (
+      select count(*)::int as days, count(*) filter (where solved)::int as solved, max(day) as last
+        from days group by run
+    )
+    select coalesce(sum(days), 0)::int as played,
+           coalesce(sum(solved), 0)::int as solved,
+           coalesce(max(days) filter (where last >= ${day}::date - 1), 0)::int as streak,
+           coalesce(max(days), 0)::int as best,
+           coalesce(bool_or(last = ${day}::date), false) as finished
+      from runs`);
+  if (!record) throw new Error("The daily record is always one row");
+  return record;
 }
 
 /** Only public puzzle state and this user's own attempts. */
@@ -336,12 +441,12 @@ export async function dailyLeaderboards(
   return { global, following, month };
 }
 
-export type DailyPatternRow = Mark[] | "miss" | "hit";
+export type DailyPatternRow = Mark[] | DailyTry;
 
 /**
  * How the people a user follows did on one day's puzzle, best first. Never their guesses: only
  * how many tries they used and, once the viewer has finished too, the pattern of each try
- * (Wordle colours without the letters, or a miss/hit per try), like a shared Wordle grid.
+ * (Wordle colours without the letters, or how close each try was), like a shared Wordle grid.
  */
 export async function dailyFriendsToday(
   db: DbOrTx,
@@ -349,8 +454,6 @@ export async function dailyFriendsToday(
   day: string,
   safety: SafetyOptions = {},
 ) {
-  const [challenge] = await db.select().from(dailyChallenges).where(eq(dailyChallenges.day, day));
-  if (!challenge) return [];
   const rows = await db
     .select({
       id: users.id,
@@ -376,22 +479,18 @@ export async function dailyFriendsToday(
     )
     .orderBy(desc(dailyProgress.points), asc(users.handle))
     .limit(50);
-  const viewerDone = await finishedDaily(db, viewerId, day);
-  const accepted = [challenge.answer, ...challenge.aliases].map(normalizeAnswer);
+  if (rows.length === 0) return [];
+  const puzzle = (await finishedDaily(db, viewerId, day)) ? await getDailyPuzzle(db, day) : null;
   return rows.map(({ guesses, points, completedAt, ...person }) => ({
     ...person,
     tries: guesses.length,
     finished: !!completedAt,
     solved: !!completedAt && points > 0,
     points,
-    pattern: viewerDone
+    pattern: puzzle
       ? guesses.map(
           (guess): DailyPatternRow =>
-            challenge.kind === "wordle"
-              ? wordleMarks(challenge.answer, guess)
-              : accepted.includes(normalizeAnswer(guess))
-                ? "hit"
-                : "miss",
+            puzzle.kind === "wordle" ? wordleMarks(puzzle.answer, guess) : howClose(puzzle, guess),
         )
       : null,
   }));

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { dailyAnswer } from "./database";
+import { dailyAnswer, playedDaily } from "./database";
 import { audit, signUp, uniqueHandle } from "./helpers";
 
 const isWord = (page: Page) =>
@@ -75,6 +75,77 @@ test("anyone can play without an account, and it comes with them when they get o
 
   // They were given, not copied: whoever comes next to this browser starts from nothing.
   expect(await page.evaluate(() => localStorage.getItem("memcard:daily"))).toBeNull();
+});
+
+test("days in a row count, and are part of the result", async ({ browser }) => {
+  const context = await browser.newContext({
+    permissions: ["clipboard-read", "clipboard-write"],
+  });
+  const page = await context.newPage();
+  await playedDaily(await signUp(page, "streak"), [1, 2, 4]);
+  await page.goto("/");
+  await expect(page.getByText("2 days in a row. Keep it going!")).toBeVisible();
+
+  await page.goto("/daily");
+  const record = page.getByRole("region", { name: "Your record" });
+  await expect(record.getByRole("definition")).toHaveText(["3", "3", "2", "2"]);
+  await guess(page, await dailyAnswer());
+  await expect(page.getByText("Solved! You earned 60 points.")).toBeVisible();
+  await expect(record.getByRole("definition")).toHaveText(["4", "4", "3", "3"]);
+  await page.getByRole("button", { name: "Share result" }).click();
+  await expect(page.getByText("Copied. Paste it to your friends.")).toBeVisible();
+  const shared = await page.evaluate(() => navigator.clipboard.readText());
+  expect(shared).toMatch(/ 1\/6\n\n🟩+\n🔥 3 days in a row\n\n.*\/daily$/s);
+  await audit(page);
+
+  // Finished: Home has nothing left to remind of.
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Your memcard" })).toBeAttached();
+  await expect(page.getByText("days in a row")).toHaveCount(0);
+});
+
+test("a cover opens where the server says, and a game of the same series is a hint", async ({
+  browser,
+}) => {
+  const page = await (await browser.newContext()).newPage();
+  // Which kind of puzzle there is depends on the day: this one is always a cover.
+  const puzzle = {
+    day: "2027-01-01",
+    kind: "cover",
+    subject: "game",
+    clues: [],
+    points: 0,
+    finished: false,
+    solved: false,
+    answer: null,
+    game: null,
+    coverSrc: "/covers/hades.webp",
+  };
+  await page.route("**/api/v1/daily", (route) => {
+    const guesses: string[] = route.request().postDataJSON()?.guesses ?? [];
+    return route.fulfill({
+      json: {
+        ...puzzle,
+        guesses: guesses.map((value) => ({
+          value,
+          marks: null,
+          how: value === "Bastion" ? "miss" : "close",
+        })),
+        open: [1, 0, 4].slice(0, guesses.length + 1),
+      },
+    });
+  });
+  await page.goto("/daily");
+  const open = page.locator("#daily-cover-reveal path");
+  await expect(open).toHaveCount(1);
+  await expect(open).toHaveAttribute("d", /^M166 19/);
+  await guess(page, "Bastion");
+  await expect(open).toHaveCount(2);
+  await guess(page, "Hades II: a very long title that needs more than a line on a phone");
+  const guesses = page.getByRole("region", { name: "Previous guesses" });
+  await expect(guesses.getByText("Same series")).toHaveCount(1);
+  await expect(page.getByText("2 of 6 attempts used")).toBeVisible();
+  await audit(page);
 });
 
 test("a guess that doesn't get there isn't lost, and a puzzle that ended leads to the new one", async ({

@@ -27,16 +27,39 @@ across all dates; the shared puzzles and other users' results remain in place.
 The reset control and server action are disabled outside development.
 
 Challenges are stored in `daily_challenges` on first visit and remain stable after
-that. Answers and clues are authored in `packages/core/src/daily-content.ts`; the
-database row freezes the selected content for a date. Add fresh reviewed entries
-before the initial pools repeat: clue entries recur after 48 days, cover entries
-after 56 days, and five-letter words after 96 days. Avoid obscure characters,
-duplicate answers and covers whose titles are obvious in the revealed tiles.
+that: the database row freezes the selected content for a date. Out of every four days,
+one has clues, one a word and two a cover.
+
+## Adding puzzles
+
+Words and covers are in `packages/core/src/daily-content.ts`, clues in `daily-clues.ts`.
+Each list is played in its order from 27 December 2026 on, and starts again after its
+last entry: the covers on 9 November 2027, the clues on the 20th, and the words in May
+2028. **Add new entries at the end, before that happens;** anywhere else they would
+move what is already planned.
+
+- **Clues:** six about a game or a character, from hard to easy. The first ones shouldn't
+  say it to everyone, and only the last may come close to the name. Check every fact.
+- **Covers:** any curated game with a cover (`packages/catalogue/seed`). Say where its title
+  is (`top`, `middle` or `bottom`): one more part of the cover opens with each guess, and
+  those where the title is come last. Leave out covers that are only a title.
+- **Words:** five letters that people who play games know.
+- What else an answer may be called goes with it as an alias ("BOTW"). These need none:
+  capitals, accents, punctuation, "the" in front, Roman or Arabic numbers, and which edition
+  it is (`normalizeAnswer`).
+
+`packages/core/test/daily-content.test.ts` checks that nothing repeats and every game exists.
+
+## Rules
 
 Each player gets at most six guesses. The server validates and saves every guess in
 `daily_progress`, and awards 60, 50, 40, 30, 20 or 10 points for a correct answer
 on attempt one through six. Monthly leaderboards sum points, with the personal board
 including the viewer and accounts they follow. The global board shows five users.
+
+A wrong guess that's another game of the same series says so, and counts as a try like any
+other. A day counts for the days in a row once its puzzle is finished, solved or not
+(`getDailyRecord`); the row is alive until the end of the day after its last one.
 
 Vercel previews share the production database and do not run migrations. Daily
 routes and navigation are disabled when `VERCEL_ENV=preview`; test database changes

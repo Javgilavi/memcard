@@ -270,7 +270,28 @@
   font: 0.7rem var(--font-mono);
 }
 .daily-history-answer {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: 650;
+}
+.daily-history-how {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+}
+.daily-history-how::before {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 1px;
+  background: #287d63;
+  content: "";
+}
+.is-close > .daily-history-how::before {
+  background: #946510;
 }
 .daily-word-tiles,
 .daily-live-word {
@@ -816,10 +837,12 @@
   height: 0.55rem;
   border-radius: 1px;
 }
-.daily-mini-cell.is-correct {
+.daily-mini-cell.is-correct,
+.daily-mini-cell.is-hit {
   background: #287d63;
 }
-.daily-mini-cell.is-present {
+.daily-mini-cell.is-present,
+.daily-mini-cell.is-close {
   background: #946510;
 }
 .daily-mini-cell.is-absent {

@@ -1,10 +1,12 @@
 "use client";
 
+import type { DailyTry } from "@memcard/core";
 import { useState } from "react";
 import { t } from "@/lib/i18n";
 
 type Mark = "correct" | "present" | "absent";
 const SQUARES: Record<Mark, string> = { correct: "🟩", present: "🟨", absent: "⬛" };
+const TRIES: Record<DailyTry, string> = { hit: "🟩", close: "🟨", miss: "🟥" };
 
 /**
  * The result as text to paste in a chat, like Wordle's: one row of squares per try for the word
@@ -15,23 +17,27 @@ export function shareText({
   mode,
   solved,
   guesses,
+  streak = 0,
   origin,
 }: {
   day: string;
   mode: string;
   solved: boolean;
-  guesses: { marks: Mark[] | null }[];
+  guesses: { marks: Mark[] | null; how: DailyTry }[];
+  /** Days in a row, today included. */
+  streak?: number;
   origin: string;
 }) {
   const score = solved ? String(guesses.length) : "X";
   const grid = guesses.some((guess) => guess.marks)
     ? guesses.map((guess) => (guess.marks ?? []).map((mark) => SQUARES[mark]).join("")).join("\n")
-    : guesses.map((_, i) => (solved && i === guesses.length - 1 ? "🟩" : "🟥")).join("");
+    : guesses.map(({ how }) => TRIES[how]).join("");
   return [
     t("daily.shareHeading", { day }),
     t("daily.shareScore", { mode, score }),
     "",
     grid,
+    ...(streak > 1 ? [`🔥 ${t("daily.streak", { count: streak })}`] : []),
     "",
     `${origin}/daily`,
   ].join("\n");

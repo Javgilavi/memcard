@@ -9,7 +9,7 @@ import { DailyGame } from "./daily-game";
 import { forgetGuesses, readGuesses } from "./kept-guesses";
 
 /** The puzzle of someone signed in: each guess is saved, and the ones from before come along. */
-export function PlayerDaily({ puzzle }: { puzzle: DailyState }) {
+export function PlayerDaily({ puzzle, streak }: { puzzle: DailyState; streak: number }) {
   const toast = useToast();
   const [, startTransition] = useTransition();
   const looked = useRef(false);
@@ -31,5 +31,11 @@ export function PlayerDaily({ puzzle }: { puzzle: DailyState }) {
     });
   }, [day, started, toast]);
 
-  return <DailyGame puzzle={puzzle} onGuess={(guess) => submitDailyGuessAction(day, guess)} />;
+  return (
+    <DailyGame
+      puzzle={puzzle}
+      streak={streak}
+      onGuess={(guess) => submitDailyGuessAction(day, guess)}
+    />
+  );
 }
