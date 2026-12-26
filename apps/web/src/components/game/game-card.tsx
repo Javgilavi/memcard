@@ -25,11 +25,10 @@ export interface CardGame {
 export function frameFor(game: Pick<CardGame, "primaryGenre" | "goty">) {
   const style = genreStyle(game.primaryGenre);
   return game.goty
-    ? { className: "holo", style: { color: "#1b1a17" } as CSSProperties, genre: style.short }
+    ? { className: "holo", style: { color: "#1b1a17" } as CSSProperties }
     : {
         className: "",
         style: { background: style.frame, color: style.onFrame } as CSSProperties,
-        genre: style.short,
       };
 }
 
@@ -184,7 +183,8 @@ function PixelMotif({ title, className }: { title: string; className: string }) 
 }
 
 /** "RPG · 2022", or "★ GOTY · 2022 · RPG" for award winners. */
-function metaLine(game: CardGame, genre: string) {
+export function metaLine(game: CardGame) {
+  const genre = genreStyle(game.primaryGenre).short;
   const year = game.firstReleasedOn?.slice(0, 4);
   if (game.goty) return ["★ GOTY", year, genre].filter(Boolean).join(" · ");
   return [genre, year].filter(Boolean).join(" · ");
@@ -251,7 +251,7 @@ export function GameCard({
             <span className="max-w-full shrink-0 truncate">{rest}</span>
           </span>
           <span className="mt-0.5 block truncate font-mono text-[10px] tracking-tight">
-            {metaLine(game, frame.genre)}
+            {metaLine(game)}
           </span>
         </div>
       ) : null}
@@ -265,6 +265,8 @@ export function GameCard({
           href={`/games/${game.slug}`}
           name={coverTransitionName(game.slug)}
           title={game.title}
+          // Search engines are told of games with art only (core/sitemap.ts): the others say little.
+          rel={game.coverUrl ? undefined : "nofollow"}
         >
           {body}
         </MorphLink>

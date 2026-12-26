@@ -69,6 +69,7 @@ for (const [path, words, games] of [
   ["/games/hades", "Hades", 5],
   ["/releases", "Release calendar", 10],
   ["/series/the-legend-of-zelda", "The Legend of Zelda", 2],
+  ["/games-like/hades", "Games like Hades", 10],
   ["/studios/fromsoftware", "FromSoftware", 5],
   ["/shelves", "Shelves"],
   ["/community", "Community"],

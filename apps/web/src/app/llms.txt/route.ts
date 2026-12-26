@@ -20,6 +20,8 @@ export function GET() {
 - A request for a game page with \`Accept: text/markdown\` gets the Markdown version.
 - [Sitemap](${absoluteUrl("/sitemap-index.xml")}): every game page.
 - [Browse games](${absoluteUrl("/games")})
+- The best-known games have a list of the ones most like them, with what they share: ${siteOrigin()}/games-like/<slug>, for example ${absoluteUrl("/games-like/hades")}.
+- A series has a page with its games in the order they came out: ${siteOrigin()}/series/<slug>, for example ${absoluteUrl("/series/the-legend-of-zelda")}.
 - [Release calendar](${absoluteUrl("/releases")}): what's coming out, day by day. Every month since 1971 has a page of its own, ${siteOrigin()}/releases/<YYYY-MM>.
 - [Shelves](${absoluteUrl("/shelves")}): lists of games that players put together.
 - [Daily puzzle](${absoluteUrl("/daily")}): one video game puzzle a day, the same for everyone. People can play it without an account.

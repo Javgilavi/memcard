@@ -6,6 +6,7 @@ import {
   listComingUp,
   listMonthReleases,
   listMostAwaited,
+  listStatusesAmong,
   listStatusesSince,
   monthAfter,
   parseMonth,
@@ -134,5 +135,11 @@ describe("wishing for a game", () => {
       [today.id]: "playing",
     });
     expect(await listStatusesSince(db, luis.id, "2026-12-26")).toEqual({});
+    expect(await listStatusesAmong(db, ana.id, [old.id, today.id])).toEqual({
+      [old.id]: "wishlist",
+      [today.id]: "playing",
+    });
+    expect(await listStatusesAmong(db, luis.id, [old.id])).toEqual({});
+    expect(await listStatusesAmong(db, ana.id, [])).toEqual({});
   });
 });

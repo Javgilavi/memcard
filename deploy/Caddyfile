@@ -18,7 +18,7 @@
 	@unknown {
 		header_regexp User-Agent ([Bb]ot|BOT|[Cc]rawl|[Ss]pider)
 		not header_regexp User-Agent (Googlebot|Google-InspectionTool|bingbot|DuckDuckBot|Applebot|Yandex|Yeti|SeznamBot|Qwantbot|MojeekBot|Kagibot|Bravebot|archive\.org_bot|OAI-SearchBot|ChatGPT-User|Claude-SearchBot|Claude-User|PerplexityBot|Perplexity-User|DuckAssistBot|MistralAI-User|facebookexternalhit|Facebot|Twitterbot|LinkedInBot|Slackbot|Slackbot-LinkExpanding|Slack-ImgProxy|Discordbot|TelegramBot|WhatsApp|redditbot|Pinterest|Pinterestbot|Mastodon|Synapse|Mattermost-Bot|SkypeUriPreview|Embedly|Iframely|Preview|Cubot|CUBOT)
-		path_regexp ^/(?:(?:games|releases|series|studios|search|api)(?:/.*)?|(?:.*/)?opengraph-image.*)$
+		path_regexp ^/(?:(?:games|games-like|releases|series|studios|search|api)(?:/.*)?|(?:.*/)?opengraph-image.*)$
 	}
 	respond @unknown 403
 

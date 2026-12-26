@@ -13,11 +13,13 @@ export function MorphLink({
   href,
   name,
   title,
+  rel,
   children,
 }: {
   href: string;
   name: string;
   title: string;
+  rel?: string;
   children: ReactNode;
 }) {
   const [active, setActive] = useState(false);
@@ -25,6 +27,7 @@ export function MorphLink({
     <Link
       href={href}
       title={title}
+      rel={rel}
       className="block rounded-sm"
       // A discrete update: it commits before the navigation's transition starts,
       // so the name is in place when the browser takes the "before" snapshot.

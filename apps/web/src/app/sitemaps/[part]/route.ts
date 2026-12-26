@@ -1,9 +1,11 @@
 import {
   listCalendarMonths,
   listSitemapGames,
+  listSitemapGamesLike,
   listSitemapLists,
   listSitemapProfiles,
   listSitemapReviews,
+  listSitemapSeries,
   utcDay,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
@@ -23,12 +25,13 @@ function changelogUpdated() {
 
 /**
  * One sitemap part, served at /sitemap-<part>.xml (a rewrite in next.config.ts): 0 has the main
- * pages, profiles, reviews and shelves, 1 the games. There used to be more, and search engines ask
- * for those until they've been told a few times that they're gone.
+ * pages, profiles, reviews and shelves, 1 the games, and 2 the lists of them that people look for:
+ * a series in order, and the games like one they loved. There used to be more, and search engines
+ * ask for those until they've been told a few times that they're gone.
  */
 export async function GET(_request: Request, { params }: { params: Promise<{ part: string }> }) {
   const { part } = await params;
-  if (part !== "0" && part !== "1") return new Response("Not found", { status: 404 });
+  if (!["0", "1", "2"].includes(part)) return new Response("Not found", { status: 404 });
   const db = getDb();
 
   if (part === "1") {
@@ -37,6 +40,16 @@ export async function GET(_request: Request, { params }: { params: Promise<{ par
       urlset(
         games.map((g) => ({ url: absoluteUrl(`/games/${g.slug}`), lastModified: g.updatedAt })),
       ),
+    );
+  }
+
+  if (part === "2") {
+    const [series, alike] = await Promise.all([listSitemapSeries(db), listSitemapGamesLike(db)]);
+    return xmlResponse(
+      urlset([
+        ...series.map(({ slug }) => ({ url: absoluteUrl(`/series/${slug}`) })),
+        ...alike.map(({ slug }) => ({ url: absoluteUrl(`/games-like/${slug}`) })),
+      ]),
     );
   }
 

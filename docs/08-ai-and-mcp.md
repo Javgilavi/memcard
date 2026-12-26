@@ -10,7 +10,7 @@ AI is used where it helps someone **decide or find**, never to write in their pl
 
 | # | Feature | What the user sees | How it works | Effort |
 |---|---------|-------------------|--------------|--------|
-| 1 | **Similar games** (built, without a model) | "You might also like" on every game page, and "Picked for you" | The labels and genres two games share, weighted by how much each says about a game (`core/similar.ts`). Free, instant, and the reason can be shown. Embeddings of the descriptions in `pgvector` could come later for games with few labels. | None |
+| 1 | **Similar games** (built, without a model) | "Games like…" on every game page, a page of its own for the best known, and "Picked for you" | The labels and genres two games share, weighted by how much each says about a game (`core/similar.ts`). Free, instant, and the reason can be shown. Embeddings of the descriptions in `pgvector` could come later for games with few labels. | None |
 | 2 | **What should I play next** | Pick from *my Queue* given time available, mood and platform | Filter the Queue in SQL, then a small model ranks the shortlist and explains each pick in one line | Medium |
 | 3 | **Natural-language search** | "short co-op puzzle games on Switch from the last five years" | A model turns the sentence into our structured filters (validated with Zod); the database runs the query | Medium |
 | 4 | **Taste profile** | A short description of what you tend to like, on your stats page | A monthly batch job over a user's ratings | Low |

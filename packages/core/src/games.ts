@@ -294,6 +294,12 @@ export async function getWikidataId(db: DbOrTx, gameId: string) {
 
 export type GameDetail = NonNullable<Awaited<ReturnType<typeof getGameBySlug>>>;
 
+/** Only what its card needs, by the last part of its address, or null when there's no such game. */
+export async function getGameCard(db: DbOrTx, slug: string): Promise<GameSummary | null> {
+  const [game] = await db.select(summaryColumns).from(games).where(eq(games.slug, slug));
+  return game ?? null;
+}
+
 export async function getGamesByIds(db: DbOrTx, ids: string[]): Promise<GameSummary[]> {
   if (ids.length === 0) return [];
   return db.select(summaryColumns).from(games).where(inArray(games.id, ids));

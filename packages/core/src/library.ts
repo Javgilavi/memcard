@@ -1,6 +1,6 @@
 import type { DbOrTx } from "@memcard/db";
 import { games, libraryEntries } from "@memcard/db/schema";
-import { and, asc, count, desc, eq, gte, inArray, lte, not, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, lte, not, type SQL, sql } from "drizzle-orm";
 import {
   escapeLike,
   type GameSummary,
@@ -46,19 +46,27 @@ export async function wishFor(db: DbOrTx, userId: string, gameId: string, wish: 
   return getStatus(db, userId, gameId);
 }
 
-/** The user's status for each game that came out on a day or later, or is still to come, by its id. */
-export async function listStatusesSince(
+/** The user's status for each of the games that fit, by its id. */
+async function listStatuses(
   db: DbOrTx,
   userId: string,
-  day: string,
+  which: SQL,
 ): Promise<Record<string, LibraryStatus>> {
   const rows = await db
     .select({ id: libraryEntries.gameId, status: libraryEntries.status })
     .from(libraryEntries)
     .innerJoin(games, eq(games.id, libraryEntries.gameId))
-    .where(and(eq(libraryEntries.userId, userId), gte(games.firstReleasedOn, day)));
+    .where(and(eq(libraryEntries.userId, userId), which));
   return Object.fromEntries(rows.map(({ id, status }) => [id, status]));
 }
+
+/** The user's status for each game that came out on a day or later, or is still to come, by its id. */
+export const listStatusesSince = (db: DbOrTx, userId: string, day: string) =>
+  listStatuses(db, userId, gte(games.firstReleasedOn, day));
+
+/** The user's status for each of these games, by its id. Those without one are left out. */
+export const listStatusesAmong = (db: DbOrTx, userId: string, gameIds: string[]) =>
+  listStatuses(db, userId, inArray(games.id, gameIds));
 
 export type LibrarySort = "added" | "title" | "release";
 

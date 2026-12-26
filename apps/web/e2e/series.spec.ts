@@ -18,7 +18,7 @@ test("a game leads to its series, which says which of its games you've played", 
   await expect(more.getByTitle("Dark Souls III", { exact: true })).toBeVisible();
   await expect(more.getByText("Played, 4½ blocks")).toBeAttached();
   // And what's in that row isn't among the games like it.
-  const similar = page.getByRole("region", { name: "You might also like" });
+  const similar = page.getByRole("region", { name: "Games like Dark Souls" });
   await expect(similar.getByRole("listitem").first()).toBeVisible();
   await expect(similar.getByTitle("Dark Souls III", { exact: true })).toHaveCount(0);
   await audit(page);

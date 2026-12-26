@@ -116,7 +116,7 @@ test("robots.txt names the welcome and the blocked", async ({ request }) => {
   // Search engines and assistants read the games, and link previews their pictures too.
   for (const name of [...SEARCH_ENGINES, ...AI_ASSISTANTS, ...LINK_PREVIEWS]) {
     expect(group(name), name).toMatch(/^Allow: \/$/m);
-    expect(group(name), name).not.toMatch(/^Disallow: \/(games)?$/m);
+    expect(group(name), name).not.toMatch(/^Disallow: \/(games|series\/)?$/m);
   }
   const pictures = /^Disallow: \/\*opengraph-image$/m;
   expect(group("Googlebot")).toMatch(pictures);
@@ -141,7 +141,14 @@ test("Vercel refuses the crawlers the site refuses, and nobody else", () => {
   const { metaSearch, ...others } = welcome;
   const picture = "/games/hades/opengraph-image";
   const catalogue = ["/games", "/games/hades", "/games/hades.md", picture, "/api/v1/games"];
-  const lists = ["/series/portal", "/studios/valve", "/releases", "/releases/2027-01", "/search"];
+  const lists = [
+    "/series/portal",
+    "/games-like/hades",
+    "/studios/valve",
+    "/releases",
+    "/releases/2027-01",
+    "/search",
+  ];
   for (const agent of [metaSearch, ...strangers])
     for (const path of [...catalogue, ...lists, "/u/ana/opengraph-image"])
       expect(verdict(path, agent), `${agent} ${path}`).toBe("deny");

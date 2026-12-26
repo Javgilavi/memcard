@@ -9,6 +9,7 @@ for (const path of [
   "/",
   "/games",
   "/games/hades",
+  "/games-like/hades",
   "/releases",
   "/series/dark-souls",
   "/shelves",

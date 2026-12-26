@@ -9,6 +9,7 @@ import {
   getWikidataId,
   type KnownGame,
   listBrowseFilters,
+  listGamesLike,
   listKnownGames,
   listMostAwaited,
   listNewReleases,
@@ -17,6 +18,7 @@ import {
   popularThisWeek,
   utcDay,
 } from "@memcard/core";
+import { genreStyle } from "@memcard/core/genres";
 import { getDb } from "@memcard/db";
 import { waitUntil } from "@vercel/functions";
 import { unstable_cache } from "next/cache";
@@ -55,6 +57,15 @@ function shared<Args extends unknown[], Result>(
  * it is shared between visitors and refreshed hourly.
  */
 export const cachedBrowseFilters = shared(() => listBrowseFilters(getDb()), "browse-filters", 3600);
+
+/** What labels and genres are called, in few words, by the slugs of core's `Likeness` ("genre:indie"). */
+export async function traitNames() {
+  const { genres, tags } = await cachedBrowseFilters();
+  return new Map([
+    ...tags.map(({ slug, name }) => [slug, name] as const),
+    ...genres.map(({ slug, name }) => [`genre:${slug}`, genreStyle(slug).short || name] as const),
+  ]);
+}
 
 /** After a failure nobody asks Wikipedia for a while: it may be down, or asking us to slow down. */
 let wikipediaRestsUntil = 0;
@@ -117,9 +128,23 @@ export function knownGames() {
 
 export const alikeFinder = () => knownGames().findAlike;
 
-/** "You might also like" on a game page, without those it shows already. */
+/** The ones like a game for its page, without those it shows already. */
 export const similarGames = (gameId: string, without: string[]) =>
   listSimilarGames(getDb(), gameId, { findAlike: alikeFinder(), without });
+
+/** Whether a game is one of the best known, which have a page of the games like them. */
+export const isWellKnown = async (gameId: string) =>
+  (await knownGames().known).some(({ id }) => id === gameId);
+
+/** The games on that page and what they share with it. Null for those that don't have one. */
+export async function gamesLike(gameId: string, without: string[]) {
+  const { known, findAlike } = knownGames();
+  return listGamesLike(getDb(), gameId, {
+    known: await known,
+    findAlike: await findAlike,
+    without,
+  });
+}
 
 const keptBrowsePage = shared(
   (input: BrowseInput) => browseGames(getDb(), input),

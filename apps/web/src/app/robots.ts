@@ -41,9 +41,9 @@ const NOT_FOR_CRAWLING = [
   // How a player's taste compares with the reader's, and what they could play together.
   "/u/*/compare",
   "/together",
+  "/series/*?",
   // They lead from game to game through the whole catalogue: crawlers would read it all, one page
   // at a time, day and night. The sitemap has the games worth reading.
-  "/series/",
   "/studios/",
   // The share images (every page's `opengraph-image`, a year's picture for stories): each one costs
   // about seven times a page to draw, and search results don't show them.
@@ -62,7 +62,12 @@ export default function robots(): MetadataRoute.Robots {
       { userAgent: [...SEARCH_ENGINES, ...AI_ASSISTANTS], allow: "/", disallow: NOT_FOR_CRAWLING },
       // Link previews need the share images, so they may read them.
       { userAgent: LINK_PREVIEWS, allow: "/", disallow: PRIVATE_AND_THIN },
-      { userAgent: "*", allow: "/", disallow: [...NOT_FOR_CRAWLING, "/games", "/releases"] },
+      {
+        userAgent: "*",
+        allow: "/",
+        // "/games" is the start of "/games-like/" too.
+        disallow: [...NOT_FOR_CRAWLING, "/games", "/releases", "/series/"],
+      },
     ],
     sitemap: absoluteUrl("/sitemap-index.xml"),
   };
