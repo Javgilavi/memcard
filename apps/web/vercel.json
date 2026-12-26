@@ -10,7 +10,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": ".*(?:GPTBot|ClaudeBot|anthropic-ai|CCBot|Google-Extended|Applebot-Extended|Bytespider|meta-externalagent|Amazonbot|cohere-training-data-crawler|Diffbot|ImagesiftBot|Timpibot|omgili|ElevenlabsCrawler|AI2Bot|PanguBot|AhrefsBot|SemrushBot|MJ12bot|DotBot|PetalBot|DataForSeoBot|BLEXBot|Barkrowler|serpstatbot).*"
+          "value": ".*(?:GPTBot|ClaudeBot|anthropic-ai|CCBot|Google-Extended|Applebot-Extended|Bytespider|meta-externalagent|Amazonbot|cohere-training-data-crawler|Diffbot|ImagesiftBot|Timpibot|omgili|ElevenlabsCrawler|AI2Bot|PanguBot|AhrefsBot|SemrushBot|MJ12bot|DotBot|PetalBot|DataForSeoBot|BLEXBot|Barkrowler|serpstatbot|SERankingBacklinksBot).*"
         }
       ],
       "mitigate": {
@@ -23,7 +23,14 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": ".*meta-webindexer.*"
+          "value": ".*(?:[Bb]ot|BOT|[Cc]rawl|[Ss]pider).*"
+        }
+      ],
+      "missing": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(?:Googlebot|Google-InspectionTool|bingbot|DuckDuckBot|Applebot|Yandex|Yeti|SeznamBot|Qwantbot|MojeekBot|Kagibot|Bravebot|archive\\.org_bot|OAI-SearchBot|ChatGPT-User|Claude-SearchBot|Claude-User|PerplexityBot|Perplexity-User|DuckAssistBot|MistralAI-User|facebookexternalhit|Facebot|Twitterbot|LinkedInBot|Slackbot|Slackbot-LinkExpanding|Slack-ImgProxy|Discordbot|TelegramBot|WhatsApp|redditbot|Pinterest|Pinterestbot|Mastodon|Synapse|Mattermost-Bot|SkypeUriPreview|Embedly|Iframely|Preview|Cubot|CUBOT).*"
         }
       ],
       "mitigate": {

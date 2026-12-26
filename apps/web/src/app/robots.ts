@@ -1,25 +1,9 @@
 import type { MetadataRoute } from "next";
-import { AI_ASSISTANTS, BLOCKED_CRAWLERS } from "@/lib/crawlers";
+import { AI_ASSISTANTS, BLOCKED_CRAWLERS, LINK_PREVIEWS, SEARCH_ENGINES } from "@/lib/crawlers";
 import { absoluteUrl } from "@/lib/site";
 
 // Built per request so the sitemap address matches the deployment serving it.
 export const dynamic = "force-dynamic";
-
-/** The apps that fetch a link's share image to show a preview when someone posts it. */
-const LINK_PREVIEWS = [
-  "facebookexternalhit",
-  "Facebot",
-  "Twitterbot",
-  "LinkedInBot",
-  "Slackbot",
-  "Slackbot-LinkExpanding",
-  "Discordbot",
-  "TelegramBot",
-  "WhatsApp",
-  "redditbot",
-  "Pinterestbot",
-  "Embedly",
-];
 
 const PRIVATE_AND_THIN = [
   "/api/",
@@ -67,26 +51,18 @@ const NOT_FOR_CRAWLING = [
   "/u/*/story",
 ];
 
-/** Search engines may read every public page; private and thin pages are left out. */
+/**
+ * The programs that bring players may read every public page (private and thin ones are left out).
+ * The rest are asked to keep out of the catalogue, or out altogether (lib/crawlers.ts).
+ */
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
-      // Crawlers that train AI models or sell SEO data: they read thousands of pages and send
-      // no players. Search engines and AI assistants stay welcome below (lib/crawlers.ts).
       { userAgent: BLOCKED_CRAWLERS, disallow: "/" },
-      // AI search and agents acting for a person: the same rules as search engines, named so
-      // the welcome is explicit.
-      { userAgent: AI_ASSISTANTS, allow: "/", disallow: NOT_FOR_CRAWLING },
-      // Meta's search crawler reads the catalogue one page at a time, all day; the rest is welcome
-      // to it (lib/crawlers.ts, vercel.json).
-      {
-        userAgent: "meta-webindexer",
-        allow: "/",
-        disallow: [...NOT_FOR_CRAWLING, "/games", "/releases"],
-      },
+      { userAgent: [...SEARCH_ENGINES, ...AI_ASSISTANTS], allow: "/", disallow: NOT_FOR_CRAWLING },
       // Link previews need the share images, so they may read them.
       { userAgent: LINK_PREVIEWS, allow: "/", disallow: PRIVATE_AND_THIN },
-      { userAgent: "*", allow: "/", disallow: NOT_FOR_CRAWLING },
+      { userAgent: "*", allow: "/", disallow: [...NOT_FOR_CRAWLING, "/games", "/releases"] },
     ],
     sitemap: absoluteUrl("/sitemap-index.xml"),
   };

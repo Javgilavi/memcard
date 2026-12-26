@@ -76,6 +76,7 @@ for (const [path, words, games] of [
   ["/search?q=zelda", "Zelda", 5],
   ["/sign-in", "Sign in"],
   ["/changelog", "What"],
+  ["/install", "Get the app"],
 ])
   await check(`${path} opens`, async () => isPage(await get(path), words, games));
 
@@ -115,6 +116,21 @@ await check("AI-training crawlers are refused", async () => {
   const answer = await get("/games/hades", { "user-agent": "GPTBot/1.2" });
   return answer.status === 403 || describe(answer);
 });
+// Vercel does this one (vercel.json), so only here can we tell that it works.
+const called = (name) => `Mozilla/5.0 (compatible; ${name}/1.0; +https://example.com)`;
+await check("programs nobody knows stay out of the catalogue", async () => {
+  const headers = { "user-agent": called("MemcardTestBot") };
+  for (const path of ["/games/hades", "/series/the-legend-of-zelda", "/api/v1/games?limit=1"]) {
+    const answer = await get(path, headers);
+    if (answer.status !== 403) return `${path}: ${describe(answer)}`;
+  }
+  const front = await get("/", headers);
+  return front.status === 200 || `/: ${describe(front)}`;
+});
+for (const name of ["Googlebot", "bingbot", "OAI-SearchBot", "Discordbot"])
+  await check(`${name} reads the catalogue`, async () =>
+    isPage(await get("/games/hades", { "user-agent": called(name) }), "Hades", 5),
+  );
 
 // A page load that claims to be a click on one of our links, but isn't a browser's (lib/crawlers.ts).
 const click = {
