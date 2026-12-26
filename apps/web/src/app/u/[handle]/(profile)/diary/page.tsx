@@ -3,6 +3,7 @@ import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { FirstGames } from "@/components/game/first-games";
 import { DiaryList } from "@/components/profile/diary-list";
 import { DiaryViews } from "@/components/profile/diary-views";
 import { SessionList } from "@/components/profile/session-list";
@@ -11,10 +12,12 @@ import Link from "@/components/ui/link";
 import { buttonClass } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
+import { MISSING } from "@/lib/missing";
 import { refreshAccountsAfter } from "@/lib/refresh-accounts";
 import { firstValues } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
+import { countViewerToRate } from "@/lib/to-rate";
 import { loadProfile } from "../../load";
 
 const PAGE_SIZE = 50;
@@ -26,7 +29,7 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const profile = await loadProfile((await params).handle);
-  return profile ? { title: t("diary.title", { name: profile.name }) } : {};
+  return profile ? { title: t("diary.title", { name: profile.name }) } : MISSING;
 }
 
 export default async function DiaryPage({ params, searchParams }: Props) {
@@ -36,12 +39,16 @@ export default async function DiaryPage({ params, searchParams }: Props) {
   if (view === "sessions") return <Sessions profile={profile} after={after} />;
   const validBefore = before && z.iso.date().safeParse(before).success ? before : undefined;
   const validAfter = after && z.uuid().safeParse(after).success ? after : undefined;
-  const entries = await listDiary(getDb(), profile.id, {
-    before: validBefore,
-    after: validAfter,
-    limit: PAGE_SIZE + 1,
-    safety: socialAvailable(),
-  });
+  const [entries, viewer] = await Promise.all([
+    listDiary(getDb(), profile.id, {
+      before: validBefore,
+      after: validAfter,
+      limit: PAGE_SIZE + 1,
+      safety: socialAvailable(),
+    }),
+    getViewer(),
+  ]);
+  const isMe = viewer?.id === profile.id;
   const { page, next } = paginate(entries);
 
   return (
@@ -50,7 +57,20 @@ export default async function DiaryPage({ params, searchParams }: Props) {
         <h2 className="sr-only">{t("diary.title", { name: profile.name })}</h2>
         <DiaryViews handle={profile.handle} active="saves" />
         {page.length === 0 ? (
-          <EmptyState title={t("diary.empty")} body={t("diary.emptyHint")} />
+          <EmptyState
+            title={t("diary.empty")}
+            body={t(isMe ? "diary.emptyMineHint" : "diary.emptyHint")}
+            action={
+              isMe ? (
+                <div className="flex flex-wrap justify-center gap-2">
+                  <FirstGames toRate={await countViewerToRate(profile.id)} />
+                  <Link href="/log" className={buttonClass("secondary")}>
+                    {t("log.metaTitle")}
+                  </Link>
+                </div>
+              ) : undefined
+            }
+          />
         ) : (
           <DiaryList entries={page} emptyLabel={t("diary.empty")} />
         )}
@@ -72,7 +92,8 @@ async function Sessions({
   after?: string;
 }) {
   const viewer = await getViewer();
-  if (viewer?.id === profile.id) refreshAccountsAfter(profile.id);
+  const isMe = viewer?.id === profile.id;
+  if (isMe) refreshAccountsAfter(profile.id);
   const [today, found] = await Promise.all([
     getPlayerToday(getDb(), profile.id),
     listPlaySessions(getDb(), profile.id, {
@@ -88,7 +109,22 @@ async function Sessions({
         <h2 className="sr-only">{t("diary.title", { name: profile.name })}</h2>
         <DiaryViews handle={profile.handle} active="sessions" />
         {page.length === 0 ? (
-          <EmptyState title={t("sessions.empty")} body={t("sessions.emptyHint")} />
+          <EmptyState
+            title={t("sessions.empty")}
+            body={isMe ? t("sessions.emptyHint") : undefined}
+            action={
+              isMe ? (
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Link href="/log" className={buttonClass("primary")}>
+                    {t("log.metaTitle")}
+                  </Link>
+                  <Link href="/settings/connections" className={buttonClass("secondary")}>
+                    {t("queue.steamConnect")}
+                  </Link>
+                </div>
+              ) : undefined
+            }
+          />
         ) : (
           <SessionList sessions={page} today={today} />
         )}

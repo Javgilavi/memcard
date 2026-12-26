@@ -22,6 +22,7 @@ import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { ShareButton } from "@/components/ui/share-button";
 import { PageTransition } from "@/components/ui/transitions";
 import { type MessageKey, t, tn } from "@/lib/i18n";
+import { MISSING } from "@/lib/missing";
 import { getViewer, type Viewer } from "@/lib/session";
 import { openGraphBase } from "@/lib/site";
 import { socialAvailable } from "@/lib/social-availability";
@@ -36,7 +37,7 @@ const pathOf = (handle: string) => `/u/${encodeURIComponent(handle)}/compare`;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const profile = await loadProfile((await params).handle);
-  if (!profile) return {};
+  if (!profile) return MISSING;
   const title = t("compare.metaTitle", { name: profile.name });
   const description = t("compare.metaDescription");
   return {

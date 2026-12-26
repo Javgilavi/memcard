@@ -15,6 +15,7 @@ import { PageTransition } from "@/components/ui/transitions";
 import { communityAvailable } from "@/lib/community-availability";
 import { formatDate } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
+import { MISSING } from "@/lib/missing";
 import { getViewer } from "@/lib/session";
 import {
   acceptReplyAction,
@@ -31,9 +32,11 @@ import {
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  if (!communityAvailable()) return {};
+  if (!communityAvailable()) return MISSING;
   const thread = await getCommunityThread(getDb(), (await params).id);
-  return thread ? { title: thread.hasSpoilers ? t("community.spoilerTitle") : thread.title } : {};
+  return thread
+    ? { title: thread.hasSpoilers ? t("community.spoilerTitle") : thread.title }
+    : MISSING;
 }
 
 function Report({ threadId, replyId }: { threadId: string; replyId: string | null }) {

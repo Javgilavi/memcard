@@ -14,6 +14,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { bringWishlistAction } from "@/app/settings/connections-actions";
 import { lookForSalesAction } from "@/app/settings/sales-actions";
+import { FirstGames } from "@/components/game/first-games";
 import { GameGrid } from "@/components/game/game-card";
 import { SteamWishlist } from "@/components/profile/steam-wishlist";
 import { LookForSales } from "@/components/sales/look-for-sales";
@@ -27,6 +28,7 @@ import { PageTransition } from "@/components/ui/transitions";
 import { guessCountry } from "@/lib/countries";
 import { todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { MISSING } from "@/lib/missing";
 import { sharedEnd } from "@/lib/sale-text";
 import { salesAvailable } from "@/lib/sales";
 import { firstValues, pageNumber } from "@/lib/search-params";
@@ -58,7 +60,7 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const profile = await loadProfile((await params).handle);
-  return profile ? { title: t("queue.title", { name: profile.name }) } : {};
+  return profile ? { title: t("queue.title", { name: profile.name }) } : MISSING;
 }
 
 export default async function QueuePage({ params, searchParams }: Props) {
@@ -127,14 +129,16 @@ export default async function QueuePage({ params, searchParams }: Props) {
               count: counts[tab],
             }))}
           />
-          <TabNav
-            label={t("queue.sort")}
-            items={SORTS.map((s) => ({
-              href: href({ sort: s.value }),
-              label: s.label,
-              active: !onlySales && s.value === sort,
-            }))}
-          />
+          {counts[status] > 1 ? (
+            <TabNav
+              label={t("queue.sort")}
+              items={SORTS.map((s) => ({
+                href: href({ sort: s.value }),
+                label: s.label,
+                active: !onlySales && s.value === sort,
+              }))}
+            />
+          ) : null}
         </div>
         {isMe && (status === "queued" || status === "paused") && games.length > 0 ? (
           <Link href="/next" className={buttonClass("secondary")}>
@@ -198,15 +202,28 @@ export default async function QueuePage({ params, searchParams }: Props) {
           <EmptyState
             title={t("queue.empty")}
             body={
-              wishing && !steam
-                ? `${t("queue.emptyHint")} ${t("queue.steamOffer")}`
-                : t("queue.emptyHint")
+              !isMe
+                ? undefined
+                : wishing && !steam
+                  ? `${t("queue.emptyHint")} ${t("queue.steamOffer")}`
+                  : t("queue.emptyHint")
             }
             action={
-              wishing && !steam ? (
-                <Link href="/settings/connections" className={buttonClass("secondary")}>
-                  {t("queue.steamConnect")}
-                </Link>
+              isMe ? (
+                <div className="flex flex-wrap justify-center gap-2">
+                  {status === "finished" ? (
+                    <FirstGames toRate={0} />
+                  ) : (
+                    <Link href="/games" className={buttonClass("primary")}>
+                      {t("home.heroBrowse")}
+                    </Link>
+                  )}
+                  {wishing && !steam ? (
+                    <Link href="/settings/connections" className={buttonClass("secondary")}>
+                      {t("queue.steamConnect")}
+                    </Link>
+                  ) : null}
+                </div>
               ) : undefined
             }
           />

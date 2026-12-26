@@ -8,6 +8,7 @@ import {
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { FirstGames } from "@/components/game/first-games";
 import { RateNudge } from "@/components/game/rate-nudge";
 import { BarList, ColumnChart, StatTile } from "@/components/profile/stat-charts";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -15,6 +16,7 @@ import Link from "@/components/ui/link";
 import { buttonClass } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { t, tn } from "@/lib/i18n";
+import { MISSING } from "@/lib/missing";
 import { getViewer } from "@/lib/session";
 import { countViewerToRate } from "@/lib/to-rate";
 import { wrappedPath } from "@/lib/wrapped";
@@ -24,7 +26,7 @@ type Props = { params: Promise<{ handle: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const profile = await loadProfile((await params).handle);
-  return profile ? { title: t("stats.title", { name: profile.name }) } : {};
+  return profile ? { title: t("stats.title", { name: profile.name }) } : MISSING;
 }
 
 /** Fills gaps so a year with no games shows as an empty column rather than disappearing. */
@@ -41,10 +43,11 @@ function continuousYears(rows: { year: number; count: number }[]) {
 export default async function StatsPage({ params }: Props) {
   const profile = await loadProfile((await params).handle);
   if (!profile) notFound();
+  const isMe = (await getViewer())?.id === profile.id;
   const [stats, wrappedYears, toRate] = await Promise.all([
     getUserStats(getDb(), profile.id),
     listWrappedYears(getDb(), profile.id),
-    getViewer().then((viewer) => (viewer?.id === profile.id ? countViewerToRate(viewer.id) : 0)),
+    isMe ? countViewerToRate(profile.id) : 0,
   ]);
   const wrappedYear = wrappedYearToShow(wrappedYears);
   const { totals } = stats;
@@ -55,7 +58,11 @@ export default async function StatsPage({ params }: Props) {
       <div className="space-y-6">
         <h2 className="sr-only">{t("stats.title", { name: profile.name })}</h2>
         {totals.saves === 0 ? (
-          <EmptyState title={t("stats.emptyTitle")} body={t("stats.emptyBody")} />
+          <EmptyState
+            title={t("stats.emptyTitle")}
+            body={t(isMe ? "stats.emptyMine" : "stats.emptyBody")}
+            action={isMe ? <FirstGames toRate={toRate} /> : undefined}
+          />
         ) : (
           <>
             {/* Wrapped, for the latest year with games, or the one that just ended. */}

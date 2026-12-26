@@ -1,3 +1,5 @@
+import { getFirstSteps } from "@memcard/core";
+import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { RateDeck } from "@/components/game/rate-deck";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -14,6 +16,7 @@ export const metadata: Metadata = { title: t("rate.title"), robots: { index: fal
 export default async function RatePage() {
   const viewer = await requireViewer("/rate");
   const { games, total, skipped } = await viewerToRate(viewer.id);
+  const started = games.length > 0 || (await getFirstSteps(getDb(), viewer.id)).games > 0;
 
   return (
     <PageTransition>
@@ -28,8 +31,10 @@ export default async function RatePage() {
             <RateDeck key={games[0]?.id} games={games} total={total} handle={viewer.handle} />
           ) : (
             <EmptyState
-              title={t("rate.emptyTitle")}
-              body={t(skipped > 0 ? "rate.emptySkipped" : "rate.emptyBody")}
+              title={t(started ? "rate.emptyTitle" : "rate.startTitle")}
+              body={t(
+                !started ? "rate.startBody" : skipped > 0 ? "rate.emptySkipped" : "rate.emptyBody",
+              )}
               action={
                 <Link href="/start" className={buttonClass("primary")}>
                   {t("start.link")}

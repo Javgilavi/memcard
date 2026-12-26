@@ -31,6 +31,7 @@ import { communityAvailable } from "@/lib/community-availability";
 import { formatDate } from "@/lib/format";
 import { goalPath, goalYearToSet } from "@/lib/goals";
 import { t } from "@/lib/i18n";
+import { MISSING } from "@/lib/missing";
 import { refreshAccountsAfter } from "@/lib/refresh-accounts";
 import { getViewer } from "@/lib/session";
 import { openGraphBase } from "@/lib/site";
@@ -45,7 +46,7 @@ export async function generateMetadata(
   parent: ResolvingMetadata,
 ): Promise<Metadata> {
   const profile = await loadProfile((await params).handle);
-  if (!profile) return {};
+  if (!profile) return MISSING;
   const counts = await loadCounts(profile.id);
   const title = `${profile.name} (@${profile.handle})`;
   const description = profile.bio

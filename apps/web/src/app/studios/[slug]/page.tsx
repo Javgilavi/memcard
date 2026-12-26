@@ -19,6 +19,7 @@ import { Pager } from "@/components/ui/pager";
 import { TabNav } from "@/components/ui/tab-nav";
 import { PageTransition } from "@/components/ui/transitions";
 import { type MessageKey, t } from "@/lib/i18n";
+import { MISSING } from "@/lib/missing";
 import { firstValues, pageNumber } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
 import { openGraphBase } from "@/lib/site";
@@ -43,7 +44,7 @@ const pathOf = (studio: Pick<Studio, "slug">) => `/studios/${studio.slug}`;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const studio = await loadStudio((await params).slug);
-  if (!studio) return {};
+  if (!studio) return MISSING;
   const title = t("studios.metaTitle", { name: studio.name });
   const description = t("studios.metaDescription", { name: studio.name });
   return {

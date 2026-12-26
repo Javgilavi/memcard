@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import Link from "@/components/ui/link";
 import { PageTransition } from "@/components/ui/transitions";
 import { t } from "@/lib/i18n";
+import { MISSING } from "@/lib/missing";
 import { firstValues } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
@@ -21,7 +22,7 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const profile = await loadProfile((await params).handle);
-  return profile ? { title: t("lists.title", { name: profile.name }) } : {};
+  return profile ? { title: t("lists.title", { name: profile.name }) } : MISSING;
 }
 
 /** A player's lists; on your own, a form to start a new one (with a game, from its page). */

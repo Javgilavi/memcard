@@ -34,6 +34,16 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-26-next-step",
+    date: "2026-12-26",
+    title: "No more dead ends",
+    lines: [
+      "Pages with nothing in them yet say what to do next: pick the games you've played, log a session or find your friends.",
+      "A link to a game that isn't here offers to search for it, and Community finds discussions by the game's name too.",
+    ],
+    links: [{ label: "Community", href: "/community" }],
+  },
+  {
     id: "2026-12-25-lighter",
     date: "2026-12-25",
     title: "Lighter on a phone",

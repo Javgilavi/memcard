@@ -33,6 +33,7 @@ import { ShareButton } from "@/components/ui/share-button";
 import { PageTransition } from "@/components/ui/transitions";
 import { formatDate, formatMinutes } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { MISSING } from "@/lib/missing";
 import { getViewer } from "@/lib/session";
 import { absoluteUrl, openGraphBase } from "@/lib/site";
 import { socialAvailable } from "@/lib/social-availability";
@@ -55,7 +56,7 @@ const loadSave = cache(async (id: string) => {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const save = await loadSave((await params).id);
-  if (!save) return {};
+  if (!save) return MISSING;
   const title = t("share.saveText", { name: save.author.name, title: save.game.title });
   const description =
     save.review && !save.review.hasSpoilers

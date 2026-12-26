@@ -12,6 +12,7 @@ import { FilterSelect } from "@/components/game/filter-select";
 import { BrowseTabs } from "@/components/layout/browse-tabs";
 import { EmptyState } from "@/components/ui/empty-state";
 import Link from "@/components/ui/link";
+import { buttonClass } from "@/components/ui/primitives";
 import { ScrollRow } from "@/components/ui/scroll-row";
 import { TabNav } from "@/components/ui/tab-nav";
 import { PageTransition, TAB_TRANSITION } from "@/components/ui/transitions";
@@ -200,7 +201,15 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
           </ul>
         </ScrollRow>
         {first.games.length === 0 ? (
-          <EmptyState title={t("browse.emptyTitle")} body={t("browse.emptyBody")} />
+          <EmptyState
+            title={t("browse.emptyTitle")}
+            body={t("browse.emptyBody")}
+            action={
+              <Link href="/games" className={buttonClass("secondary")}>
+                {t("browse.emptyAll")}
+              </Link>
+            }
+          />
         ) : (
           <BrowseGrid first={first} query={query} wishes={wishes} />
         )}

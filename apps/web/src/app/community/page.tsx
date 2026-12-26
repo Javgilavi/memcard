@@ -34,6 +34,31 @@ type Search = {
   page?: string;
 };
 
+/** What to say when there's nothing to list, and where to go from there. */
+const NO_MATCH = {
+  title: "community.noMatch",
+  body: "community.noMatchBody",
+  action: "community.showAll",
+  href: "/community",
+} as const;
+const NOTHING_SAVED = {
+  title: "community.emptySaved",
+  body: "community.emptySavedBody",
+  action: "community.showAll",
+  href: "/community",
+} as const;
+const NOBODY_YET = {
+  title: "community.emptyFollowing",
+  body: "community.emptyFollowingBody",
+  action: "people.title",
+  href: "/people",
+} as const;
+const NOTHING_YET = {
+  title: "community.emptyTitle",
+  body: "community.emptyBody",
+  action: "community.showAll",
+} as const;
+
 function communityHref(current: Search, changes: Partial<Search>) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries({ ...current, ...changes })) {
@@ -91,6 +116,13 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
     page: String(page),
   };
   const unread = notifications.filter((item) => !item.readAt).length;
+  const empty = filters.q?.trim()
+    ? NO_MATCH
+    : scope === "saved"
+      ? NOTHING_SAVED
+      : scope === "following"
+        ? NOBODY_YET
+        : { ...NOTHING_YET, href: kind || topic || author || page > 1 ? "/community" : undefined };
   const newThread = `/community/new${game ? `?game=${game.slug}` : ""}`;
 
   return (
@@ -229,7 +261,9 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
                     </option>
                   ))}
                 </select>
-                <button type="submit">↗</button>
+                <button type="submit" aria-label={t("community.showTopic")}>
+                  ↗
+                </button>
               </form>
               <div>
                 {(
@@ -259,8 +293,9 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
             ) : (
               <div className="community-empty">
                 <span aria-hidden="true">◇</span>
-                <h2>{t("community.emptyTitle")}</h2>
-                <p>{t("community.emptyBody")}</p>
+                <h2>{t(empty.title, { query: filters.q ?? "" })}</h2>
+                <p>{t(empty.body)}</p>
+                {empty.href ? <Link href={empty.href}>{t(empty.action)}</Link> : null}
               </div>
             )}
             <div className="community-pagination">

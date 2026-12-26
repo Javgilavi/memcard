@@ -27,6 +27,7 @@ import { ShareButton } from "@/components/ui/share-button";
 import { PageTransition } from "@/components/ui/transitions";
 import { formatDate, formatYear } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
+import { MISSING } from "@/lib/missing";
 import { getViewer } from "@/lib/session";
 import { absoluteUrl, openGraphBase } from "@/lib/site";
 import { truncate } from "@/lib/text";
@@ -38,7 +39,7 @@ type Props = { params: Promise<{ handle: string; id: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { handle, id } = await params;
   const loaded = await loadList(handle, id);
-  if (!loaded) return {};
+  if (!loaded) return MISSING;
   const { profile, list } = loaded;
   const path = `/u/${encodeURIComponent(profile.handle)}/shelves/${list.id}`;
   const description = list.description

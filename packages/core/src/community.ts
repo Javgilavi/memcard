@@ -11,25 +11,12 @@ import {
   games,
   users,
 } from "@memcard/db/schema";
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  exists,
-  gte,
-  ilike,
-  isNull,
-  or,
-  type SQL,
-  sql,
-} from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, gte, isNull, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { assertNotBlocked, notBlockedWith } from "./blocks.ts";
 import { CoreError, forbidden, notFound } from "./errors.ts";
-import { isGoty, primaryGenreSlug } from "./games.ts";
+import { escapeLike, isGoty, normalizeSearchText, primaryGenreSlug } from "./games.ts";
 import { assertWithinLimit } from "./limits.ts";
 import { tellReporters, tellWriter } from "./notices.ts";
 import { parseNote, parseReport } from "./reasons.ts";
@@ -69,7 +56,7 @@ async function moderator(db: DbOrTx, userId: string) {
 
 export const isCommunityModerator = moderator;
 
-/** Readable by visitors. Thread titles with spoilers are masked by the UI. */
+/** Readable by visitors. Thread titles with spoilers are masked by the UI. A search looks for every word in the title, the text and the game's title. */
 export async function listCommunityThreads(
   db: DbOrTx,
   options: {
@@ -87,7 +74,7 @@ export async function listCommunityThreads(
 ) {
   const limit = Math.max(1, Math.min(options.limit ?? 16, 40));
   const page = Math.max(1, Math.min(options.page ?? 1, 1000));
-  const query = options.query?.trim().slice(0, 100);
+  const words = normalizeSearchText(options.query?.slice(0, 100) ?? "").split(" ");
   // Replies from people the viewer blocked (or who blocked them) are left out of the thread, so out of its count too.
   const hiddenReplies = notBlockedWith(options.viewerId, sql`r.author_id`);
   const replyCount = sql<number>`(select count(*)::int from community_replies r where r.thread_id = ${communityThreads.id} and not r.is_hidden${hiddenReplies ? sql` and ${hiddenReplies}` : sql``})`;
@@ -99,13 +86,9 @@ export async function listCommunityThreads(
   if (options.authorId) filters.push(eq(communityThreads.authorId, options.authorId));
   if (options.kind) filters.push(eq(communityThreads.kind, options.kind));
   if (options.topic) filters.push(eq(communityThreads.topic, options.topic));
-  if (query) {
-    const searchFilter = or(
-      ilike(communityThreads.title, `%${query}%`),
-      ilike(communityThreads.body, `%${query}%`),
-    );
-    if (searchFilter) filters.push(searchFilter);
-  }
+  const text = sql`memcard_search_text(concat_ws(' ', ${communityThreads.title}, ${communityThreads.body}, ${games.title}))`;
+  for (const word of words.filter(Boolean).slice(0, 8))
+    filters.push(sql`${text} like ${`%${escapeLike(word)}%`}`);
   if (options.scope === "following" && options.viewerId) {
     filters.push(
       exists(

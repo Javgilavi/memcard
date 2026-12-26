@@ -25,6 +25,7 @@ import { ShareButton } from "@/components/ui/share-button";
 import { PageTransition, TAB_TRANSITION } from "@/components/ui/transitions";
 import { goalPaceText, goalPath, goalYearToSet } from "@/lib/goals";
 import { t, tn } from "@/lib/i18n";
+import { MISSING } from "@/lib/missing";
 import { getViewer } from "@/lib/session";
 import { openGraphBase } from "@/lib/site";
 import { loadGoalYear } from "../load";
@@ -33,7 +34,7 @@ type Props = { params: Promise<{ handle: string; year: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const found = await loadGoalYear(params);
-  if (!found) return {};
+  if (!found) return MISSING;
   const { profile, year, goal } = found;
   const path = goalPath(profile.handle, year);
   const title = goal

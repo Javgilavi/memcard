@@ -21,6 +21,7 @@ import { Pager } from "@/components/ui/pager";
 import { TabNav } from "@/components/ui/tab-nav";
 import { PageTransition } from "@/components/ui/transitions";
 import { type MessageKey, t } from "@/lib/i18n";
+import { MISSING } from "@/lib/missing";
 import { firstValues, pageNumber } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
 import { openGraphBase } from "@/lib/site";
@@ -42,7 +43,7 @@ const pathOf = (series: Pick<Series, "slug">) => `/series/${series.slug}`;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const series = await loadSeries((await params).slug);
-  if (!series) return {};
+  if (!series) return MISSING;
   const title = t("series.metaTitle", { name: series.name });
   const description = t("series.metaDescription", { name: series.name });
   return {

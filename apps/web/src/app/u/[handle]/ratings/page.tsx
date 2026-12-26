@@ -9,6 +9,7 @@ import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
+import { FirstGames } from "@/components/game/first-games";
 import { GameGrid } from "@/components/game/game-card";
 import { RateNudge } from "@/components/game/rate-nudge";
 import { RatingRows } from "@/components/game/rating-rows";
@@ -20,6 +21,7 @@ import { Pager } from "@/components/ui/pager";
 import { ShareButton } from "@/components/ui/share-button";
 import { PageTransition } from "@/components/ui/transitions";
 import { t, tn } from "@/lib/i18n";
+import { MISSING } from "@/lib/missing";
 import { firstValues, pageNumber } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
 import { openGraphBase } from "@/lib/site";
@@ -47,7 +49,7 @@ const loadTiers = cache((userId: string) => listRatingTiers(getDb(), userId, { e
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const profile = await loadProfile((await params).handle);
-  if (!profile) return {};
+  if (!profile) return MISSING;
   const title = t("ratings.title", { name: profile.name });
   const path = pathOf(profile.handle);
   const tiers = await loadTiers(profile.id);
@@ -73,9 +75,10 @@ export default async function RatingsPage({ params, searchParams }: Props) {
   if (!profile) notFound();
   const query = firstValues(await searchParams);
   const rating = ratingFrom(query.blocks);
+  const isMe = (await getViewer())?.id === profile.id;
   const [tiers, toRate] = await Promise.all([
     loadTiers(profile.id),
-    getViewer().then((viewer) => (viewer?.id === profile.id ? countViewerToRate(viewer.id) : 0)),
+    isMe ? countViewerToRate(profile.id) : 0,
   ]);
   const { name, handle } = profile;
   return (
@@ -94,7 +97,11 @@ export default async function RatingsPage({ params, searchParams }: Props) {
         </header>
 
         {tiers.length === 0 ? (
-          <EmptyState title={t("ratings.emptyTitle")} body={t("ratings.emptyBody")} />
+          <EmptyState
+            title={t("ratings.emptyTitle")}
+            body={t("ratings.emptyBody")}
+            action={isMe ? <FirstGames toRate={toRate} /> : undefined}
+          />
         ) : rating ? (
           <OneRating
             profile={profile}
@@ -105,7 +112,7 @@ export default async function RatingsPage({ params, searchParams }: Props) {
         ) : (
           <RatingRows tiers={tiers} moreHref={(rating) => `?blocks=${rating / 2}`} />
         )}
-        {rating ? null : <RateNudge count={toRate} />}
+        {rating || tiers.length === 0 ? null : <RateNudge count={toRate} />}
       </article>
     </PageTransition>
   );

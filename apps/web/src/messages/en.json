@@ -188,6 +188,14 @@
     "active": "Active",
     "recent": "New",
     "helpfulSort": "Helpful",
+    "noMatch": "No conversations match “{query}”",
+    "noMatchBody": "Try a game's title, or fewer words.",
+    "showAll": "Show all conversations",
+    "showTopic": "Show this topic",
+    "emptySaved": "Nothing saved yet",
+    "emptySavedBody": "Tap “Save for later” on a conversation and you'll find it here.",
+    "emptyFollowing": "Nobody you follow has started one yet",
+    "emptyFollowingBody": "Follow more people, or read what everyone is talking about.",
     "emptyTitle": "No conversations here yet",
     "emptyBody": "Start one about a game you love, a question you have, or a detail you spotted.",
     "gameThreads": "From the community",
@@ -410,7 +418,8 @@
     "older": "Older entries",
     "noDate": "No date",
     "emptyHint": "Saves appear here, grouped by month.",
-    "emptyMine": "Find a game you've played and save it."
+    "emptyMine": "Find a game you've played and save it.",
+    "emptyMineHint": "Each game you log or rate becomes an entry here, month by month."
   },
   "queue": {
     "title": "{name}'s games",
@@ -459,7 +468,9 @@
     "followersOf": "People following {name}",
     "followingBy": "People {name} follows",
     "noFollowers": "No followers yet",
+    "noFollowersMine": "Send your friends a link to your profile, or find the ones who are here already.",
     "noFollowing": "Not following anyone yet",
+    "noFollowingMine": "Follow friends to see what they're playing and how your tastes compare.",
     "playingNow": "Playing now",
     "playingSince": "Since {date}"
   },
@@ -551,6 +562,9 @@
   "errors": {
     "notFoundTitle": "Nothing saved here.",
     "notFoundBody": "This page doesn't exist, or it was deleted.",
+    "lookFor": "Search for “{words}”",
+    "lookForPlayer": "Look for {name}",
+    "playerOf": "See @{handle}'s profile",
     "errorTitle": "That didn't load.",
     "errorBody": "Something went wrong on our side. Try again.",
     "retry": "Try again",
@@ -580,6 +594,7 @@
     "endOne": "That's all: 1 game.",
     "emptyTitle": "No games match",
     "emptyBody": "Try another genre or platform.",
+    "emptyAll": "Show every game",
     "sort": {
       "popular": "Popular",
       "newest": "Newest",
@@ -660,7 +675,8 @@
     "blocks": "{blocks} blocks",
     "showTable": "Show as table",
     "emptyTitle": "No stats yet",
-    "emptyBody": "Stats appear once there are saves to count."
+    "emptyBody": "Stats appear once there are saves to count.",
+    "emptyMine": "Rate a few games and you'll see your hours, your genres and your best years."
   },
   "wrapped": {
     "tab": "Wrapped",
@@ -1827,6 +1843,8 @@
     "more": "Keep going",
     "toForYou": "See your suggestions",
     "toRatings": "All your ratings",
+    "startTitle": "Nothing to rate yet",
+    "startBody": "First tap the games you've played, all at once. Then rate them here, one tap each.",
     "emptyTitle": "Nothing left to rate",
     "emptyBody": "Every game you've played has a rating.",
     "emptySkipped": "You've rated or skipped every game you've played. The ones you skipped come back in a while.",
