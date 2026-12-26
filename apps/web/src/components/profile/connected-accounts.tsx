@@ -1,7 +1,7 @@
 "use client";
 
 import type { ConnectedAccountView } from "@memcard/core"; // type-only: erased at build
-import { type ReactNode, useActionState, useEffect, useId, useState, useTransition } from "react";
+import { type ReactNode, useEffect, useId, useState, useTransition } from "react";
 import type { FormState } from "@/lib/actions";
 import { formatRelative } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
@@ -10,6 +10,7 @@ import { PasswordInput } from "../ui/password-input";
 import { buttonClass, Input, Select } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
 import { useToast } from "../ui/toast";
+import { useForm } from "../ui/use-form";
 import { SteamWishlist } from "./steam-wishlist";
 import { TimeZoneSync } from "./time-zone-sync";
 
@@ -158,7 +159,7 @@ function Linked({
 }
 
 function SteamKeyForm({ account, actions }: { account: ConnectedAccountView; actions: Actions }) {
-  const [state, formAction] = useActionState(actions.saveSteamKey, null);
+  const { form, state } = useForm(actions.saveSteamKey);
   const [, start] = useTransition();
   const keyId = useId();
   const toast = useToast();
@@ -177,7 +178,7 @@ function SteamKeyForm({ account, actions }: { account: ConnectedAccountView; act
           steamcommunity.com/dev/apikey
         </a>
       </p>
-      <form action={formAction} className="mt-2 flex flex-wrap items-end gap-2">
+      <form {...form} className="mt-2 flex flex-wrap items-end gap-2">
         <div className="min-w-64 flex-1">
           <label htmlFor={keyId} className="sr-only">
             {t("connections.ownKeyLabel")}
@@ -211,15 +212,15 @@ function SteamKeyForm({ account, actions }: { account: ConnectedAccountView; act
 }
 
 function RiotConnectForm({ actions }: { actions: Actions }) {
-  const [state, formAction] = useActionState((previous: FormState, data: FormData) => {
+  const { form, state } = useForm((previous: FormState, data) => {
     // The first sync sorts matches into the player's own days.
     data.set("timeZone", Intl.DateTimeFormat().resolvedOptions().timeZone ?? "");
     return actions.connectRiot(previous, data);
-  }, null);
+  });
   const id = useId();
   useResultToast(state);
   return (
-    <form action={formAction} className="flex flex-wrap items-end gap-2">
+    <form {...form} className="flex flex-wrap items-end gap-2">
       <div className="min-w-48 flex-1">
         <label htmlFor={`${id}-riot`} className="text-sm font-semibold">
           {t("connections.riotId")}

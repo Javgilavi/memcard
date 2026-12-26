@@ -34,10 +34,11 @@ export async function setStatusAction(gameId: string, slug: string, status: Libr
 
 export async function logSaveAction(
   gameId: string,
+  slug: string,
   _state: FormState,
   data: FormData,
 ): Promise<FormState> {
-  const viewer = await requireViewer();
+  const viewer = await requireViewer(`/games/${slug}`);
   let saveId = "";
   const state = await toFormState(async () => {
     const save = await logSave(getDb(), viewer.id, { gameId, ...saveFieldsFromForm(data) });

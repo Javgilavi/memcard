@@ -1,13 +1,14 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
-import type { DraftState } from "@/lib/actions";
+import { useEffect, useRef, useState } from "react";
+import type { FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
 import { FieldError, Input } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
 import { useToast } from "../ui/toast";
+import { useForm } from "../ui/use-form";
 
-type Save = (state: DraftState, data: FormData) => Promise<DraftState>;
+type Save = (state: FormState, data: FormData) => Promise<FormState>;
 
 /** A session's note as its own player sees it: with a way to write or change it. */
 export function SessionNote({
@@ -59,27 +60,26 @@ function NoteForm({
   close: () => void;
 }) {
   const toast = useToast();
-  const [state, action] = useActionState<DraftState, FormData>(async (previous, data) => {
+  const { form, errors, problem } = useForm(async (previous: FormState, data) => {
     const next = await save(previous, data);
     if (next?.ok) {
       toast(t("save.noteSaved"));
       close();
     }
     return next;
-  }, null);
+  });
   return (
-    <form action={action} className="reveal mt-2 flex flex-wrap items-start gap-2">
+    <form {...form} className="reveal mt-2 flex flex-wrap items-start gap-2">
       <div className="min-w-0 flex-1 basis-56">
         <Input
           name="note"
-          // React resets the form to this after each send: a failed one keeps what was typed.
-          defaultValue={state?.draft ?? note}
+          defaultValue={note}
           maxLength={2000}
           aria-label={t("save.noteFor", { day })}
           placeholder={t("save.notePlaceholder")}
           autoFocus
         />
-        <FieldError message={state?.fields?.note ?? (state?.ok ? undefined : state?.message)} />
+        <FieldError message={errors.note ?? problem} />
       </div>
       <SubmitButton variant="secondary">{t("save.noteSave")}</SubmitButton>
       <button

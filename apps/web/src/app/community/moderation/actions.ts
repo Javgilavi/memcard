@@ -11,7 +11,7 @@ import {
 import { getDb } from "@memcard/db";
 import { revalidatePath } from "next/cache";
 import { notFound } from "next/navigation";
-import { type DraftState, type FormState, formString, toFormState } from "@/lib/actions";
+import { type FormState, formString, toFormState } from "@/lib/actions";
 import { communityAvailable } from "@/lib/community-availability";
 import { deleteStoredAvatar } from "@/lib/media";
 import { pushNewsAfter } from "@/lib/push";
@@ -36,38 +36,38 @@ type Decision = "dismiss" | "hide" | "lock";
 
 /**
  * Decides about a report: `decide` tells core, with what the moderator writes to whoever wrote what
- * they hide. A failure keeps those words.
+ * they hide.
  */
 async function decideReport<D extends Decision>(
   data: FormData,
   allowed: readonly D[],
   decide: (moderatorId: string, decision: D, note: string) => Promise<unknown>,
-): Promise<DraftState> {
+): Promise<FormState> {
   const viewer = await moderator();
   const decision = allowed.find((one) => one === formString(data, "decision"));
   if (!decision) notFound();
   const note = formString(data, "note") ?? "";
   const state = await toFormState(() => decide(viewer.id, decision, note));
-  if (!state?.ok) return { ok: false, ...state, draft: note };
+  if (!state?.ok) return state;
   // What it changed is on pages visitors have copies of.
   if (decision !== "dismiss") clearAllCopies();
   showChange();
   return state;
 }
 
-export async function moderateReportAction(id: string, _state: DraftState, data: FormData) {
+export async function moderateReportAction(id: string, _state: FormState, data: FormData) {
   return decideReport(data, ["dismiss", "hide", "lock"], (moderatorId, decision, note) =>
     moderateCommunityReport(getDb(), moderatorId, id, decision, note),
   );
 }
 
-export async function moderateCommentReportAction(id: string, _state: DraftState, data: FormData) {
+export async function moderateCommentReportAction(id: string, _state: FormState, data: FormData) {
   return decideReport(data, ["dismiss", "hide"], (moderatorId, decision, note) =>
     moderateCommentReport(getDb(), moderatorId, id, decision, note),
   );
 }
 
-export async function moderateContentReportAction(id: string, _state: DraftState, data: FormData) {
+export async function moderateContentReportAction(id: string, _state: FormState, data: FormData) {
   let reset: Awaited<ReturnType<typeof moderateContentReport>> | undefined;
   const state = await decideReport(
     data,
@@ -84,9 +84,9 @@ export async function moderateContentReportAction(id: string, _state: DraftState
 
 export async function answerAppealAction(
   noticeId: string,
-  _state: DraftState,
+  _state: FormState,
   data: FormData,
-): Promise<DraftState> {
+): Promise<FormState> {
   const viewer = await moderator();
   const decision = formString(data, "decision");
   if (decision !== "keep" && decision !== "undo") notFound();
@@ -94,7 +94,7 @@ export async function answerAppealAction(
   const state = await toFormState(() =>
     answerAppeal(getDb(), viewer.id, noticeId, { decision, answer }),
   );
-  if (!state?.ok) return { ok: false, ...state, draft: answer };
+  if (!state?.ok) return state;
   // What was hidden shows again.
   if (decision === "undo") clearAllCopies();
   showChange();
@@ -114,9 +114,9 @@ export async function undoDecisionAction(noticeId: string): Promise<FormState> {
 
 export async function suspendAction(
   userId: string,
-  _state: DraftState,
+  _state: FormState,
   data: FormData,
-): Promise<DraftState> {
+): Promise<FormState> {
   const viewer = await moderator();
   const days = formString(data, "days");
   const note = formString(data, "note") ?? "";
@@ -127,7 +127,7 @@ export async function suspendAction(
       note,
     }),
   );
-  if (!state?.ok) return { ok: false, ...state, draft: note };
+  if (!state?.ok) return state;
   showChange();
   return state;
 }

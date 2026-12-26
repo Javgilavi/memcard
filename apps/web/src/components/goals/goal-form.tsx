@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
 import { setGoalAction } from "@/app/goals/actions";
 import { t } from "@/lib/i18n";
 import { FieldError, Input, Label } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
+import { useForm } from "../ui/use-form";
 
 /** Paces people think in, one tap each. */
 const PRESETS = [
@@ -22,15 +22,15 @@ export function GoalForm({
   year: number;
   current?: { target: number; finished: number };
 }) {
-  const [state, action, pending] = useActionState(setGoalAction.bind(null, year), null);
+  const { form, pending, errors, problem } = useForm(setGoalAction.bind(null, year));
   // Nothing already reached, nor the goal they have.
   const presets = PRESETS.filter(
     ({ target }) => target > (current?.finished ?? 0) && target !== current?.target,
   );
-  const error = state && !state.ok ? (state.fields?.target ?? state.message) : undefined;
+  const error = errors.target ?? problem;
 
   return (
-    <form action={action} className="space-y-4">
+    <form {...form} className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {presets.map(({ target, label }) => (
           <button
@@ -61,7 +61,7 @@ export function GoalForm({
             min={1}
             max={999}
             required
-            defaultValue={state?.draft ?? current?.target ?? ""}
+            defaultValue={current?.target}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? `goal-${year}-error` : undefined}
             className="mt-0! w-28!"

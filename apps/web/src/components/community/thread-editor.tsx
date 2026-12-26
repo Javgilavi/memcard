@@ -1,8 +1,9 @@
 "use client";
 
 import type { CommunityKind, CommunityTopic } from "@memcard/core";
-import { useActionState } from "react";
+import { DraftNotice } from "@/components/ui/draft-notice";
 import Link from "@/components/ui/link";
+import { useForm } from "@/components/ui/use-form";
 import type { FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
 import { CommunityGamePicker } from "./game-picker";
@@ -23,7 +24,7 @@ const topics = [
 ] as const;
 
 type Initial = {
-  game: { id: string; title: string; slug: string };
+  game: { id: string; title: string };
   kind: CommunityKind;
   topic: CommunityTopic;
   title: string;
@@ -33,23 +34,28 @@ type Initial = {
 
 export function ThreadEditor({
   action,
+  draftName,
   initial,
   editing = false,
   cancelHref = "/community",
 }: {
   action: (state: FormState, data: FormData) => Promise<FormState>;
+  /** What a post that's left half written is kept as. */
+  draftName: string;
   initial?: Initial;
   editing?: boolean;
   cancelHref?: string;
 }) {
-  const [state, formAction, pending] = useActionState(action, null);
+  const { form, state, pending, errors, draft } = useForm(action, draftName);
+  const { typed, ticked } = draft;
   return (
-    <form action={formAction} className="community-editor">
+    <form {...form} className="community-editor">
       <div className="community-editor-top">
         <span aria-hidden="true">▣</span>
         <span>MEMCARD / COMMUNITY</span>
       </div>
-      <div className="community-editor-body">
+      <div key={draft.key} className="community-editor-body">
+        <DraftNotice draft={draft} />
         {editing && initial ? (
           <div className="community-field">
             <span>{t("community.game")}</span>
@@ -57,7 +63,12 @@ export function ThreadEditor({
             <input type="hidden" name="gameId" value={initial.game.id} />
           </div>
         ) : (
-          <CommunityGamePicker initial={initial?.game} />
+          <CommunityGamePicker
+            initial={{
+              id: typed("gameId", initial?.game.id),
+              title: typed("gameTitle", initial?.game.title),
+            }}
+          />
         )}
         <fieldset className="community-field">
           <legend>{t("community.kind")}</legend>
@@ -68,7 +79,7 @@ export function ThreadEditor({
                   type="radio"
                   name="kind"
                   value={kind.value}
-                  defaultChecked={(initial?.kind ?? "debate") === kind.value}
+                  defaultChecked={typed("kind", initial?.kind ?? "debate") === kind.value}
                 />
                 <span>
                   <b aria-hidden="true">{kind.icon}</b>
@@ -80,7 +91,11 @@ export function ThreadEditor({
         </fieldset>
         <div className="community-field">
           <label htmlFor="community-topic">{t("community.topic")}</label>
-          <select id="community-topic" name="topic" defaultValue={initial?.topic ?? "general"}>
+          <select
+            id="community-topic"
+            name="topic"
+            defaultValue={typed("topic", initial?.topic ?? "general")}
+          >
             {topics.map(([value, label]) => (
               <option value={value} key={value}>
                 {t(label)}
@@ -96,13 +111,11 @@ export function ThreadEditor({
             required
             minLength={8}
             maxLength={140}
-            defaultValue={initial?.title}
+            defaultValue={typed("title", initial?.title)}
             placeholder={t("community.titlePlaceholder")}
           />
           <p className="community-field-hint">{t("community.titleHint")}</p>
-          {state?.fields?.title ? (
-            <p className="community-form-error">{state.fields.title}</p>
-          ) : null}
+          {errors.title ? <p className="community-form-error">{errors.title}</p> : null}
         </div>
         <div className="community-field">
           <label htmlFor="community-body">{t("community.bodyLabel")}</label>
@@ -113,14 +126,18 @@ export function ThreadEditor({
             minLength={20}
             maxLength={20000}
             rows={10}
-            defaultValue={initial?.body}
+            defaultValue={typed("body", initial?.body)}
             placeholder={t("community.bodyPlaceholder")}
           />
           <p className="community-field-hint">{t("community.bodyHint")}</p>
-          {state?.fields?.body ? <p className="community-form-error">{state.fields.body}</p> : null}
+          {errors.body ? <p className="community-form-error">{errors.body}</p> : null}
         </div>
         <label className="community-spoiler-toggle">
-          <input type="checkbox" name="hasSpoilers" defaultChecked={initial?.hasSpoilers} />
+          <input
+            type="checkbox"
+            name="hasSpoilers"
+            defaultChecked={ticked("hasSpoilers", initial?.hasSpoilers)}
+          />
           <span>
             <strong>{t("community.spoilerLabel")}</strong>
             <small>{t("community.spoilerHint")}</small>

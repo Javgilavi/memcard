@@ -1,28 +1,22 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
 import type { FormState } from "@/lib/actions";
 import { todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { FieldError, Input, Label } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
+import { useForm } from "../ui/use-form";
 
-/** Adds a dated entry to a save's play diary. Clears itself after each success. */
+/** Adds a dated entry to a save's play diary. */
 export function SessionForm({
   action,
 }: {
   action: (state: FormState, data: FormData) => Promise<FormState>;
 }) {
-  const [state, formAction] = useActionState(action, null);
-  const form = useRef<HTMLFormElement>(null);
-  const errors = state?.fields ?? {};
-  useEffect(() => {
-    if (state?.ok) form.current?.reset();
-  }, [state]);
+  const { form, errors, problem } = useForm(action);
   return (
     <form
-      ref={form}
-      action={formAction}
+      {...form}
       className="grid gap-3 border border-line bg-surface p-4 sm:grid-cols-[10rem_7rem_1fr_auto] sm:items-end"
     >
       <div>
@@ -59,8 +53,14 @@ export function SessionForm({
           maxLength={2000}
           placeholder={t("save.notePlaceholder")}
         />
+        <FieldError message={errors.note} />
       </div>
       <SubmitButton variant="secondary">{t("save.addSession")}</SubmitButton>
+      {problem ? (
+        <div className="sm:col-span-full">
+          <FieldError message={problem} />
+        </div>
+      ) : null}
     </form>
   );
 }

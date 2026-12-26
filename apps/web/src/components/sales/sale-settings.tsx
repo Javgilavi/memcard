@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
 import type { FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
 import { buttonClass, Label, Select } from "../ui/primitives";
+import { useForm } from "../ui/use-form";
 
 interface Country {
   code: string;
@@ -26,7 +26,7 @@ export function SaleSettings({
   turnOn: (state: FormState, data: FormData) => Promise<FormState>;
   turnOff: () => Promise<void>;
 }) {
-  const [state, action, pending] = useActionState(turnOn, null);
+  const { form, state, pending } = useForm(turnOn);
   const chosen = countries.find(({ code }) => code === country)?.name;
   return (
     <div className="space-y-4">
@@ -42,7 +42,7 @@ export function SaleSettings({
           </form>
         ) : null}
       </div>
-      <form action={action} className="flex flex-wrap items-end gap-3">
+      <form {...form} className="flex flex-wrap items-end gap-3">
         <div className="min-w-56 flex-1">
           <Label htmlFor="sales-country">{t("sales.country")}</Label>
           <Select

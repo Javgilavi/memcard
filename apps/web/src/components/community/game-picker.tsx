@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 import { t } from "@/lib/i18n";
 
-type Game = { id: string; title: string; slug: string };
+type Game = { id: string; title: string };
 
 export function CommunityGamePicker({ initial }: { initial?: Game }) {
   const [search, setSearch] = useState(initial?.title ?? "");
-  const [selected, setSelected] = useState<Game | null>(initial ?? null);
+  const [selected, setSelected] = useState<Game | null>(initial?.id ? initial : null);
   const [results, setResults] = useState<Game[]>([]);
 
   useEffect(() => {
@@ -42,6 +42,8 @@ export function CommunityGamePicker({ initial }: { initial?: Game }) {
         <span aria-hidden="true">⌕</span>
         <input
           id="community-game-search"
+          // Not for the server: a draft says with it which game it is about.
+          name="gameTitle"
           type="search"
           value={search}
           autoComplete="off"

@@ -20,9 +20,8 @@ import {
   coreErrorMessage,
   type FormState,
   formString,
-  type ReportState,
+  reportFromForm,
   toFormState,
-  toReportState,
 } from "@/lib/actions";
 import { pushNewsAfter } from "@/lib/push";
 import { getViewer, requireViewer } from "@/lib/session";
@@ -165,10 +164,10 @@ export async function setShelfLikedAction(listId: string, liked: boolean) {
 export async function reportShelfAction(
   listId: string,
   handle: string,
-  _state: ReportState,
+  _state: FormState,
   data: FormData,
-): Promise<ReportState> {
+): Promise<FormState> {
   const viewer = await requireViewer(`/u/${handle}/shelves/${listId}`);
   if (!socialAvailable()) return { ok: false };
-  return toReportState(data, (report) => reportShelf(getDb(), viewer.id, listId, report));
+  return toFormState(() => reportShelf(getDb(), viewer.id, listId, reportFromForm(data)));
 }

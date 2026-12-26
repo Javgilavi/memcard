@@ -410,6 +410,7 @@
     "noReviews": "Be the first to write one.",
     "related": "Other editions",
     "logIt": "Save a play",
+    "finishReview": "Go on with your review",
     "signInToLog": "Sign in to log this game",
     "status": "Status",
     "similar": "Games like {title}",
@@ -655,6 +656,10 @@
     "showPassword": "Show password",
     "hidePassword": "Hide password"
   },
+  "drafts": {
+    "found": "We kept what you were writing.",
+    "discard": "Start over"
+  },
   "errors": {
     "notFoundTitle": "Nothing saved here.",
     "notFoundBody": "This page doesn't exist, or it was deleted.",
@@ -666,6 +671,8 @@
     "retry": "Try again",
     "home": "Back home",
     "generic": "That didn't save. Try again.",
+    "offline": "memcard can't be reached. Nothing is lost: check your connection and try again.",
+    "outdated": "memcard was updated while this page was open. Copy what you wrote, reload the page and send it again.",
     "rateLimited": "That's a lot in one hour. Take a short break and try again later.",
     "unverified": "Verify your email first: follow the link we sent you, then try again.",
     "suspended": "Your account is suspended: your diary still works, but you can't write in public, like or follow for now. Your notifications say why."

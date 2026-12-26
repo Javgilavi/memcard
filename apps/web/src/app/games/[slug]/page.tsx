@@ -336,9 +336,10 @@ export default async function GamePage({ params }: Props) {
               {viewer ? (
                 <div className="grid gap-4 border border-line bg-surface/80 p-4 backdrop-blur-sm sm:grid-cols-[12rem_1fr] sm:items-end">
                   <LogSaveDialog
+                    gameId={game.id}
                     gameTitle={game.title}
                     platforms={game.platforms}
-                    action={logSaveAction.bind(null, game.id)}
+                    action={logSaveAction.bind(null, game.id, game.slug)}
                     reviewLocked={reviewLocked}
                   />
                   <StatusPicker

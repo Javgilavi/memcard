@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
 import type { FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
 import { FieldError, Label, Textarea } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
+import { useForm } from "../ui/use-form";
 
 /** The note under one game on a list. */
 export function NoteForm({
@@ -18,9 +18,9 @@ export function NoteForm({
   gameTitle: string;
   id: string;
 }) {
-  const [state, formAction] = useActionState(action, null);
+  const { form, state, errors, problem } = useForm(action);
   return (
-    <form action={formAction} className="space-y-2">
+    <form {...form} className="space-y-2">
       <Label htmlFor={id}>{t("lists.noteFor", { title: gameTitle })}</Label>
       <Textarea
         id={id}
@@ -33,7 +33,7 @@ export function NoteForm({
       <p id={`${id}-hint`} className="text-xs text-ink-muted">
         {t("lists.noteHint")}
       </p>
-      <FieldError message={state?.ok ? undefined : state?.message} />
+      <FieldError message={errors.note ?? problem} />
       <div className="flex items-center gap-3">
         <SubmitButton variant="secondary" className="px-3 py-1.5">
           {t("lists.saveNote")}

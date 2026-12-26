@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
 import type { FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
 import { PasswordInput } from "../ui/password-input";
 import { buttonClass, FieldError, Label } from "../ui/primitives";
+import { useForm } from "../ui/use-form";
 
 /** Sets a new password with the token from the emailed link; on success the action sends the person to sign in. */
 export function ResetPasswordForm({
@@ -12,10 +12,10 @@ export function ResetPasswordForm({
 }: {
   action: (state: FormState, data: FormData) => Promise<FormState>;
 }) {
-  const [state, formAction, pending] = useActionState(action, null);
+  const { form, state, pending } = useForm(action);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form {...form} className="space-y-4">
       <div>
         <Label htmlFor="password">{t("auth.newPassword")}</Label>
         <PasswordInput

@@ -1,11 +1,11 @@
 "use client";
 
-import { useActionState, useState } from "react";
 import type { FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
 import { PasswordInput } from "../ui/password-input";
 import { FieldError, Input, Label } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
+import { useForm } from "../ui/use-form";
 
 /** Deleting an account: type your handle, and your password if you have one. */
 export function DeleteAccountForm({
@@ -23,25 +23,25 @@ export function DeleteAccountForm({
   /** Password resets by email are set up, so a forgotten password isn't a dead end. */
   canResetPassword: boolean;
 }) {
-  const [state, formAction] = useActionState(action, null);
-  const [resetState, resetAction, resetPending] = useActionState(sendResetLink, null);
-  // Kept across a failed try (React resets the form after each submit); the password isn't.
-  const [typed, setTyped] = useState("");
-  const errors = state?.fields ?? {};
+  const { form, errors, problem } = useForm(action);
+  const link = useForm(sendResetLink);
   return (
     <details className="border border-line bg-surface/70 p-4">
       <summary className="cursor-pointer font-semibold text-signal-text">
         {t("account.deleteOpen")}
       </summary>
-      <form action={formAction} className="mt-4 space-y-4">
+      <form
+        {...form}
+        // Asking for the link sends this form too, and leaves it as it is.
+        onReset={(event) => event.preventDefault()}
+        className="mt-4 space-y-4"
+      >
         <p className="text-sm">{t("account.deleteWarning")}</p>
         <div>
           <Label htmlFor="delete-confirm">{t("account.confirmLabel", { handle })}</Label>
           <Input
             id="delete-confirm"
             name="confirm"
-            value={typed}
-            onChange={(event) => setTyped(event.target.value)}
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
@@ -60,30 +60,29 @@ export function DeleteAccountForm({
             />
             <FieldError message={errors.password} />
             {canResetPassword ? (
-              resetState?.ok ? (
+              link.state?.ok ? (
                 <p role="status" className="mt-1 text-sm text-ink-muted">
                   {t("account.resetSent")}
                 </p>
               ) : (
-                // Its own action on the same form; the fields above aren't needed for it.
-                <button
-                  type="submit"
-                  formAction={resetAction}
-                  formNoValidate
-                  disabled={resetPending}
-                  className="mt-1 inline-block py-1 text-sm text-ink-muted underline hover:text-ink"
-                >
-                  {t("account.forgotPassword")}
-                </button>
+                <>
+                  {/* Its own action on the same form; the fields above aren't needed for it. */}
+                  <button
+                    type="submit"
+                    formAction={link.form.action}
+                    formNoValidate
+                    disabled={link.pending}
+                    className="mt-1 inline-block py-1 text-sm text-ink-muted underline hover:text-ink"
+                  >
+                    {t("account.forgotPassword")}
+                  </button>
+                  <FieldError message={link.problem} />
+                </>
               )
             ) : null}
           </div>
         ) : null}
-        {state && !state.ok && state.message ? (
-          <p role="alert" className="text-sm text-signal-text">
-            {state.message}
-          </p>
-        ) : null}
+        <FieldError message={problem} />
         <SubmitButton variant="danger" pendingLabel={t("account.deleting")}>
           {t("account.deleteSubmit")}
         </SubmitButton>

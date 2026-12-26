@@ -38,6 +38,7 @@ export default async function EditSavePage({ params }: { params: Promise<{ id: s
       ) : null}
       <SaveForm
         action={updateSaveAction.bind(null, save.id)}
+        draftName={`save:${save.id}`}
         platforms={platforms}
         reviewLocked={reviewLocked}
         initial={{

@@ -47,7 +47,11 @@
             "paths": {
               "next/link": "Use @/components/ui/link: Next's own link asks the server for every link on screen.",
               "next/image": "Use CoverImage or <img>: next/image has the host resize every picture.",
-              "@/lib/auth": "Use loadAuth() from @/lib/session: pages would load Better Auth, and wake the database, for visitors too."
+              "@/lib/auth": "Use loadAuth() from @/lib/session: pages would load Better Auth, and wake the database, for visitors too.",
+              "react": {
+                "importNames": ["useActionState"],
+                "message": "Use useForm from @/components/ui/use-form: React empties a form after every send, also when it failed."
+              }
             }
           }
         }
@@ -63,7 +67,11 @@
   },
   "overrides": [
     {
-      "includes": ["apps/web/src/components/ui/link.tsx", "apps/web/src/app/api/auth/**"],
+      "includes": [
+        "apps/web/src/components/ui/link.tsx",
+        "apps/web/src/components/ui/use-form.ts",
+        "apps/web/src/app/api/auth/**"
+      ],
       "linter": {
         "rules": {
           "style": {

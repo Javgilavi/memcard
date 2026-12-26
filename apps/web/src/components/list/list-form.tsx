@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
 import type { FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
 import { FieldError, Input, Label, Textarea } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
+import { useForm } from "../ui/use-form";
 
 /** A list's name, description, whether it's ranked and who sees it; creates a list or edits one. */
 export function ListForm({
@@ -18,11 +18,10 @@ export function ListForm({
   submitLabel: string;
   idPrefix?: string;
 }) {
-  const [state, formAction] = useActionState(action, null);
-  const errors = state?.fields ?? {};
+  const { form, state, errors, problem } = useForm(action);
   const id = (field: string) => `${idPrefix}-${field}`;
   return (
-    <form action={formAction} className="space-y-4">
+    <form {...form} className="space-y-4">
       <div>
         <Label htmlFor={id("title")}>{t("lists.name")}</Label>
         <Input
@@ -82,9 +81,9 @@ export function ListForm({
           <span role="status" className="text-sm font-semibold text-ink">
             {t("lists.saved")}
           </span>
-        ) : state?.message && !state.fields ? (
+        ) : problem ? (
           <span role="alert" className="text-sm text-signal-text">
-            {state.message}
+            {problem}
           </span>
         ) : null}
       </div>

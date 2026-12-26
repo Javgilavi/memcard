@@ -40,6 +40,7 @@ export default async function NewThreadPage({
         <p className="community-form-intro">{t("community.intro")}</p>
         <ThreadEditor
           action={createThreadAction}
+          draftName={`discussion:new:${game?.slug ?? ""}`}
           initial={
             game
               ? { game, kind: "debate", topic: "general", title: "", body: "", hasSpoilers: false }

@@ -1,13 +1,14 @@
 "use client";
 
 import type { DiscordChannel as Channel } from "@memcard/core"; // type-only: erased at build
-import { useActionState, useEffect, useId, useTransition } from "react";
+import { useEffect, useId, useTransition } from "react";
 import type { FormState } from "@/lib/actions";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { buttonClass, Input, Label } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
 import { useToast } from "../ui/toast";
+import { useForm } from "../ui/use-form";
 
 /** Where what the player finishes and reviews gets posted: connect a channel, or stop. */
 export function DiscordChannel({
@@ -21,7 +22,7 @@ export function DiscordChannel({
 }) {
   const toast = useToast();
   const id = useId();
-  const [state, formAction] = useActionState(connect, null);
+  const { form, state } = useForm(connect);
   const [pending, start] = useTransition();
   useEffect(() => {
     if (state?.message) toast(state.message, state.ok ? "success" : "error");
@@ -57,7 +58,7 @@ export function DiscordChannel({
       ) : null}
       {channel && !channel.goneAt ? null : (
         <>
-          <form action={formAction} className="flex flex-wrap items-end gap-2">
+          <form {...form} className="flex flex-wrap items-end gap-2">
             <div className="min-w-64 flex-1">
               <Label htmlFor={id}>{t("discord.address")}</Label>
               <Input

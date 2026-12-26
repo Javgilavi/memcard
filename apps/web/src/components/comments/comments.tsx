@@ -43,6 +43,7 @@ export function Comments({
   blocked?: boolean;
 }) {
   const onShelf = "listId" in place;
+  const about = onShelf ? place.listId : place.saveId;
   return (
     <section id="comments" aria-labelledby="comments-title" className="max-w-3xl">
       <SectionTitle>
@@ -107,6 +108,7 @@ export function Comments({
                           <div className="mt-2">
                             <CommentForm
                               action={editCommentAction.bind(null, comment.id, place)}
+                              draftName={`comment:${comment.id}`}
                               id={`edit-${comment.id}`}
                               initial={{ body: comment.body, hasSpoilers: comment.hasSpoilers }}
                               submitLabel={t("comments.saveEdit")}
@@ -152,6 +154,7 @@ export function Comments({
       ) : viewer ? (
         <CommentForm
           action={addCommentAction.bind(null, place)}
+          draftName={`comment:${about}`}
           id="new-comment"
           submitLabel={t("comments.send")}
         />

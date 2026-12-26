@@ -2,23 +2,28 @@
 
 import { useRef } from "react";
 import type { FormState } from "@/lib/actions";
+import { useDraftLeft } from "@/lib/drafts";
 import { t } from "@/lib/i18n";
 import { buttonClass } from "../ui/primitives";
 import { SaveForm } from "./save-form";
 
 /** "Save a play" button that opens the log form as a bottom sheet on phones and a dialog on desktop. */
 export function LogSaveDialog({
+  gameId,
   gameTitle,
   platforms,
   action,
   reviewLocked,
 }: {
+  gameId: string;
   gameTitle: string;
   reviewLocked?: "unverified" | "suspended" | null;
   platforms: { id: string; name: string }[];
   action: (state: FormState, data: FormData) => Promise<FormState>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const draftName = `play:${gameId}`;
+  const draftLeft = useDraftLeft(draftName);
   return (
     <>
       <button
@@ -26,7 +31,7 @@ export function LogSaveDialog({
         onClick={() => dialog.current?.showModal()}
         className={buttonClass("primary", "w-full")}
       >
-        {t("game.logIt")}
+        {draftLeft ? t("game.finishReview") : t("game.logIt")}
       </button>
       <dialog
         ref={dialog}
@@ -39,6 +44,7 @@ export function LogSaveDialog({
         <p className="mb-5 text-sm text-ink-muted">{gameTitle}</p>
         <SaveForm
           action={action}
+          draftName={draftName}
           platforms={platforms}
           reviewLocked={reviewLocked}
           onCancel={() => dialog.current?.close()}

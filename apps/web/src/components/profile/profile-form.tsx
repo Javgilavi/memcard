@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
 import type { FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
 import { FieldError, Input, Label, Textarea } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
+import { useForm } from "../ui/use-form";
 
 export function ProfileForm({
   action,
@@ -13,10 +13,9 @@ export function ProfileForm({
   action: (state: FormState, data: FormData) => Promise<FormState>;
   initial: { name: string; handle: string; bio: string };
 }) {
-  const [state, formAction] = useActionState(action, null);
-  const errors = state?.fields ?? {};
+  const { form, state, errors, problem } = useForm(action);
   return (
-    <form action={formAction} className="space-y-4">
+    <form {...form} className="space-y-4">
       <div>
         <Label htmlFor="name">{t("settings.name")}</Label>
         <Input id="name" name="name" defaultValue={initial.name} maxLength={50} required />
@@ -42,6 +41,7 @@ export function ProfileForm({
         <Textarea id="bio" name="bio" defaultValue={initial.bio} maxLength={300} rows={3} />
         <FieldError message={errors.bio} />
       </div>
+      <FieldError message={problem} />
       <div className="flex items-center gap-4">
         <SubmitButton>{t("settings.saveProfile")}</SubmitButton>
         {state?.ok ? (

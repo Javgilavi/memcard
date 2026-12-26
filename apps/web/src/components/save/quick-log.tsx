@@ -1,8 +1,8 @@
 "use client";
 
 import type { GameToLog } from "@memcard/core";
-import { useActionState, useEffect, useRef, useState } from "react";
-import { type QuickLogState, quickLogAction } from "@/app/log/actions";
+import { useEffect, useState } from "react";
+import { quickLogAction } from "@/app/log/actions";
 import Link from "@/components/ui/link";
 import { formatMinutes } from "@/lib/format";
 import { t } from "@/lib/i18n";
@@ -12,6 +12,7 @@ import { PlayIcon, StartTimer } from "../playing/start-timer";
 import { FieldError, Input, Label } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
 import { useToast } from "../ui/toast";
+import { useForm } from "../ui/use-form";
 
 type Pickable = Pick<
   GameToLog,
@@ -57,11 +58,9 @@ export function QuickLog({
   const [day, setDay] = useState(localDay());
   const [minutes, setMinutes] = useState<number | null>(60);
   const [custom, setCustom] = useState(false);
-  const [state, action] = useActionState<QuickLogState, FormData>(quickLogAction, null);
+  const { form, state, errors, problem } = useForm(quickLogAction);
   const [burst, setBurst] = useState(0);
-  const form = useRef<HTMLFormElement>(null);
   const toast = useToast();
-  const errors = state?.fields ?? {};
   const list: Pickable[] =
     extra && !games.some((g) => g.id === extra.id) ? [extra, ...games] : games;
 
@@ -69,7 +68,6 @@ export function QuickLog({
     if (!state?.ok) return;
     setBurst((n) => n + 1);
     toast(t("log.saved"));
-    if (form.current) (form.current.elements.namedItem("note") as HTMLInputElement).value = "";
   }, [state, toast]);
 
   function pickSearched(hit: SearchHit) {
@@ -122,8 +120,7 @@ export function QuickLog({
 
       {picked ? (
         <form
-          ref={form}
-          action={action}
+          {...form}
           className="notch relative space-y-5 border border-line bg-surface p-4 sm:p-6"
         >
           <input type="hidden" name="gameId" value={picked.id} />
@@ -199,12 +196,15 @@ export function QuickLog({
               <div className="mt-3 max-w-40">
                 <Label htmlFor="log-hours">{t("save.hours")}</Label>
                 <Input
+                  // A new one after each save, which empties the form: it says what goes next.
+                  key={burst}
                   id="log-hours"
                   type="number"
                   min={0.25}
                   max={24}
                   step={0.25}
                   inputMode="decimal"
+                  defaultValue={minutes === null ? "" : minutes / 60}
                   onChange={(e) =>
                     setMinutes(e.target.value ? Math.round(Number(e.target.value) * 60) : null)
                   }
@@ -225,9 +225,9 @@ export function QuickLog({
             <FieldError message={errors.note} />
           </div>
 
-          {state && !state.ok && state.message ? (
+          {problem ? (
             <p role="alert" className="text-sm font-semibold text-signal-text">
-              {state.message}
+              {problem}
             </p>
           ) : null}
 

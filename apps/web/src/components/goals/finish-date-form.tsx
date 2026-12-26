@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
 import { setFinishDateAction } from "@/app/goals/actions";
 import { t } from "@/lib/i18n";
 import { FieldError } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
+import { useForm } from "../ui/use-form";
 
 /** The day a game was finished. Starts on the day it was marked as finished. */
 export function FinishDateForm({
@@ -14,10 +14,10 @@ export function FinishDateForm({
   game: { id: string; title: string; markedOn: string };
   today: string;
 }) {
-  const [state, action] = useActionState(setFinishDateAction.bind(null, game.id), null);
-  const error = state && !state.ok ? state.message : undefined;
+  const { form, errors, problem } = useForm(setFinishDateAction.bind(null, game.id));
+  const error = errors.finishedOn ?? problem;
   return (
-    <form action={action} className="flex flex-wrap items-center gap-2">
+    <form {...form} className="flex flex-wrap items-center gap-2">
       <input
         type="date"
         name="finishedOn"
