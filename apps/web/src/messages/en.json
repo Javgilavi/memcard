@@ -117,6 +117,27 @@
     "solvedInOne": "Solved at the first try!",
     "seeGame": "See {title}",
     "streak": "{count} days in a row",
+    "challenge": {
+      "button": "Challenge a friend",
+      "text": "I solved today's memcard puzzle in {count} tries. Can you beat that?",
+      "textOne": "I solved today's memcard puzzle at the first try. Can you?",
+      "textFailed": "Today's memcard puzzle was too much for me. Can you solve it?",
+      "friend": "Your friend",
+      "solved": "{name} solved it in {count} tries. Can you beat that?",
+      "solvedOne": "{name} solved it at the first try. Can you?",
+      "failed": "{name} couldn't solve it. Can you?",
+      "over": "{name} sent you an earlier puzzle. Here's today's.",
+      "won": "{name} needed {count} more tries. You win!",
+      "wonOne": "{name} needed one more try. You win!",
+      "draw": "{name} needed as many tries. It's a draw!",
+      "lost": "{name} needed {count} tries fewer.",
+      "lostOne": "{name} needed one try fewer.",
+      "onlyYou": "{name} couldn't solve it. You win!",
+      "onlyThem": "{name} solved it in {count} tries.",
+      "onlyThemOne": "{name} solved it at the first try.",
+      "neither": "{name} couldn't solve it either.",
+      "seeCard": "See {name}'s card"
+    },
     "how": {
       "hit": "Right",
       "close": "Same series"
