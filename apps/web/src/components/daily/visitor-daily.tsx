@@ -3,14 +3,16 @@
 import type { DailyState } from "@memcard/core";
 import { useCallback, useEffect, useState } from "react";
 import { buttonClass } from "@/components/ui/primitives";
+import { earlierDaily } from "@/lib/earlier-daily";
 import { t } from "@/lib/i18n";
 import { DailyGame, type GuessOutcome } from "./daily-game";
-import { keepGuesses, readGuesses } from "./kept-guesses";
+import { keepGuesses, keptResults, readGuesses, storedGuesses } from "./kept-guesses";
 
-const ADDRESS = "/api/v1/daily";
+/** Today's puzzle, or a day's. */
+const addressOf = (day?: string) => (day ? `/api/v1/daily/${day}` : "/api/v1/daily");
 
-async function check(day: string, guesses: string[]) {
-  const response = await fetch(ADDRESS, {
+async function check(address: string, day: string, guesses: string[]) {
+  const response = await fetch(address, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ day, guesses }),
@@ -21,46 +23,57 @@ async function check(day: string, guesses: string[]) {
     : { puzzle: null, error: answer.error ?? "", over: response.status === 409 };
 }
 
-/** Today's puzzle, where this browser left it. The server says which day it is, not this clock. */
-async function loadToday(date: string | undefined): Promise<DailyState> {
-  const response = await fetch(date ? `${ADDRESS}?date=${date}` : ADDRESS);
-  if (!response.ok) throw new Error("The daily puzzle didn't load");
-  const today = (await response.json()) as DailyState;
-  const kept = readGuesses();
-  if (kept?.day !== today.day || kept.guesses.length === 0) return today;
-  return (await check(today.day, kept.guesses)).puzzle ?? today;
+/** The puzzle, where this browser left it. The server says which day it is, not this clock. */
+async function load(address: string): Promise<DailyState | "not yet"> {
+  const response = await fetch(address);
+  if (response.status === 404) return "not yet";
+  if (!response.ok) throw new Error("The puzzle didn't load");
+  const puzzle = (await response.json()) as DailyState;
+  const guesses = readGuesses(puzzle.day);
+  if (guesses.length === 0) return puzzle;
+  return (await check(address, puzzle.day, guesses)).puzzle ?? puzzle;
 }
 
 /**
- * The puzzle for someone without an account. The page is a copy that all visitors share for days,
- * so the puzzle comes by itself, and their guesses stay in the browser until they sign up.
+ * The puzzle for someone without an account: today's or, with `past`, a day's. The page is a copy
+ * that all visitors share for days, so the puzzle comes by itself, and their guesses stay in the
+ * browser until they sign up.
  */
-export function VisitorDaily({ date }: { date?: string }) {
-  const [puzzle, setPuzzle] = useState<DailyState | null>(null);
+export function VisitorDaily({ past }: { past?: { day: string; first: string } }) {
+  const [puzzle, setPuzzle] = useState<DailyState | "not yet" | null>(null);
   const [failed, setFailed] = useState(false);
+  const address = addressOf(past?.day);
 
-  const load = useCallback(() => {
+  const start = useCallback(() => {
     setFailed(false);
-    loadToday(date).then(setPuzzle, () => setFailed(true));
-  }, [date]);
-  useEffect(load, [load]);
+    load(address).then(setPuzzle, () => setFailed(true));
+  }, [address]);
+  useEffect(start, [start]);
 
-  async function guess(value: string): Promise<GuessOutcome> {
-    if (!puzzle) return { ok: false, error: "", over: false };
+  if (puzzle && puzzle !== "not yet") {
     const { day, guesses } = puzzle;
-    const after = await check(day, [...guesses.map((one) => one.value), value]);
-    if (!after.puzzle) return { ok: false, error: after.error, over: after.over };
-    keepGuesses({ day, guesses: after.puzzle.guesses.map((one) => one.value) });
-    setPuzzle(after.puzzle);
-    return { ok: true, solved: after.puzzle.solved, finished: after.puzzle.finished };
+    const guess = async (value: string): Promise<GuessOutcome> => {
+      const after = await check(address, day, [...guesses.map((one) => one.value), value]);
+      if (!after.puzzle) return { ok: false, error: after.error, over: after.over };
+      keepGuesses(after.puzzle);
+      setPuzzle(after.puzzle);
+      return { ok: true, solved: after.puzzle.solved, finished: after.puzzle.finished };
+    };
+    return (
+      <DailyGame
+        puzzle={puzzle}
+        onGuess={guess}
+        past={past && { another: earlierDaily(day, past.first, keptResults(storedGuesses())) }}
+      />
+    );
   }
-
-  if (puzzle) return <DailyGame puzzle={puzzle} onGuess={guess} />;
   return (
-    <div className="daily-machine daily-waiting" aria-busy={!failed}>
-      <p role="status">{failed ? t("daily.loadFailed") : t("daily.loading")}</p>
+    <div className="daily-machine daily-waiting" aria-busy={!failed && !puzzle}>
+      <p role="status">
+        {puzzle ? t("daily.past.notYet") : failed ? t("daily.loadFailed") : t("daily.loading")}
+      </p>
       {failed ? (
-        <button type="button" onClick={load} className={buttonClass("secondary")}>
+        <button type="button" onClick={start} className={buttonClass("secondary")}>
           {t("daily.tryAgain")}
         </button>
       ) : null}

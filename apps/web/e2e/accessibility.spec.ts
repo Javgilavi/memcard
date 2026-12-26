@@ -66,6 +66,7 @@ test.describe("accessibility", () => {
       "/releases",
       "/community",
       "/daily",
+      "/daily/past",
       "/install",
     ]) {
       await page.goto(path);
@@ -105,6 +106,7 @@ test.describe("accessibility", () => {
       "/series/dark-souls",
       "/community",
       "/daily",
+      "/daily/past",
       "/people",
       "/playing",
       "/settings",

@@ -1,30 +1,30 @@
 import {
-  dailyFriendsToday,
   dailyLeaderboards,
   getDailyRecord,
   getDailyReminder,
   getDailyState,
+  listDailyFriends,
+  utcDay,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { BringGuesses } from "@/components/daily/bring-guesses";
 import { DailyFriends } from "@/components/daily/daily-friends";
+import { DailyPitch } from "@/components/daily/daily-pitch";
 import { PlayerDaily } from "@/components/daily/player-daily";
 import { VisitorDaily } from "@/components/daily/visitor-daily";
 import { TimeZoneSync } from "@/components/profile/time-zone-sync";
 import Link from "@/components/ui/link";
-import { buttonClass } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { dailyAvailable } from "@/lib/daily-availability";
 import { formatMonth } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { dailyReminderAvailable } from "@/lib/push";
-import { firstValues } from "@/lib/search-params";
 import { getViewer } from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 import { moveDailyReminderAction } from "../settings/daily-actions";
 import { resetDailyProgressAction } from "./actions";
-import { selectedDailyDay } from "./day";
 import "./daily.css";
 
 export const metadata: Metadata = {
@@ -34,17 +34,23 @@ export const metadata: Metadata = {
 };
 export const dynamic = "force-dynamic";
 
-function dateHref(day: string, delta: number) {
-  const date = new Date(`${day}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + delta);
-  return `/daily?date=${date.toISOString().slice(0, 10)}`;
+/** The way to the puzzles of the days before. */
+function PastPuzzles() {
+  return (
+    <p className="text-center text-sm text-ink-muted">
+      {t("daily.past.missed")}{" "}
+      <Link href="/daily/past" className="font-semibold text-signal-text hover:underline">
+        {t("daily.past.all")} →
+      </Link>
+    </p>
+  );
 }
 
 /**
  * What anyone without an account gets: a copy that all visitors share for a day (VISITOR_PAGES in
  * next.config.ts), so the puzzle isn't in it: the browser asks for the one of its day.
  */
-function VisitorPage({ date }: { date?: string }) {
+function VisitorPage() {
   return (
     <PageTransition>
       <div className="mx-auto max-w-2xl space-y-8">
@@ -52,39 +58,19 @@ function VisitorPage({ date }: { date?: string }) {
           <h1 className="text-4xl font-bold">{t("daily.title")}</h1>
           <p className="text-ink-muted">{t("daily.visitorIntro")}</p>
         </header>
-        <VisitorDaily date={date} />
-        <section
-          aria-labelledby="daily-pitch"
-          className="notch border border-line bg-surface px-6 py-8 sm:px-10"
-        >
-          <h2 id="daily-pitch" className="text-2xl font-bold">
-            {t("daily.pitchTitle")}
-          </h2>
-          <p className="mt-2 text-ink-muted">{t("daily.pitchBody")}</p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/sign-up?next=/daily" className={buttonClass("primary")}>
-              {t("home.pitchCta")}
-            </Link>
-            <Link href="/sign-in?next=/daily" className={buttonClass("secondary")}>
-              {t("home.pitchSignIn")}
-            </Link>
-          </div>
-        </section>
+        <VisitorDaily />
+        <PastPuzzles />
+        <DailyPitch />
       </div>
     </PageTransition>
   );
 }
 
-export default async function DailyPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ date?: string }>;
-}) {
+export default async function DailyPage() {
   if (!dailyAvailable()) notFound();
-  const { date } = firstValues(await searchParams);
-  const day = selectedDailyDay(date);
   const viewer = await getViewer();
-  if (!viewer) return <VisitorPage date={date && day === date ? date : undefined} />;
+  if (!viewer) return <VisitorPage />;
+  const day = utcDay();
   const db = getDb();
   const [puzzle, record, boards, reminder] = await Promise.all([
     getDailyState(db, viewer.id, day),
@@ -93,7 +79,7 @@ export default async function DailyPage({
     dailyReminderAvailable() ? getDailyReminder(db, viewer.id) : null,
   ]);
   // After the puzzle: the first visit of the day is what creates it.
-  const friends = await dailyFriendsToday(db, viewer.id, day, { safety: socialAvailable() });
+  const friends = await listDailyFriends(db, viewer.id, day, { safety: socialAvailable() });
 
   return (
     <PageTransition>
@@ -105,27 +91,17 @@ export default async function DailyPage({
           <h1 className="text-4xl font-bold">{t("daily.title")}</h1>
           <p className="text-ink-muted">{t("daily.intro")}</p>
           {process.env.NODE_ENV === "development" ? (
-            <div className="flex flex-wrap items-center gap-3 text-sm">
-              <span className="font-semibold">{t("daily.devDate")}</span>
-              <Link className="text-signal-text underline" href={dateHref(day, -1)}>
-                {t("daily.previous")}
-              </Link>
-              <Link className="text-signal-text underline" href={dateHref(day, 1)}>
-                {t("daily.next")}
-              </Link>
-              <Link className="text-signal-text underline" href="/daily">
-                {t("daily.today")}
-              </Link>
-              <form action={resetDailyProgressAction}>
-                <button type="submit" className="text-signal-text underline">
-                  {t("daily.resetProgress")}
-                </button>
-              </form>
-            </div>
+            <form action={resetDailyProgressAction}>
+              <button type="submit" className="text-sm text-signal-text underline">
+                {t("daily.resetProgress")}
+              </button>
+            </form>
           ) : null}
         </header>
 
+        <BringGuesses />
         <PlayerDaily key={day} puzzle={puzzle} streak={record.streak} me={viewer.handle} />
+        <PastPuzzles />
 
         {record.played > 0 ? (
           <section

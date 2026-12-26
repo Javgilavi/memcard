@@ -4,6 +4,8 @@ import type { DailyState } from "@memcard/core";
 import { unstable_rethrow } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "@/components/ui/link";
+import { buttonClass } from "@/components/ui/primitives";
+import { formatDay } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
 import { ChallengeOutcome, ChallengeStrip, useChallenge } from "./challenge";
 import { DailyKeyboard, LETTER_LABELS, letterStates } from "./daily-keyboard";
@@ -14,6 +16,11 @@ import { NewPuzzleButton, NextPuzzle } from "./next-puzzle";
 export type GuessOutcome =
   | { ok: true; solved: boolean; finished: boolean }
   | { ok: false; error: string; over: boolean };
+
+/** What a puzzle from the past has that today's doesn't: another one to go on with, if any's left. */
+export interface PastPuzzle {
+  another: string | null;
+}
 
 type Suggestion = { id: string; title: string };
 /** Top left, top right, middle, left, right and bottom. Which one opens when is up to the server. */
@@ -45,26 +52,29 @@ const celebrationBits = [
   "spark-8",
 ];
 
-/** The day's puzzle. `onGuess` takes a guess wherever it's kept, and has `puzzle` follow. */
+/** A day's puzzle. `onGuess` takes a guess wherever it's kept, and has `puzzle` follow. */
 export function DailyGame({
   puzzle,
   onGuess,
   streak,
   me,
+  past,
 }: {
   puzzle: DailyState;
   onGuess: (guess: string) => Promise<GuessOutcome>;
   /** The player's handle, if they have one. */
   me?: string;
-  /** The player's days in a row. Undefined without an account, which earns no points either. */
+  /** The player's days in a row. Undefined when they don't count, and points don't either. */
   streak?: number;
+  /** It isn't today's. */
+  past?: PastPuzzle;
 }) {
   const [guess, setGuess] = useState("");
   const [error, setError] = useState({ message: "", over: false });
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [outcomeEffect, setOutcomeEffect] = useState<"win" | "loss" | null>(null);
   const [pending, startTransition] = useTransition();
-  const challenge = useChallenge(puzzle.day, me);
+  const challenge = useChallenge(puzzle.day, me, !!past);
   const gameAnswer =
     puzzle.kind === "cover" || (puzzle.kind === "clues" && puzzle.subject === "game");
   const activeAttempt = puzzle.finished ? MAX_GUESSES : puzzle.guesses.length + 1;
@@ -313,10 +323,22 @@ export function DailyGame({
               solved={puzzle.solved}
               guesses={puzzle.guesses}
               streak={streak}
+              past={!!past}
             />
-            <p className="mt-2 text-xs text-ink-muted">
-              <NextPuzzle day={puzzle.day} />
-            </p>
+            {past ? (
+              <Link
+                href={past.another ? `/daily/${past.another}` : "/daily/past"}
+                className={buttonClass("primary", "mt-3")}
+              >
+                {past.another
+                  ? t("daily.past.another", { date: formatDay(new Date(past.another)) })
+                  : t("daily.past.all")}
+              </Link>
+            ) : (
+              <p className="mt-2 text-xs text-ink-muted">
+                <NextPuzzle day={puzzle.day} />
+              </p>
+            )}
           </div>
         ) : (
           <form
@@ -382,7 +404,15 @@ export function DailyGame({
             ) : null}
             {error.message ? (
               <p className="mt-2 text-sm text-signal-text" role="alert">
-                {error.message} {error.over ? <NewPuzzleButton /> : null}
+                {error.message}{" "}
+                {error.over ? (
+                  <>
+                    <NewPuzzleButton />{" "}
+                    <Link href={`/daily/${puzzle.day}`} className="font-semibold underline">
+                      {t("daily.past.finishThis")}
+                    </Link>
+                  </>
+                ) : null}
               </p>
             ) : null}
             {puzzle.kind === "wordle" ? (

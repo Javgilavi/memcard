@@ -1,25 +1,33 @@
 "use server";
 
-import { isCoreError, keepVisitorGuesses, submitDailyGuess } from "@memcard/core";
+import { isCoreError, keepVisitorGuesses, submitDailyGuess, utcDay } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { dailyProgress } from "@memcard/db/schema";
 import { eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import type { GuessOutcome } from "@/components/daily/daily-game";
 import { dailyAvailable } from "@/lib/daily-availability";
 import { t } from "@/lib/i18n";
 import { requireViewer } from "@/lib/session";
-import { selectedDailyDay } from "./day";
+import { playableDay } from "./day";
 
-export async function submitDailyGuessAction(day: string, guess: string): Promise<GuessOutcome> {
+/** A guess for today's puzzle or, from the page of an earlier one, for that one (`past`). */
+export async function submitDailyGuessAction(
+  day: string,
+  guess: string,
+  past = false,
+): Promise<GuessOutcome> {
   if (!dailyAvailable()) {
     return { ok: false, error: "Daily puzzles are unavailable in previews.", over: false };
   }
   const viewer = await requireViewer("/daily");
-  if (day !== selectedDailyDay(day)) return { ok: false, error: t("daily.over"), over: true };
+  const now = new Date();
+  if (!past && day !== utcDay(now)) return { ok: false, error: t("daily.over"), over: true };
+  if (!playableDay(day)) return { ok: false, error: t("daily.past.notYet"), over: false };
   try {
-    const outcome = await submitDailyGuess(getDb(), viewer.id, day, guess);
-    revalidatePath("/daily");
+    const outcome = await submitDailyGuess(getDb(), viewer.id, day, guess, now);
+    if (past) refresh();
+    else revalidatePath("/daily");
     return { ok: true, ...outcome };
   } catch (error) {
     if (isCoreError(error)) return { ok: false, error: error.message, over: false };
@@ -27,18 +35,19 @@ export async function submitDailyGuessAction(day: string, guess: string): Promis
   }
 }
 
-/** Gives the player the guesses this browser kept from before they signed in. */
-export async function keepVisitorGuessesAction(day: string, guesses: string[]) {
-  if (!dailyAvailable() || day !== selectedDailyDay(day)) return false;
+/** Puzzles that come along when a player signs in: more than anyone plays before they do. */
+const MOST_KEPT = 100;
+
+/** Gives the player what this browser kept from before they signed in. Says how many puzzles. */
+export async function keepVisitorGuessesAction(kept: { day: string; guesses: string[] }[]) {
+  if (!dailyAvailable()) return 0;
   const viewer = await requireViewer("/daily");
-  try {
-    const kept = await keepVisitorGuesses(getDb(), viewer.id, day, guesses.map(String));
-    if (kept) revalidatePath("/daily");
-    return kept;
-  } catch (error) {
-    if (isCoreError(error)) return false;
-    throw error;
-  }
+  const played = kept
+    .slice(0, MOST_KEPT)
+    .map(({ day, guesses }) => ({ day: String(day), guesses: guesses.map(String) }));
+  const given = await keepVisitorGuesses(getDb(), viewer.id, played);
+  if (given > 0) refresh();
+  return given;
 }
 
 /** Local testing only. Never accepts a user ID from the browser. */

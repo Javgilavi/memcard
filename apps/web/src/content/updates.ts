@@ -34,6 +34,17 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-26-past-puzzles",
+    date: "2026-12-26",
+    title: "The puzzles you missed",
+    lines: [
+      "Every daily puzzle since the first is there to play whenever you like, and a calendar shows how you did in each.",
+      "They're for fun: they give no points and don't count for your days in a row.",
+      "A friend's challenge no longer ends at midnight. Open it the next day, and you can still play that puzzle.",
+    ],
+    links: [{ label: "Past puzzles", href: "/daily/past" }],
+  },
+  {
     id: "2026-12-26-games-like",
     date: "2026-12-26",
     title: "What to play after a game you loved",

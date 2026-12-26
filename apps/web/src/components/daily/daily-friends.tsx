@@ -1,9 +1,9 @@
-import type { dailyFriendsToday } from "@memcard/core";
+import type { listDailyFriends } from "@memcard/core";
 import { Avatar } from "@/components/profile/avatar";
 import Link from "@/components/ui/link";
 import { t } from "@/lib/i18n";
 
-type Friend = Awaited<ReturnType<typeof dailyFriendsToday>>[number];
+type Friend = Awaited<ReturnType<typeof listDailyFriends>>[number];
 
 function status(friend: Friend) {
   if (friend.solved) return t("daily.friendSolved", { tries: friend.tries });
@@ -28,15 +28,23 @@ function MiniGrid({ pattern }: { pattern: NonNullable<Friend["pattern"]> }) {
   );
 }
 
-/** How the people you follow did on today's puzzle; their grids show once you've finished. */
-export function DailyFriends({ friends, finished }: { friends: Friend[]; finished: boolean }) {
+/** How the people you follow did on a puzzle; their grids show once you've finished it. */
+export function DailyFriends({
+  friends,
+  finished,
+  past = false,
+}: {
+  friends: Friend[];
+  finished: boolean;
+  past?: boolean;
+}) {
   return (
     <section
       className="rounded-xl border border-line bg-surface p-5"
       aria-labelledby="daily-friends"
     >
       <h2 id="daily-friends" className="mb-1 text-xl font-bold">
-        {t("daily.friendsToday")}
+        {past ? t("daily.past.friends") : t("daily.friendsToday")}
       </h2>
       {friends.length === 0 ? (
         <p className="text-sm text-ink-muted">

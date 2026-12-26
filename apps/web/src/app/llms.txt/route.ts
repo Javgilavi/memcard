@@ -24,7 +24,7 @@ export function GET() {
 - A series has a page with its games in the order they came out: ${siteOrigin()}/series/<slug>, for example ${absoluteUrl("/series/the-legend-of-zelda")}.
 - [Release calendar](${absoluteUrl("/releases")}): what's coming out, day by day. Every month since 1971 has a page of its own, ${siteOrigin()}/releases/<YYYY-MM>.
 - [Shelves](${absoluteUrl("/shelves")}): lists of games that players put together.
-- [Daily puzzle](${absoluteUrl("/daily")}): one video game puzzle a day, the same for everyone. People can play it without an account.
+- [Daily puzzle](${absoluteUrl("/daily")}): one video game puzzle a day, the same for everyone, and every [past one](${absoluteUrl("/daily/past")}). People can play them without an account.
 
 ## MCP server
 

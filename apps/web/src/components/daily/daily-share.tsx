@@ -2,6 +2,7 @@
 
 import type { DailyTry } from "@memcard/core";
 import { useState } from "react";
+import { formatDate } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
 import { challengePath } from "./challenge";
 
@@ -18,6 +19,8 @@ interface Result {
   streak?: number;
   /** The player's handle, which signs their challenges. None without an account. */
   me?: string;
+  /** Not today's puzzle. */
+  past: boolean;
 }
 
 /**
@@ -25,7 +28,7 @@ interface Result {
  * puzzle (no letters, so nothing is given away), or a square per try for the others. It doesn't
  * say whose it is; whoever opens the link is told how many tries there are to beat.
  */
-function resultText({ day, mode, solved, guesses, streak = 0 }: Result, origin: string) {
+function resultText({ day, mode, solved, guesses, streak = 0, past }: Result, origin: string) {
   const score = solved ? String(guesses.length) : "X";
   const grid = guesses.some((guess) => guess.marks)
     ? guesses.map((guess) => (guess.marks ?? []).map((mark) => SQUARES[mark]).join("")).join("\n")
@@ -37,16 +40,21 @@ function resultText({ day, mode, solved, guesses, streak = 0 }: Result, origin: 
     grid,
     ...(streak > 1 ? [`🔥 ${t("daily.streak", { count: streak })}`] : []),
     "",
-    origin + challengePath(day, solved ? guesses.length : "x"),
+    origin + challengePath(day, solved ? guesses.length : "x", past),
   ].join("\n");
 }
 
 /** A line and a link for a friend, who sees who sent it. */
-function challengeText({ day, solved, guesses, me }: Result, origin: string) {
+function challengeText({ day, solved, guesses, me, past }: Result, origin: string) {
   const tries = guesses.length;
+  const puzzle = past
+    ? t("daily.challenge.thatDays", { date: formatDate(day) })
+    : t("daily.challenge.todays");
   return [
-    solved ? tn("daily.challenge.text", tries) : t("daily.challenge.textFailed"),
-    origin + challengePath(day, solved ? tries : "x", me),
+    solved
+      ? tn("daily.challenge.text", tries, { puzzle })
+      : t("daily.challenge.textFailed", { puzzle }),
+    origin + challengePath(day, solved ? tries : "x", past, me),
   ].join("\n");
 }
 

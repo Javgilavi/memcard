@@ -50,6 +50,10 @@ const VISITOR_PAGES = [
     stale: 7 * DAY,
     tags: "fixed-pages",
   },
+  // The calendar of past puzzles has a new one every midnight. A day's own page never changes: it
+  // has no puzzle in it, and doesn't say whether it's out.
+  { source: "/daily/past", fresh: HOUR, stale: HOUR, tags: "fixed-pages" },
+  { source: "/daily/:day(\\d{4}-\\d{2}-\\d{2})", fresh: DAY, stale: 7 * DAY, tags: "fixed-pages" },
 ];
 
 /**
