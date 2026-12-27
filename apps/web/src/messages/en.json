@@ -2105,6 +2105,24 @@
     "manyOne": "1 notification is waiting for you.",
     "inboxHint": "Hear about these on your phone or computer, even with memcard closed."
   },
+  "stillPlaying": {
+    "title": "Still playing {title}?",
+    "last": "You last played it on {date}.",
+    "unknown": "It's been here for a while with nothing logged.",
+    "yes": "Still playing",
+    "close": "Don't ask this month",
+    "said": {
+      "playing": "{title} stays here",
+      "finished": "{title} is finished",
+      "paused": "{title} is paused",
+      "dropped": "{title} is dropped"
+    },
+    "rateTitle": "How was {title}?",
+    "finishedOn": "Finished on {date}, the last day you played.",
+    "rating": "Your rating of {title}",
+    "review": "Write about it",
+    "rated": "{title} is rated"
+  },
   "rate": {
     "title": "Rate what you've played",
     "lead": "One tap each, longest played first.",

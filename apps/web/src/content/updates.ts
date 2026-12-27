@@ -34,6 +34,19 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-27-still-playing",
+    date: "2026-12-27",
+    title: "Still playing that one?",
+    lines: [
+      "Home asks about a game you haven't touched for three weeks. One tap says it's finished, paused or dropped, or that you're still on it.",
+      "A finished one is dated on the last day you played it, and you can rate it right there.",
+    ],
+    links: [
+      { label: "Go to Home", href: "/" },
+      { label: "Your games", href: "me:/queue" },
+    ],
+  },
+  {
     id: "2026-12-27-months",
     date: "2026-12-27",
     title: "Your month in games",
