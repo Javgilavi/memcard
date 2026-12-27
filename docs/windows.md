@@ -59,7 +59,7 @@ Open `.env` (`nano .env`, or in VS Code below) and replace `change-me` after
 `BETTER_AUTH_SECRET=` with the output of `openssl rand -base64 32`. Then:
 
 ```bash
-pnpm bootstrap      # database, tables and the 169 starter games
+pnpm bootstrap      # database, tables and the 212 starter games
 pnpm dev
 ```
 

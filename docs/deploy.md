@@ -40,7 +40,7 @@ see [hosting-options.md](hosting-options.md).
    `DATABASE_URL_UNPOOLED` for you.
 3. Go to **Deployments**, open the menu on the latest one, and choose **Redeploy**.
 
-This build creates the tables and loads the 169-game catalogue. Every later production deploy
+This build creates the tables and loads the 212-game catalogue. Every later production deploy
 runs any new migrations the same way (`scripts/vercel-build.sh`).
 
 ## 3. Use it
@@ -141,7 +141,7 @@ few minutes is still slower (Neon's free plan pauses it); later ones are quick.
 
 ## Fill the catalogue with every game (optional)
 
-The first deploy loads the 169 curated games. To add every known video game (~175,000, from
+The first deploy loads the 212 curated games. To add every known video game (~175,000, from
 Wikidata) and keep it current, let GitHub do it on a schedule:
 
 1. In Vercel, open **Storage → your Neon database → .env.local** (or **Settings → Environment

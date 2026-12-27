@@ -1,5 +1,6 @@
 import { z } from "zod";
 import data from "../seed/games.json" with { type: "json" };
+import { OWN_LABELS } from "./own-labels.ts";
 import { slugify, studioSlug } from "./slug.ts";
 import { tagRef } from "./tags.ts";
 import type {
@@ -14,7 +15,8 @@ import type {
 /**
  * A hand-curated catalogue so the app works locally and in CI without IGDB
  * credentials. The data lives in `seed/games.json`; covers live in
- * `apps/web/public/covers/<slug>.webp`. See `seed/README.md` to add a game.
+ * `apps/web/public/covers/<slug>.webp`, and the labels we draw ourselves for games without
+ * official art in `label-<slug>.webp`. See `seed/README.md` to add a game.
  */
 
 const seedGameSchema = z.object({
@@ -34,8 +36,11 @@ const seedGameSchema = z.object({
   tags: z.array(z.string()).default([]),
   /** The series it's in, called as Wikidata calls it. */
   series: z.string().optional(),
-  /** False when we have no cover file yet (the card shows the title instead). */
-  cover: z.boolean().default(true),
+  /**
+   * "label" when we have no official art of it and drew our own (`apps/web/scripts/labels`).
+   * False when there's no file at all yet: the card shows the title instead.
+   */
+  cover: z.union([z.boolean(), z.literal("label")]).default(true),
 });
 
 const seedFileSchema = z
@@ -68,6 +73,9 @@ const seedFileSchema = z
     });
   });
 
+const coverOf = ({ slug, cover }: { slug: string; cover: boolean | "label" }) =>
+  cover ? `${cover === "label" ? OWN_LABELS : "/covers/"}${slug}.webp` : null;
+
 const companyRef = (name: string): NamedRef => ({ slug: studioSlug(name), name });
 
 /** Looks up a key the schema has already checked exists. */
@@ -85,7 +93,7 @@ function loadSeed(): CatalogueGame[] {
     slug: g.slug,
     title: g.title,
     summary: g.summary,
-    coverUrl: g.cover ? `/covers/${g.slug}.webp` : null,
+    coverUrl: coverOf(g),
     firstReleasedOn: g.released,
     kind: g.kind,
     parentExternalId: g.parent,

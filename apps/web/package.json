@@ -9,6 +9,7 @@
     "start": "next start",
     "typecheck": "next typegen && tsc",
     "e2e": "playwright test",
+    "covers:labels": "node scripts/labels/make.mjs",
     "covers:sizes": "node scripts/cover-sizes.mjs"
   },
   "dependencies": {

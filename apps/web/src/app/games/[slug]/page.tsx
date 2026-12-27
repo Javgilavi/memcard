@@ -56,6 +56,7 @@ import { PageTransition } from "@/components/ui/transitions";
 import { monthPath } from "@/lib/calendar";
 import { isWellKnown, similarGames } from "@/lib/catalogue-cache";
 import { communityAvailable } from "@/lib/community-availability";
+import { isOwnLabel } from "@/lib/cover-image";
 import { formatDate, formatRelease, formatYear, todayIso } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
 import { MISSING } from "@/lib/missing";
@@ -283,6 +284,9 @@ export default async function GamePage({ params }: Props) {
           <div className="grid gap-8 md:grid-cols-[13rem_1fr]">
             <div className="mx-auto w-40 sm:w-48 md:w-full">
               <GameCover game={game} />
+              {isOwnLabel(game.coverUrl) ? (
+                <p className="mt-2 text-center text-xs text-ink-muted">{t("game.ownLabel")}</p>
+              ) : null}
             </div>
 
             <div className="min-w-0 space-y-5">

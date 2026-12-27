@@ -32,7 +32,7 @@
 | **RAWG** (fallback) | Free for commercial use under 100,000 monthly users or 500,000 page views; requires attribution with a link on every page using the data; forbids building a RAWG clone. |
 | **PlayStation, Xbox, Nintendo** | No official public APIs for user libraries. Unofficial methods break terms of service and break often. Out of scope. |
 | **Backloggd and others** | We import only files that users export themselves. We do not scrape other sites. |
-| **Cover art and screenshots** | Copyright belongs to publishers. Showing covers to identify a game is standard practice across the industry and tolerated, but it is not a licence. Use the provider's images as provided, do not modify them, and respond promptly to takedown requests. |
+| **Cover art and screenshots** | Copyright belongs to publishers. Showing covers to identify a game is standard practice across the industry and tolerated, but it is not a licence. Use the provider's images as provided, do not modify them, and respond promptly to takedown requests. Well-known games without official art get a label we draw ourselves (`apps/web/scripts/labels`): what the game is about, never its logo or characters, and the game's page says it's ours. |
 | **Game and console trademarks** | Use names to refer to products, never in our logo or in a way that suggests partnership. Our memory-card motif must stay generic and not imitate a specific manufacturer's product. |
 
 ## Privacy (GDPR)

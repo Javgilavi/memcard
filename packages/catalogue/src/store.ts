@@ -14,6 +14,7 @@ import {
   tags,
 } from "@memcard/db/schema";
 import { and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { OWN_LABELS } from "./own-labels.ts";
 import type { CatalogueGame, GameProvider, NamedRef, TagRef } from "./types.ts";
 
 /** Upserts reference rows by slug and returns slug → id. */
@@ -306,10 +307,13 @@ export async function storeGames(db: Db, provider: string, input: CatalogueGame[
         sql`, `,
       );
       // A source that lacks a cover, date, genre or summary doesn't erase one another source
-      // (Steam art, say) filled in, and neither does a date that only says the year (1 January)
+      // (Steam art, say) filled in, nor does a label we drew replace real art, and neither does a date that only says the year (1 January)
       // replace another in it. Rows that wouldn't change are left alone.
       const summary = sql`case when v.summary = '' then ${games.summary} else v.summary end`;
-      const coverUrl = sql`coalesce(v.cover_url, ${games.coverUrl})`;
+      const coverUrl = sql`case
+        when v.cover_url like ${`${OWN_LABELS}%`} and ${games.coverUrl} not like ${`${OWN_LABELS}%`}
+        then ${games.coverUrl}
+        else coalesce(v.cover_url, ${games.coverUrl}) end`;
       // Steam is asked every day about the games to come (core/releases.ts), so where it has one, a
       // source trusted less that thinks it's out already just hasn't heard of the delay.
       const delayed =
@@ -381,7 +385,8 @@ export async function storeGames(db: Db, provider: string, input: CatalogueGame[
     }
 
     // Games a more trusted source describes keep that description, but gaps
-    // in it (no release date, genre or summary) are filled from this one.
+    // in it (no release date, genre or summary, or only a label we drew for a
+    // cover) are filled from this one.
     const fillable = page.flatMap((g) => {
       const id = resolved.get(g.externalId);
       return id && !describes.has(id) ? [{ id, f: fieldsOf(g) }] : [];
@@ -390,20 +395,25 @@ export async function storeGames(db: Db, provider: string, input: CatalogueGame[
       const values = sql.join(
         part.map(
           ({ id, f }) =>
-            sql`(${id}::uuid, ${f.firstReleasedOn}::date, ${f.primaryGenreId}::uuid, ${f.summary})`,
+            sql`(${id}::uuid, ${f.firstReleasedOn}::date, ${f.primaryGenreId}::uuid, ${f.summary},
+                 ${f.coverUrl})`,
         ),
         sql`, `,
       );
+      const artless = sql`(v.cover_url is not null
+        and (${games.coverUrl} is null or ${games.coverUrl} like ${`${OWN_LABELS}%`}))`;
       await tx.execute(sql`
         update ${games} set
           first_released_on = coalesce(${games.firstReleasedOn}, v.first_released_on),
           primary_genre_id = coalesce(${games.primaryGenreId}, v.primary_genre_id),
-          summary = case when ${games.summary} = '' then v.summary else ${games.summary} end
-        from (values ${values}) as v(id, first_released_on, primary_genre_id, summary)
+          summary = case when ${games.summary} = '' then v.summary else ${games.summary} end,
+          cover_url = case when ${artless} then v.cover_url else ${games.coverUrl} end
+        from (values ${values}) as v(id, first_released_on, primary_genre_id, summary, cover_url)
         where ${games.id} = v.id
           and ((${games.firstReleasedOn} is null and v.first_released_on is not null)
             or (${games.primaryGenreId} is null and v.primary_genre_id is not null)
-            or (${games.summary} = '' and v.summary <> ''))`);
+            or (${games.summary} = '' and v.summary <> '')
+            or ${artless})`);
     }
 
     // Replace the relations of every game this page describes. Platforms only
