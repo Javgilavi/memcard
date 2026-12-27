@@ -4,10 +4,11 @@ import { join, normalize, sep } from "node:path";
 import { genreStyle } from "@memcard/core/genres";
 import type { ReactElement, ReactNode } from "react";
 import { CARD_PATH, WORDMARK_PATH, WORDMARK_VIEWBOX } from "@/components/layout/logo";
+import { INK, LINE, MUTED, PAPER, SIGNAL, SURFACE } from "./card-colors";
 import { t } from "./i18n";
 import { truncate } from "./text";
 
-export { truncate };
+export { SIGNAL, truncate };
 
 /**
  * The picture that appears when a memcard link is shared (WhatsApp, Discord,
@@ -22,13 +23,6 @@ export { truncate };
 export const CARD_SIZE = { width: 1200, height: 630 };
 /** A picture that fills a phone's screen, for the stories of Instagram, WhatsApp and the like. */
 export const STORY_SIZE = { width: 1080, height: 1920 };
-
-const PAPER = "#f4efe6";
-const SURFACE = "#fffbf4";
-const INK = "#1b1a17";
-const MUTED = "#6b665d";
-const LINE = "#ddd5c7";
-export const SIGNAL = "#cf3c22";
 
 // Fonts ship with the app (assets/fonts, OFL licensed), so cards never wait on a font host.
 const fontsDir = join(/* turbopackIgnore: true */ process.cwd(), "assets/fonts");

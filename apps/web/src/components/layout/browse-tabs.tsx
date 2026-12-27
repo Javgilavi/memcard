@@ -5,12 +5,12 @@ import { TabNav } from "../ui/tab-nav";
 
 /**
  * Browse's parts, on top of each: the catalogue, the release calendar, shelves players put together,
- * and your picks.
+ * games to tick, and your picks.
  */
 export async function BrowseTabs({
   active,
 }: {
-  active: "games" | "releases" | "shelves" | "forYou";
+  active: "games" | "releases" | "shelves" | "checklists" | "forYou";
 }) {
   // Nothing personal for visitors, who share one copy of each page.
   const viewer = await getViewer();
@@ -20,6 +20,7 @@ export async function BrowseTabs({
     ...(socialAvailable()
       ? [{ href: "/shelves", label: t("browse.shelves"), active: active === "shelves" }]
       : []),
+    { href: "/checklists", label: t("browse.checklists"), active: active === "checklists" },
     ...(viewer
       ? [{ href: "/for-you", label: t("forYou.title"), active: active === "forYou" }]
       : []),

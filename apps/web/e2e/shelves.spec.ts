@@ -170,6 +170,7 @@ test("a shared shelf opens on the shelf itself, and leads to its owner and their
   page,
   browser,
 }) => {
+  test.slow(); // Its owner, a visitor and someone who joins to follow them.
   const owner = await signUp(page, "sharer");
   await shelfWithHades(page, "To replay");
   const address = await shelfWithHades(page, "Best with friends");

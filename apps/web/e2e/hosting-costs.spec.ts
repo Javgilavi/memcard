@@ -13,6 +13,7 @@ for (const path of [
   "/releases",
   "/series/dark-souls",
   "/shelves",
+  "/checklists/100-games",
   "/community",
   "/daily/past",
 ]) {

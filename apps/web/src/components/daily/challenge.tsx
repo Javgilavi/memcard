@@ -1,8 +1,8 @@
 "use client";
 
 import type { DailyState } from "@memcard/core";
-import { useSyncExternalStore } from "react";
 import Link from "@/components/ui/link";
+import { useHash } from "@/components/ui/use-hash";
 import { t, tn } from "@/lib/i18n";
 
 /** What a shared link says: whose it is, unless they didn't sign it, and how they did. */
@@ -22,21 +22,9 @@ export function challengePath(day: string, tries: number | "x", past: boolean, f
   return `/daily${past ? `/${day}` : ""}#${from ? `${from}-` : ""}${tries}-${day}`;
 }
 
-function onHashChange(look: () => void) {
-  window.addEventListener("hashchange", look);
-  return () => window.removeEventListener("hashchange", look);
-}
-
-/**
- * The challenge in the page's address, unless it's the player's own. It's after the #, which
- * browsers keep to themselves: whoever opens it, the page is the same shared copy.
- */
+/** The challenge in the page's address, unless it's the player's own. */
 export function useChallenge(day: string, me?: string, past = false): Challenge | null {
-  const hash = useSyncExternalStore(
-    onHashChange,
-    () => window.location.hash,
-    () => "",
-  );
+  const hash = useHash();
   const [found, from, tries, itsDay] = HASH.exec(hash) ?? [];
   if (!found || !itsDay || (from && from === me)) return null;
   // Only today's page is sent challenges of other days, and those to come aren't any.

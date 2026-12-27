@@ -22,6 +22,8 @@ const SHARED = {
   "/roadmap": "fixed-pages",
   "/guidelines": "fixed-pages",
   "/privacy": "fixed-pages",
+  "/checklists": "fixed-pages",
+  "/checklists/100-games": "fixed-pages",
   "/daily": "fixed-pages",
   "/daily/past": "fixed-pages",
   "/daily/2026-12-01": "fixed-pages",
