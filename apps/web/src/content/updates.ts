@@ -55,6 +55,7 @@ export const changelog: ChangelogEntry[] = [
     lines: [
       "A picture with your last games, how you rated them and how many you've played, for your GitHub profile, a forum or your own page.",
       "Copy a line from your settings and paste it there. It follows your diary by itself.",
+      "Your profile also fills its four slots with a tap now: with the games you rated highest.",
     ],
     links: [{ label: "Get yours", href: "/settings#elsewhere" }],
   },

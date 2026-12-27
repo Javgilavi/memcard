@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { logFinished, openGame, signUp } from "./helpers";
+import { rateGames } from "./database";
+import { audit, logFinished, openGame, signUp } from "./helpers";
 
 test("queue a game with one tap and pin it to a profile slot", async ({ page }) => {
   const handle = await signUp(page);
@@ -51,4 +52,33 @@ test("stats reflect what was logged", async ({ page }) => {
   await page.goto(`/u/${handle}/stats`);
   await expect(page.getByRole("figure", { name: "Games played per year" })).toBeVisible();
   await expect(page.getByRole("figure", { name: "Top genres" })).toContainText("Platform");
+});
+
+test("empty slots offer the games rated highest, and visitors see those", async ({
+  page,
+  browser,
+}) => {
+  const handle = await signUp(page, "pins");
+  await page.goto(`/u/${handle}`);
+  await expect(page.getByText("No slots picked yet.")).toBeVisible();
+  await rateGames(handle, { hades: 10, "portal-2": 9, celeste: 5 });
+
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto(`/u/${handle}`);
+  await expect(visitor.getByRole("heading", { name: "Rated highest" })).toBeVisible();
+  await expect(visitor.getByRole("img", { name: "Hades" }).first()).toBeVisible();
+  await expect(visitor.getByRole("heading", { name: "Slots" })).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByText("You rated them highest: Hades, Portal 2.")).toBeVisible();
+  await audit(page);
+  await page.getByRole("button", { name: "Put them there" }).click();
+  await expect(page.getByText("You rated them highest", { exact: false })).toHaveCount(0);
+  const slots = page.getByRole("main").locator("ol").first().getByRole("listitem");
+  await expect(slots).toHaveCount(4);
+  await expect(slots.first().getByRole("img", { name: "Hades" })).toBeVisible();
+
+  await visitor.reload();
+  await expect(visitor.getByRole("heading", { name: "Slots" })).toBeVisible();
+  await visitor.context().close();
 });

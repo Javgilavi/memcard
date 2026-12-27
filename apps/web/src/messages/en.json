@@ -571,6 +571,10 @@
   "profile": {
     "slots": "Slots",
     "slotsEmpty": "No slots picked yet.",
+    "slotsLoved": "Rated highest",
+    "slotsSuggest": "Put these at the top of your profile?",
+    "slotsSuggestBody": "You rated them highest: {games}.",
+    "slotsFill": "Put them there",
     "recent": "Recent saves",
     "counts": {
       "saves": "saves",
@@ -795,7 +799,7 @@
   },
   "feed": {
     "title": "From people you follow",
-    "empty": "Follow people to see what they play here.",
+    "empty": "What the people you follow play shows up here.",
     "findPeople": "Find people",
     "all": "See all",
     "pageTitle": "Friends' activity",

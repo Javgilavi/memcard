@@ -6,6 +6,7 @@ import {
   listCommunityThreads,
   listConnectedAccounts,
   listDiary,
+  listLovedBy,
   listPlaySessions,
   listYearGoals,
 } from "@memcard/core";
@@ -21,6 +22,7 @@ import { BadgeTile } from "@/components/profile/badge-tile";
 import { DiaryList } from "@/components/profile/diary-list";
 import { activityStart, PlayActivity } from "@/components/profile/play-activity";
 import { SessionList } from "@/components/profile/session-list";
+import { Slots } from "@/components/profile/slots";
 import { TimeZoneSync } from "@/components/profile/time-zone-sync";
 import { CardScroller } from "@/components/ui/card-scroller";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -78,7 +80,7 @@ export default async function ProfilePage({ params }: Props) {
   const today = await getPlayerToday(getDb(), profile.id);
   // Until tomorrow: sessions typed by hand go by the day where they were typed.
   const tomorrow = new Date(Date.parse(today) + 86_400_000).toISOString().slice(0, 10);
-  const [activity, sessions, accounts, recent, viewer, discussions, badges, playing, goals] =
+  const [activity, sessions, accounts, recent, viewer, discussions, badges, playing, goals, loved] =
     await Promise.all([
       getPlayActivity(getDb(), profile.id, activityStart(today), tomorrow),
       getViewer().then((viewer) =>
@@ -97,9 +99,9 @@ export default async function ProfilePage({ params }: Props) {
       getBadges(getDb(), profile.id),
       listByStatus(getDb(), profile.id, "playing", { limit: 12 }),
       socialAvailable() ? listYearGoals(getDb(), profile.id) : Promise.resolve([]),
+      profile.slots.length === 0 ? listLovedBy(getDb(), profile.id, { limit: 4 }) : [],
     ]);
   const earned = badges.filter((b) => b.earned);
-  const slots = [1, 2, 3, 4].map((position) => profile.slots.find((s) => s.position === position));
   const isMe = viewer?.id === profile.id;
   if (isMe && accounts.length > 0) refreshAccountsAfter(profile.id);
   const steam = accounts.some((a) => a.provider === "steam");
@@ -125,42 +127,14 @@ export default async function ProfilePage({ params }: Props) {
             ) : null}
           </div>
         ) : null}
-        <div className={playing.length > 0 ? "grid gap-10 lg:grid-cols-[3fr_2fr]" : ""}>
-          <section>
-            <SectionTitle
-              action={
-                isMe ? (
-                  <Link
-                    href="/settings#slots"
-                    className="text-sm font-semibold text-signal-text hover:underline"
-                  >
-                    {t("profile.editSlots")}
-                  </Link>
-                ) : null
-              }
-            >
-              {t("profile.slots")}
-            </SectionTitle>
-            {profile.slots.length === 0 ? (
-              <EmptyState
-                title={t("profile.slotsEmpty")}
-                body={isMe ? t("profile.slotsEmptyMine") : undefined}
-              />
-            ) : (
-              <ol className="appear grid grid-cols-2 gap-4 sm:grid-cols-4">
-                {slots.map((slot, i) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: slots are fixed positions
-                  <li key={i}>
-                    {slot ? (
-                      <GameCard game={slot} size="fill" eager />
-                    ) : (
-                      <div className="notch aspect-[3/4] border-2 border-dashed border-line" />
-                    )}
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
+        <div
+          className={
+            playing.length > 0 && (isMe || profile.slots.length > 0 || loved.length > 0)
+              ? "grid gap-10 lg:grid-cols-[3fr_2fr]"
+              : ""
+          }
+        >
+          <Slots slots={profile.slots} loved={loved} isMe={isMe} />
           {playing.length > 0 ? (
             <section className="min-w-0">
               <SectionTitle
