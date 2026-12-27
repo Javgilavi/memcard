@@ -1,28 +1,8 @@
-import type { Badge, BadgeId } from "@memcard/core";
+import type { Badge } from "@memcard/core";
 import { t } from "@/lib/i18n";
+import { BadgeArt } from "./badge-art";
 
-/**
- * A glyph per badge, drawn as text. Only symbols without an emoji form, so no
- * system draws them as colour emoji (︎ asks for text style as well).
- */
-const GLYPHS: Record<BadgeId, string> = {
-  "first-save": "▣",
-  "first-review": "✎",
-  critic: "✐",
-  "finished-10": "★",
-  "finished-50": "✦",
-  "finished-100": "♛",
-  "genre-explorer": "◈",
-  "goty-hunter": "✪",
-  "day-one": "☼",
-  "time-traveller": "⧗",
-  replayer: "↻",
-  marathon: "∞",
-  loved: "♡",
-  followed: "◎",
-};
-
-/** One badge: its glyph in a memory-card frame, its name, and progress until it's earned. */
+/** One badge: its picture in a memory-card frame, its name, and progress until it's earned. */
 export function BadgeTile({ badge, compact = false }: { badge: Badge; compact?: boolean }) {
   const name = t(`badges.${badge.id}.name`);
   const description = t(`badges.${badge.id}.description`);
@@ -32,9 +12,9 @@ export function BadgeTile({ badge, compact = false }: { badge: Badge; compact?: 
     >
       <span
         aria-hidden="true"
-        className={`grid size-10 shrink-0 place-items-center rounded-sm font-mono text-xl ${badge.earned ? "bg-signal text-on-signal" : "bg-ink/5 text-ink-muted"}`}
+        className={`grid size-10 shrink-0 place-items-center rounded-sm ${badge.earned ? "bg-signal text-on-signal" : "bg-ink/5 text-ink-muted"}`}
       >
-        {`${GLYPHS[badge.id]}︎`}
+        <BadgeArt id={badge.id} className="size-6" />
       </span>
       <div className="min-w-0">
         <p className="font-semibold leading-tight">{name}</p>

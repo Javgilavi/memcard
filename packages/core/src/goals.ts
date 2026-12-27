@@ -111,6 +111,15 @@ const progressColumns = {
   finished: finishedCount,
 };
 
+/** In how many years a player finished as many games as they wanted to. */
+export async function countGoalsReached(db: DbOrTx, userId: string): Promise<number> {
+  const goals = await db
+    .select(progressColumns)
+    .from(yearGoals)
+    .where(eq(yearGoals.userId, userId));
+  return goals.filter(({ finished, target }) => finished >= target).length;
+}
+
 /** A player's goal for the year and how many games they've finished, or null without a goal. */
 export async function getGoalProgress(
   db: DbOrTx,

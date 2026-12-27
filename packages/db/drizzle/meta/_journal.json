@@ -288,6 +288,13 @@
       "when": 1798329003237,
       "tag": "0040_steam_sign_in",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798331040108,
+      "tag": "0041_badges",
+      "breakpoints": true
     }
   ]
 }

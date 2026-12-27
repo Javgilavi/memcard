@@ -6,6 +6,7 @@ import { dailyProgress } from "@memcard/db/schema";
 import { eq } from "drizzle-orm";
 import { refresh, revalidatePath } from "next/cache";
 import type { GuessOutcome } from "@/components/daily/daily-game";
+import { earnBadges } from "@/lib/badges";
 import { dailyAvailable } from "@/lib/daily-availability";
 import { t } from "@/lib/i18n";
 import { requireViewer } from "@/lib/session";
@@ -26,6 +27,7 @@ export async function submitDailyGuessAction(
   if (!playableDay(day)) return { ok: false, error: t("daily.past.notYet"), over: false };
   try {
     const outcome = await submitDailyGuess(getDb(), viewer.id, day, guess, now);
+    if (outcome.finished && !past) await earnBadges(viewer.id);
     if (past) refresh();
     else revalidatePath("/daily");
     return { ok: true, ...outcome };
@@ -46,7 +48,10 @@ export async function keepVisitorGuessesAction(kept: { day: string; guesses: str
     .slice(0, MOST_KEPT)
     .map(({ day, guesses }) => ({ day: String(day), guesses: guesses.map(String) }));
   const given = await keepVisitorGuesses(getDb(), viewer.id, played);
-  if (given > 0) refresh();
+  if (given > 0) {
+    await earnBadges(viewer.id);
+    refresh();
+  }
   return given;
 }
 

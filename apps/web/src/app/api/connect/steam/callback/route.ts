@@ -3,6 +3,7 @@ import { getDb } from "@memcard/db";
 import { SteamWebApi, syncSteamAccount, verifySteamLogin } from "@memcard/integrations";
 import { headers } from "next/headers";
 import { after, NextResponse } from "next/server";
+import { tellEarned } from "@/lib/badges";
 import { rememberFromSteam } from "@/lib/from-steam";
 import { syncConfig } from "@/lib/integrations";
 import { safeNext } from "@/lib/safe-next";
@@ -67,6 +68,7 @@ export async function GET(request: Request) {
   // the next sync (hourly, or "Sync now") picks up.
   after(async () => {
     await syncSteamAccount(getDb(), viewer.id, syncConfig());
+    await tellEarned(viewer.id);
   });
   return goTo(from === "/start" ? from : `${from}?steam=connected`);
 }

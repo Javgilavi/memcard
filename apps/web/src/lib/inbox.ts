@@ -1,4 +1,4 @@
-import type { InboxItem } from "@memcard/core";
+import type { BadgeId, InboxItem } from "@memcard/core";
 import { describeAnswer, describeDecision } from "./decisions";
 import { t, tn } from "./i18n";
 import { describePrice } from "./sale-text";
@@ -6,6 +6,14 @@ import { wrappedPath } from "./wrapped";
 
 const shelfPath = (shelf: { id: string; owner: string }) =>
   `/u/${encodeURIComponent(shelf.owner)}/shelves/${shelf.id}`;
+
+function describeBadges(badges: BadgeId[]) {
+  const names = badges.map((id) => t(`badges.${id}.name`)).join(", ");
+  const [first] = badges;
+  return badges.length === 1 && first
+    ? { text: t("inbox.badge", { badge: names }), about: t(`badges.${first}.description`) }
+    : { text: t("inbox.badges", { count: badges.length }), about: names };
+}
 
 /** Where a notification leads, what it says, and what it's about if that needs a line of its own. */
 export function describeNews(item: InboxItem): { href: string; text: string; about?: string } {
@@ -35,6 +43,11 @@ export function describeNews(item: InboxItem): { href: string; text: string; abo
       href: wrappedPath(item.owner, item.year),
       text: t("inbox.year", { year: item.year }),
       about: t("inbox.yearAbout"),
+    };
+  if (item.kind === "badge")
+    return {
+      href: `/u/${encodeURIComponent(item.owner)}/badges`,
+      ...describeBadges(item.badges),
     };
   if (item.kind === "sale") {
     const { games, total, owner } = item;

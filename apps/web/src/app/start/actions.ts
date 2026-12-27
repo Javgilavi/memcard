@@ -4,6 +4,7 @@ import { type GameSummary, importRows, listStarters } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { revalidatePath } from "next/cache";
 import { type FormState, toFormState } from "@/lib/actions";
+import { earnBadges } from "@/lib/badges";
 import { knownGames } from "@/lib/catalogue-cache";
 import { requireViewer } from "@/lib/session";
 
@@ -37,6 +38,9 @@ export async function savePlayedAction(
 ): Promise<FormState> {
   const viewer = await requireViewer("/start");
   const state = await toFormState(() => importRows(getDb(), viewer.id, played));
-  if (state?.ok) revalidatePath(`/u/${viewer.handle}`, "layout");
+  if (state?.ok) {
+    await earnBadges(viewer.id);
+    revalidatePath(`/u/${viewer.handle}`, "layout");
+  }
   return state;
 }

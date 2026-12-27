@@ -82,6 +82,7 @@ const TITLES: Record<InboxItem["kind"], MessageKey> = {
   release: "push.release",
   sale: "push.sale",
   year: "push.year",
+  badge: "push.badge",
   moderation: "inbox.moderationFrom",
   report: "inbox.moderationFrom",
 };

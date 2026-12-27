@@ -5,6 +5,7 @@ import { getDb } from "@memcard/db";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { type FormState, formNumber, formString, toFormState } from "@/lib/actions";
+import { earnBadges } from "@/lib/badges";
 import { tellDiscordAfter } from "@/lib/discord";
 import { t } from "@/lib/i18n";
 import { requireViewer } from "@/lib/session";
@@ -29,7 +30,10 @@ export async function setGoalAction(
   if (!socialAvailable() || !isYear(year)) return { ok: false, message: t("errors.generic") };
   const target = formNumber(data, "preset") ?? formNumber(data, "target");
   const state = await toFormState(() => setYearGoal(getDb(), viewer.id, year, target));
-  if (state?.ok) refresh();
+  if (state?.ok) {
+    await earnBadges(viewer.id);
+    refresh();
+  }
   return state;
 }
 
@@ -53,6 +57,9 @@ export async function setFinishDateAction(
     clearReviewCopies(save);
     tellDiscordAfter(viewer.id, save.news);
   });
-  if (state?.ok) refresh();
+  if (state?.ok) {
+    await earnBadges(viewer.id);
+    refresh();
+  }
   return state;
 }

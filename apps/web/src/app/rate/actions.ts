@@ -3,6 +3,7 @@
 import { rateGame } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { type FormState, toFormState } from "@/lib/actions";
+import { earnBadgesAfter } from "@/lib/badges";
 import { requireViewer } from "@/lib/session";
 import { clearReviewCopies } from "@/lib/visitor-copies";
 
@@ -13,6 +14,9 @@ import { clearReviewCopies } from "@/lib/visitor-copies";
 export async function rateGameAction(gameId: string, rating: number | null): Promise<FormState> {
   const viewer = await requireViewer("/rate");
   const state = await toFormState(() => rateGame(getDb(), viewer.id, gameId, rating));
-  if (state?.ok) clearReviewCopies({ gameId });
+  if (state?.ok) {
+    clearReviewCopies({ gameId });
+    earnBadgesAfter(viewer.id);
+  }
   return state;
 }

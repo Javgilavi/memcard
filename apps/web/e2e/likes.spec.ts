@@ -32,7 +32,8 @@ test("liking a review and following someone lands in their inbox", async ({ brow
   await expect(fan.getByText(/You're following/)).toBeVisible();
 
   await author.goto("/");
-  await author.getByRole("link", { name: "Notifications, 2 unread" }).click();
+  // The like, the follow, and the badges for a first save and review.
+  await author.getByRole("link", { name: "Notifications, 3 unread" }).click();
   await expect(author.getByRole("heading", { name: "Notifications" })).toBeVisible();
   await expect(author.getByRole("link", { name: /liked your review of Celeste/ })).toBeVisible();
   await expect(author.getByRole("link", { name: /started following you/ })).toBeVisible();

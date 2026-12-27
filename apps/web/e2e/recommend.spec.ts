@@ -79,6 +79,8 @@ test("a game recommended to someone who plays it", async ({ browser, page }) => 
   expect((await runHourlyJob(page.request)).status()).toBe(200);
   await page.goto("/notifications");
   await expect(page.getByText(`${luis.name} gave Hades a go, as you recommended`)).toBeVisible();
+  // Which earns a badge without doing anything here: the same job says so.
+  await expect(page.getByRole("main")).toContainText("Matchmaker");
   await luis.page.context().close();
 });
 

@@ -4,6 +4,7 @@ import { isCoreError, logPlaySession } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { revalidatePath } from "next/cache";
 import { coreErrorMessage, formNumber, formString } from "@/lib/actions";
+import { earnBadges } from "@/lib/badges";
 import { t } from "@/lib/i18n";
 import { requireViewer } from "@/lib/session";
 import { clearCopies } from "@/lib/visitor-copies";
@@ -31,6 +32,7 @@ export async function quickLogAction(
     });
     // A new playthrough counts on the game's page.
     if (started) clearCopies({ saveId });
+    await earnBadges(viewer.id);
     revalidatePath("/log");
     revalidatePath(`/saves/${saveId}`);
     revalidatePath("/");
