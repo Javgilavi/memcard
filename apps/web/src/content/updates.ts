@@ -34,6 +34,17 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-27-played-with",
+    date: "2026-12-27",
+    title: "Say who you played with",
+    lines: [
+      "When you save a play, say which of the people who follow you played it too.",
+      "They'll hear about it, and can have it in their own diary with a tap, already filled in. Or take their name off, if it wasn't them.",
+      "Comparing tastes with a friend now starts with the games you've played together.",
+    ],
+    links: [{ label: "Find your friends", href: "/people" }],
+  },
+  {
     id: "2026-12-27-kept-writing",
     date: "2026-12-27",
     title: "What you write doesn't get lost",

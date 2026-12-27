@@ -30,11 +30,12 @@ import { PageTransition } from "@/components/ui/transitions";
 import { browsePage } from "@/lib/catalogue-cache";
 import { t } from "@/lib/i18n";
 import { MISSING } from "@/lib/missing";
+import { namesOf } from "@/lib/names";
 import { firstValues } from "@/lib/search-params";
 import { getViewer, type Viewer } from "@/lib/session";
 import { openGraphBase } from "@/lib/site";
 import { socialAvailable } from "@/lib/social-availability";
-import { loadParty, namesOf, togetherPath } from "@/lib/together";
+import { loadParty, togetherPath } from "@/lib/together";
 
 type Props = {
   params: Promise<{ handles: string }>;

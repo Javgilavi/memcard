@@ -60,5 +60,7 @@ export function saveFieldsFromForm(data: FormData) {
     rating: formNumber(data, "rating") ?? null,
     isReplay: data.get("isReplay") === "on",
     review: body ? { body, hasSpoilers: data.get("hasSpoilers") === "on" } : null,
+    // Not asked (they can't name anyone now): whoever was named stays.
+    playedWith: data.has("playedWithAsked") ? data.getAll("playedWith").map(String) : undefined,
   };
 }

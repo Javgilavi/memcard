@@ -21,13 +21,15 @@ test("a new player picks the games they've played, rates them and gets suggestio
   await expect(page.getByRole("link", { name: "Skip for now" })).toHaveAttribute("href", "/");
   await audit(page);
 
-  for (let place = 0; place < 5; place++) await cards(page).nth(place).locator("label").click();
+  // Not the one that's looked for below: the best-known games come in another order in each database.
+  const some = cards(page).filter({ hasNotText: "Disco Elysium" });
+  for (let place = 0; place < 5; place++) await some.nth(place).locator("label").click();
   await expect(page.getByText("5 games", { exact: true })).toBeVisible();
   // A second tap takes it out.
-  await cards(page).nth(4).locator("label").click();
+  await some.nth(4).locator("label").click();
   await expect(page.getByText("4 games", { exact: true })).toBeVisible();
   // Finished, unless they say otherwise.
-  const how = cards(page).nth(0).getByRole("combobox");
+  const how = some.nth(0).getByRole("combobox");
   await expect(how).toHaveValue("finished");
   await how.selectOption("Playing");
 

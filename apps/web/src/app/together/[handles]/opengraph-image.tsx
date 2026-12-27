@@ -1,6 +1,7 @@
 import { listGamesTogether } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { t } from "@/lib/i18n";
+import { namesOf } from "@/lib/names";
 import {
   CARD_SIZE,
   CardLayout,
@@ -12,7 +13,7 @@ import {
   Title,
   truncate,
 } from "@/lib/share-card";
-import { loadParty, namesOf } from "@/lib/together";
+import { loadParty } from "@/lib/together";
 
 export const size = CARD_SIZE;
 export const contentType = "image/png";

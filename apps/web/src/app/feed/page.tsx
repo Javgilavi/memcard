@@ -52,7 +52,7 @@ export default async function FeedPage({
           <ul className="grid grid-cols-1 gap-4">
             {groupFeed(items).map((group) => (
               <li key={group[0]?.saveId}>
-                <ActivityGroup items={group} />
+                <ActivityGroup items={group} viewerId={viewer.id} />
               </li>
             ))}
           </ul>

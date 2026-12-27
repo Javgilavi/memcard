@@ -1,5 +1,6 @@
 "use client";
 
+import type { PersonBrief } from "@memcard/core";
 import { useState } from "react";
 import type { FormState } from "@/lib/actions";
 import { todayIso } from "@/lib/format";
@@ -9,6 +10,7 @@ import { DraftNotice } from "../ui/draft-notice";
 import { FieldError, Input, Label, Select, Textarea } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
 import { type Draft, useForm } from "../ui/use-form";
+import { PlayedWithField } from "./played-with-field";
 
 const STATUSES = ["finished", "playing", "paused", "dropped"] as const;
 type SaveStatus = (typeof STATUSES)[number];
@@ -26,6 +28,8 @@ export interface SaveFormValues {
 interface FieldsProps {
   platforms: { id: string; name: string }[];
   initial?: SaveFormValues;
+  /** For which game people can be named, and who is already. */
+  playedWith?: { gameId: string; named?: PersonBrief[] };
   /** Reviews are public: they wait until the email is verified, or a suspension is over. */
   reviewLocked?: "unverified" | "suspended" | null;
 }
@@ -68,10 +72,11 @@ export function SaveForm({
 }
 
 function Fields({
-  draft: { typed, ticked },
+  draft: { typed, ticked, picked },
   errors,
   platforms,
   initial = {},
+  playedWith,
   reviewLocked = null,
 }: FieldsProps & { draft: Draft; errors: Record<string, string> }) {
   const isNew = initial.status === undefined;
@@ -167,6 +172,17 @@ function Fields({
           {t("save.replay")}
         </label>
       </div>
+
+      {playedWith && !reviewLocked ? (
+        <PlayedWithField
+          {...playedWith}
+          chosen={picked(
+            "playedWith",
+            playedWith.named?.map(({ id }) => id),
+          )}
+          error={errors.playedWith}
+        />
+      ) : null}
 
       {reviewLocked ? (
         <div>

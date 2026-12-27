@@ -40,6 +40,9 @@ export default async function EditSavePage({ params }: { params: Promise<{ id: s
         action={updateSaveAction.bind(null, save.id)}
         draftName={`save:${save.id}`}
         platforms={platforms}
+        playedWith={
+          socialAvailable() ? { gameId: save.game.id, named: save.playedWith } : undefined
+        }
         reviewLocked={reviewLocked}
         initial={{
           status: saveStatus,

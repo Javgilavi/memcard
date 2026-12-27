@@ -1,11 +1,12 @@
 "use client";
 
+import type { PersonBrief } from "@memcard/core";
 import { useRef } from "react";
 import type { FormState } from "@/lib/actions";
 import { useDraftLeft } from "@/lib/drafts";
 import { t } from "@/lib/i18n";
 import { buttonClass } from "../ui/primitives";
-import { SaveForm } from "./save-form";
+import { SaveForm, type SaveFormValues } from "./save-form";
 
 /** "Save a play" button that opens the log form as a bottom sheet on phones and a dialog on desktop. */
 export function LogSaveDialog({
@@ -13,13 +14,23 @@ export function LogSaveDialog({
   gameTitle,
   platforms,
   action,
+  initial,
+  playedWith,
   reviewLocked,
+  label = t("game.logIt"),
+  className = "w-full",
 }: {
   gameId: string;
   gameTitle: string;
   reviewLocked?: "unverified" | "suspended" | null;
   platforms: { id: string; name: string }[];
   action: (state: FormState, data: FormData) => Promise<FormState>;
+  /** What the form starts with, if it isn't a game finished today. */
+  initial?: SaveFormValues;
+  /** For which game people can be named, and who is from the start. */
+  playedWith?: { gameId: string; named?: PersonBrief[] };
+  label?: string;
+  className?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const draftName = `play:${gameId}`;
@@ -29,9 +40,9 @@ export function LogSaveDialog({
       <button
         type="button"
         onClick={() => dialog.current?.showModal()}
-        className={buttonClass("primary", "w-full")}
+        className={buttonClass("primary", className)}
       >
-        {draftLeft ? t("game.finishReview") : t("game.logIt")}
+        {draftLeft ? t("game.finishReview") : label}
       </button>
       <dialog
         ref={dialog}
@@ -46,6 +57,8 @@ export function LogSaveDialog({
           action={action}
           draftName={draftName}
           platforms={platforms}
+          initial={initial}
+          playedWith={playedWith}
           reviewLocked={reviewLocked}
           onCancel={() => dialog.current?.close()}
         />

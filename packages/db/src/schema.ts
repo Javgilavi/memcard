@@ -602,6 +602,30 @@ export const saves = pgTable(
   ],
 );
 
+/**
+ * Who a player says they played a save with. The save says so on its page, and whoever is named can
+ * take their name off for good.
+ */
+export const playedWith = pgTable(
+  "played_with",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    saveId: uuid("save_id")
+      .notNull()
+      .references(() => saves.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** When they took their name off: it isn't shown, and can't be put back on this save. */
+    declinedAt: timestamp("declined_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("played_with_once").on(t.saveId, t.userId),
+    index("played_with_user_idx").on(t.userId, t.createdAt),
+  ],
+);
+
 /** A dated diary entry inside a save. */
 export const playSessions = pgTable(
   "play_sessions",
@@ -804,6 +828,7 @@ export const notifications = pgTable(
         "steam_friend",
         "recommendation",
         "recommendation_played",
+        "played_with",
         "release",
         "sale",
         "year",
@@ -817,6 +842,8 @@ export const notifications = pgTable(
     recommendationId: uuid("recommendation_id").references(() => recommendations.id, {
       onDelete: "cascade",
     }),
+    /** The save they were named in: taking the name off, or deleting the save, takes it back. */
+    playedWithId: uuid("played_with_id").references(() => playedWith.id, { onDelete: "cascade" }),
     /** The game that came out or is on sale. What the others are about says their game. */
     gameId: uuid("game_id").references(() => games.id, { onDelete: "cascade" }),
     readAt: timestamp("read_at", { withTimezone: true }),
@@ -830,6 +857,7 @@ export const notifications = pgTable(
     index("notifications_list_idx").on(t.listId),
     index("notifications_comment_idx").on(t.commentId),
     index("notifications_recommendation_idx").on(t.recommendationId),
+    index("notifications_played_with_idx").on(t.playedWithId),
     index("notifications_game_idx").on(t.gameId),
     // Liking, unliking and liking again (or following twice) never stacks up notifications.
     unique("notifications_once")
@@ -842,6 +870,7 @@ export const notifications = pgTable(
         t.commentId,
         t.recommendationId,
         t.gameId,
+        t.playedWithId,
       )
       .nullsNotDistinct(),
   ],

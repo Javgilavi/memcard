@@ -41,9 +41,11 @@ export async function logSaveAction(
   const viewer = await requireViewer(`/games/${slug}`);
   let saveId = "";
   const state = await toFormState(async () => {
-    const save = await logSave(getDb(), viewer.id, { gameId, ...saveFieldsFromForm(data) });
+    const fields = saveFieldsFromForm(data);
+    const save = await logSave(getDb(), viewer.id, { gameId, ...fields });
     saveId = save.id;
     tellDiscordAfter(viewer.id, save.news);
+    if (fields.playedWith?.length) pushNewsAfter();
   });
   if (!state?.ok) return state;
   clearCopies({ gameId });

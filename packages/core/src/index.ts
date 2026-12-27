@@ -46,6 +46,7 @@ export * from "./picker.ts";
 export * from "./play-log.ts";
 export * from "./play-timer.ts";
 export * from "./played.ts";
+export * from "./played-with.ts";
 export * from "./playtime.ts";
 export * from "./profiles.ts";
 export * from "./push.ts";

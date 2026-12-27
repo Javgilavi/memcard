@@ -144,6 +144,7 @@ describe("a copy of what players made", () => {
       "oauth_resources",
       "play_sessions",
       "play_timers",
+      "played_with",
       "playtime_snapshots",
       "profile_slots",
       "push_devices",

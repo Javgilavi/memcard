@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
+import { startFollowing } from "./database";
 import { signUp } from "./helpers";
 
 // An AI assistant connecting to a player's account the way MCP clients do: it registers
@@ -115,8 +116,9 @@ test("a player connects an assistant, which reads and writes their diary until d
   page,
   request,
   baseURL,
+  browser,
 }) => {
-  await signUp(page, "agent");
+  const handle = await signUp(page, "agent");
   const clientId = await registerAssistant(request);
   const { verifier, challenge } = pkce();
   await authorize(page, baseURL!, clientId, challenge);
@@ -166,6 +168,18 @@ test("a player connects an assistant, which reads and writes their diary until d
 
     const diary = await client.callTool({ name: "get_my_diary", arguments: {} });
     expect(text(diary)).toMatch(/Hades, 4\.5 \/ 5, reviewed/);
+
+    // Who it was played with, among the people who follow the player.
+    const other = await browser.newPage();
+    const friend = await signUp(other, "friend");
+    await other.close();
+    await startFollowing(friend, handle);
+    const together = await client.callTool({
+      name: "log_play",
+      arguments: { slug: "portal-2", played_with: [`@${friend}`, "somebody"] },
+    });
+    expect(text(together)).toContain(`, played with Player ${friend}.`);
+    expect(text(together)).toMatch(/Not named, .+: somebody\.$/);
 
     const picked = await client.callTool({ name: "suggest_games", arguments: { limit: 3 } });
     expect(text(picked)).toMatch(/slug `[a-z0-9-]+`: Because you loved Hades/);
