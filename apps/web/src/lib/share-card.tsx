@@ -293,12 +293,12 @@ export function Stat({ value, label }: { value: string; label: string }) {
 }
 
 /** A quoted excerpt in a paper box. */
-export function Quote({ children }: { children: string }) {
+export function Quote({ children, size = 28 }: { children: string; size?: number }) {
   return (
     <div
       style={{
         display: "flex",
-        fontSize: 28,
+        fontSize: size,
         lineHeight: 1.4,
         background: SURFACE,
         border: `2px solid ${LINE}`,

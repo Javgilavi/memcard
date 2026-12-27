@@ -55,7 +55,7 @@ export function StoryButton({
       await navigator.share({ files: [file] });
     } catch (error) {
       // Closing the share sheet isn't a failure.
-      if ((error as Error).name !== "AbortError") toast(t("wrapped.storyNotShared"), "error");
+      if ((error as Error).name !== "AbortError") toast(t("story.notShared"), "error");
     }
   }
 
@@ -73,7 +73,7 @@ export function StoryButton({
           <rect x="4" y="1.5" width="8" height="13" rx="1.5" />
           <path d="m4.5 11.5 2.5-3 2 2 1-1 1.5 2" />
         </svg>
-        {t("wrapped.story")}
+        {t("story.button")}
       </button>
       <dialog
         ref={dialog}
@@ -83,7 +83,7 @@ export function StoryButton({
         <h2 id="story-title" className="text-xl font-bold">
           {title}
         </h2>
-        <p className="mt-1 text-sm text-ink-muted">{t("wrapped.storyBody")}</p>
+        <p className="mt-1 text-sm text-ink-muted">{t("story.body")}</p>
         <div
           className={`mx-auto mt-4 grid aspect-[9/16] h-[min(58dvh,32rem)] place-items-center overflow-hidden border border-line ${picture === "drawing" ? "skeleton" : ""}`}
         >
@@ -92,7 +92,7 @@ export function StoryButton({
             <img src={ready.url} alt={alt} width={1080} height={1920} className="size-full" />
           ) : (
             <p role="status" className="px-6 text-center text-sm">
-              {picture === "failed" ? t("wrapped.storyFailed") : t("wrapped.storyDrawing")}
+              {picture === "failed" ? t("story.failed") : t("story.drawing")}
             </p>
           )}
         </div>
@@ -102,7 +102,7 @@ export function StoryButton({
             onClick={() => dialog.current?.close()}
             className={buttonClass("ghost")}
           >
-            {t("wrapped.storyClose")}
+            {t("story.close")}
           </button>
           {picture === "failed" ? (
             <button type="button" onClick={draw} className={buttonClass("primary")}>
@@ -116,7 +116,7 @@ export function StoryButton({
                 download={fileName}
                 className={buttonClass(canShare(ready.file) ? "secondary" : "primary")}
               >
-                {t("wrapped.storySave")}
+                {t("story.save")}
               </a>
               {canShare(ready.file) ? (
                 <button

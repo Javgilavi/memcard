@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { logFinished, signUp } from "./helpers";
+import { audit, logFinished, signUp } from "./helpers";
 
 /** The page's JSON-LD blocks, parsed. */
 async function structuredData(page: Page) {
@@ -112,4 +112,32 @@ test("a name with emoji and other scripts still gets a share card", async ({ pag
   await expect(page.getByText("Saved.").first()).toBeVisible();
   await page.goto(`/u/${handle}`);
   await expectShareCard(page);
+});
+
+test("a play becomes a tall picture for stories, which only its player is offered", async ({
+  browser,
+  page,
+}) => {
+  await signUp(page, "poster");
+  await page.goto("/games/hades");
+  await logFinished(page, 4, "Every run felt different.");
+  await page.getByRole("button", { name: "Picture for stories" }).click();
+  const dialog = page.getByRole("dialog", { name: "Hades, ready to post" });
+  const image = dialog.getByRole("img", { name: /on Hades$/ });
+  await expect
+    .poll(() => image.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight]))
+    .toEqual([1080, 1920]);
+  await expect(dialog.getByRole("link", { name: "Save picture" })).toHaveAttribute(
+    "download",
+    "memcard-hades.png",
+  );
+  await audit(page);
+  await dialog.getByRole("button", { name: "Close" }).click();
+
+  const visitor = await browser.newPage();
+  await visitor.goto(page.url());
+  await expect(visitor.getByRole("button", { name: "Share" })).toBeVisible();
+  await expect(visitor.getByRole("button", { name: "Picture for stories" })).toHaveCount(0);
+  await visitor.close();
+  expect((await page.request.get("/saves/not-a-save/story")).status()).toBe(404);
 });

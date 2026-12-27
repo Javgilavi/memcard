@@ -47,10 +47,11 @@ const NOT_FOR_CRAWLING = [
   // They lead from game to game through the whole catalogue: crawlers would read it all, one page
   // at a time, day and night. The sitemap has the games worth reading.
   "/studios/",
-  // The share images (every page's `opengraph-image`, a year's picture for stories): each one costs
+  // The share images (every page's `opengraph-image`, the pictures for stories): each one costs
   // about seven times a page to draw, and search results don't show them.
   "/*opengraph-image",
   "/u/*/story",
+  "/saves/*/story",
 ];
 
 /**
