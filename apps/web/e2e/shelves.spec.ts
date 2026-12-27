@@ -18,6 +18,7 @@ async function shelfWithHades(page: Page, name: string, { secret = false } = {})
 test("a ranked shelf: started from a game, ordered, noted, shared and deleted", async ({
   page,
 }) => {
+  test.slow(); // A shelf's whole life, with four accessibility checks.
   const handle = await signUp(page, "lister");
 
   // Start a shelf from a game's page.
@@ -107,6 +108,7 @@ test("someone else's shelf is read-only", async ({ page }) => {
 });
 
 test("shelves can be found by name or game, and by whom you follow", async ({ page, browser }) => {
+  test.slow(); // Its owner, a visitor and someone who follows them.
   const owner = await signUp(page, "finder");
   const name = `Escapes by ${owner}`;
   const address = await shelfWithHades(page, name);
