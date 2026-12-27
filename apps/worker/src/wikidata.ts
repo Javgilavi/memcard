@@ -18,12 +18,19 @@ const started = Date.now();
 console.log(
   `Importing video games from Wikidata${minSitelinks ? ` (with ≥ ${minSitelinks} Wikipedia articles)` : ""}…`,
 );
-const result = await syncCatalogue(db, new WikidataProvider({ minSitelinks, endpoint }), {
+const wikidata = new WikidataProvider({ minSitelinks, endpoint });
+const result = await syncCatalogue(db, wikidata, {
   onPage: (r) => process.stdout.write(`\r${r.games} games stored, ${r.created} new`),
 });
 console.log(
   `\nDone in ${Math.round((Date.now() - started) / 1000)}s: ${result.games} games, ${result.created} new, ${result.pruned} removed.`,
 );
+// For whoever keeps `WIKIDATA_GENRES`. The games are in already, so not knowing is no failure.
+const unknown = await wikidata.unknownGenres().catch(() => []);
+if (unknown.length > 0) {
+  console.log("Genres we don't know, by how many games have no other:");
+  for (const { id, name, games } of unknown) console.log(`  ${id}  ${name}  ${games}`);
+}
 console.log(
   "Next: pnpm catalogue:covers  (cover art and labels from Steam for games without them)",
 );

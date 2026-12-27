@@ -150,6 +150,8 @@ export class WikidataProvider implements GameProvider {
   readonly name = "wikidata";
   /** Items skipped as adult-only during the last fetch, for pruning stored copies. */
   readonly unsuitable = { externalIds: [] as string[], steamAppIds: [] as number[] };
+  /** Genres we have no word for, and how many games have nothing else, as the last fetch found them. */
+  private readonly unknown = new Map<string, number>();
 
   constructor(private readonly options: WikidataOptions = {}) {}
 
@@ -168,6 +170,9 @@ export class WikidataProvider implements GameProvider {
         genreIds.flatMap((g) => (WIKIDATA_GENRES[g]?.genre ? [WIKIDATA_GENRES[g].genre] : [])),
       ),
     ];
+    if (genres.length === 0)
+      for (const g of genreIds)
+        if (!WIKIDATA_GENRES[g]) this.unknown.set(g, (this.unknown.get(g) ?? 0) + 1);
     const tags = [...new Set(genreIds.flatMap((g) => WIKIDATA_GENRES[g]?.tags ?? []))].flatMap(
       (slug): TagRef[] => {
         const t = tagRef(slug);
@@ -243,7 +248,20 @@ export class WikidataProvider implements GameProvider {
     });
   }
 
+  /**
+   * After `fetchGames`: the genres that would help most if `WIKIDATA_GENRES` had them, by how many
+   * games are left without any.
+   */
+  async unknownGenres(limit = 60): Promise<{ id: string; name: string; games: number }[]> {
+    const top = [...this.unknown].sort((a, b) => b[1] - a[1]).slice(0, limit);
+    if (top.length === 0) return [];
+    const wanted = top.map(([id]) => `wd:${id}`).join(" ");
+    const names = namesOf(await this.ask(namesQuery(`VALUES ?c { ${wanted} }`)));
+    return top.map(([id, games]) => ({ id, name: names.get(id) ?? "(no English name)", games }));
+  }
+
   async *fetchGames(): AsyncIterable<CatalogueGame[]> {
+    this.unknown.clear();
     const [rows, companies] = await Promise.all([
       this.ask(gamesQuery(this.options.minSitelinks)),
       this.ask(companiesQuery()).then(namesOf),

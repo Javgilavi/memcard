@@ -135,6 +135,27 @@ describe("Wikidata provider", () => {
     expect(by("Arena")?.primaryGenre).toBe("moba");
   });
 
+  it("says which genres it doesn't know, when a game has no other", async () => {
+    const { fetchFn } = fakeWikidata(
+      [
+        row("Q100", "Jumping in 3D", { genres: ids("Q900001") }),
+        row("Q101", "More Jumping", { genres: ids("Q900001", "Q900002") }),
+        row("Q102", "A Known Puzzle", { genres: ids("Q54767", "Q900003") }),
+        row("Q103", "Nobody Knows"),
+      ],
+      [["Q900001", "3D platformer"]],
+    );
+    const provider = new WikidataProvider({ fetch: fetchFn });
+    for await (const _ of provider.fetchGames());
+    expect(await provider.unknownGenres()).toEqual([
+      { id: "Q900001", name: "3D platformer", games: 2 },
+      { id: "Q900002", name: "(no English name)", games: 1 },
+    ]);
+    // Counted again each time, not on top of the last one.
+    for await (const _ of provider.fetchGames());
+    expect((await provider.unknownGenres(1)).map((genre) => genre.games)).toEqual([2]);
+  });
+
   it("ranks notable games first and caps Wikidata popularity below Steam's best", () => {
     expect(popularityFromSitelinks(0)).toBe(0);
     expect(popularityFromSitelinks(1)).toBeLessThan(popularityFromSitelinks(10));
