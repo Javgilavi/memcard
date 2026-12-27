@@ -146,10 +146,20 @@ export async function audit(page: Page) {
           .join(", ")}`,
     );
   expect(serious, serious.join("\n")).toEqual([]);
-  // Nothing sticks out sideways, not even text that's only for screen readers.
+  // Nothing sticks out sideways, not even text that's only for screen readers, or what's always
+  // moving (the shine on a frame) at some point of its way.
   const [width, screen] = await page.evaluate(() => {
-    const { scrollWidth, clientWidth } = document.documentElement;
-    return [scrollWidth, clientWidth] as const;
+    const endless = document
+      .getAnimations()
+      .filter((a) => a.effect?.getComputedTiming().endTime === Number.POSITIVE_INFINITY);
+    const widths = [0, 0.25, 0.5, 0.75, 0.99].map((share) => {
+      for (const a of endless) {
+        const { delay = 0, duration } = a.effect?.getComputedTiming() ?? {};
+        a.currentTime = delay + share * Number(duration);
+      }
+      return document.documentElement.scrollWidth;
+    });
+    return [Math.max(...widths), document.documentElement.clientWidth] as const;
   });
   expect(width, `The page is wider than the screen: ${page.url()}`).toBeLessThanOrEqual(screen);
   // An iPhone zooms the page into a field with smaller text than this, and leaves it like that.
