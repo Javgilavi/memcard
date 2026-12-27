@@ -188,7 +188,7 @@ export default async function ProfilePage({ params }: Props) {
           <div className="grid gap-10 lg:grid-cols-2">
             <section>
               <SectionTitle>{t("activity.title")}</SectionTitle>
-              <PlayActivity days={[...activity]} today={today} />
+              <PlayActivity days={[...activity]} today={today} handle={profile.handle} />
               {isMe && !steam ? <ConnectSteam /> : null}
             </section>
             <section className="min-w-0">
@@ -273,7 +273,7 @@ export default async function ProfilePage({ params }: Props) {
               }
             />
           ) : (
-            <DiaryList entries={recent} emptyLabel={t("diary.empty")} />
+            <DiaryList handle={profile.handle} entries={recent} emptyLabel={t("diary.empty")} />
           )}
         </section>
       </div>

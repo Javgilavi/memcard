@@ -1,7 +1,8 @@
-import type { DiaryEntry } from "@memcard/core";
+import { type DiaryEntry, isPlayMonth } from "@memcard/core";
 import Link from "@/components/ui/link";
 import { formatDayShort, formatMonth } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { playedMonthPath } from "@/lib/months";
 import { GameCard } from "../game/game-card";
 import { RatingBlocks } from "../game/rating-blocks";
 import { Mono } from "../ui/primitives";
@@ -10,7 +11,16 @@ import { Mono } from "../ui/primitives";
  * Diary timeline: grouped by month, day number in mono down the left. What was played nobody knows
  * when (imported without dates) comes last, under a heading of its own.
  */
-export function DiaryList({ entries, emptyLabel }: { entries: DiaryEntry[]; emptyLabel: string }) {
+export function DiaryList({
+  entries,
+  emptyLabel,
+  handle,
+}: {
+  entries: DiaryEntry[];
+  emptyLabel: string;
+  /** Whose diary it is: each month leads to their page about it. */
+  handle: string;
+}) {
   if (entries.length === 0) return <p className="text-ink-muted">{emptyLabel}</p>;
 
   const months = new Map<string, DiaryEntry[]>();
@@ -24,7 +34,18 @@ export function DiaryList({ entries, emptyLabel }: { entries: DiaryEntry[]; empt
       {[...months.entries()].map(([month, items]) => (
         <section key={month}>
           <h3 className="mb-2 font-mono text-xs tracking-widest text-ink-muted uppercase">
-            {month ? formatMonth(`${month}-01`) : t("diary.noDate")}
+            {isPlayMonth(month) ? (
+              <Link
+                href={playedMonthPath(handle, month)}
+                className="inline-flex min-h-6 items-center gap-1 hover:text-signal-text hover:underline"
+              >
+                {formatMonth(month)} <span aria-hidden="true">→</span>
+              </Link>
+            ) : month ? (
+              formatMonth(month)
+            ) : (
+              t("diary.noDate")
+            )}
           </h3>
           <ul className="divide-y divide-line border-y border-line">
             {items.map((entry) => (

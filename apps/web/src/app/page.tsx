@@ -4,6 +4,7 @@ import {
   type GameSummary,
   getDailyRecord,
   getFirstSteps,
+  getMonthSummary,
   getPlayWeek,
   getReviewLikes,
   getYearSummary,
@@ -16,8 +17,10 @@ import {
   listRecentShelves,
   listStatusesSince,
   listYearGoals,
+  monthToLookBackOn,
   utcDay,
   WRAPPED_FROM,
+  worthLookingBack,
   wrappedSeason,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
@@ -34,6 +37,7 @@ import { PickedForYou } from "@/components/game/picked-for-you";
 import { GoalInvite } from "@/components/goals/goal-invite";
 import { GoalStrip } from "@/components/goals/goal-strip";
 import { FirstSteps } from "@/components/home/first-steps";
+import { MonthStrip } from "@/components/home/month-strip";
 import { WrappedStrip } from "@/components/home/wrapped-strip";
 import { ListCard } from "@/components/list/list-card";
 import { FriendsPlaying } from "@/components/people/friends-playing";
@@ -225,6 +229,7 @@ export default async function HomePage() {
   const closed = async (strip: HomeStrip, value: string | number) =>
     (await cookies()).get(HOME_STRIPS[strip].cookie)?.value === String(value);
   const lookBack = viewer ? wrappedSeason(today) : null;
+  const lastMonth = viewer ? monthToLookBackOn(today) : null;
   const [
     { popular, fresh, coming, topRated },
     wishes,
@@ -239,6 +244,7 @@ export default async function HomePage() {
     picked,
     goals,
     wrapped,
+    month,
     steps,
     timer,
   ] = await Promise.all([
@@ -261,6 +267,9 @@ export default async function HomePage() {
     viewer && lookBack && !(await closed("wrapped", lookBack))
       ? getYearSummary(db, viewer.id, lookBack)
       : Promise.resolve(null),
+    viewer && lastMonth && !(await closed("month", lastMonth))
+      ? getMonthSummary(db, viewer.id, lastMonth)
+      : Promise.resolve(null),
     viewer && !(await closed("steps", viewer.id.slice(0, 8)))
       ? getFirstSteps(db, viewer.id)
       : Promise.resolve(null),
@@ -273,7 +282,9 @@ export default async function HomePage() {
     starting && !starting.queue && !week?.sessions && playing.length === 0 && feed.length === 0;
   const goal = goals.find(({ year }) => year === Number(today.slice(0, 4)));
   // Around New Year, the year that ends, for whoever has something to look back on.
-  const showWrapped = wrapped !== null && wrapped.games >= WRAPPED_FROM;
+  // In the first days of December the month that ended goes first: the year isn't over.
+  const showMonth = month !== null && worthLookingBack(month);
+  const showWrapped = !showMonth && wrapped !== null && wrapped.games >= WRAPPED_FROM;
   // Then, an invitation to set the goal for the year ahead, until they do or close it. Wrapped ends
   // with it too.
   const goalYear = goalYearToSet(today);
@@ -303,11 +314,12 @@ export default async function HomePage() {
     <PageTransition>
       <div className="space-y-9 sm:space-y-12">
         {viewer ? <h1 className="sr-only">{t("home.heading")}</h1> : null}
-        {starting || showWrapped || showDaily || goal || inviteToGoal ? (
+        {starting || showMonth || showWrapped || showDaily || goal || inviteToGoal ? (
           <div className="space-y-3">
             {viewer && starting ? (
               <FirstSteps steps={starting} closeAs={viewer.id.slice(0, 8)} />
             ) : null}
+            {viewer && showMonth ? <MonthStrip review={month} handle={viewer.handle} /> : null}
             {viewer && showWrapped ? (
               <WrappedStrip wrapped={wrapped} handle={viewer.handle} />
             ) : null}

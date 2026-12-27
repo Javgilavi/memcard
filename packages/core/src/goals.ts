@@ -7,8 +7,8 @@ import { summaryColumns } from "./games.ts";
 import { assertWithinLimit } from "./limits.ts";
 import { logSave, updateSave } from "./saves.ts";
 import { getPlayerToday } from "./session-list.ts";
+import { boundsOf, finishedIn } from "./spans.ts";
 import { parse } from "./validation.ts";
-import { finishedIn, yearBounds } from "./years.ts";
 
 /**
  * How many games a player wants to finish in a year, and how it's going. Public, like the diary.
@@ -177,7 +177,7 @@ export async function countFinishedInYear(db: DbOrTx, userId: string, year: numb
  * count with one. Imported games are left out, since they were finished who knows when.
  */
 export async function listUndatedFinishes(db: DbOrTx, userId: string, year: number, limit = 6) {
-  const { fromTs, toTs } = yearBounds(year);
+  const { fromTs, toTs } = boundsOf(year);
   return db
     .select({
       ...summaryColumns,

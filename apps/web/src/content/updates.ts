@@ -34,6 +34,20 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-27-months",
+    date: "2026-12-27",
+    title: "Your month in games",
+    lines: [
+      "Every month has a page now: a calendar with the game you played on each day, your hours, the best of the month and how it compares with the one before.",
+      "Post the calendar as a picture for stories, or share the page.",
+      "On the first of the month you hear that the last one is ready. In January it's the whole year's turn, with Wrapped. Earlier months are a tap away, from your diary and from each year's Wrapped.",
+    ],
+    links: [
+      { label: "Your latest month", href: "me:/months" },
+      { label: "Release calendar", href: "/releases" },
+    ],
+  },
+  {
     id: "2026-12-27-checklists",
     date: "2026-12-27",
     title: "How many of these 100 games have you played?",

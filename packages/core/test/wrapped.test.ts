@@ -124,7 +124,8 @@ describe("getYearInReview", () => {
 
     const year = await getYearInReview(db, user.id, 2025);
     expect(year).toMatchObject({ saves: 1, games: 1, minutes: 90 });
-    expect(year.byMonth[5]).toBe(1); // June, when it was played, not February
+    // June, when it was played, and not February too: that's only when it was logged.
+    expect(year.byMonth).toEqual([0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]);
     expect(byRating(year)).toEqual([["unrated", ["Played"]]]);
     expect(year.before).toBeNull();
     expect(await listWrappedYears(db, user.id)).toEqual([2025]);

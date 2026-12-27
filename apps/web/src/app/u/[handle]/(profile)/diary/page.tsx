@@ -72,7 +72,7 @@ export default async function DiaryPage({ params, searchParams }: Props) {
             }
           />
         ) : (
-          <DiaryList entries={page} emptyLabel={t("diary.empty")} />
+          <DiaryList handle={profile.handle} entries={page} emptyLabel={t("diary.empty")} />
         )}
         {next ? (
           <Link href={`?${next}`} className={buttonClass("secondary", "mt-6")}>

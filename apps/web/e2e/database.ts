@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import {
+  addSession,
   addToList,
   applyPlaytime,
   type CommunityKind,
@@ -177,6 +178,29 @@ export async function endYear(handle: string, year: number) {
     if (!user) throw new Error(`No player ${handle}`);
     const createdAt = new Date(Date.UTC(year + 1, 0, 1, 10, 17));
     await db.insert(notifications).values({ userId: user.id, kind: "year", createdAt });
+  });
+}
+
+/** The same for a month ("YYYY-MM"), as on the first day of the next. */
+export async function endMonth(handle: string, month: string) {
+  await withLocalDb(async (db) => {
+    const [user] = await db.select().from(users).where(eq(users.handle, handle));
+    if (!user) throw new Error(`No player ${handle}`);
+    const [year = 0, number = 0] = month.split("-").map(Number);
+    const createdAt = new Date(Date.UTC(year, number, 1, 10, 17));
+    await db.insert(notifications).values({ userId: user.id, kind: "month", createdAt });
+  });
+}
+
+/** A play of a game, by its slug, with so many minutes on each of these days. */
+export async function playedOnDays(handle: string, slug: string, minutes: Record<string, number>) {
+  await withLocalDb(async (db) => {
+    const [user] = await db.select().from(users).where(eq(users.handle, handle));
+    const [game] = await db.select().from(games).where(eq(games.slug, slug));
+    if (!user || !game) throw new Error(`No player ${handle} or game ${slug}`);
+    const save = await logSave(db, user.id, { gameId: game.id, status: "playing" });
+    for (const [playedOn, played] of Object.entries(minutes))
+      await addSession(db, user.id, save.id, { playedOn, minutes: played });
   });
 }
 

@@ -43,6 +43,8 @@ const NOT_FOR_CRAWLING = [
   // How a player's taste compares with the reader's, and what they could play together.
   "/u/*/compare",
   "/together",
+  // Twelve a year for each player, each leading to the next: their diary says the same.
+  "/u/*/months",
   "/series/*?",
   // They lead from game to game through the whole catalogue: crawlers would read it all, one page
   // at a time, day and night. The sitemap has the games worth reading.
