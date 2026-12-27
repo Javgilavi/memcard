@@ -2,6 +2,7 @@ import {
   type AskSteam,
   checkSales,
   tellBadgesEarnedMeanwhile,
+  tellMonthEnded,
   tellRecommenders,
   tellReleases,
   tellYearEnded,
@@ -28,7 +29,8 @@ const askSteam: AskSteam = async (appIds) => {
  * refreshes connected Steam and League accounts: that often, Steam's totals tell when someone
  * played, not just on which day (core/playtime.ts). Then tells players who followed their
  * recommendations, which games they were waiting for are out and, once a day, which ones on their
- * wishlist are on sale; on 1 January, that their year in games is ready; and which badges they
+ * wishlist are on sale; on the first of a month, that the last one is there to look back on, or the whole year on
+ * 1 January; and which badges they
  * earned meanwhile. The worker does the same where it runs, but for the reminders. Accounts it doesn't reach go first next time.
  */
 export async function GET(request: Request) {
@@ -47,6 +49,8 @@ export async function GET(request: Request) {
   await tellReleases(getDb(), askSteam);
   const years = await tellYearEnded(getDb());
   if (years > 0) console.log(`[year] ${years} told that theirs is ready`);
+  const months = await tellMonthEnded(getDb());
+  if (months > 0) console.log(`[month] ${months} told that theirs is ready`);
   const sales = await checkSales(getDb(), askSales, { deadline: started + 45_000 });
   if (sales.players + sales.left > 0)
     console.log(`[sales] ${sales.players} players, ${sales.told} told, ${sales.left} left`);

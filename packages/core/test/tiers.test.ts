@@ -55,7 +55,7 @@ it("groups the ratings of one year, as they were then", async () => {
   await logSave(db, user.id, { gameId: again!.id, finishedOn: "2025-05-01", rating: 7 });
   await logSave(db, user.id, { gameId: once!.id, finishedOn: "2024-06-01", rating: 7 });
   const tiers = async (year?: number) =>
-    (await listRatingTiers(db, user.id, { year })).map((tier) => [
+    (await listRatingTiers(db, user.id, { span: year })).map((tier) => [
       tier.rating,
       tier.games.map((game) => game.title),
     ]);

@@ -1,6 +1,7 @@
 import type { BadgeId, InboxItem } from "@memcard/core";
 import { describeAnswer, describeDecision } from "./decisions";
 import { t, tn } from "./i18n";
+import { monthName, playedMonthPath } from "./months";
 import { describePrice } from "./sale-text";
 import { wrappedPath } from "./wrapped";
 
@@ -43,6 +44,12 @@ export function describeNews(item: InboxItem): { href: string; text: string; abo
       href: wrappedPath(item.owner, item.year),
       text: t("inbox.year", { year: item.year }),
       about: t("inbox.yearAbout"),
+    };
+  if (item.kind === "month")
+    return {
+      href: playedMonthPath(item.owner, item.month),
+      text: t("inbox.month", { month: monthName(item.month) }),
+      about: t("inbox.monthAbout"),
     };
   if (item.kind === "badge")
     return {

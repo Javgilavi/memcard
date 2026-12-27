@@ -1,5 +1,7 @@
+import Link from "@/components/ui/link";
 import { formatMinutes, formatMonth } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
+import { playedMonthPath } from "@/lib/months";
 import { ActivityTip } from "./activity-tip";
 
 /** Weeks shown; phones leave out the oldest few so each day stays big enough to touch. */
@@ -29,9 +31,12 @@ function level(minutes: number, sessions: number) {
 export function PlayActivity({
   days,
   today,
+  handle,
 }: {
   days: { day: string; minutes: number; sessions: number }[];
   today: string;
+  /** Whose days they are: each month leads to their page about it. */
+  handle: string;
 }) {
   const byDay = new Map(days.map((d) => [d.day, d]));
   const start = Date.parse(activityStart(today));
@@ -91,7 +96,9 @@ export function PlayActivity({
               {[...months.entries()].reverse().map(([month, sum]) => (
                 <tr key={month} className="border-b border-line">
                   <th scope="row" className="py-1 pr-6 font-normal">
-                    {formatMonth(month)}
+                    <Link href={playedMonthPath(handle, month)} className="hover:underline">
+                      {formatMonth(month)}
+                    </Link>
                   </th>
                   <td className="py-1 pr-6 font-mono">{tn("activity.days", sum.days)}</td>
                   <td className="py-1 text-right font-mono">{formatMinutes(sum.minutes) || "–"}</td>

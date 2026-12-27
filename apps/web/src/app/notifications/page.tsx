@@ -11,7 +11,7 @@ import Link from "@/components/ui/link";
 import { buttonClass } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { communityAvailable } from "@/lib/community-availability";
-import { formatRelative } from "@/lib/format";
+import { formatMonthShort, formatRelative } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
 import { describeNews } from "@/lib/inbox";
 import { pushOnHere } from "@/lib/push";
@@ -23,7 +23,7 @@ export const metadata: Metadata = { title: t("inbox.title"), robots: { index: fa
 
 /**
  * Everything that concerns the player: likes, comments, followers, replies, games they were waiting
- * for or that are on sale, their year when it's over, badges, and what moderators decided.
+ * for or that are on sale, their year or month when it's over, badges, and what moderators decided.
  */
 export default async function NotificationsPage() {
   if (!socialAvailable()) notFound();
@@ -71,7 +71,12 @@ export default async function NotificationsPage() {
               const actor = "actor" in item ? item.actor : null;
               const game =
                 item.kind === "release" ? item.game : item.kind === "sale" ? item.games[0] : null;
-              const year = item.kind === "year" ? `’${String(item.year).slice(2)}` : null;
+              const time =
+                item.kind === "year"
+                  ? `’${String(item.year).slice(2)}`
+                  : item.kind === "month"
+                    ? formatMonthShort(item.month, false)
+                    : null;
               const badge = item.kind === "badge" ? item.badges[0] : null;
               return (
                 <li
@@ -88,9 +93,9 @@ export default async function NotificationsPage() {
                       <span className="grid size-9 place-items-center rounded-sm bg-signal text-on-signal">
                         <BadgeArt id={badge} className="size-6" />
                       </span>
-                    ) : year ? (
+                    ) : time ? (
                       <span className="grid size-9 place-items-center bg-signal font-mono text-sm font-semibold text-on-signal">
-                        {year}
+                        {time}
                       </span>
                     ) : (
                       <span className="grid size-9 place-items-center rounded-full border border-line font-mono text-sm">
@@ -99,7 +104,7 @@ export default async function NotificationsPage() {
                     )}
                   </span>
                   <div className="min-w-0 flex-1">
-                    {actor || game || year || badge ? null : (
+                    {actor || game || time || badge ? null : (
                       <p className="font-mono text-xs text-ink-muted">
                         {t("inbox.moderationFrom")}
                       </p>

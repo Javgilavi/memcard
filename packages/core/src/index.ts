@@ -39,6 +39,7 @@ export * from "./limits.ts";
 export * from "./lists.ts";
 export * from "./media.ts";
 export * from "./moderation-reminders.ts";
+export * from "./months.ts";
 export * from "./notices.ts";
 export * from "./notifications.ts";
 export * from "./password-reset.ts";

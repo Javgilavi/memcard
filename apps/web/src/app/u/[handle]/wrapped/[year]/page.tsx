@@ -13,13 +13,12 @@ import { genreStyle } from "@memcard/core/genres";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { GameCard } from "@/components/game/game-card";
 import { RateNudge } from "@/components/game/rate-nudge";
 import { RatingBlocks } from "@/components/game/rating-blocks";
-import { RatingRows } from "@/components/game/rating-rows";
 import { GoalInvite } from "@/components/goals/goal-invite";
 import { GoalStrip } from "@/components/goals/goal-strip";
 import { FollowedYears } from "@/components/profile/followed-years";
+import { PlayedShelf } from "@/components/profile/played-shelf";
 import { ProfileBar } from "@/components/profile/profile-bar";
 import { StartYours } from "@/components/profile/start-yours";
 import { ColumnChart, StatTile } from "@/components/profile/stat-charts";
@@ -33,6 +32,7 @@ import { PageTransition, TAB_TRANSITION } from "@/components/ui/transitions";
 import { goalPath, goalYearToSet, inGoalSeason } from "@/lib/goals";
 import { t } from "@/lib/i18n";
 import { MISSING } from "@/lib/missing";
+import { monthName, playedMonthPath } from "@/lib/months";
 import { getViewer } from "@/lib/session";
 import { openGraphBase } from "@/lib/site";
 import { socialAvailable } from "@/lib/social-availability";
@@ -72,11 +72,6 @@ const MONTHS = Array.from({ length: 12 }, (_, i) =>
 const MONTHS_LONG = Array.from({ length: 12 }, (_, i) =>
   new Date(Date.UTC(2000, i, 1)).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" }),
 );
-
-/** From this many ratings, the year's games stand in rows, like a tier list. */
-const ROWS_FROM = 6;
-/** With fewer ratings, this many covers on a wall. */
-const WALL = 12;
 
 /**
  * Wrapped: a player's year in games, made to be screenshotted and shared.
@@ -285,7 +280,14 @@ export default async function WrappedPage({ params }: Props) {
               }))}
             />
 
-            <YearShelf wrapped={wrapped} />
+            <Months
+              handle={profile.handle}
+              months={wrapped.byMonth.flatMap((games, i) =>
+                games > 0 ? `${year}-${String(i + 1).padStart(2, "0")}` : [],
+              )}
+            />
+
+            <PlayedShelf title={t("wrapped.wall")} games={wrapped} />
             {isMe && wrapped.unrated.total > 0 ? <RateNudge count={toRate} /> : null}
           </>
         )}
@@ -297,29 +299,23 @@ export default async function WrappedPage({ params }: Props) {
   );
 }
 
-/** Every game of the year: in rows by rating, or on a wall when few have one. */
-function YearShelf({ wrapped }: { wrapped: YearInReview }) {
-  const { tiers, unrated } = wrapped;
-  const rated = tiers.reduce((sum, tier) => sum + tier.total, 0);
+/** Each month of the year that had something in it, on a page of its own. */
+function Months({ handle, months }: { handle: string; months: string[] }) {
   return (
-    <section>
-      <h2 className="mb-3 font-display text-xl font-bold">{t("wrapped.wall")}</h2>
-      {rated >= ROWS_FROM || rated + unrated.total > WALL ? (
-        <RatingRows
-          tiers={tiers}
-          rest={{ label: t(rated > 0 ? "wrapped.alsoPlayed" : "wrapped.played"), ...unrated }}
-          heading="h3"
-        />
-      ) : (
-        <ul className="appear grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
-          {yearGames(wrapped).map((game) => (
-            <li key={game.id}>
-              <GameCard game={game} size="fill" showStore={false} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+    <nav aria-label={t("month.months")} className="flex flex-wrap items-center gap-2">
+      <span aria-hidden="true" className="mr-1 text-sm font-semibold">
+        {t("month.months")}
+      </span>
+      {months.map((month) => (
+        <Link
+          key={month}
+          href={playedMonthPath(handle, month)}
+          className={buttonClass("secondary", "px-3 py-1 font-mono text-xs")}
+        >
+          {monthName(month)}
+        </Link>
+      ))}
+    </nav>
   );
 }
 

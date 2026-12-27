@@ -21,6 +21,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { BADGES, type BadgeId, badgeId } from "./badges.ts";
 import { visibleCommunityNotification } from "./community.ts";
 import { type GameSummary, isGoty, primaryGenreSlug } from "./games.ts";
+import { monthBefore } from "./months.ts";
 import {
   type DecisionState,
   decisionState,
@@ -98,6 +99,7 @@ const KINDS: Kind[] = [
   "played_with",
   "release",
   "year",
+  "month",
   "badge",
 ];
 const visibleOwn = and(
@@ -182,6 +184,12 @@ export type InboxItem = { id: string; createdAt: Date; read: boolean } & (
       kind: "year";
       year: number;
       /** The player's handle: it leads to a page of theirs. */
+      owner: string;
+    }
+  | {
+      /** A month is over (YYYY-MM): the same, for a month. */
+      kind: "month";
+      month: string;
       owner: string;
     }
   | {
@@ -345,6 +353,11 @@ export async function listInbox(
       items.push({ ...news, kind: row.kind, year, owner: row.owner });
       continue;
     }
+    if (row.kind === "month") {
+      const month = monthBefore(createdAt.toISOString().slice(0, 7));
+      items.push({ ...news, kind: row.kind, month, owner: row.owner });
+      continue;
+    }
     if (row.kind === "badge") {
       const badge = badgeId(row.badge);
       if (!badge) continue;
@@ -502,6 +515,8 @@ export interface UnreadSummary {
   sales: number;
   /** Their year in games: one, when it's over. */
   years: number;
+  /** Their month in games: one, in the first days of the next. */
+  months: number;
   badges: number;
   community: number;
   notices: number;
@@ -543,6 +558,7 @@ export async function summarizeUnread(
     releases: of("release"),
     sales: sales?.games ?? 0,
     years: of("year"),
+    months: of("month"),
     badges: of("badge"),
     community: community?.n ?? 0,
     notices: notices?.n ?? 0,

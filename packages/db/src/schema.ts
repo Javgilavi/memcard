@@ -818,7 +818,7 @@ export const notifications = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    /** Whoever did it. Nobody did for what happens by itself: a game coming out, a year ending. */
+    /** Whoever did it. Nobody did for what happens by itself: a game coming out, a year or a month ending. */
     actorId: text("actor_id").references(() => users.id, { onDelete: "cascade" }),
     kind: text("kind", {
       enum: [
@@ -836,6 +836,7 @@ export const notifications = pgTable(
         "release",
         "sale",
         "year",
+        "month",
         "badge",
       ],
     }).notNull(),
