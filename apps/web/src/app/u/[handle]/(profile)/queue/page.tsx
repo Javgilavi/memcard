@@ -3,6 +3,7 @@ import {
   getSaleAlerts,
   type LibrarySort,
   type LibraryStatus,
+  listAwaitedReleases,
   listByStatus,
   listConnectedAccounts,
   listSales,
@@ -17,6 +18,7 @@ import { lookForSalesAction } from "@/app/settings/sales-actions";
 import { FirstGames } from "@/components/game/first-games";
 import { GameGrid } from "@/components/game/game-card";
 import { SteamWishlist } from "@/components/profile/steam-wishlist";
+import { WishCalendar } from "@/components/profile/wish-calendar";
 import { LookForSales } from "@/components/sales/look-for-sales";
 import { WishlistSales } from "@/components/sales/wishlist-sales";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -26,6 +28,7 @@ import { buttonClass } from "@/components/ui/primitives";
 import { TabNav } from "@/components/ui/tab-nav";
 import { PageTransition } from "@/components/ui/transitions";
 import { guessCountry } from "@/lib/countries";
+import { CALENDAR } from "@/lib/feeds";
 import { todayIso } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { MISSING } from "@/lib/missing";
@@ -96,6 +99,9 @@ export default async function QueuePage({ params, searchParams }: Props) {
   const steam = wishing
     ? (await listConnectedAccounts(getDb(), profile.id)).find((a) => a.provider === "steam")
     : undefined;
+  const toCome = wishing
+    ? await listAwaitedReleases(getDb(), profile.id, todayIso(), { ...CALENDAR, behind: -1 })
+    : [];
   // Changing the status, sort or search starts again at the first page.
   const href = (next: {
     status?: string;
@@ -148,6 +154,7 @@ export default async function QueuePage({ params, searchParams }: Props) {
         {steam?.status === "ok" && !steam.wishlist && counts.wishlist <= SHORT_LIST ? (
           <SteamWishlist on={false} act={bringWishlistAction} />
         ) : null}
+        {toCome.length > 0 ? <WishCalendar handle={profile.handle} days={toCome.length} /> : null}
         {mine && games.length > 0 && !search ? (
           <WishlistSales
             country={country}

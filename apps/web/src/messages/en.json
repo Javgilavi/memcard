@@ -2123,9 +2123,33 @@
     "bbcode": "A forum",
     "bbcodeHint": "In a signature, or in a post.",
     "code": "Code for {where}",
-    "copy": "Copy",
-    "copied": "Copied",
     "when": "It's drawn again twice a day, so your last game may take a while to show."
+  },
+  "copy": {
+    "button": "Copy",
+    "done": "Copied"
+  },
+  "feeds": {
+    "title": "Your diary as a feed (RSS)",
+    "lead": "What you log, for a feed reader, or for a program that posts it somewhere else for you.",
+    "address": "Address of your feed",
+    "about": "What {name} plays, with ratings and reviews, on memcard.",
+    "itemRated": "{title}, {rating}/5",
+    "finished": "Finished on {date}.",
+    "finishedAgain": "Finished again on {date}.",
+    "rated": "Rated {rating}/5.",
+    "nobody": "There's no player with that name.",
+    "calendar": "Put the release days in your calendar",
+    "calendarLead": "{count} games you want have a release day to come. Your calendar keeps up by itself: new ones appear, and when a day moves, it moves there too.",
+    "calendarLeadOne": "1 game you want has a release day to come. Your calendar keeps up by itself: new ones appear, and when a day moves, it moves there too.",
+    "calendarName": "Games to come",
+    "calendarAddress": "Address of your calendar",
+    "apple": "iPhone, iPad and Mac",
+    "appleOpen": "Open in Calendar",
+    "google": "Google Calendar and others",
+    "googleHint": "Copy this address. In Google Calendar, on a computer, tap the + next to “Other calendars”, then “From URL”, and paste it. It's on your phone after that. New days may take a day to show up.",
+    "out": "{title} is out",
+    "outAbout": "{title} comes out today. {url}"
   },
   "stillPlaying": {
     "title": "Still playing {title}?",

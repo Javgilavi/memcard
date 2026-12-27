@@ -28,6 +28,7 @@ import Link from "@/components/ui/link";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
 import { communityAvailable } from "@/lib/community-availability";
+import { feedLink } from "@/lib/feeds";
 import { formatDate } from "@/lib/format";
 import { goalPath, goalYearToSet } from "@/lib/goals";
 import { t } from "@/lib/i18n";
@@ -63,7 +64,10 @@ export async function generateMetadata(
   return {
     title,
     description,
-    alternates: { canonical: path },
+    alternates: {
+      canonical: path,
+      ...feedLink(profile.handle, t("diary.title", { name: profile.name })),
+    },
     openGraph: { ...openGraphBase, type: "profile", title, description, url: path, images },
   };
 }

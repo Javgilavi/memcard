@@ -1,10 +1,10 @@
 "use client";
 
 import { useId, useState } from "react";
+import { feedPath } from "@/lib/feeds";
 import { t } from "@/lib/i18n";
 import { SHOWCASE, showcasePath } from "@/lib/showcase";
-import { buttonClass } from "../ui/primitives";
-import { useToast } from "../ui/toast";
+import { CopyText } from "../ui/copy-text";
 
 /** What to paste in each kind of place. Handles are letters, digits and _, so nothing needs escaping. */
 const CODES = {
@@ -26,20 +26,8 @@ const PLACES = Object.keys(CODES) as Place[];
 /** A player's picture for other sites, and what to paste to have it there. */
 export function Showcase({ handle, origin }: { handle: string; origin: string }) {
   const [place, setPlace] = useState<Place>("github");
-  const [copied, setCopied] = useState(false);
-  const toast = useToast();
   const id = useId();
   const code = CODES[place](origin, handle);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    } catch {
-      toast(t("share.failed"), "error");
-    }
-  }
 
   return (
     <div className="space-y-4">
@@ -67,10 +55,7 @@ export function Showcase({ handle, origin }: { handle: string; origin: string })
               type="radio"
               name={`${id}-place`}
               checked={place === one}
-              onChange={() => {
-                setPlace(one);
-                setCopied(false);
-              }}
+              onChange={() => setPlace(one)}
               className="sr-only"
             />
             {t(`showcase.${one}`)}
@@ -79,25 +64,18 @@ export function Showcase({ handle, origin }: { handle: string; origin: string })
       </fieldset>
       <div className="space-y-2">
         <p className="text-sm text-ink-muted">{t(`showcase.${place}Hint`)}</p>
-        <textarea
-          readOnly
-          value={code}
+        <CopyText
+          text={code}
+          label={t("showcase.code", { where: t(`showcase.${place}`) })}
           rows={place === "github" ? 8 : 4}
-          spellCheck={false}
-          aria-label={t("showcase.code", { where: t(`showcase.${place}`) })}
-          onFocus={(event) => event.currentTarget.select()}
-          className="block w-full resize-none border border-line bg-surface px-3 py-2 font-mono text-base break-all sm:text-xs"
         />
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <button type="button" onClick={copy} className={buttonClass("primary")}>
-            {t("showcase.copy")}
-          </button>
-          <span role="status" className="text-sm font-semibold">
-            {copied ? t("showcase.copied") : ""}
-          </span>
-        </div>
       </div>
       <p className="text-sm text-ink-muted">{t("showcase.when")}</p>
+      <div className="space-y-2 pt-2">
+        <h3 className="text-sm font-semibold">{t("feeds.title")}</h3>
+        <p className="text-sm text-ink-muted">{t("feeds.lead")}</p>
+        <CopyText text={`${origin}${feedPath(handle)}`} label={t("feeds.address")} rows={2} />
+      </div>
     </div>
   );
 }

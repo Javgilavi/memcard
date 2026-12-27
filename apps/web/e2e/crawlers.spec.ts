@@ -125,6 +125,8 @@ test("robots.txt names the welcome and the blocked", async ({ request }) => {
   for (const path of ["games", "releases", "series/", "studios/", "search", "api/"])
     expect(group("*"), path).toMatch(new RegExp(`^Disallow: /${path}$`, "m"));
   expect(group("*")).toMatch(/^Allow: \/$/m);
+  // Google Calendar reads players' calendars only where this lets it.
+  expect(robots).not.toMatch(/releases\.ics|\.ics|^Disallow: \/u\/(\*\/?)?$/m);
 });
 
 test("Vercel refuses the crawlers the site refuses, and nobody else", () => {

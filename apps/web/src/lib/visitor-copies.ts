@@ -30,8 +30,11 @@ const GATHERING_PAGES = ["front-page", "shelves", "community"];
 /** Share pictures of what players made (lib/share-card.tsx), which the CDN keeps for a day. */
 const PLAYER_CARDS = "player-cards";
 
-/** Players' pictures on other sites (lib/showcase-card.tsx): a day old is fine for what they log. */
-const SHOWCASES = "showcases";
+/**
+ * What other sites and programs show of a player (lib/showcase-card.tsx, lib/feed-files.ts): half a
+ * day old is fine for what they log.
+ */
+export const SHOWCASES = "showcases";
 
 /** A game's page and its light versions. */
 async function gamePage(about: AboutGame) {

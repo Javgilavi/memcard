@@ -23,6 +23,7 @@ export * from "./email-change.ts";
 export * from "./email-verification.ts";
 export * from "./errors.ts";
 export * from "./feed.ts";
+export * from "./feeds.ts";
 export * from "./first-steps.ts";
 export * from "./follows.ts";
 export * from "./game-groups.ts";
