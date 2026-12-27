@@ -673,6 +673,28 @@
     "showPassword": "Show password",
     "hidePassword": "Hide password"
   },
+  "steamSignIn": {
+    "continue": "Continue with Steam",
+    "why": "Your games come with you. Steam only tells us who you are there: we never see your password.",
+    "orEmail": "or with your email",
+    "off": "That Steam account belongs to a player who doesn't sign in with it. Sign in the usual way, and turn it on in Settings → Connections.",
+    "title": "Almost there",
+    "body": "Your Steam games will come with you.",
+    "emailHint": "Steam doesn't tell us yours. It's another way in, if you ever lose Steam.",
+    "connectInstead": "Sign in and connect Steam",
+    "expired": "It's been a while since you signed in to Steam. Start again from “Continue with Steam”.",
+    "already": "That Steam account already has a memcard. Sign in with it.",
+    "offer": "Also sign in with Steam",
+    "offerHint": "Then “Continue with Steam” opens your account, without your password. Whoever gets into your Steam account gets in here too.",
+    "turnOn": "Turn it on",
+    "signInAgain": "For your safety, sign out, sign in again and come back here.",
+    "on": "You can sign in with Steam.",
+    "turnOff": "Turn it off",
+    "only": "You sign in with Steam. To disconnect it, set a password first.",
+    "onlyAction": "Set a password",
+    "accountNow": "You sign in with Steam. With a password too, you could get in without it: we send a link to {email}, and once it's set you can turn Steam on again in Connections.",
+    "setPassword": "Email me the link"
+  },
   "drafts": {
     "found": "We kept what you were writing.",
     "discard": "Start over"
@@ -1028,7 +1050,8 @@
       "error": "Steam connected, but the first sync failed.",
       "expired": "The Steam sign-in expired. Try again.",
       "failed": "Steam couldn't confirm the sign-in. Try again.",
-      "taken": "That Steam account is connected to another memcard profile."
+      "taken": "That Steam account is connected to another memcard profile.",
+      "anotherSignsIn": "That isn't the Steam account you sign in with. Disconnect that one first."
     }
   },
   "common": {
@@ -2156,8 +2179,24 @@
   "start": {
     "title": "Which of these have you played?",
     "lead": "Tap the ones you know. They go in your library all at once, and then you can rate them: with five or so we can already tell you what to play next.",
-    "steam": "Play on Steam?",
-    "steamAction": "Connect it and your games come by themselves",
+    "steam": "Play on Steam? Your games can come by themselves:",
+    "steamState": {
+      "reading": "Reading your Steam games…",
+      "private": "Steam keeps your games private",
+      "error": "Steam didn't answer"
+    },
+    "steamHint": {
+      "reading": "It can take a minute. Meanwhile, tap what you've played elsewhere.",
+      "private": "Set “Game details” to public in your Steam profile and they come by themselves.",
+      "error": "We try again every hour, or you can do it now."
+    },
+    "steamSlow": "It's a big library: they keep coming while you do something else.",
+    "steamHere": "{count} Steam games are here to rate",
+    "steamHereOne": "1 Steam game is here to rate",
+    "steamNothing": "Steam is connected",
+    "steamHereHint": "Played others elsewhere? Tap them below.",
+    "steamRate": "Rate them",
+    "steamFix": "See how",
     "search": "Looking for a particular game?",
     "games": "Games",
     "played": "I've played {title}",

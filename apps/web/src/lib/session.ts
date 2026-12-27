@@ -69,6 +69,16 @@ export async function reviewLock(): Promise<"unverified" | "suspended" | null> {
   return suspension ? "suspended" : pending ? "unverified" : null;
 }
 
+/** Whether they signed in within the last day, for what a password would be asked for if they had one. */
+export async function signedInLately() {
+  const auth = await loadAuth();
+  const session = await auth.api.getSession({
+    headers: await headers(),
+    query: { disableCookieCache: true },
+  });
+  return session !== null && Date.now() - session.session.createdAt.getTime() < 24 * 60 * 60 * 1000;
+}
+
 /**
  * Re-reads the session from the database and rewrites the cached session cookie,
  * so a new name, handle or picture shows at once instead of after the cache expires.

@@ -1,23 +1,25 @@
 import { randomBytes } from "node:crypto";
 import { steamLoginUrl } from "@memcard/integrations";
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { getViewer } from "@/lib/session";
 import { siteUrl } from "@/lib/site";
+import { rememberTrip } from "@/lib/steam-trip";
 
-/** Starts "Link account" (Steam OpenID sign-in). A one-time state ties Steam's reply to this browser. */
+/**
+ * Off to Steam's own sign-in page: to connect the account of whoever is signed in, or, with
+ * `?for=sign-in`, to sign in or sign up with it. `next` is where they go afterwards.
+ */
 export async function GET(request: Request) {
   const base = siteUrl(request);
-  if (!(await getViewer()))
+  const asked = new URL(request.url).searchParams;
+  const signingIn = asked.get("for") === "sign-in";
+  if (!signingIn && !(await getViewer()))
     return NextResponse.redirect(`${base}/sign-in?next=/settings/connections`);
   const state = randomBytes(16).toString("hex");
-  (await cookies()).set("steam_connect_state", state, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: base.startsWith("https"),
-    maxAge: 600,
-    path: "/api/connect/steam",
-  });
+  await rememberTrip(
+    { state, signingIn, next: asked.get("next"), assistant: asked.get("assistant") },
+    base,
+  );
   return NextResponse.redirect(
     steamLoginUrl(`${base}/api/connect/steam/callback?state=${state}`, base),
   );

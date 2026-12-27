@@ -41,7 +41,20 @@ import {
   users,
   yearGoals,
 } from "@memcard/db/schema";
-import { type AnyColumn, and, asc, count, eq, gt, isNotNull, like, lt, or, sql } from "drizzle-orm";
+import {
+  type AnyColumn,
+  and,
+  asc,
+  count,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  like,
+  lt,
+  or,
+  sql,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { disconnectAllApps, listConnectedApps } from "./connected-apps.ts";
 import { getDailyReminder } from "./daily-reminders.ts";
@@ -55,6 +68,7 @@ import { getPlayTimer } from "./play-timer.ts";
 import { listPushDevices, removeAllPushDevices } from "./push.ts";
 import { shelfNameFor } from "./safety.ts";
 import { clearSuspensionMark } from "./standing.ts";
+import { STEAM_SIGN_IN } from "./steam-sign-in.ts";
 
 /**
  * A player's own data, to take with them (GDPR's right to access and to
@@ -631,15 +645,21 @@ export type AccountExport = Awaited<ReturnType<typeof exportAccountData>>;
  * email address. That provider has proven the address, but a password on the
  * account may have been set by someone else: anyone can sign up with another
  * person's address, and once its owner verifies it (or signs in with Google),
- * the account becomes theirs. So the password goes, with every session,
- * assistant and device that gets notifications, and the owner can set a new one
- * with "Forgot your password?". Returns whether a password was removed.
+ * the account becomes theirs. So the password goes, and the Steam account that
+ * signs in to it, which may be theirs too, with every session, assistant and
+ * device that gets notifications. The owner can set a new one with "Forgot your
+ * password?". Returns whether there was anything of the sort.
  */
 export async function secureLinkedAccount(db: DbOrTx, userId: string) {
   return db.transaction(async (tx) => {
     const removed = await tx
       .delete(authAccounts)
-      .where(and(eq(authAccounts.userId, userId), eq(authAccounts.providerId, "credential")))
+      .where(
+        and(
+          eq(authAccounts.userId, userId),
+          inArray(authAccounts.providerId, ["credential", STEAM_SIGN_IN]),
+        ),
+      )
       .returning({ id: authAccounts.id });
     if (removed.length === 0) return false;
     await tx.delete(authSessions).where(eq(authSessions.userId, userId));
@@ -655,8 +675,9 @@ export async function secureLinkedAccount(db: DbOrTx, userId: string) {
 /**
  * A new password was set through a link sent to the account's address. What
  * the old password had left open goes: other links, a change of address that
- * was waiting, connected assistants, notifications on other devices. Following
- * the link also proves the address, so it no longer waits to be verified.
+ * was waiting, connected assistants, notifications on other devices, and signing
+ * in with Steam, which the owner can turn on again. Following the link also
+ * proves the address, so it no longer waits to be verified.
  */
 export async function secureResetAccount(db: DbOrTx, userId: string) {
   await db.transaction(async (tx) => {
@@ -664,6 +685,9 @@ export async function secureResetAccount(db: DbOrTx, userId: string) {
     await clearEmailChange(tx, userId);
     await disconnectAllApps(tx, userId);
     await removeAllPushDevices(tx, userId);
+    await tx
+      .delete(authAccounts)
+      .where(and(eq(authAccounts.userId, userId), eq(authAccounts.providerId, STEAM_SIGN_IN)));
     await tx.update(users).set({ emailVerified: true }).where(eq(users.id, userId));
     await clearEmailVerification(tx, userId);
   });

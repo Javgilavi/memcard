@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useId, useState } from "react";
 import type { FormState } from "@/lib/actions";
 import { formatRelative } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
+import { SteamLink } from "../auth/steam-link";
 import Link from "../ui/link";
 import { PasswordInput } from "../ui/password-input";
 import { buttonClass, Input, Select } from "../ui/primitives";
@@ -12,6 +13,7 @@ import { SubmitButton } from "../ui/submit-button";
 import { useToast } from "../ui/toast";
 import { useForm } from "../ui/use-form";
 import { useSend } from "../ui/use-send";
+import { SteamSignIn, type SteamSignInProps } from "./steam-sign-in";
 import { SteamWishlist } from "./steam-wishlist";
 import { TimeZoneSync } from "./time-zone-sync";
 
@@ -253,6 +255,7 @@ export function ConnectedAccounts({
   available,
   steamResult,
   toRate,
+  steamSignIn,
   actions,
 }: {
   accounts: ConnectedAccountView[];
@@ -260,6 +263,7 @@ export function ConnectedAccounts({
   steamResult: string | null;
   /** Games the player has played and not rated: most of a library that has just arrived. */
   toRate: number;
+  steamSignIn: SteamSignInProps;
   actions: Actions;
 }) {
   const toast = useToast();
@@ -274,14 +278,6 @@ export function ConnectedAccounts({
   }, [steamResult, toast]);
   const steam = accounts.find((a) => a.provider === "steam");
   const riot = accounts.find((a) => a.provider === "riot");
-  // Steam's sign-in page can take a moment on a phone: say something's happening.
-  // Coming back with the browser's Back button restores the page as it was, so reset.
-  const [openingSteam, setOpeningSteam] = useState(false);
-  useEffect(() => {
-    const reset = () => setOpeningSteam(false);
-    window.addEventListener("pageshow", reset);
-    return () => window.removeEventListener("pageshow", reset);
-  }, []);
 
   return (
     <div className="space-y-4">
@@ -319,19 +315,13 @@ export function ConnectedAccounts({
                 {t(steam.findable ? "connections.steamFindable" : "connections.steamFriends")}
               </Link>
             </p>
+            <SteamSignIn {...steamSignIn} />
             <SteamKeyForm account={steam} actions={actions} />
           </>
         ) : (
           <>
             <p className="text-sm text-ink-muted">{t("connections.steamHelp")}</p>
-            <a
-              href="/api/connect/steam/start"
-              onClick={() => setOpeningSteam(true)}
-              aria-busy={openingSteam}
-              className={buttonClass("primary")}
-            >
-              {openingSteam ? t("connections.steamOpening") : t("connections.steamConnect")}
-            </a>
+            <SteamLink>{t("connections.steamConnect")}</SteamLink>
             {!available.steamSiteKey ? (
               <p className="text-xs text-ink-muted">{t("connections.steamNoSiteKey")}</p>
             ) : null}

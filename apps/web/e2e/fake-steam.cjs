@@ -3,7 +3,8 @@
 // and the ones that end in 9 keep their list private. Those that end in 4 or 5 have a library, with
 // nothing played, and a 5 wishes for Hades, for Celeste since later, and for something that isn't a
 // game. Everyone else's games are private. Every game came out an hour ago and costs 20 of
-// whatever they pay with there, but Hades and Celeste are on sale for ten days more.
+// whatever they pay with there, but Hades and Celeste are on sale for ten days more. Its sign-in page
+// is played by steamSays() (helpers.ts), and vouches here for what's signed "by-steam".
 const realFetch = globalThis.fetch;
 
 const WISHLIST = [
@@ -32,6 +33,10 @@ function priceOf(appid, country) {
 globalThis.fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : input);
   if (url.hostname === "store.steampowered.com") return Response.json([]);
+  if (url.hostname === "steamcommunity.com" && url.pathname === "/openid/login") {
+    const vouched = new URLSearchParams(init.body).get("openid.sig") === "by-steam";
+    return new Response(`ns:http://specs.openid.net/auth/2.0\nis_valid:${vouched}\n`);
+  }
   if (url.hostname !== "api.steampowered.com") return realFetch(input, init);
   if (url.pathname.startsWith("/IStoreBrowseService/GetItems/")) {
     const { ids, context } = JSON.parse(url.searchParams.get("input_json"));

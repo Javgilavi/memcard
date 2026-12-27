@@ -43,6 +43,9 @@ export async function resetPasswordAction(
   try {
     const auth = await loadAuth();
     await auth.api.resetPassword({ body: { newPassword, token }, headers: await headers() });
+    // The new password ended every session, this browser's too. Its cookie would go on saying who
+    // they are for some minutes, and take them to Home instead of to signing in.
+    await auth.api.signOut({ headers: await headers() });
   } catch (error) {
     if (!(error instanceof APIError)) throw error;
     const code = (error.body as { code?: string } | undefined)?.code;

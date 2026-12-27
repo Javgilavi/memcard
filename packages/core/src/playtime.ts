@@ -12,6 +12,7 @@ import { CoreError } from "./errors.ts";
 import { outerGameId } from "./games.ts";
 import { recomputeGameStats, recomputeGameStatsFor } from "./stats.ts";
 import { takeBackSteamNews } from "./steam-friends.ts";
+import { getSteamSignIn, stopSteamSignIn } from "./steam-sign-in.ts";
 
 export type AccountProvider = "steam" | "riot";
 type ImportSource = "steam" | "riot";
@@ -96,6 +97,8 @@ export async function connectAccount(
     // Another account in its place: the old one's key can't read it, and comparing its hours
     // with the old one's would invent sessions.
     const replaced = current !== undefined && current.externalId !== input.externalId;
+    if (replaced && input.provider === "steam" && (await getSteamSignIn(tx, userId)) !== "off")
+      throw new CoreError("forbidden", "That isn't the Steam account you sign in with");
     if (replaced) {
       await tx
         .delete(playtimeSnapshots)
@@ -136,7 +139,8 @@ export async function connectAccount(
 
 /**
  * Removes the connection and its snapshots. Saves and sessions already imported stay, unless
- * the player also wants those gone (`removeImported`).
+ * the player also wants those gone (`removeImported`). Steam stops signing them in too, so it's
+ * refused while that's their only way in.
  */
 export async function disconnectAccount(
   db: DbOrTx,
@@ -151,6 +155,7 @@ export async function disconnectAccount(
       .from(connectedAccounts)
       .where(and(eq(connectedAccounts.userId, userId), eq(connectedAccounts.provider, provider)))
       .for("update");
+    if (provider === "steam") await stopSteamSignIn(tx, userId);
     if (removeImported) await deleteImported(tx, userId, provider);
     await tx
       .delete(connectedAccounts)

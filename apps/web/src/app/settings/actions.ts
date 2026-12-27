@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  allowSteamSignIn,
   assertCanPostPublicly,
   assertWithinLimit,
   clearEmailChange,
@@ -16,6 +17,7 @@ import {
   setAvatar,
   setDigestPreference,
   setSlots,
+  stopSteamSignIn,
   unblockUser,
   updateProfile,
 } from "@memcard/core";
@@ -31,7 +33,13 @@ import { emailAvailable, sendEmailChangeEmail } from "@/lib/email";
 import { t } from "@/lib/i18n";
 import { deleteStoredAvatar, storeAvatar, UploadError } from "@/lib/media";
 import { deviceHere, pushAvailable } from "@/lib/push";
-import { loadAuth, refreshViewer, requireViewer } from "@/lib/session";
+import {
+  getPendingVerification,
+  loadAuth,
+  refreshViewer,
+  requireViewer,
+  signedInLately,
+} from "@/lib/session";
 import { socialAvailable } from "@/lib/social-availability";
 import { clearAllCopies } from "@/lib/visitor-copies";
 
@@ -238,18 +246,18 @@ export async function changePasswordAction(_state: FormState, data: FormData): P
 }
 
 /**
- * Asks to change the email address: the password first (the same five tries an
- * hour as above), then a link to the new address, which makes the change.
+ * That whoever is asking is the player, and not someone with their open session: null, or what to
+ * tell them. Five wrong passwords an hour, the same ones as for deleting the account; without a
+ * password, they have to have signed in within the last day.
  */
-export async function changeEmailAction(_state: FormState, data: FormData): Promise<FormState> {
-  const viewer = await requireViewer("/settings/account");
+async function proveItsThem(userId: string, data: FormData): Promise<FormState> {
   const db = getDb();
-  if (!emailAvailable() || !(await hasPassword(db, viewer.id)))
-    return { ok: false, message: t("errors.generic") };
+  if (!(await hasPassword(db, userId)))
+    return (await signedInLately()) ? null : { ok: false, message: t("steamSignIn.signInAgain") };
   const password = data.get("password");
   if (typeof password !== "string" || password === "")
     return { ok: false, fields: { password: t("account.currentPasswordRequired") } };
-  const attempt = await reserveDeleteAttempt(db, viewer.id);
+  const attempt = await reserveDeleteAttempt(db, userId);
   if (!attempt) return { ok: false, message: t("account.tooManyAttempts") };
   try {
     await (await loadAuth()).api.verifyPassword({ body: { password }, headers: await headers() });
@@ -264,6 +272,45 @@ export async function changeEmailAction(_state: FormState, data: FormData): Prom
     return { ok: false, message: t("errors.generic") };
   }
   await releaseDeleteAttempt(db, attempt);
+  return null;
+}
+
+/** Lets the Steam account they've connected sign them in (core/steam-sign-in.ts). */
+export async function allowSteamSignInAction(
+  _state: FormState,
+  data: FormData,
+): Promise<FormState> {
+  const viewer = await requireViewer("/settings/connections");
+  const refused = await proveItsThem(viewer.id, data);
+  if (refused) return refused;
+  const state = await toFormState(() => allowSteamSignIn(getDb(), viewer.id));
+  if (state?.ok) revalidatePath("/settings/connections");
+  return state;
+}
+
+export async function stopSteamSignInAction(): Promise<FormState> {
+  const viewer = await requireViewer("/settings/connections");
+  const state = await toFormState(() => stopSteamSignIn(getDb(), viewer.id));
+  if (state?.ok) revalidatePath("/settings/connections");
+  return state;
+}
+
+/**
+ * Asks to change the email address: the password first (the same five tries an
+ * hour as above), then a link to the new address, which makes the change.
+ */
+export async function changeEmailAction(_state: FormState, data: FormData): Promise<FormState> {
+  const viewer = await requireViewer("/settings/account");
+  const db = getDb();
+  // Without a password, only an address that was typed and never proven can change: with a proven
+  // one, a password can be set.
+  if (
+    !emailAvailable() ||
+    !((await hasPassword(db, viewer.id)) || (await getPendingVerification()))
+  )
+    return { ok: false, message: t("errors.generic") };
+  const refused = await proveItsThem(viewer.id, data);
+  if (refused) return refused;
   const state = await toFormState(async () => {
     const change = await requestEmailChange(db, viewer.id, formString(data, "email") ?? "");
     // After the response, whether or not the address is free: neither tells the other.

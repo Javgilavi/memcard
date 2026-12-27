@@ -123,8 +123,18 @@ export type SessionInput = z.input<typeof sessionInputSchema>;
 export const playSessionInputSchema = sessionInputSchema.extend({ gameId: z.uuid() });
 export type PlaySessionInput = z.input<typeof playSessionInputSchema>;
 
+export const nameSchema = z.string().trim().min(1, "Enter a display name").max(50);
+
+const NOT_AN_EMAIL = "Enter an email address";
+export const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(254, NOT_AN_EMAIL)
+  .pipe(z.email(NOT_AN_EMAIL));
+
 export const profileInputSchema = z.object({
-  name: z.string().trim().min(1, "Enter a display name").max(50),
+  name: nameSchema,
   handle: handleSchema,
   bio: z.string().trim().max(300).default(""),
 });

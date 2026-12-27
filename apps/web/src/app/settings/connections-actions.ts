@@ -28,7 +28,7 @@ import {
 } from "@memcard/integrations";
 import { parseDiscordWebhook } from "@memcard/integrations/discord";
 import { refresh, revalidatePath } from "next/cache";
-import { type FormState, formString } from "@/lib/actions";
+import { type FormState, formString, toFormState } from "@/lib/actions";
 import { connectChannel, discordAvailable } from "@/lib/discord";
 import { t, tn } from "@/lib/i18n";
 import { syncConfig } from "@/lib/integrations";
@@ -78,9 +78,10 @@ export async function disconnectAccountAction(
   removeImported: boolean,
 ): Promise<FormState> {
   const viewer = await requireViewer("/settings/connections");
-  await disconnectAccount(getDb(), viewer.id, provider, {
-    removeImported: removeImported === true,
-  });
+  const refused = await toFormState(() =>
+    disconnectAccount(getDb(), viewer.id, provider, { removeImported: removeImported === true }),
+  );
+  if (!refused?.ok) return refused;
   revalidatePath("/", "layout");
   return {
     ok: true,

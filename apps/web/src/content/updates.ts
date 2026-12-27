@@ -34,6 +34,20 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-27-steam-sign-in",
+    date: "2026-12-27",
+    title: "Continue with Steam",
+    lines: [
+      "Make an account with your Steam one: choose a handle, and the games you've played there are waiting to be rated. No password to think up.",
+      "Already here? Turn it on in Settings → Connections, and Steam signs you in too.",
+      "If you connect Steam in your first steps, you stay there and see your games arrive.",
+    ],
+    links: [
+      { label: "Connections", href: "/settings/connections" },
+      { label: "Sign in", href: "/sign-in" },
+    ],
+  },
+  {
     id: "2026-12-27-played-with",
     date: "2026-12-27",
     title: "Say who you played with",

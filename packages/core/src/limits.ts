@@ -50,6 +50,8 @@ export const HOURLY_LIMITS = {
   "verify-email": 3,
   /** Assistants registering to connect: per network address, there's no account yet. */
   "register-app": 100,
+  /** Filling in the form of a new account that comes from Steam: per Steam account, for the same reason. */
+  "steam-sign-up": 20,
 } as const;
 
 export type LimitedAction = keyof typeof HOURLY_LIMITS;
