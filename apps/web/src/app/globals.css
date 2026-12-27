@@ -263,6 +263,8 @@ input[type="search"]::-webkit-search-cancel-button {
   }
 }
 .holo {
+  /* Its shine stays inside: without this it crosses the page, and makes it wider. */
+  position: relative;
   background:
     linear-gradient(
       115deg,

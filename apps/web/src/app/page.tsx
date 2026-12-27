@@ -23,6 +23,7 @@ import {
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import { ChecklistTeaser } from "@/components/checklists/teaser";
 import { ThreadCard } from "@/components/community/thread-card";
 import { DailyBanner } from "@/components/daily/daily-banner";
 import { AwaitedGames } from "@/components/game/awaited-games";
@@ -438,6 +439,7 @@ export default async function HomePage() {
           href="/games"
           first={!viewer}
         />
+        {viewer ? null : <ChecklistTeaser />}
         {viewer ? null : <Reviews reviews={reviews} likes={likes} viewer={viewer} />}
         {shelves.length > 0 ? (
           <section>

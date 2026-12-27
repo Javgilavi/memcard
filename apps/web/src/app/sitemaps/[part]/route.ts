@@ -1,4 +1,5 @@
 import {
+  CHECKLIST_IDS,
   listCalendarMonths,
   listSitemapGames,
   listSitemapGamesLike,
@@ -9,6 +10,7 @@ import {
   utcDay,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
+import { checklistPath } from "@/components/checklists/path";
 import { sortedChangelog } from "@/content/updates";
 import { monthPath } from "@/lib/calendar";
 import { dailyAvailable } from "@/lib/daily-availability";
@@ -66,6 +68,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ par
       { url: absoluteUrl("/releases") },
       ...months.map(({ month }) => ({ url: absoluteUrl(monthPath(month)) })),
       ...(socialAvailable() ? [{ url: absoluteUrl("/shelves") }] : []),
+      { url: absoluteUrl("/checklists") },
+      ...CHECKLIST_IDS.map((id) => ({ url: absoluteUrl(checklistPath(id)) })),
       ...(dailyAvailable()
         ? [{ url: absoluteUrl("/daily") }, { url: absoluteUrl("/daily/past") }]
         : []),

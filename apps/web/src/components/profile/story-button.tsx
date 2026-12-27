@@ -18,8 +18,11 @@ export function StoryButton({
   title,
   alt,
 }: {
-  /** Where the picture is. Its address changes with what it shows, so that no old copy is used. */
-  src: string;
+  /**
+   * Where the picture is: its address changes with what it shows, so that no old copy is used. Or
+   * what draws it here, anew each time.
+   */
+  src: string | (() => Promise<Blob>);
   fileName: string;
   title: string;
   alt: string;
@@ -36,9 +39,8 @@ export function StoryButton({
   async function draw() {
     setPicture("drawing");
     try {
-      const response = await fetch(src);
-      if (!response.ok) throw new Error(`Picture: ${response.status}`);
-      const file = new File([await response.blob()], fileName, { type: "image/png" });
+      const drawn = typeof src === "string" ? await download(src) : await src();
+      const file = new File([drawn], fileName, { type: "image/png" });
       setPicture({ file, url: URL.createObjectURL(file) });
     } catch {
       setPicture("failed");
@@ -47,7 +49,7 @@ export function StoryButton({
 
   function open() {
     dialog.current?.showModal();
-    if (picture === null || picture === "failed") draw();
+    if (picture === null || picture === "failed" || typeof src !== "string") draw();
   }
 
   async function share(file: File) {
@@ -133,6 +135,12 @@ export function StoryButton({
       </dialog>
     </>
   );
+}
+
+async function download(src: string) {
+  const response = await fetch(src);
+  if (!response.ok) throw new Error(`Picture: ${response.status}`);
+  return response.blob();
 }
 
 const canShare = (file: File) => navigator.canShare?.({ files: [file] }) ?? false;

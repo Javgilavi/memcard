@@ -4,6 +4,12 @@ export const COVER_WIDTHS = [160, 320] as const;
 const OWN_COVER = /^\/covers\/([^/]+\.webp)$/;
 const IGDB_COVER = /^(https:\/\/images\.igdb\.com\/igdb\/image\/upload\/)t_cover_big(\/.+)$/;
 
+/** The smallest file there is of a cover. */
+export function smallCover(url: string) {
+  const { src, srcSet } = coverSources(url);
+  return srcSet?.split(" ", 1)[0] ?? src;
+}
+
 /**
  * Where the browser gets a cover, in the sizes that already exist. Nothing is resized when it's
  * asked for: hosts count every picture and size they resize, and a catalogue this big goes

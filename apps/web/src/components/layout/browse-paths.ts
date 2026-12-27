@@ -5,6 +5,7 @@ export const BROWSE_PATHS = [
   "/series",
   "/studios",
   "/shelves",
+  "/checklists",
   "/for-you",
   "/search",
 ];

@@ -72,6 +72,7 @@ for (const [path, words, games] of [
   ["/games-like/hades", "Games like Hades", 10],
   ["/studios/fromsoftware", "FromSoftware", 5],
   ["/shelves", "Shelves"],
+  ["/checklists/100-games", "How many of these 100 games"],
   ["/community", "Community"],
   ["/daily", "Daily games"],
   ["/daily/past", "Past puzzles"],

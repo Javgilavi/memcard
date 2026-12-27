@@ -34,6 +34,20 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-27-checklists",
+    date: "2026-12-27",
+    title: "How many of these 100 games have you played?",
+    lines: [
+      "Checklists: 100 games everybody talks about, 40 indie games, 30 role-playing games, 24 hard ones and 20 quiet ones. Tap the ones you know and see your number.",
+      "Dare a friend with a link that says how many you've played, or post a picture of your list.",
+      "What's in your library is ticked already, and the rest goes in with a tap. Without an account it works too, and your ticks come along when you sign up.",
+    ],
+    links: [
+      { label: "Count yours", href: "/checklists/100-games" },
+      { label: "All the checklists", href: "/checklists" },
+    ],
+  },
+  {
     id: "2026-12-27-play-stories",
     date: "2026-12-27",
     title: "Post what you play",

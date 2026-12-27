@@ -9,6 +9,7 @@ export * from "./badges.ts";
 export * from "./blocks.ts";
 export * from "./browse.ts";
 export * from "./calendar.ts";
+export * from "./checklists.ts";
 export * from "./comments.ts";
 export * from "./community.ts";
 export * from "./compare.ts";

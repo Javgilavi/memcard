@@ -6,10 +6,11 @@ import { useEffect, useState } from "react";
 import { moreStartersAction, type PlayedAs, savePlayedAction } from "@/app/start/actions";
 import Link from "@/components/ui/link";
 import { t, tn } from "@/lib/i18n";
-import { EAGER_IN_GRID, GameCard } from "../game/game-card";
+import { BringTicks } from "../checklists/bring-ticks";
+import { EAGER_IN_GRID } from "../game/game-card";
 import { buttonClass, Input, Label } from "../ui/primitives";
-import { useToast } from "../ui/toast";
 import { useSend } from "../ui/use-send";
+import { PlayedTile } from "./played-tile";
 
 const WAYS = ["finished", "playing", "dropped"] as const satisfies PlayedAs[];
 
@@ -48,13 +49,14 @@ function useSearch(text: string) {
 export function PickPlayed({ first }: { first: GameSummary[] }) {
   const [games, setGames] = useState(first);
   const [played, setPlayed] = useState<ReadonlyMap<string, PlayedAs>>(new Map());
+  /** Ticked in a checklist before they had an account: in their library since a moment ago. */
+  const [brought, setBrought] = useState<string[]>([]);
   const [text, setText] = useState("");
   const [said, setSaid] = useState("");
   const [ended, setEnded] = useState(first.length === 0);
   const [loading, load] = useSend();
   const [saving, send] = useSend();
   const found = useSearch(text);
-  const _toast = useToast();
   const router = useRouter();
 
   function set(gameId: string, as: PlayedAs | null) {
@@ -92,6 +94,7 @@ export function PickPlayed({ first }: { first: GameSummary[] }) {
   const list = found?.games ?? games;
   return (
     <>
+      <BringTicks onBrought={setBrought} />
       <div className="mt-6 max-w-sm">
         <Label htmlFor="start-search">{t("start.search")}</Label>
         <Input
@@ -117,6 +120,7 @@ export function PickPlayed({ first }: { first: GameSummary[] }) {
             key={game.id}
             game={game}
             as={played.get(game.id) ?? null}
+            known={brought.includes(game.id)}
             onChange={(as) => set(game.id, as)}
             eager={place < EAGER_IN_GRID}
           />
@@ -163,42 +167,25 @@ export function PickPlayed({ first }: { first: GameSummary[] }) {
 function Game({
   game,
   as,
+  known,
   onChange,
   eager,
 }: {
   game: GameSummary;
   as: PlayedAs | null;
+  known: boolean;
   onChange: (as: PlayedAs | null) => void;
   eager: boolean;
 }) {
   return (
     <li>
-      <label className="relative block cursor-pointer rounded-sm outline-offset-3 outline-signal transition-transform has-checked:outline-3 has-focus-visible:outline-3 has-focus-visible:outline-ink active:scale-97">
-        <input
-          type="checkbox"
-          aria-label={t("start.played", { title: game.title })}
-          checked={as !== null}
-          onChange={(event) => onChange(event.target.checked ? "finished" : null)}
-          className="sr-only"
-        />
-        <GameCard game={game} size="pick" link={false} showStore={false} eager={eager} />
-        {as ? (
-          <span
-            aria-hidden="true"
-            className="absolute -top-2 -right-2 grid size-7 place-items-center rounded-full bg-signal text-on-signal"
-          >
-            <svg
-              viewBox="0 0 16 16"
-              className="size-4"
-              aria-hidden="true"
-              fill="none"
-              stroke="currentColor"
-            >
-              <path d="M3 8.5l3.2 3.2L13 5" strokeWidth="2.2" />
-            </svg>
-          </span>
-        ) : null}
-      </label>
+      <PlayedTile
+        game={game}
+        played={as !== null}
+        known={known}
+        onChange={(played) => onChange(played ? "finished" : null)}
+        eager={eager}
+      />
       {/* As tall with and without it, or the games below would jump away from the finger. */}
       <div className="mt-2 h-8">
         {as ? (
