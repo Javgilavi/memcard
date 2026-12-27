@@ -286,6 +286,36 @@ export async function listDiary(
 export type DiaryEntry = Awaited<ReturnType<typeof listDiary>>[number];
 
 /**
+ * What a player added to their diary last, by when it became news: when they logged it or, for a
+ * game that a connected account brought, when they finished it since. A library that arrives at
+ * once isn't news, nor is what's rated in it.
+ */
+export async function listDiaryNews(
+  db: DbOrTx,
+  userId: string,
+  options: { limit?: number } & SafetyOptions = {},
+) {
+  const at = sql<Date>`case when ${saves.importedAt} is null then ${saves.createdAt}
+    else (${saves.finishedOn}::timestamp at time zone 'UTC') end`.mapWith(saves.createdAt);
+  const rows = await db
+    .select({ ...saveListColumns, at })
+    .from(saves)
+    .innerJoin(games, eq(games.id, saves.gameId))
+    .leftJoin(platforms, eq(platforms.id, saves.platformId))
+    .leftJoin(reviews, and(eq(reviews.saveId, saves.id), reviewShown(options)))
+    .where(
+      and(
+        eq(saves.userId, userId),
+        sql`(${saves.importedAt} is null
+          or ${saves.finishedOn} >= (${saves.importedAt} at time zone 'UTC')::date)`,
+      ),
+    )
+    .orderBy(desc(at), desc(saves.id))
+    .limit(options.limit ?? 30);
+  return rows.map((row) => ({ ...row, review: row.review?.body ? row.review : null }));
+}
+
+/**
  * Recent saves with reviews for a game page: not hidden by moderators, and
  * not by someone the viewer blocked or who blocked them.
  */

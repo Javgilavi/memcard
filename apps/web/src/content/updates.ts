@@ -34,6 +34,32 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-27-feeds",
+    date: "2026-12-27",
+    title: "Release days in your calendar, and your diary as a feed",
+    lines: [
+      "The games you want that have a day to come can be in your own calendar: Apple's, Google's or any that takes an address. It keeps up with your wishlist and with days that move.",
+      "It's on your wishlist, under “Put the release days in your calendar”.",
+      "Every diary is also a feed (RSS) now, for a feed reader or for a program that posts it somewhere else. Yours is in your settings.",
+    ],
+    links: [
+      { label: "Your wishlist", href: "me:/queue?status=wishlist" },
+      { label: "Release calendar", href: "/releases" },
+      { label: "Your feed", href: "/settings#elsewhere" },
+    ],
+  },
+  {
+    id: "2026-12-27-showcase",
+    date: "2026-12-27",
+    title: "Your memcard on other sites",
+    lines: [
+      "A picture with your last games, how you rated them and how many you've played, for your GitHub profile, a forum or your own page.",
+      "Copy a line from your settings and paste it there. It follows your diary by itself.",
+      "Your profile also fills its four slots with a tap now: with the games you rated highest.",
+    ],
+    links: [{ label: "Get yours", href: "/settings#elsewhere" }],
+  },
+  {
     id: "2026-12-27-still-playing",
     date: "2026-12-27",
     title: "Still playing that one?",

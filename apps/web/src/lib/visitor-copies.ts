@@ -30,6 +30,12 @@ const GATHERING_PAGES = ["front-page", "shelves", "community"];
 /** Share pictures of what players made (lib/share-card.tsx), which the CDN keeps for a day. */
 const PLAYER_CARDS = "player-cards";
 
+/**
+ * What other sites and programs show of a player (lib/showcase-card.tsx, lib/feed-files.ts): half a
+ * day old is fine for what they log.
+ */
+export const SHOWCASES = "showcases";
+
 /** A game's page and its light versions. */
 async function gamePage(about: AboutGame) {
   const slug = await getGameSlug(getDb(), about);
@@ -52,4 +58,5 @@ export const clearReviewCopies = (about: AboutGame) =>
  * moderator hid something: it may be on many games' pages, so all copies of pages and pictures
  * with players' words go.
  */
-export const clearAllCopies = () => clear(() => [...GATHERING_PAGES, PLAYER_CARDS, "game-pages"]);
+export const clearAllCopies = () =>
+  clear(() => [...GATHERING_PAGES, PLAYER_CARDS, SHOWCASES, "game-pages"]);

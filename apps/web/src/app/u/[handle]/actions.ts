@@ -5,6 +5,7 @@ import {
   follow,
   isCoreError,
   reportProfile,
+  setSlots,
   unblockUser,
   unfollow,
 } from "@memcard/core";
@@ -28,6 +29,14 @@ export async function setFollowingAction(targetId: string, handle: string, follo
   if (following) pushNewsAfter();
   revalidatePath(`/u/${handle}`, "layout");
   return { ok: true };
+}
+
+/** Puts the games their profile offered in a player's slots, in that order. */
+export async function fillSlotsAction(gameIds: string[]): Promise<FormState> {
+  const viewer = await requireViewer("/settings");
+  const state = await toFormState(() => setSlots(getDb(), viewer.id, gameIds));
+  revalidatePath(`/u/${viewer.handle}`);
+  return state;
 }
 
 export async function setBlockedAction(targetId: string, handle: string, blocked: boolean) {

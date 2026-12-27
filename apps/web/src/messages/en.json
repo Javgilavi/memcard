@@ -571,6 +571,10 @@
   "profile": {
     "slots": "Slots",
     "slotsEmpty": "No slots picked yet.",
+    "slotsLoved": "Rated highest",
+    "slotsSuggest": "Put these at the top of your profile?",
+    "slotsSuggestBody": "You rated them highest: {games}.",
+    "slotsFill": "Put them there",
     "recent": "Recent saves",
     "counts": {
       "saves": "saves",
@@ -795,7 +799,7 @@
   },
   "feed": {
     "title": "From people you follow",
-    "empty": "Follow people to see what they play here.",
+    "empty": "What the people you follow play shows up here.",
     "findPeople": "Find people",
     "all": "See all",
     "pageTitle": "Friends' activity",
@@ -2106,6 +2110,50 @@
     "many": "{count} notifications are waiting for you.",
     "manyOne": "1 notification is waiting for you.",
     "inboxHint": "Hear about these on your phone or computer, even with memcard closed."
+  },
+  "showcase": {
+    "title": "On other sites",
+    "lead": "A picture of what you're playing, for your GitHub profile, a forum or your own page. It follows your diary by itself and leads to your profile here.",
+    "alt": "Your picture for other sites: your name, how much you've played and your last games",
+    "games": "{count} games played",
+    "gamesOne": "1 game played",
+    "finished": "{count} finished in {year}",
+    "fresh": "A brand new diary",
+    "where": "What to paste",
+    "github": "GitHub",
+    "githubHint": "In your profile's README. It's light or dark, like the reader's theme.",
+    "html": "Your page",
+    "htmlHint": "In any page where you can write HTML.",
+    "bbcode": "A forum",
+    "bbcodeHint": "In a signature, or in a post.",
+    "code": "Code for {where}",
+    "when": "It's drawn again twice a day, so your last game may take a while to show."
+  },
+  "copy": {
+    "button": "Copy",
+    "done": "Copied"
+  },
+  "feeds": {
+    "title": "Your diary as a feed (RSS)",
+    "lead": "What you log, for a feed reader, or for a program that posts it somewhere else for you.",
+    "address": "Address of your feed",
+    "about": "What {name} plays, with ratings and reviews, on memcard.",
+    "itemRated": "{title}, {rating}/5",
+    "finished": "Finished on {date}.",
+    "finishedAgain": "Finished again on {date}.",
+    "rated": "Rated {rating}/5.",
+    "nobody": "There's no player with that name.",
+    "calendar": "Put the release days in your calendar",
+    "calendarLead": "{count} games you want have a release day to come. Your calendar keeps up by itself: new ones appear, and when a day moves, it moves there too.",
+    "calendarLeadOne": "1 game you want has a release day to come. Your calendar keeps up by itself: new ones appear, and when a day moves, it moves there too.",
+    "calendarName": "Games to come",
+    "calendarAddress": "Address of your calendar",
+    "apple": "iPhone, iPad and Mac",
+    "appleOpen": "Open in Calendar",
+    "google": "Google Calendar and others",
+    "googleHint": "Copy this address. In Google Calendar, on a computer, tap the + next to “Other calendars”, then “From URL”, and paste it. It's on your phone after that. New days may take a day to show up.",
+    "out": "{title} is out",
+    "outAbout": "{title} comes out today. {url}"
   },
   "stillPlaying": {
     "title": "Still playing {title}?",
