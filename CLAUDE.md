@@ -12,7 +12,7 @@ Production (https://thememcard.com) runs on Vercel with a Neon database (`docs/d
 
 | | |
 |---|---|
-| `pnpm bootstrap` | Postgres up, migrate dev + test databases, seed 169 curated games |
+| `pnpm bootstrap` | Postgres up, migrate dev + test databases, seed 212 curated games |
 | `pnpm dev` | Web app on :3000 |
 | `pnpm lint` / `pnpm format` | Biome. **Run before every commit** — CI fails on lint |
 | `pnpm typecheck` / `pnpm test` | Vitest against the real `memcard_test` database |

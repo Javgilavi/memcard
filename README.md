@@ -71,7 +71,7 @@ finish date.
 
 **Every game**
 - **About 175,000 games, past and announced.** They come from Wikidata, refreshed weekly, with
-  covers, summaries and labels from Steam, and 169 hand-curated games on top.
+  covers, summaries and labels from Steam, and 212 hand-curated games on top.
 - **Browse** by genre, platform or label. Each game page shows labels (perspective, players,
   style, setting, content, ESRB/PEGI, Game of the Year awards) and links to every store.
 
@@ -173,7 +173,7 @@ folder instead of sending them.
 Then create the database and load the games:
 
 ```bash
-pnpm bootstrap             # starts Postgres in Docker, creates the tables, imports 169 curated games
+pnpm bootstrap             # starts Postgres in Docker, creates the tables, imports 212 curated games
 pnpm catalogue:discover    # optional: ~700 popular games from Steam's charts (about 15 seconds)
 pnpm catalogue:wikidata    # optional: every known video game, ~175,000 (about 3 minutes)
 pnpm catalogue:series      # then: which of them belong to a series (seconds)

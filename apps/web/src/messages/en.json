@@ -408,6 +408,7 @@
     "series": "Series",
     "developer": "Developer",
     "publisher": "Publisher",
+    "ownLabel": "A label we drew ourselves, not official art",
     "ratings": "{count} ratings",
     "ratingsOne": "1 rating",
     "noRatings": "No ratings yet",
@@ -1507,7 +1508,7 @@
   "checklists": {
     "indexTitle": "How many have you played?",
     "indexLead": "Pick a list and tap the games you know. No account needed.",
-    "indexDescription": "Lists of games to tick off: the ones everybody talks about, indie games, role-playing games, hard ones and quiet ones. See how many you've played and send your friends your number.",
+    "indexDescription": "Lists of games to tick off: the ones everybody talks about, Nintendo's, indie games, role-playing games, hard ones and quiet ones. See how many you've played and send your friends your number.",
     "title": "How many of these {total} {noun} have you played?",
     "description": "{names}… Tap the ones you've played out of {total} {noun}, see your number and dare your friends to beat it. Free, and no account needed.",
     "lead": "Tap the ones you know. They needn't be finished.",
@@ -1516,7 +1517,8 @@
       "40-indie-games": "indie games",
       "30-role-playing-games": "role-playing games",
       "24-hard-games": "hard games",
-      "20-quiet-games": "quiet games"
+      "20-quiet-games": "quiet games",
+      "30-nintendo-games": "Nintendo games"
     },
     "name": "{total} {noun}",
     "games": "Games",

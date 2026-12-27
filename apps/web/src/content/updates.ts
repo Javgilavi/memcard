@@ -34,6 +34,20 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-27-labels",
+    date: "2026-12-27",
+    title: "GTA VI, Mario Kart, Pokémon and many more get a label",
+    lines: [
+      "Some of the best known games aren't on Steam, so they had no cover and no description, and didn't show up in any list. Now they do.",
+      "Until we have the official art, we drew each of them a label, pixel by pixel. Their pages say so.",
+      "There's a new checklist too: 30 Nintendo games. How many have you played?",
+    ],
+    links: [
+      { label: "Count yours", href: "/checklists/30-nintendo-games" },
+      { label: "Grand Theft Auto VI", href: "/games/grand-theft-auto-vi" },
+    ],
+  },
+  {
     id: "2026-12-27-feeds",
     date: "2026-12-27",
     title: "Release days in your calendar, and your diary as a feed",

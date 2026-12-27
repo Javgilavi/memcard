@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { gameCardLinks } from "./helpers";
+import { audit, gameCardLinks } from "./helpers";
 
 test("browse loads more games as you scroll and filters by genre", async ({ page }) => {
   await page.goto("/games");
@@ -91,4 +91,19 @@ test("Browse has a Coming soon tab for announced games", async ({ page }) => {
     "aria-current",
     "page",
   );
+});
+
+test("a game we have no official art of has a label we drew, and says so", async ({ page }) => {
+  await page.goto("/games?tag=goty");
+  await page
+    .getByRole("link", { name: /^Grand Theft Auto VI/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/games\/grand-theft-auto-vi$/);
+  await expect(page.getByText("A label we drew ourselves, not official art")).toBeVisible();
+  await audit(page);
+
+  await page.goto("/games/hades");
+  await expect(page.getByRole("heading", { level: 1, name: "Hades" })).toBeVisible();
+  await expect(page.getByText("A label we drew ourselves")).toHaveCount(0);
 });

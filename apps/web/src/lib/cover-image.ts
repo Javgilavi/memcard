@@ -4,6 +4,9 @@ export const COVER_WIDTHS = [160, 320] as const;
 const OWN_COVER = /^\/covers\/([^/]+\.webp)$/;
 const IGDB_COVER = /^(https:\/\/images\.igdb\.com\/igdb\/image\/upload\/)t_cover_big(\/.+)$/;
 
+/** Whether it's one of the labels we drew, not official art (scripts/labels). */
+export const isOwnLabel = (url: string | null) => Boolean(url?.startsWith("/covers/label-"));
+
 /** The smallest file there is of a cover. */
 export function smallCover(url: string) {
   const { src, srcSet } = coverSources(url);

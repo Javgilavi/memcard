@@ -30,7 +30,9 @@ development, CI, demos). `src/seed.ts` loads it and validates it with a schema, 
    }
    ```
 
-   - `slug`: lowercase words joined by hyphens; it becomes the URL.
+   - `slug`: lowercase words joined by hyphens; it becomes the URL. A game that Wikidata's import
+     already added is found by its title and year and keeps its address: use the same one here, also
+     when it's odd (`poke-mon-red`).
    - `released`: the game's **first** release anywhere, not a later PC port or re-release.
    - `kind`: `main`, `dlc`, `expansion`, `remake`, `remaster`, `port`, `bundle` or `other`.
      Remakes and remasters can point `parent` at the original's slug.
@@ -52,5 +54,10 @@ development, CI, demos). `src/seed.ts` loads it and validates it with a schema, 
 2. Add the cover as `apps/web/public/covers/<slug>.webp`: portrait official art, at most 600 × 900,
    WebP quality ~82. Record its source in `apps/web/public/covers/README.md`, then run
    `pnpm covers:sizes` and commit the small copies it makes.
+
+   No official art to be had, but a game that everybody knows? Draw it a label: add a scene to
+   `apps/web/scripts/labels/labels.mjs`, run `pnpm covers:labels <slug>` and `pnpm covers:sizes`, and
+   write `"cover": "label"` in its entry. Draw what the game is about, never its logo or its
+   characters. The game's page says that the label is ours, and any source with real art replaces it.
 
 3. Run `pnpm db:seed` to load it locally, and `pnpm test` (a test checks every game has a cover).

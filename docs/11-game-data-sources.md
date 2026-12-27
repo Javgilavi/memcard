@@ -25,7 +25,7 @@ flowchart LR
     ST[Steam store API<br/>art, summary, labels] -->|daily, games missing art or labels| DB
     SD[Steam discovery<br/>charts, daily] --> DB
     IG[IGDB<br/>when Twitch keys exist] --> DB
-    SEED[Curated seed<br/>169 games] --> DB
+    SEED[Curated seed<br/>212 games] --> DB
 ```
 
 - **`pnpm catalogue:wikidata`** imports every game in Wikidata: title, first release date,
@@ -72,7 +72,7 @@ flowchart LR
 - **Gaps are filled from every source:** when a more trusted source describes a game, other sources
   still add platforms (Minecraft: 5 → 16) and fill a missing release date, genre or summary.
 - **Duplicates** are matched by Steam page, then by title + release year. In a full test import
-  159 of the 169 curated games and every famous title tried were recognised, not duplicated.
+  159 of the 169 curated games of the time and every famous title tried were recognised, not duplicated.
 - **Browse** shows games with art first, keeps unreleased games out of *Newest*, and has a
   **Coming soon** tab. Everything is searchable (search uses the trigram index: ~15 ms at 175k games).
 - **Kept current**: the worker refreshes Wikidata weekly, and dates, covers and labels daily; on Vercel (no worker),

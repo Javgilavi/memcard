@@ -8,6 +8,7 @@ import {
   mapIgdbGame,
   SEED_GAMES,
   SeedProvider,
+  storeGames,
   storeKindForUrl,
   syncCatalogue,
   tagRef,
@@ -22,7 +23,7 @@ const coversDir = fileURLToPath(new URL("../../../apps/web/public/covers/", impo
 describe("seed catalogue", () => {
   it("has a cover file for every game", () => {
     const missing = SEED_GAMES.filter(
-      (g) => g.coverUrl && !existsSync(`${coversDir}${g.slug}.webp`),
+      (g) => !g.coverUrl || !existsSync(coversDir + g.coverUrl.replace("/covers/", "")),
     );
     expect(missing.map((g) => g.slug)).toEqual([]);
   });
@@ -32,6 +33,51 @@ describe("seed catalogue", () => {
     for (const width of ["w160", "w320"]) {
       expect(readdirSync(`${coversDir}${width}`).sort(), width).toEqual(covers.sort());
     }
+  });
+
+  it("describes the games other sources found, and keeps their address", async () => {
+    const [zelda, remake] = SEED_GAMES.filter(
+      (g) => g.title === "The Legend of Zelda: Ocarina of Time",
+    );
+    if (!zelda || !remake) throw new Error("No games");
+    const bare = { coverUrl: null, summary: "", tags: [], links: [] };
+    await storeGames(db, "wikidata", [
+      { ...remake, ...bare, externalId: "Q2", parentExternalId: null, slug: "zelda-again" },
+      { ...zelda, ...bare, externalId: "Q1", slug: "zelda" },
+    ]);
+    await syncCatalogue(db, new SeedProvider());
+    const found = await db
+      .select({ slug: games.slug, coverUrl: games.coverUrl, summary: games.summary })
+      .from(games)
+      .where(eq(games.title, zelda.title))
+      .orderBy(games.firstReleasedOn);
+    expect(found).toEqual([
+      { slug: "zelda", coverUrl: zelda.coverUrl, summary: zelda.summary },
+      { slug: "zelda-again", coverUrl: remake.coverUrl, summary: remake.summary },
+    ]);
+  });
+
+  it("has labels we drew that make way for real art, whoever comes first", async () => {
+    const game = SEED_GAMES.find((g) => g.slug === "mario-kart-wii");
+    if (!game) throw new Error("No game");
+    expect(game.coverUrl).toBe("/covers/label-mario-kart-wii.webp");
+    const cover = async () => (await db.select({ url: games.coverUrl }).from(games))[0]?.url;
+    const art = "https://images.igdb.com/igdb/image/upload/t_cover_big/abc123.jpg";
+    const official = { ...game, externalId: "7", parentExternalId: null, coverUrl: art };
+
+    await storeGames(db, "seed", [game]);
+    expect(await cover()).toBe(game.coverUrl);
+    await storeGames(db, "igdb", [{ ...official, coverUrl: null, summary: "Theirs." }]);
+    expect(await cover()).toBe(game.coverUrl);
+    await storeGames(db, "igdb", [official]);
+    expect(await cover()).toBe(art);
+    await storeGames(db, "seed", [game]);
+    expect(await cover()).toBe(art);
+    // Art of our own, once there is some, does win: the curated games know best.
+    await storeGames(db, "seed", [{ ...game, coverUrl: "/covers/mario-kart-wii.webp" }]);
+    expect(await cover()).toBe("/covers/mario-kart-wii.webp");
+    await storeGames(db, "igdb", [official]);
+    expect(await cover()).toBe("/covers/mario-kart-wii.webp");
   });
 
   it("only links to Steam pages by exact app id", () => {
