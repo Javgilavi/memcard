@@ -8,11 +8,21 @@ import { t } from "@/lib/i18n";
 export const INBOX_READ_EVENT = "memcard:inbox-read";
 
 /** The bell link: its badge and its label follow the unread count, and what waits for a moderator. */
-export function BellLink({ unread, waiting }: { unread: number; waiting: number }) {
+export function BellLink({
+  unread,
+  waiting,
+  countedAt,
+}: {
+  unread: number;
+  waiting: number;
+  /** One was read and another came: it's 1 again, but a newer 1. */
+  countedAt: number;
+}) {
   const [left, setLeft] = useState(unread);
   const count = left + waiting;
   const badge = count > 9 ? "9+" : String(count);
-  useEffect(() => setLeft(unread), [unread]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new count, though it may be the same
+  useEffect(() => setLeft(unread), [unread, countedAt]);
   useEffect(() => {
     const clear = () => setLeft(0);
     // A notification came in while the page was open (public/sw.js).

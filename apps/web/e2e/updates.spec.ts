@@ -55,7 +55,8 @@ test("signed-in players see a New dot until they open what's new", async ({ page
 
   await footer.getByRole("link", { name: /What's new/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "What's new" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /^Your badges/ })).toHaveAttribute(
+  // More than one thing that shipped may lead there.
+  await expect(page.getByRole("link", { name: /^Your badges/ }).first()).toHaveAttribute(
     "href",
     `/u/${handle}/badges`,
   );

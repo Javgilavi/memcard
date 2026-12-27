@@ -15,6 +15,7 @@ import { getDb } from "@memcard/db";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { coreErrorMessage, type FormState, saveFieldsFromForm, toFormState } from "@/lib/actions";
+import { earnBadges } from "@/lib/badges";
 import { tellDiscordAfter } from "@/lib/discord";
 import { pushNewsAfter } from "@/lib/push";
 import { requireViewer } from "@/lib/session";
@@ -28,6 +29,7 @@ export async function setStatusAction(gameId: string, slug: string, status: Libr
     if (isCoreError(error)) return { ok: false, message: coreErrorMessage(error) };
     throw error;
   }
+  if (status === "finished") await earnBadges(viewer.id);
   revalidatePath(`/games/${slug}`);
   return { ok: true };
 }
@@ -49,6 +51,7 @@ export async function logSaveAction(
   });
   if (!state?.ok) return state;
   clearCopies({ gameId });
+  await earnBadges(viewer.id);
   redirect(`/saves/${saveId}`);
 }
 

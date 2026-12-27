@@ -359,8 +359,16 @@ export async function syncDueAccounts(
   return { results, skipped: await countStaleAccounts(db) };
 }
 
+/** Whose diary got something new from these syncs. */
+export const playersWithNews = (results: { userId: string; outcome: SyncOutcome }[]) =>
+  results
+    .filter(({ outcome }) => outcome.status === "ok" && outcome.games + outcome.minutes > 0)
+    .map(({ userId }) => userId);
+
 /** Brings a player's accounts up to date when they visit, if it's been a while. */
 export async function refreshAccounts(db: Db, userId: string, config: SyncConfig) {
   const due = await claimStaleAccounts(db, { userId });
-  return Promise.all(due.map((account) => syncAccount(db, account, config)));
+  return Promise.all(
+    due.map(async (account) => ({ ...account, outcome: await syncAccount(db, account, config) })),
+  );
 }

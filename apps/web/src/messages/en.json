@@ -1086,6 +1086,8 @@
     "salesAbout": "{games} on Steam",
     "year": "Your {year} in games is ready",
     "yearAbout": "What you played, your favourites and your busiest month, to look back on and share.",
+    "badge": "You earned a badge: {badge}",
+    "badges": "You earned {count} badges",
     "communityReply": "{name} replied in “{title}”",
     "communityReplySpoiler": "{name} replied in a spoiler discussion you follow",
     "communityAccepted": "{name} accepted your reply",
@@ -1288,6 +1290,14 @@
       "name": "Award hunter",
       "description": "Finished 5 Game of the Year winners."
     },
+    "completionist": {
+      "name": "Completionist",
+      "description": "Finished every game of a series of three or more."
+    },
+    "goal-reached": {
+      "name": "As promised",
+      "description": "Reached a goal for the year."
+    },
     "day-one": {
       "name": "Day one",
       "description": "Started a game in its first week out."
@@ -1303,6 +1313,30 @@
     "marathon": {
       "name": "Marathon",
       "description": "Logged 100 hours of play."
+    },
+    "thousand-hours": {
+      "name": "One more turn",
+      "description": "Logged 1000 hours of play."
+    },
+    "daily-week": {
+      "name": "Full week",
+      "description": "Played the daily puzzle 7 days in a row."
+    },
+    "daily-month": {
+      "name": "On fire",
+      "description": "Played the daily puzzle 30 days in a row."
+    },
+    "daily-ace": {
+      "name": "First try",
+      "description": "Solved a daily puzzle with the first guess."
+    },
+    "player-two": {
+      "name": "Player two",
+      "description": "Played 5 games with someone."
+    },
+    "matchmaker": {
+      "name": "Matchmaker",
+      "description": "Someone played a game you recommended."
     },
     "loved": {
       "name": "Loved",
@@ -1728,6 +1762,8 @@
     "salesOne": "1 game on your wishlist is on sale on Steam",
     "salesOther": "{count} games on your wishlist are on sale on Steam",
     "year": "Your year in games is ready",
+    "badgesOne": "1 new badge",
+    "badgesOther": "{count} new badges",
     "communityOne": "1 reply in discussions you follow",
     "communityOther": "{count} replies in discussions you follow",
     "noticesOne": "1 note from the moderators",
@@ -1983,6 +2019,7 @@
     "release": "The wait is over",
     "sale": "On sale",
     "year": "Your year, wrapped",
+    "badge": "New badge",
     "many": "{count} notifications are waiting for you.",
     "manyOne": "1 notification is waiting for you.",
     "inboxHint": "Hear about these on your phone or computer, even with memcard closed."

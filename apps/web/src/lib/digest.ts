@@ -63,6 +63,7 @@ export function digestEmail(recipient: DigestRecipient, digest: WeeklyDigest): E
     unread.releases ? counted(unread.releases, "digest.releasesOne", "digest.releasesOther") : null,
     unread.sales ? counted(unread.sales, "digest.salesOne", "digest.salesOther") : null,
     unread.years ? t("digest.year") : null,
+    unread.badges ? counted(unread.badges, "digest.badgesOne", "digest.badgesOther") : null,
     unread.community
       ? counted(unread.community, "digest.communityOne", "digest.communityOther")
       : null,

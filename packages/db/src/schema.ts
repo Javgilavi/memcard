@@ -836,6 +836,7 @@ export const notifications = pgTable(
         "release",
         "sale",
         "year",
+        "badge",
       ],
     }).notNull(),
     /** The review or shelf: removing it takes its notifications with it. */
@@ -850,6 +851,8 @@ export const notifications = pgTable(
     playedWithId: uuid("played_with_id").references(() => playedWith.id, { onDelete: "cascade" }),
     /** The game that came out or is on sale. What the others are about says their game. */
     gameId: uuid("game_id").references(() => games.id, { onDelete: "cascade" }),
+    /** The badge they earned (core/badges.ts). Its row stays, so they hear of each one once. */
+    badge: text("badge"),
     readAt: timestamp("read_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -875,6 +878,7 @@ export const notifications = pgTable(
         t.recommendationId,
         t.gameId,
         t.playedWithId,
+        t.badge,
       )
       .nullsNotDistinct(),
   ],

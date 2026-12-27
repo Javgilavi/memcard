@@ -293,6 +293,7 @@ export async function exportAccountData(
           comment: social ? notifications.commentId : sql<string | null>`null`,
           // The one that came out or is on sale, which nobody did.
           game: gameRef,
+          badge: notifications.badge,
           readAt: notifications.readAt,
           createdAt: notifications.createdAt,
         })

@@ -1,12 +1,13 @@
 import {
   type AskSteam,
   checkSales,
+  tellBadgesEarnedMeanwhile,
   tellRecommenders,
   tellReleases,
   tellYearEnded,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
-import { syncDueAccounts } from "@memcard/integrations";
+import { playersWithNews, syncDueAccounts } from "@memcard/integrations";
 import { NextResponse } from "next/server";
 import { syncConfig } from "@/lib/integrations";
 import { pushNewsAfter, remindOfDaily } from "@/lib/push";
@@ -27,8 +28,8 @@ const askSteam: AskSteam = async (appIds) => {
  * refreshes connected Steam and League accounts: that often, Steam's totals tell when someone
  * played, not just on which day (core/playtime.ts). Then tells players who followed their
  * recommendations, which games they were waiting for are out and, once a day, which ones on their
- * wishlist are on sale; and on 1 January, that their year in games is ready. The worker does the
- * same where it runs, but for the reminders. Accounts it doesn't reach go first next time.
+ * wishlist are on sale; on 1 January, that their year in games is ready; and which badges they
+ * earned meanwhile. The worker does the same where it runs, but for the reminders. Accounts it doesn't reach go first next time.
  */
 export async function GET(request: Request) {
   if (!fromScheduler(request)) return new NextResponse("Unauthorized", { status: 401 });
@@ -49,6 +50,9 @@ export async function GET(request: Request) {
   const sales = await checkSales(getDb(), askSales, { deadline: started + 45_000 });
   if (sales.players + sales.left > 0)
     console.log(`[sales] ${sales.players} players, ${sales.told} told, ${sales.left} left`);
+  await tellBadgesEarnedMeanwhile(getDb(), playersWithNews(results), {
+    deadline: started + 50_000,
+  });
   // Also in case a server stopped before it had told someone.
   pushNewsAfter();
   return NextResponse.json({ synced: results.length, failed, skipped });

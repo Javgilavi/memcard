@@ -11,5 +11,5 @@ export async function InboxBell({ viewerId }: { viewerId: string }) {
     countUnread(db, viewerId, { community }),
     community ? countModerationWork(db, viewerId) : 0,
   ]);
-  return <BellLink unread={unread} waiting={waiting} />;
+  return <BellLink unread={unread} waiting={waiting} countedAt={Date.now()} />;
 }

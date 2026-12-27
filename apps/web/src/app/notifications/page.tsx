@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { MiniCard } from "@/components/game/game-card";
 import { MarkInboxRead } from "@/components/layout/mark-inbox-read";
 import { Avatar } from "@/components/profile/avatar";
+import { BadgeArt } from "@/components/profile/badge-art";
 import { EmptyState } from "@/components/ui/empty-state";
 import Link from "@/components/ui/link";
 import { buttonClass } from "@/components/ui/primitives";
@@ -22,7 +23,7 @@ export const metadata: Metadata = { title: t("inbox.title"), robots: { index: fa
 
 /**
  * Everything that concerns the player: likes, comments, followers, replies, games they were waiting
- * for or that are on sale, their year when it's over, and what moderators decided.
+ * for or that are on sale, their year when it's over, badges, and what moderators decided.
  */
 export default async function NotificationsPage() {
   if (!socialAvailable()) notFound();
@@ -65,11 +66,13 @@ export default async function NotificationsPage() {
           <ol className="divide-y divide-line border border-line bg-surface">
             {items.map((item) => {
               const { href, text, about } = describeNews(item);
-              // Moderators stay unnamed, and games come out and get cheaper by themselves.
+              // Moderators stay unnamed; games come out and get cheaper by themselves, and nobody
+              // gives a badge.
               const actor = "actor" in item ? item.actor : null;
               const game =
                 item.kind === "release" ? item.game : item.kind === "sale" ? item.games[0] : null;
               const year = item.kind === "year" ? `’${String(item.year).slice(2)}` : null;
+              const badge = item.kind === "badge" ? item.badges[0] : null;
               return (
                 <li
                   key={`${item.kind}-${item.id}`}
@@ -81,6 +84,10 @@ export default async function NotificationsPage() {
                       <Avatar user={actor} size={36} />
                     ) : game ? (
                       <MiniCard game={game} />
+                    ) : badge ? (
+                      <span className="grid size-9 place-items-center rounded-sm bg-signal text-on-signal">
+                        <BadgeArt id={badge} className="size-6" />
+                      </span>
                     ) : year ? (
                       <span className="grid size-9 place-items-center bg-signal font-mono text-sm font-semibold text-on-signal">
                         {year}
@@ -92,7 +99,7 @@ export default async function NotificationsPage() {
                     )}
                   </span>
                   <div className="min-w-0 flex-1">
-                    {actor || game || year ? null : (
+                    {actor || game || year || badge ? null : (
                       <p className="font-mono text-xs text-ink-muted">
                         {t("inbox.moderationFrom")}
                       </p>

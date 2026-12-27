@@ -1,16 +1,38 @@
-import { gameTags, genres, playSessions, saves, tags } from "@memcard/db/schema";
+import {
+  dailyChallenges,
+  dailyProgress,
+  gameSeries,
+  gameTags,
+  genres,
+  notifications,
+  playSessions,
+  saves,
+  series,
+  tags,
+  yearGoals,
+} from "@memcard/db/schema";
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   addSession,
   BADGES,
+  countUnread,
+  deleteSave,
   evaluateBadges,
   follow,
   getBadgeCounts,
   getBadges,
   likeReview,
+  listInbox,
   logSave,
+  markNotificationRead,
+  recommendGame,
   setStatus,
+  summarizeUnread,
+  takeNameOff,
+  tellBadges,
+  tellBadgesEarnedMeanwhile,
+  tellRecommenders,
 } from "../src/index.ts";
 
 const db = createTestDb();
@@ -29,6 +51,12 @@ const zero = {
   likesReceived: 0,
   followers: 0,
   replays: 0,
+  series: 0,
+  dailyStreak: 0,
+  dailyAces: 0,
+  together: 0,
+  matches: 0,
+  goals: 0,
 };
 
 describe("evaluateBadges", () => {
@@ -95,6 +123,7 @@ describe("getBadgeCounts", () => {
     await logSave(db, ben.id, { gameId: old.id, finishedOn: "2024-01-01" });
 
     expect(await getBadgeCounts(db, ana.id)).toEqual({
+      ...zero,
       saves: 3,
       reviews: 1,
       finished: 3,
@@ -153,8 +182,167 @@ describe("getBadgeCounts", () => {
     expect((await getBadgeCounts(db, ana.id)).retro).toBe(2);
   });
 
+  it("counts a series when every game of it that's out is finished, in any edition", async () => {
+    const ana = await insertUser(db);
+    const game = (overrides = {}) =>
+      insertGame(db, { firstReleasedOn: "2015-05-05", ...overrides });
+    const [one, two, three, extra, coming, undated] = await Promise.all([
+      game(),
+      game(),
+      game(),
+      game({ kind: "dlc" }),
+      game({ firstReleasedOn: "2090-05-05" }),
+      game({ firstReleasedOn: null }),
+    ]);
+    const remaster = await game({ kind: "remaster", parentGameId: three.id });
+    const pair = [await game(), await game()];
+    const made = await db
+      .insert(series)
+      .values([
+        { slug: "trilogy", name: "Trilogy" },
+        { slug: "pair", name: "Pair" },
+      ])
+      .returning();
+    const inSeries = (place: number, ...games: { id: string }[]) =>
+      db
+        .insert(gameSeries)
+        .values(games.map(({ id }) => ({ gameId: id, seriesId: made[place]!.id })));
+    await inSeries(0, one, two, three, extra, coming, undated, remaster);
+    await inSeries(1, ...pair);
+    const count = async () => (await getBadgeCounts(db, ana.id)).series;
+
+    // Two games aren't much of a series.
+    for (const { id } of [...pair, one, two]) await setStatus(db, ana.id, id, "finished");
+    expect(await count()).toBe(0);
+    await setStatus(db, ana.id, remaster.id, "finished");
+    expect(await count()).toBe(1);
+    await inSeries(0, await game());
+    expect(await count()).toBe(0);
+  });
+
+  it("counts daily puzzles in a row, and the ones solved at once on their day", async () => {
+    const ana = await insertUser(db);
+    const days = Array.from({ length: 9 }, (_, n) => `2026-11-${String(n + 10)}`);
+    await db.insert(dailyChallenges).values(
+      days.map((day) => ({
+        day,
+        kind: "wordle" as const,
+        answer: "LEVEL",
+        subject: "word" as const,
+      })),
+    );
+    const played = (day: string, guesses: number, on = day) => ({
+      day,
+      userId: ana.id,
+      guesses: Array.from({ length: guesses }, () => "LEVEL"),
+      points: 70 - guesses * 10,
+      completedAt: new Date(`${on}T20:00:00Z`),
+    });
+    await db.insert(dailyProgress).values([
+      ...days.slice(0, 7).map((day) => played(day, 3)),
+      // Later than its day: for the fun of it.
+      played(days[7]!, 1, "2026-11-20"),
+      played(days[8]!, 1),
+    ]);
+    expect(await getBadgeCounts(db, ana.id)).toMatchObject({ dailyStreak: 7, dailyAces: 1 });
+    const earned = (await getBadges(db, ana.id)).filter((b) => b.earned).map((b) => b.id);
+    expect(earned).toEqual(["daily-week", "daily-ace"]);
+  });
+
+  it("counts what they do with others", async () => {
+    const [ana, ben] = [await insertUser(db), await insertUser(db)];
+    const [game, other] = [await insertGame(db), await insertGame(db)];
+    await follow(db, ben.id, ana.id);
+    const save = await logSave(db, ana.id, { gameId: game.id, playedWith: [ben.id] });
+    await logSave(db, ana.id, { gameId: game.id, isReplay: true, playedWith: [ben.id] });
+    expect(await getBadgeCounts(db, ana.id)).toMatchObject({ together: 1, matches: 0 });
+    await takeNameOff(db, ben.id, save.id);
+    expect((await getBadgeCounts(db, ana.id)).together).toBe(1);
+
+    await recommendGame(db, ana.id, { gameId: other.id, to: [ben.id], reason: "love" });
+    expect((await getBadgeCounts(db, ana.id)).matches).toBe(0);
+    await logSave(db, ben.id, { gameId: other.id });
+    await tellRecommenders(db);
+    expect((await getBadgeCounts(db, ana.id)).matches).toBe(1);
+  });
+
+  it("counts the years in which they finished as many as they wanted to", async () => {
+    const ana = await insertUser(db);
+    await db.insert(yearGoals).values([
+      { userId: ana.id, year: 2026, target: 2 },
+      { userId: ana.id, year: 2025, target: 1 },
+      { userId: ana.id, year: 2024, target: 3 },
+    ]);
+    for (const finishedOn of ["2024-03-03", "2025-03-03", "2026-03-03", "2026-04-03"])
+      await logSave(db, ana.id, { gameId: (await insertGame(db)).id, finishedOn });
+    expect((await getBadgeCounts(db, ana.id)).goals).toBe(2);
+  });
+
   it("is all zeroes for a new player", async () => {
     const user = await insertUser(db);
     expect(await getBadgeCounts(db, user.id)).toEqual(zero);
+  });
+});
+
+describe("tellBadges", () => {
+  const news = async (userId: string) =>
+    (await listInbox(db, userId, { community: false })).filter(({ kind }) => kind === "badge");
+
+  it("tells of each badge once, even when it's lost and earned again", async () => {
+    const [ana, ben] = [await insertUser(db), await insertUser(db)];
+    expect(await tellBadges(db, ana.id)).toEqual([]);
+    const game = await insertGame(db);
+    const save = await logSave(db, ana.id, { gameId: game.id });
+    expect(await tellBadges(db, ana.id)).toEqual(["first-save"]);
+    expect(await tellBadges(db, ana.id)).toEqual([]);
+    expect(await news(ana.id)).toMatchObject([
+      { kind: "badge", badges: ["first-save"], owner: ana.handle, read: false },
+    ]);
+    expect(await countUnread(db, ana.id, { community: false })).toBe(1);
+
+    await deleteSave(db, ana.id, save.id);
+    await logSave(db, ana.id, { gameId: game.id });
+    await logSave(db, ana.id, { gameId: game.id, isReplay: true });
+    expect(await tellBadges(db, ana.id)).toEqual(["replayer"]);
+    expect(await news(ana.id)).toHaveLength(2);
+    expect(await news(ben.id)).toEqual([]);
+    const since = new Date(Date.now() - 60_000);
+    expect(await summarizeUnread(db, ana.id, { since, community: false })).toMatchObject({
+      badges: 2,
+    });
+  });
+
+  it("tells of several earned at once as one, which is read at once", async () => {
+    const ana = await insertUser(db);
+    for (let n = 0; n < 10; n++)
+      await logSave(db, ana.id, { gameId: (await insertGame(db)).id, finishedOn: "2026-03-03" });
+    expect(await tellBadges(db, ana.id)).toHaveLength(2);
+    const [together, ...others] = await news(ana.id);
+    expect(together).toMatchObject({ badges: ["first-save", "finished-10"], read: false });
+    expect(others).toEqual([]);
+    expect(await countUnread(db, ana.id, { community: false })).toBe(1);
+    await markNotificationRead(db, ana.id, together?.id ?? "");
+    expect(await countUnread(db, ana.id, { community: false })).toBe(0);
+  });
+
+  it("tells whoever earned one without doing anything here", async () => {
+    const [ana, ben, cleo] = [await insertUser(db), await insertUser(db), await insertUser(db)];
+    const game = await insertGame(db);
+    // Only looks at Ana, who synced, and at Ben, whom Cleo follows.
+    for (const { id } of [ana, ben, cleo]) await logSave(db, id, { gameId: game.id });
+    await follow(db, cleo.id, ben.id);
+    expect(await tellBadgesEarnedMeanwhile(db, [ana.id], { deadline: Date.now() - 1 })).toBe(0);
+    expect(await tellBadgesEarnedMeanwhile(db, [ana.id])).toBe(2);
+    expect(await tellBadgesEarnedMeanwhile(db, [ana.id])).toBe(0);
+    expect(await news(cleo.id)).toEqual([]);
+  });
+
+  it("tells once when two of them look at the same time, and leaves out ones it doesn't know", async () => {
+    const ana = await insertUser(db);
+    await logSave(db, ana.id, { gameId: (await insertGame(db)).id });
+    const told = await Promise.all([tellBadges(db, ana.id), tellBadges(db, ana.id)]);
+    expect(told.flat()).toEqual(["first-save"]);
+    await db.insert(notifications).values({ userId: ana.id, kind: "badge", badge: "from-later" });
+    expect(await news(ana.id)).toHaveLength(1);
   });
 });

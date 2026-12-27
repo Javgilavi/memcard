@@ -29,6 +29,7 @@ import {
 import { parseDiscordWebhook } from "@memcard/integrations/discord";
 import { refresh, revalidatePath } from "next/cache";
 import { type FormState, formString, toFormState } from "@/lib/actions";
+import { earnBadges } from "@/lib/badges";
 import { connectChannel, discordAvailable } from "@/lib/discord";
 import { t, tn } from "@/lib/i18n";
 import { syncConfig } from "@/lib/integrations";
@@ -64,6 +65,7 @@ async function sync(userId: string, provider: AccountProvider) {
     provider === "steam"
       ? await syncSteamAccount(getDb(), userId, config, { wishlist: true })
       : await syncRiotAccount(getDb(), userId, config);
+  if (outcome.status === "ok") await earnBadges(userId);
   revalidatePath("/", "layout");
   return describe(outcome);
 }

@@ -34,6 +34,20 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-27-new-badges",
+    date: "2026-12-27",
+    title: "New badges, and a word when you earn one",
+    lines: [
+      "Eight more to earn: finish a whole series, keep up with the daily puzzle for a week or a month, solve it at the first try, play with friends, recommend a game that gets played, reach your goal for the year, or log a thousand hours.",
+      "Every badge has its own pixel picture now.",
+      "You hear about a badge when you earn it, in your notifications and on your phone if you turned them on there.",
+    ],
+    links: [
+      { label: "Your badges", href: "me:/badges" },
+      { label: "Today's puzzle", href: "/daily" },
+    ],
+  },
+  {
     id: "2026-12-27-steam-sign-in",
     date: "2026-12-27",
     title: "Continue with Steam",

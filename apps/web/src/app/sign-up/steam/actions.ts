@@ -7,6 +7,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { type FormState, formString, toFormState } from "@/lib/actions";
+import { tellEarned } from "@/lib/badges";
 import { emailAvailable } from "@/lib/email";
 import { forgetFromSteam, getFromSteam } from "@/lib/from-steam";
 import { t } from "@/lib/i18n";
@@ -55,7 +56,11 @@ export async function createSteamPlayerAction(
     await api
       .sendVerificationEmail({ body: { email: chosen.email } })
       .catch((error) => console.error("Verification email failed:", error));
-  if (player) after(() => syncSteamAccount(getDb(), player.userId, syncConfig()));
+  if (player)
+    after(async () => {
+      await syncSteamAccount(getDb(), player.userId, syncConfig());
+      await tellEarned(player.userId);
+    });
   // An assistant that was waiting comes first, then wherever they were going.
   redirect(made.url ?? (who.next ? safeNext(who.next) : "/start"));
 }

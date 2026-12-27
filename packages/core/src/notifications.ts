@@ -18,6 +18,7 @@ import {
 } from "@memcard/db/schema";
 import { and, count, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { BADGES, type BadgeId, badgeId } from "./badges.ts";
 import { visibleCommunityNotification } from "./community.ts";
 import { type GameSummary, isGoty, primaryGenreSlug } from "./games.ts";
 import {
@@ -41,7 +42,8 @@ import { listSaleNews, unreadSales } from "./sales.ts";
  * the ones they recommended, people who say they played together
  * (core/played-with.ts), games they waited for that came out
  * (core/releases.ts) or are on sale (core/sales.ts), their year in games once
- * it's over (core/wrapped.ts), what moderators decided about them and
+ * it's over (core/wrapped.ts), badges they earned (core/badges.ts), what
+ * moderators decided about them and
  * why (unread again when they answer an appeal or take it back) or about what
  * they reported (unread again when that's taken back), and, where the
  * community is on, replies in threads they follow (hidden by moderators: left
@@ -96,6 +98,7 @@ const KINDS: Kind[] = [
   "played_with",
   "release",
   "year",
+  "badge",
 ];
 const visibleOwn = and(
   inArray(notifications.kind, KINDS),
@@ -182,6 +185,13 @@ export type InboxItem = { id: string; createdAt: Date; read: boolean } & (
       owner: string;
     }
   | {
+      /** The badges they earned with one thing they did: several, after bringing a library. */
+      kind: "badge";
+      badges: BadgeId[];
+      /** The player's handle: it leads to a page of theirs. */
+      owner: string;
+    }
+  | {
       kind: "community_reply" | "community_accepted";
       actor: Actor;
       threadId: string;
@@ -238,6 +248,7 @@ export async function listInbox(
         shelf: lists.title,
         shelfOwner: shelfOwner.handle,
         reason: recommendations.reason,
+        badge: notifications.badge,
         owner: player.handle,
       })
       .from(notifications)
@@ -332,6 +343,17 @@ export async function listInbox(
       // They're told in the first days of the next one.
       const year = createdAt.getUTCFullYear() - 1;
       items.push({ ...news, kind: row.kind, year, owner: row.owner });
+      continue;
+    }
+    if (row.kind === "badge") {
+      const badge = badgeId(row.badge);
+      if (!badge) continue;
+      const last = items.at(-1);
+      if (last?.kind === "badge" && last.createdAt.getTime() === createdAt.getTime())
+        last.badges = BADGES.map(({ id }) => id).filter(
+          (id) => id === badge || last.badges.includes(id),
+        );
+      else items.push({ ...news, kind: row.kind, badges: [badge], owner: row.owner });
       continue;
     }
     if (!actor) continue;
@@ -445,7 +467,11 @@ function countAnswers(db: DbOrTx, userId: string, since?: Date) {
 /** Unread notifications, for the badge on the bell: on every page, so in one query. */
 export async function countUnread(db: DbOrTx, userId: string, options: { community: boolean }) {
   const own = db
-    .select({ n: count() })
+    .select({
+      // Badges earned at once are one notification.
+      n: sql<number>`count(distinct case when ${notifications.kind} = 'badge'
+        then ${notifications.createdAt}::text else ${notifications.id}::text end)`,
+    })
     .from(notifications)
     .leftJoin(reviewComments, eq(reviewComments.id, notifications.commentId))
     .leftJoin(reviews, eq(reviews.saveId, notifications.saveId))
@@ -476,6 +502,7 @@ export interface UnreadSummary {
   sales: number;
   /** Their year in games: one, when it's over. */
   years: number;
+  badges: number;
   community: number;
   notices: number;
   /** What was decided about what they reported. */
@@ -516,6 +543,7 @@ export async function summarizeUnread(
     releases: of("release"),
     sales: sales?.games ?? 0,
     years: of("year"),
+    badges: of("badge"),
     community: community?.n ?? 0,
     notices: notices?.n ?? 0,
     answers: answers?.n ?? 0,
@@ -537,7 +565,7 @@ export async function markNotificationRead(
   now = new Date(),
 ) {
   const together = sql`(select created_at from ${notifications} told
-    where told.id = ${id} and told.user_id = ${userId} and told.kind = 'sale')`;
+    where told.id = ${id} and told.user_id = ${userId} and told.kind in ('sale', 'badge'))`;
   await Promise.all([
     ...[notifications, communityNotifications, moderationNotices, reportAnswers].map((table) =>
       db
@@ -545,14 +573,14 @@ export async function markNotificationRead(
         .set({ readAt: now })
         .where(and(eq(table.id, id), eq(table.userId, userId), isNull(table.readAt))),
     ),
-    // One for each game, shown as one.
+    // One for each game or badge, shown as one.
     db
       .update(notifications)
       .set({ readAt: now })
       .where(
         and(
           eq(notifications.userId, userId),
-          eq(notifications.kind, "sale"),
+          inArray(notifications.kind, ["sale", "badge"]),
           eq(notifications.createdAt, together),
           isNull(notifications.readAt),
         ),

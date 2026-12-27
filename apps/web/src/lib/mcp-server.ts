@@ -16,6 +16,7 @@ import { getDb } from "@memcard/db";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { loadAgentGame } from "./agent-views";
+import { earnBadgesAfter } from "./badges";
 import { tellDiscordAfter } from "./discord";
 import { namesOf } from "./names";
 import { pushNewsAfter } from "./push";
@@ -309,6 +310,7 @@ function registerPersonalTools(server: McpServer, viewer: AssistantViewer) {
       });
       clearCopies({ gameId: game.id });
       tellDiscordAfter(userId, save.news);
+      earnBadgesAfter(userId);
       if (named.length > 0) pushNewsAfter();
       const url = absoluteUrl(`/saves/${save.id}`);
       const rated = rating === undefined ? "" : `, rated ${rating} / 5`;
@@ -347,6 +349,7 @@ function registerPersonalTools(server: McpServer, viewer: AssistantViewer) {
       const game = await getGameBySlug(getDb(), slug);
       if (!game) return notFound(slug);
       await setStatus(getDb(), userId, game.id, status === "none" ? null : status);
+      if (status === "finished") earnBadgesAfter(userId);
       const text =
         status === "none"
           ? `Removed ${game.title} from the library.`

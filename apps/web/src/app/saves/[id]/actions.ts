@@ -27,6 +27,7 @@ import {
   saveFieldsFromForm,
   toFormState,
 } from "@/lib/actions";
+import { earnBadges } from "@/lib/badges";
 import { tellDiscordAfter } from "@/lib/discord";
 import { t } from "@/lib/i18n";
 import { pushNewsAfter } from "@/lib/push";
@@ -48,6 +49,7 @@ export async function updateSaveAction(
     if (fields.playedWith?.length) pushNewsAfter();
   });
   if (!state?.ok) return state;
+  await earnBadges(viewer.id);
   redirect(`/saves/${saveId}`);
 }
 
@@ -92,6 +94,7 @@ export async function addSessionAction(
       note: formString(data, "note") ?? "",
     }),
   );
+  if (state?.ok) await earnBadges(viewer.id);
   revalidatePath(`/saves/${saveId}`);
   return state;
 }

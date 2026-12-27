@@ -19,6 +19,7 @@ import {
 import { getDb } from "@memcard/db";
 import { revalidatePath } from "next/cache";
 import { coreErrorMessage } from "@/lib/actions";
+import { earnBadges } from "@/lib/badges";
 import { t } from "@/lib/i18n";
 import { requireViewer } from "@/lib/session";
 import { clearAllCopies } from "@/lib/visitor-copies";
@@ -126,6 +127,7 @@ export async function importAction(rows: ConfirmedImportRow[]) {
     const result = await importRows(getDb(), viewer.id, rows);
     // Its reviews can be on hundreds of games' pages.
     clearAllCopies();
+    await earnBadges(viewer.id);
     revalidatePath(`/u/${viewer.handle}`, "layout");
     return { ok: true as const, result };
   } catch (error) {
