@@ -62,6 +62,7 @@ export * from "./sales.ts";
 export * from "./saves.ts";
 export * from "./series.ts";
 export * from "./session-list.ts";
+export * from "./showcase.ts";
 export * from "./similar.ts";
 export * from "./sitemap.ts";
 export * from "./standing.ts";

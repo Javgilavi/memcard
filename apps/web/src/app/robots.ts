@@ -53,6 +53,7 @@ const NOT_FOR_CRAWLING = [
   // about seven times a page to draw, and search results don't show them.
   "/*opengraph-image",
   "/u/*/story",
+  "/u/*/card",
   "/saves/*/story",
 ];
 

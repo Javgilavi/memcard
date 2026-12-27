@@ -117,6 +117,8 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/**/opengraph-image": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
     "/**/story": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
+    "/**/card.png": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
+    "/**/card-dark.png": ["./assets/fonts/*.ttf", "./public/covers/*.webp"],
   },
   async redirects() {
     const site = process.env.BETTER_AUTH_URL;

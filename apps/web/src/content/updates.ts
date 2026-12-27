@@ -34,6 +34,16 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-27-showcase",
+    date: "2026-12-27",
+    title: "Your memcard on other sites",
+    lines: [
+      "A picture with your last games, how you rated them and how many you've played, for your GitHub profile, a forum or your own page.",
+      "Copy a line from your settings and paste it there. It follows your diary by itself.",
+    ],
+    links: [{ label: "Get yours", href: "/settings#elsewhere" }],
+  },
+  {
     id: "2026-12-27-still-playing",
     date: "2026-12-27",
     title: "Still playing that one?",

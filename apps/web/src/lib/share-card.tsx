@@ -4,7 +4,7 @@ import { join, normalize, sep } from "node:path";
 import { genreStyle } from "@memcard/core/genres";
 import type { ReactElement, ReactNode } from "react";
 import { CARD_PATH, WORDMARK_PATH, WORDMARK_VIEWBOX } from "@/components/layout/logo";
-import { INK, LINE, MUTED, PAPER, SIGNAL, SURFACE } from "./card-colors";
+import { type CardColors, INK, LIGHT, LINE, MUTED, PAPER, SIGNAL, SURFACE } from "./card-colors";
 import { t } from "./i18n";
 import { truncate } from "./text";
 
@@ -138,7 +138,15 @@ export function FramedCover({
 }
 
 /** Five rating blocks, filled to `rating` half-blocks (1–10); empty when null. */
-export function Blocks({ rating, size = 34 }: { rating: number | null; size?: number }) {
+export function Blocks({
+  rating,
+  size = 34,
+  colors = LIGHT,
+}: {
+  rating: number | null;
+  size?: number;
+  colors?: Pick<CardColors, "signal" | "surface">;
+}) {
   const halves = rating ?? 0;
   return (
     <div style={{ display: "flex", gap: Math.round(size / 4) }}>
@@ -151,12 +159,12 @@ export function Blocks({ rating, size = 34 }: { rating: number | null; size?: nu
               display: "flex",
               width: size,
               height: size,
-              border: `${Math.max(2, Math.round(size / 9))}px solid ${SIGNAL}`,
-              background: fill === 2 ? SIGNAL : SURFACE,
+              border: `${Math.max(2, Math.round(size / 9))}px solid ${colors.signal}`,
+              background: fill === 2 ? colors.signal : colors.surface,
             }}
           >
             {fill === 1 ? (
-              <div style={{ width: "50%", height: "100%", background: SIGNAL }} />
+              <div style={{ width: "50%", height: "100%", background: colors.signal }} />
             ) : null}
           </div>
         );
@@ -165,30 +173,38 @@ export function Blocks({ rating, size = 34 }: { rating: number | null; size?: nu
   );
 }
 
-function Mark({ height }: { height: number }) {
+function Mark({ height, color }: { height: number; color: string }) {
   return (
     <svg viewBox="0 0 96 102" width={(height * 96) / 102} height={height} aria-hidden="true">
-      <path d={CARD_PATH} fill={SIGNAL} />
+      <path d={CARD_PATH} fill={color} />
       <rect x="18" y="66" width="60" height="14" rx="3" fill={PAPER} />
     </svg>
   );
 }
 
 /** The brand and a line next to it, along the bottom of every card. */
-function Brand({ line = t("brand.tagline"), scale = 1 }: { line?: string; scale?: number }) {
+export function Brand({
+  line = t("brand.tagline"),
+  scale = 1,
+  colors = LIGHT,
+}: {
+  line?: string;
+  scale?: number;
+  colors?: Pick<CardColors, "signal" | "ink" | "muted">;
+}) {
   const height = 26 * scale;
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 14 * scale }}>
-      <Mark height={40 * scale} />
+      <Mark height={40 * scale} color={colors.signal} />
       <svg
         viewBox={WORDMARK_VIEWBOX}
         width={(height * 4081) / 733}
         height={height}
         aria-hidden="true"
       >
-        <path d={WORDMARK_PATH} fill={INK} />
+        <path d={WORDMARK_PATH} fill={colors.ink} />
       </svg>
-      <div style={{ fontSize: 24 * scale, color: MUTED, marginLeft: 6 * scale }}>{line}</div>
+      <div style={{ fontSize: 24 * scale, color: colors.muted, marginLeft: 6 * scale }}>{line}</div>
     </div>
   );
 }

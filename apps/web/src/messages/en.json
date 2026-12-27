@@ -2107,6 +2107,26 @@
     "manyOne": "1 notification is waiting for you.",
     "inboxHint": "Hear about these on your phone or computer, even with memcard closed."
   },
+  "showcase": {
+    "title": "On other sites",
+    "lead": "A picture of what you're playing, for your GitHub profile, a forum or your own page. It follows your diary by itself and leads to your profile here.",
+    "alt": "Your picture for other sites: your name, how much you've played and your last games",
+    "games": "{count} games played",
+    "gamesOne": "1 game played",
+    "finished": "{count} finished in {year}",
+    "fresh": "A brand new diary",
+    "where": "What to paste",
+    "github": "GitHub",
+    "githubHint": "In your profile's README. It's light or dark, like the reader's theme.",
+    "html": "Your page",
+    "htmlHint": "In any page where you can write HTML.",
+    "bbcode": "A forum",
+    "bbcodeHint": "In a signature, or in a post.",
+    "code": "Code for {where}",
+    "copy": "Copy",
+    "copied": "Copied",
+    "when": "It's drawn again twice a day, so your last game may take a while to show."
+  },
   "stillPlaying": {
     "title": "Still playing {title}?",
     "last": "You last played it on {date}.",
