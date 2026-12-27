@@ -105,7 +105,7 @@ describe("games to start from", () => {
     await known("Puzzle", ["puzzle"], { popularity: 95 });
     await known("Hardly known", ["racing"], { popularity: 5 });
     await known("Next year", ["platform"], { popularity: 100, firstReleasedOn: "2199-01-01" });
-    await known("No cover", ["platform"], { popularity: 100, coverUrl: null });
+    await known("No cover", ["platform"], { popularity: 35, coverUrl: null });
 
     // The best known first, but not three of a kind in a row while there are others.
     expect(titles(await listStarters(db, ana.id, { limit: 4 }))).toEqual([

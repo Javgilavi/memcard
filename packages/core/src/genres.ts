@@ -44,6 +44,25 @@ export const GENRE_STYLES: Record<string, GenreStyle> = {
 /** For games with no known genre. */
 const UNKNOWN: GenreStyle = { short: "", frame: INK, onFrame: PAPER };
 
+/** The strategy games share a scene; the rest have their own. */
+const SCENE_OF: Record<string, string> = {
+  "real-time-strategy-rts": "strategy",
+  "turn-based-strategy-tbs": "strategy",
+};
+
+/**
+ * What stands on the label of a game without a cover: a pixel scene of its genre, drawn at three
+ * hours of the day (`apps/web/scripts/labels/scenes.mjs`). The title decides the hour, so that a
+ * game always looks the same and its neighbours don't.
+ */
+export function sceneFor(game: { title: string; primaryGenre?: string | null }) {
+  const known = game.primaryGenre && Object.hasOwn(GENRE_STYLES, game.primaryGenre);
+  const genre = (known && game.primaryGenre) || "other";
+  let hash = 0;
+  for (const letter of game.title) hash = (hash * 31 + (letter.codePointAt(0) ?? 0)) >>> 0;
+  return `/covers/scenes/${SCENE_OF[genre] ?? genre}-${hash % 3}.webp`;
+}
+
 export function genreStyle(slug: string | null | undefined): GenreStyle {
   return (slug && GENRE_STYLES[slug]) || UNKNOWN;
 }

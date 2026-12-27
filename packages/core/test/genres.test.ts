@@ -1,5 +1,7 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { GENRE_STYLES } from "../src/genres.ts";
+import { GENRE_STYLES, sceneFor } from "../src/genres.ts";
 
 /** WCAG 2 relative luminance and contrast ratio. */
 function luminance(hex: string) {
@@ -13,6 +15,40 @@ function contrast(a: string, b: string) {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
   return (hi + 0.05) / (lo + 0.05);
 }
+
+describe("scenes for games without a cover", () => {
+  const publicDir = fileURLToPath(new URL("../../../apps/web/public", import.meta.url));
+  const titles = [
+    "Tetris",
+    "Clash Royale",
+    "Pong",
+    "Snake",
+    "Lemmings",
+    "Zork",
+    "Q*bert",
+    "Berzerk",
+    "Elite",
+    "Pitfall!",
+    "Doom",
+  ];
+
+  it.each([...Object.keys(GENRE_STYLES), "educational", null])(
+    "has them for %s",
+    (primaryGenre) => {
+      const scenes = new Set(titles.map((title) => sceneFor({ title, primaryGenre })));
+      // One for each hour of the day, and all of them drawn.
+      expect(scenes.size).toBe(3);
+      for (const scene of scenes) expect(existsSync(publicDir + scene), scene).toBe(true);
+    },
+  );
+
+  it("gives a game the same one every time, also when its genre isn't one of ours", () => {
+    const game = { title: "Tetris", primaryGenre: "puzzle" };
+    expect(sceneFor(game)).toBe(sceneFor({ ...game }));
+    expect(sceneFor({ title: "Tetris" })).toMatch(/^\/covers\/scenes\/other-\d\.webp$/);
+    expect(sceneFor({ title: "Tetris", primaryGenre: "constructor" })).toMatch(/other-\d/);
+  });
+});
 
 describe("genre card colours", () => {
   it.each(Object.entries(GENRE_STYLES))("%s text meets WCAG AA on its frame", (_slug, style) => {

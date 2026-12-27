@@ -121,7 +121,7 @@ describe("browseGames", () => {
     ]);
   });
 
-  it("leaves games without cover art out of every catalogue listing, but not out of search", async () => {
+  it("leaves little-known games without cover art out of every list, but not out of search", async () => {
     const rpg = async (gameId: string) => tag(gameId, "rpg", "switch");
     const art = await insertGame(db, {
       title: "Quest With Art",
@@ -131,7 +131,7 @@ describe("browseGames", () => {
     const bare = await insertGame(db, {
       title: "Quest Without Art",
       coverUrl: null,
-      popularity: 99,
+      popularity: 35,
       firstReleasedOn: "2021-01-01",
     });
     await rpg(art.id);
@@ -164,6 +164,28 @@ describe("browseGames", () => {
     );
     // And the game page itself still opens.
     expect((await getGameBySlug(db, bare.slug))?.title).toBe("Quest Without Art");
+  });
+
+  it("lists famous games without cover art, and lets people filter by the consoles they were on", async () => {
+    const famous = await insertGame(db, {
+      title: "Blocks",
+      coverUrl: null,
+      popularity: 36,
+      firstReleasedOn: "1989-06-14",
+    });
+    const bare = await insertGame(db, { title: "Blocks Clone", coverUrl: null, popularity: 35 });
+    const art = await insertGame(db, { title: "Blocks Remade", popularity: 20 });
+    await tag(famous.id, "puzzle", "gb");
+    await tag(bare.id, "puzzle", "gb");
+
+    const titles = (list: { title: string }[]) => list.map((g) => g.title);
+    expect(titles((await browseGames(db, {})).games)).toEqual(["Blocks", "Blocks Remade"]);
+    expect(titles((await browseGames(db, { platform: "gb" })).games)).toEqual(["Blocks"]);
+    expect(titles(await listNewReleases(db))).toEqual(["Blocks"]);
+    const filters = await listBrowseFilters(db);
+    expect(filters.platforms.find((p) => p.slug === "gb")?.count).toBe(1);
+    // Search leaves none out, and puts it with those that have art.
+    expect(titles(await searchGames(db, "block"))).toEqual(["Blocks", art.title, "Blocks Clone"]);
   });
 
   it("rejects unknown sorts", async () => {

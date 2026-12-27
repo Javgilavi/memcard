@@ -24,7 +24,13 @@ import {
   sql,
 } from "drizzle-orm";
 import { listed, listPopularGames } from "./browse.ts";
-import { type GameSummary, hasCover, isGoty, primaryGenreSlug, summaryColumns } from "./games.ts";
+import {
+  type GameSummary,
+  isGoty,
+  presentable,
+  primaryGenreSlug,
+  summaryColumns,
+} from "./games.ts";
 import { listCardColumns, withFirstGames } from "./lists.ts";
 import { notBlocked, reviewShown, type SafetyOptions, shelfShown } from "./safety.ts";
 
@@ -61,7 +67,7 @@ const syncedSave = sql`(${saves.rating} is null and ${saves.startedOn} is null
  * Games the most people logged in the last seven days. Counts people, not
  * saves, so one player logging replays doesn't push a game up. Imported saves
  * (played long ago, elsewhere) and Steam's baseline saves are left out. Only
- * games Browse would show (listed kinds with a cover).
+ * games Browse would show.
  *
  * A quiet week (fewer than QUIET_WEEK_GAMES games, or one player) is topped up
  * with all-time popularity and isn't called "this week"; a busy one shows only
@@ -78,7 +84,7 @@ export async function popularThisWeek(
     isNull(saves.importedAt),
     not(syncedSave),
     listed,
-    hasCover,
+    presentable,
   );
   const [week, [activity]] = await Promise.all([
     db

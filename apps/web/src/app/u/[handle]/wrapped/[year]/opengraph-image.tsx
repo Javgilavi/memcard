@@ -1,5 +1,6 @@
 import { getYearSummary, isWrappedYear } from "@memcard/core";
 import { getDb } from "@memcard/db";
+import { artFirst } from "@/lib/cover-image";
 import { t } from "@/lib/i18n";
 import {
   CARD_SIZE,
@@ -30,9 +31,8 @@ export default async function Image({
   const profile = /^\d{4}$/.test(raw) && isWrappedYear(year) ? await loadProfile(handle) : null;
   if (!profile) return cardNotFound();
   const wrapped = await getYearSummary(getDb(), profile.id, year);
-  // Only games with art: a blank frame on a shared card looks broken.
-  const withArt = wrapped.covers.filter((game) => game.coverUrl).slice(0, 4);
-  const art = await Promise.all(withArt.map((game) => coverForCard(game.coverUrl, 120)));
+  const withArt = artFirst(wrapped.covers).slice(0, 4);
+  const art = await Promise.all(withArt.map((game) => coverForCard(game, 120)));
   const shown = withArt.flatMap((game, i) => (art[i] ? [{ game, src: art[i] }] : []));
   return renderPlayerCard((text) => (
     <CardLayout>

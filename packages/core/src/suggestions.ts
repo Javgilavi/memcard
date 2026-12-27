@@ -22,7 +22,7 @@ import {
   type GameSummary,
   getGamesByIds,
   getGamesInOrder,
-  hasCover,
+  presentable,
   summaryColumns,
 } from "./games.ts";
 import { assertWithinLimit } from "./limits.ts";
@@ -402,7 +402,7 @@ export async function gamesFriendsLove(
     .innerJoin(users, eq(users.id, follows.followedId))
     .innerJoin(saves, loved)
     .innerJoin(games, eq(games.id, saves.gameId))
-    .where(and(theirs, listed, hasCover, isNewTo(userId, { safety })))
+    .where(and(theirs, listed, presentable, isNewTo(userId, { safety })))
     .groupBy(games.id)
     .orderBy(
       desc(sql`count(distinct ${users.id})`),

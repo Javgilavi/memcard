@@ -12,7 +12,7 @@ import {
 } from "@memcard/db/schema";
 import { and, asc, count, desc, eq, gt, gte, inArray, max, ne, or, sql } from "drizzle-orm";
 import { listed } from "./browse.ts";
-import { hasCover } from "./games.ts";
+import { presentable } from "./games.ts";
 import { reviewShown, type SafetyOptions, shelfShown } from "./safety.ts";
 
 /**
@@ -29,12 +29,12 @@ export const SITEMAP_KNOWN_GAMES = 5_000;
 /** A sitemap file may hold this many addresses. */
 const SITEMAP_MAX = 50_000;
 
-/** The games in the sitemap, best known first. All have cover art, like the ones Browse shows. */
+/** The games in the sitemap, best known first: only ones that Browse shows. */
 export async function listSitemapGames(db: DbOrTx, known = SITEMAP_KNOWN_GAMES) {
   const best = db
     .select({ id: games.id })
     .from(games)
-    .where(hasCover)
+    .where(presentable)
     .orderBy(desc(games.popularity), asc(games.id))
     .limit(known);
   const logged = db
@@ -44,7 +44,7 @@ export async function listSitemapGames(db: DbOrTx, known = SITEMAP_KNOWN_GAMES) 
   return db
     .select({ slug: games.slug, updatedAt: games.updatedAt })
     .from(games)
-    .where(and(hasCover, or(inArray(games.id, best), inArray(games.id, logged))))
+    .where(and(presentable, or(inArray(games.id, best), inArray(games.id, logged))))
     .orderBy(desc(games.popularity), asc(games.id))
     .limit(SITEMAP_MAX);
 }
@@ -54,7 +54,7 @@ export async function listSitemapGamesLike(db: DbOrTx, limit = 1_000) {
   return db
     .select({ slug: games.slug })
     .from(games)
-    .where(and(listed, hasCover))
+    .where(and(listed, presentable))
     .orderBy(desc(games.popularity), asc(games.id))
     .limit(limit);
 }

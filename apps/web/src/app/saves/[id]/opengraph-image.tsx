@@ -29,7 +29,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
     ? await getSave(getDb(), id, { safety: socialAvailable() })
     : null;
   if (!save) return cardNotFound();
-  const cover = await coverForCard(save.game.coverUrl, 330);
+  const cover = await coverForCard(save.game, 330);
   return renderPlayerCard((text) => {
     const name = truncate(text(save.author.name) || `@${save.author.handle}`, 40);
     return (

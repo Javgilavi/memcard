@@ -16,7 +16,7 @@ const BOAT = [
   ".rrrrrrrrrrrrrr.",
   "..rrrrrrrrrrrr..",
 ];
-const CAR = [
+export const CAR = [
   "......kkkkkkk......",
   "....kkggggkggkk....",
   "...kkgggggkgggkk...",

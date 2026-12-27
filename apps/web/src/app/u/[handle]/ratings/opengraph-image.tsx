@@ -29,7 +29,7 @@ export default async function Image({ params }: { params: Promise<{ handle: stri
   const tiers = (await listRatingTiers(getDb(), profile.id, { each: EACH })).slice(0, TIERS);
   if (tiers.length === 0) return cardNotFound();
   const covers = await Promise.all(
-    tiers.map((tier) => Promise.all(tier.games.map((game) => coverForCard(game.coverUrl, 104)))),
+    tiers.map((tier) => Promise.all(tier.games.map((game) => coverForCard(game, 104)))),
   );
   return renderPlayerCard((text) => (
     <CardLayout>

@@ -64,12 +64,16 @@ export const isGoty = sql<boolean>`exists(
   where gt.game_id = ${outerGameId} and ${gotyTagCondition})`;
 
 /**
- * Catalogue listings (browse, search, home rows, suggestions) only show games
- * with cover art. Most of the catalogue comes from Wikidata, and art comes
- * from Steam, so games that aren't on Steam have none. A user's own lists
- * (diary, queue, profile) still show every game they logged.
+ * What catalogue listings (browse, home rows, suggestions, the calendar) show: games with cover
+ * art, and the famous ones without. Most of the catalogue comes from Wikidata and art comes from
+ * Steam, so what never was on Steam has none: Tetris, the Game Boy, nearly every phone game. Those
+ * with articles in about 15 languages (36 points, `popularityOf` in the Wikidata provider) are worth
+ * a place with a scene of their genre (`sceneFor`); the other hundred thousand would bury the rest.
+ * A user's own lists (diary, queue, profile) and search leave nothing out.
+ *
+ * Written out, not as a parameter: the index `games_released_idx` is on these games only.
  */
-export const hasCover = isNotNull(games.coverUrl);
+export const presentable = sql`(${games.coverUrl} is not null or ${games.popularity} >= 36)`;
 
 /** Its date only says the year: `onlyYear` in release-dates.ts, for queries. */
 export const hasOnlyYear = sql`to_char(${games.firstReleasedOn}, 'MM-DD') in ('01-01', '12-31')`;
@@ -129,7 +133,7 @@ export const escapeLike = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${
  *
  * Order: the exact title; then games containing every word, ahead of those
  * that only look similar (those by how close they are); main games before
- * DLC and editions; games with art; titles that start with the query; then
+ * DLC and editions; games that lists show; titles that start with the query; then
  * popularity.
  */
 export async function searchGames(db: DbOrTx, query: string, limit = 10): Promise<GameSummary[]> {
@@ -161,7 +165,7 @@ export async function searchGames(db: DbOrTx, query: string, limit = 10): Promis
   );
   const tail = [
     desc(sql`${games.kind} = 'main'`),
-    desc(hasCover),
+    desc(presentable),
     desc(sql`${searchText} like ${`${escapeLike(text)}%`}`),
     desc(games.popularity),
     asc(games.title),
@@ -227,7 +231,7 @@ export async function getGameBySlug(db: DbOrTx, slug: string) {
       .from(games)
       .where(
         and(
-          hasCover,
+          presentable,
           or(
             row.parentGameId ? eq(games.id, row.parentGameId) : sql`false`,
             eq(games.parentGameId, row.parentGameId ?? row.id),

@@ -81,7 +81,9 @@ flowchart LR
 ## Limits to know
 
 - Wikidata has no cover art and no descriptions. Games not on Steam (console exclusives, very old
-  games) stay as title cards until IGDB is connected.
+  games, phone games) show a scene of their genre until IGDB is connected. Only the famous ones, with
+  articles in about 15 Wikipedias, are in Browse and the other lists (`presentable` in `core/games.ts`).
+  Search and people's own lists show every game.
 - A game without a summary shows the start of its English Wikipedia article, found through its
   Wikidata id (`fetchWikipediaIntro`). The page asks for it when someone opens it, keeps the answer
   for 30 days and works without it. It's credited on the page and never saved as the game's

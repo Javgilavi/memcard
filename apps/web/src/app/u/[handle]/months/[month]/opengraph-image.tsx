@@ -1,5 +1,6 @@
 import { getMonthInReview, isPlayMonth } from "@memcard/core";
 import { getDb } from "@memcard/db";
+import { artFirst } from "@/lib/cover-image";
 import { formatMonth } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { monthName } from "@/lib/months";
@@ -32,11 +33,8 @@ export default async function Image({
   const profile = isPlayMonth(month) ? await loadProfile(handle) : null;
   if (!profile) return cardNotFound();
   const review = await getMonthInReview(getDb(), profile.id, month);
-  // Only games with art: a blank frame on a shared card looks broken.
-  const withArt = yearGames(review)
-    .filter((game) => game.coverUrl)
-    .slice(0, 5);
-  const art = await Promise.all(withArt.map((game) => coverForCard(game.coverUrl, 150)));
+  const withArt = artFirst(yearGames(review)).slice(0, 5);
+  const art = await Promise.all(withArt.map((game) => coverForCard(game, 150)));
   const shown = withArt.flatMap((game, i) => (art[i] ? [{ game, src: art[i] }] : []));
   return renderPlayerCard((text) => (
     <CardLayout>

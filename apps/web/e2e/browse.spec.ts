@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { oldConsoleGame } from "./database";
 import { audit, gameCardLinks } from "./helpers";
 
 test("browse loads more games as you scroll and filters by genre", async ({ page }) => {
@@ -106,4 +107,29 @@ test("a game we have no official art of has a label we drew, and says so", async
   await page.goto("/games/hades");
   await expect(page.getByRole("heading", { level: 1, name: "Hades" })).toBeVisible();
   await expect(page.getByText("A label we drew ourselves")).toHaveCount(0);
+});
+
+test("a famous game without a cover is in the lists, with a scene of its genre", async ({
+  page,
+}) => {
+  const game = await oldConsoleGame("Mode 7 Grand Prix");
+  try {
+    await page.goto(`/games?platform=${game.platform}`);
+    await expect(gameCardLinks(page)).toHaveCount(1);
+    const scene = page.getByRole("img", { name: "Mode 7 Grand Prix" }).locator("img");
+    await expect(scene).toHaveAttribute("src", /^\/covers\/scenes\/racing-\d\.webp$/);
+    await expect
+      .poll(() => scene.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+    await audit(page);
+
+    await gameCardLinks(page).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Mode 7 Grand Prix" })).toBeVisible();
+    await audit(page);
+    // What people get when the link is shared.
+    const picture = await page.request.get(`/games/${game.slug}/opengraph-image`);
+    expect(picture.headers()["content-type"]).toBe("image/png");
+  } finally {
+    await game.gone();
+  }
 });

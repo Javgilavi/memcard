@@ -32,7 +32,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const crowded = game.title.length > 30 && review.length > 120;
   const width = crowded ? 390 : review ? 480 : 640;
   // A blank frame on a shared picture looks broken: no art, no frame.
-  const cover = await coverForCard(game.coverUrl, width);
+  const cover = await coverForCard(game, width);
   const minutes = save.sessions.reduce((sum, session) => sum + (session.minutes ?? 0), 0);
   const facts = [
     save.finishedOn ? t("story.finished", { date: formatDate(save.finishedOn, "short") }) : null,

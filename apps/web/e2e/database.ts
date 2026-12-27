@@ -312,6 +312,39 @@ export async function announceGame(title: string, firstReleasedOn: string, inSer
   };
 }
 
+/**
+ * Adds a famous racing game of 1992 without a cover, on a console nothing else is on, which Browse
+ * filters by with its slug. `gone` removes both.
+ */
+export async function oldConsoleGame(title: string) {
+  const [id, platformId] = [randomUUID(), randomUUID()];
+  const [slug, platform] = [`e2e-${id}`, `e2e-${platformId}`];
+  await withLocalDb(async (db) => {
+    const [genre] = await db.select().from(genres).where(eq(genres.slug, "racing"));
+    if (!genre) throw new Error("The catalogue has no racing games");
+    await db.insert(platforms).values({ id: platformId, slug: platform, name: "E2E console" });
+    await db.insert(games).values({
+      id,
+      slug,
+      title,
+      firstReleasedOn: "1992-08-27",
+      primaryGenreId: genre.id,
+      popularity: 40,
+    });
+    await db.insert(gameGenres).values({ gameId: id, genreId: genre.id });
+    await db.insert(gamePlatforms).values({ gameId: id, platformId });
+  });
+  return {
+    slug,
+    platform,
+    gone: () =>
+      withLocalDb(async (db) => {
+        await db.delete(games).where(eq(games.id, id));
+        await db.delete(platforms).where(eq(platforms.id, platformId));
+      }),
+  };
+}
+
 /** Makes a player follow some new people: more than fit side by side on a phone's screen. */
 export async function followPeople(handle: string, count = 6) {
   await withLocalDb(async (db) => {

@@ -31,7 +31,7 @@ export default async function Image({
   if (!found?.goal) return cardNotFound();
   const { profile, year, goal } = found;
   const games = await listFinishedInYear(getDb(), profile.id, year, SLOTS);
-  const covers = await Promise.all(games.map((game) => coverForCard(game.coverUrl, 108)));
+  const covers = await Promise.all(games.map((game) => coverForCard(game, 108)));
   // Free slots after them, as many as are left and fit.
   const free = Math.min(SLOTS - games.length, Math.max(0, goal.target - goal.finished));
   return renderPlayerCard(

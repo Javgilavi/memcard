@@ -28,7 +28,7 @@ export default async function Image({ params }: { params: Promise<{ handles: str
     people.map(({ id }) => id),
     { limit: 4 },
   );
-  const covers = await Promise.all(all.map(({ game }) => coverForCard(game.coverUrl, 180)));
+  const covers = await Promise.all(all.map(({ game }) => coverForCard(game, 180)));
   return renderPlayerCard((text) => (
     <CardLayout>
       <Title size={60}>

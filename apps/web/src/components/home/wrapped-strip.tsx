@@ -1,6 +1,7 @@
 import type { YearSummary } from "@memcard/core";
 import { MiniCard } from "@/components/game/game-card";
 import Link from "@/components/ui/link";
+import { artFirst } from "@/lib/cover-image";
 import { t } from "@/lib/i18n";
 import { wrappedPath, yearNumbers } from "@/lib/wrapped";
 import { buttonClass } from "../ui/primitives";
@@ -9,7 +10,7 @@ import { Strip, StripText } from "./strip";
 /** Around New Year, a player's year in games: how much there was of it, and the page that tells it. */
 export function WrappedStrip({ wrapped, handle }: { wrapped: YearSummary; handle: string }) {
   const { year } = wrapped;
-  const covers = wrapped.covers.filter((game) => game.coverUrl).slice(0, 3);
+  const covers = artFirst(wrapped.covers).slice(0, 3);
   return (
     <Strip
       label={t("wrapped.homeTitle", { year })}

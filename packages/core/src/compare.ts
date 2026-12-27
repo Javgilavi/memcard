@@ -2,7 +2,7 @@ import type { DbOrTx } from "@memcard/db";
 import { follows, games, libraryEntries, saves, users } from "@memcard/db/schema";
 import { and, desc, eq, type SQL, sql } from "drizzle-orm";
 import { listed } from "./browse.ts";
-import { type GameSummary, getGamesByIds, hasCover, summaryColumns } from "./games.ts";
+import { type GameSummary, getGamesByIds, presentable, summaryColumns } from "./games.ts";
 import type { PersonBrief } from "./people.ts";
 import { notBlocked, type SafetyOptions } from "./safety.ts";
 import { isNewTo, LOVED } from "./suggestions.ts";
@@ -162,7 +162,7 @@ export async function listLovedBy(
       and(
         sql`loved.rating >= ${LOVED}`,
         listed,
-        hasCover,
+        presentable,
         newTo ? isNewTo(newTo, { safety }) : undefined,
       ),
     )

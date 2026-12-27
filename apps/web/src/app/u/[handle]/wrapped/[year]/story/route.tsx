@@ -1,5 +1,6 @@
 import { formatBlocks, getYearInReview, isWrappedYear } from "@memcard/core";
 import { getDb } from "@memcard/db";
+import { artFirst } from "@/lib/cover-image";
 import { t } from "@/lib/i18n";
 import {
   Blocks,
@@ -35,16 +36,15 @@ export async function GET(
   const wrapped = await getYearInReview(getDb(), profile.id, year);
   if (wrapped.saves === 0) return cardNotFound();
 
-  // Only games with art: a blank frame on a shared picture looks broken.
-  const games = yearGames(wrapped).filter((game) => game.coverUrl);
+  const games = artFirst(yearGames(wrapped));
   const best = games.find((game) => game.id === wrapped.favourite?.id) ?? games[0];
   const others = games.filter((game) => game.id !== best?.id);
   // Whole rows, and a bigger cover for the best game when there are few others.
   const shown = others.slice(0, others.length >= 10 ? 10 : 5);
   const bestWidth = shown.length > 5 ? 270 : shown.length > 0 ? 360 : 480;
   const [bestArt, ...art] = await Promise.all([
-    coverForCard(best?.coverUrl ?? null, bestWidth),
-    ...shown.map((game) => coverForCard(game.coverUrl, COVER)),
+    coverForCard(best, bestWidth),
+    ...shown.map((game) => coverForCard(game, COVER)),
   ]);
 
   const rating = best?.id === wrapped.favourite?.id ? wrapped.favourite?.rating : undefined;

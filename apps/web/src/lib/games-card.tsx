@@ -1,5 +1,6 @@
 import "server-only";
 import type { GameSummary } from "@memcard/core";
+import { artFirst } from "./cover-image";
 import {
   CardLayout,
   coverForCard,
@@ -26,9 +27,8 @@ export async function renderGamesCard({
   line: string;
   games: GameSummary[];
 }) {
-  // Only games with art: a blank frame on a shared card looks broken.
-  const chosen = games.filter((game) => game.coverUrl).slice(0, COVERS);
-  const art = await Promise.all(chosen.map((game) => coverForCard(game.coverUrl, 180)));
+  const chosen = artFirst(games).slice(0, COVERS);
+  const art = await Promise.all(chosen.map((game) => coverForCard(game, 180)));
   const shown = chosen.flatMap((game, i) => (art[i] ? [{ game, src: art[i] }] : []));
   return renderCard((text) => (
     <CardLayout>

@@ -34,6 +34,19 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-27-scenes",
+    date: "2026-12-27",
+    title: "Browse the Game Boy, the Nintendo 64 and other old consoles",
+    lines: [
+      "Famous games without a cover were missing from every list: Tetris, the classics of old consoles, most phone games. Now they're there, and you can browse them by console.",
+      "Games without a cover show a pixel scene of their genre: a castle for role-playing games, a road for racing, a stadium for sports. By day, at sunset or at night.",
+    ],
+    links: [
+      { label: "Game Boy", href: "/games?platform=gb" },
+      { label: "Nintendo 64", href: "/games?platform=n64" },
+    ],
+  },
+  {
     id: "2026-12-27-labels",
     date: "2026-12-27",
     title: "GTA VI, Mario Kart, Pokémon and many more get a label",

@@ -16,11 +16,11 @@ import {
   type GameSummary,
   GOTY_TAG,
   gotyTagCondition,
-  hasCover,
   hasOnlyYear,
   isGotySlug,
   isOut,
   outerGameId,
+  presentable,
   summaryColumns,
 } from "./games.ts";
 import { parse } from "./validation.ts";
@@ -68,7 +68,7 @@ export const browseOrder = (sort: BrowseSort): SQL[] =>
  */
 export async function browseGames(db: DbOrTx, input: BrowseInput = {}) {
   const { platform, genre, tag, sort, offset, limit } = parse(browseInputSchema, input);
-  const filters = [listed, hasCover];
+  const filters = [listed, presentable];
   if (platform) {
     filters.push(
       sql`exists (select 1 from ${gamePlatforms} gp join ${platforms} p on p.id = gp.platform_id
@@ -121,21 +121,21 @@ export async function listBrowseFilters(db: DbOrTx) {
       .select({ slug: platforms.slug, name: platforms.name, count: count() })
       .from(platforms)
       .innerJoin(gamePlatforms, eq(gamePlatforms.platformId, platforms.id))
-      .innerJoin(games, and(eq(games.id, gamePlatforms.gameId), listed, hasCover))
+      .innerJoin(games, and(eq(games.id, gamePlatforms.gameId), listed, presentable))
       .groupBy(platforms.id)
       .orderBy(desc(count()), asc(platforms.name)),
     db
       .select({ slug: genres.slug, name: genres.name, count: count() })
       .from(genres)
       .innerJoin(gameGenres, eq(gameGenres.genreId, genres.id))
-      .innerJoin(games, and(eq(games.id, gameGenres.gameId), listed, hasCover))
+      .innerJoin(games, and(eq(games.id, gameGenres.gameId), listed, presentable))
       .groupBy(genres.id)
       .orderBy(desc(count()), asc(genres.name)),
     db
       .select({ slug: tags.slug, name: tags.name, category: tags.category, count: count() })
       .from(tags)
       .innerJoin(gameTags, eq(gameTags.tagId, tags.id))
-      .innerJoin(games, and(eq(games.id, gameTags.gameId), listed, hasCover))
+      .innerJoin(games, and(eq(games.id, gameTags.gameId), listed, presentable))
       .groupBy(tags.id)
       .orderBy(asc(tags.category), asc(tags.name)),
   ]);
@@ -157,7 +157,7 @@ export async function listNewReleases(db: DbOrTx, limit = 12): Promise<GameSumma
   return db
     .select(summaryColumns)
     .from(games)
-    .where(and(listed, hasCover, isOut))
+    .where(and(listed, presentable, isOut))
     .orderBy(...browseOrder("newest"))
     .limit(limit);
 }
@@ -169,7 +169,12 @@ export async function listTopRated(db: DbOrTx, limit = 12, minRatings = 2): Prom
     .from(games)
     .innerJoin(gameStats, eq(gameStats.gameId, games.id))
     .where(
-      and(listed, hasCover, isNotNull(gameStats.ratingAvg), gte(gameStats.ratingCount, minRatings)),
+      and(
+        listed,
+        presentable,
+        isNotNull(gameStats.ratingAvg),
+        gte(gameStats.ratingCount, minRatings),
+      ),
     )
     .orderBy(desc(gameStats.ratingAvg), desc(gameStats.ratingCount))
     .limit(limit);

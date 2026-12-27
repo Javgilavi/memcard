@@ -24,7 +24,7 @@ export default async function Image({ params }: { params: Promise<{ handle: stri
   const slots = [1, 2, 3, 4].map((position) => profile.slots.find((s) => s.position === position));
   const [counts, covers] = await Promise.all([
     loadCounts(profile.id),
-    Promise.all(slots.map((slot) => coverForCard(slot?.coverUrl ?? null, 150))),
+    Promise.all(slots.map((slot) => coverForCard(slot, 150))),
   ]);
   return renderPlayerCard((text) => (
     <CardLayout>

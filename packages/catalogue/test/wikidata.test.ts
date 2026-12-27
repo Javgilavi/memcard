@@ -228,6 +228,8 @@ describe("Wikidata provider", () => {
     expect(popularityFromSitelinks(0)).toBe(0);
     expect(popularityFromSitelinks(1)).toBeLessThan(popularityFromSitelinks(10));
     expect(popularityFromSitelinks(500)).toBe(60);
+    // From here on, games are listed without a cover too (`presentable` in core/games.ts).
+    expect(popularityFromSitelinks(15)).toBe(36);
   });
 });
 
