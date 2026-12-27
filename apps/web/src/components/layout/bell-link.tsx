@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "@/components/ui/link";
 import { t } from "@/lib/i18n";
+import { takeNewBadges } from "@/lib/new-badges";
+import { useToast } from "../ui/toast";
 
 /** Fired by the inbox once it has marked notifications read, so the bell clears without a reload. */
 export const INBOX_READ_EVENT = "memcard:inbox-read";
@@ -19,10 +21,17 @@ export function BellLink({
   countedAt: number;
 }) {
   const [left, setLeft] = useState(unread);
+  const toast = useToast();
   const count = left + waiting;
   const badge = count > 9 ? "9+" : String(count);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new count, though it may be the same
   useEffect(() => setLeft(unread), [unread, countedAt]);
+  // Whatever earned a badge counted again (lib/badges.ts).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: with each count
+  useEffect(() => {
+    const news = takeNewBadges();
+    if (news) toast(news);
+  }, [countedAt, toast]);
   useEffect(() => {
     const clear = () => setLeft(0);
     // A notification came in while the page was open (public/sw.js).

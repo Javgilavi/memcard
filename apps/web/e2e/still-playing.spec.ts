@@ -67,7 +67,10 @@ test("Home asks what became of the games that stand still, one at a time", async
   await expect(page.getByRole("link", { name: /Hollow Knight/ }).first()).toBeVisible();
 });
 
-test("the question can be closed, and a lost connection doesn't lose it", async ({ page }) => {
+test("the question can be closed, and a lost connection doesn't lose it", async ({
+  page,
+  context,
+}) => {
   const handle = await signUp(page, "still");
   await rateGames(handle, { "portal-2": 9, celeste: 8, tunic: 7, inside: 8, journey: 9 });
   await stoodStill(handle, "hades", 30);
@@ -77,13 +80,11 @@ test("the question can be closed, and a lost connection doesn't lose it", async 
   await page.reload();
 
   const question = page.getByRole("region", { name: "Still playing Hades?" });
-  await page.route("/", (route, request) =>
-    request.method() === "POST" ? route.abort() : route.fallback(),
-  );
+  await context.setOffline(true);
   await question.getByRole("button", { name: "Paused" }).click();
   await expect(page.getByRole("status").filter({ hasText: /connection/i })).toBeVisible();
   await expect(question).toBeVisible();
-  await page.unroute("/");
+  await context.setOffline(false);
 
   await question.getByRole("button", { name: "Don't ask this month" }).click();
   await expect(question).toHaveCount(0);

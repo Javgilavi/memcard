@@ -1287,6 +1287,8 @@
     "section": "Badges ({count})",
     "all": "All badges",
     "earned": "Earned: {count} of {total}",
+    "newOne": "New badge: {names}",
+    "newOnes": "New badges: {names}",
     "none": "No badges yet.",
     "noneMine": "No badges yet. Log a game to earn the first one.",
     "toGo": "Still to earn",
