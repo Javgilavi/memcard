@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   getCommentCounts,
   getGoalProgress,
@@ -6,6 +7,7 @@ import {
   isBlockedEitherWay,
   isCommunityModerator,
   listComments,
+  type SaveDetail,
 } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import type { Metadata } from "next";
@@ -19,6 +21,7 @@ import { GoalStrip } from "@/components/goals/goal-strip";
 import { RecommendButton } from "@/components/people/recommend-button";
 import { PlayerLink } from "@/components/profile/player-link";
 import { SessionHours } from "@/components/profile/session-hours";
+import { StoryButton } from "@/components/profile/story-button";
 import { NamedHere } from "@/components/save/named-here";
 import { ReviewLike } from "@/components/save/review-like";
 import { SessionForm } from "@/components/save/session-form";
@@ -101,6 +104,22 @@ function reviewData(save: NonNullable<Awaited<ReturnType<typeof loadSave>>>) {
   };
 }
 
+/** Changes with what the picture for stories shows, so that nobody posts an old one. */
+const storyVersion = ({ author, sessions, ...save }: SaveDetail) =>
+  createHash("sha256")
+    .update(
+      JSON.stringify([
+        author.name,
+        save.rating,
+        save.review,
+        save.finishedOn,
+        save.platform,
+        sessions.map(({ minutes }) => minutes),
+      ]),
+    )
+    .digest("hex")
+    .slice(0, 10);
+
 export default async function SavePage({ params }: Props) {
   const { id } = await params;
   const save = await loadSave(id);
@@ -129,8 +148,10 @@ export default async function SavePage({ params }: Props) {
     <PageTransition>
       {structured ? <JsonLd data={structured} /> : null}
       <article className="space-y-8">
-        <header className="flex gap-5">
-          <GameCard game={save.game} eager />
+        <header className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-4 sm:grid-rows-[auto_1fr]">
+          <div className={isOwner ? "sm:row-span-2" : "row-span-2"}>
+            <GameCard game={save.game} eager />
+          </div>
           <div className="min-w-0 space-y-2">
             <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-ink-muted">
               <PlayerLink player={save.author} size={24} />
@@ -160,33 +181,42 @@ export default async function SavePage({ params }: Props) {
                 ))}
               </p>
             ) : null}
-            <div className="flex flex-wrap gap-2 pt-2">
-              <ShareButton
-                path={`/saves/${save.id}`}
-                text={t("share.saveText", { name: save.author.name, title: save.game.title })}
-              />
-              {isOwner ? (
-                <>
-                  {socialAvailable() ? (
-                    <RecommendButton game={{ id: save.game.id, title: save.game.title }} />
-                  ) : null}
-                  <Link
-                    href={`/saves/${save.id}/edit`}
-                    className={buttonClass("secondary", "px-3 py-1.5")}
+          </div>
+          {/* Its owner has five of them: under the cover on phones, where they'd be a tall pile. */}
+          <div
+            className={`flex flex-wrap content-start gap-2 ${isOwner ? "max-sm:col-span-2" : "col-start-2"}`}
+          >
+            <ShareButton
+              path={`/saves/${save.id}`}
+              text={t("share.saveText", { name: save.author.name, title: save.game.title })}
+            />
+            {isOwner ? (
+              <>
+                <StoryButton
+                  src={`/saves/${save.id}/story?v=${storyVersion(save)}`}
+                  fileName={`memcard-${save.game.slug}.png`}
+                  title={t("story.saveHeading", { title: save.game.title })}
+                  alt={t("share.saveText", { name: save.author.name, title: save.game.title })}
+                />
+                {socialAvailable() ? (
+                  <RecommendButton game={{ id: save.game.id, title: save.game.title }} />
+                ) : null}
+                <Link
+                  href={`/saves/${save.id}/edit`}
+                  className={buttonClass("secondary", "px-3 py-1.5")}
+                >
+                  {t("save.edit")}
+                </Link>
+                <ActionForm action={deleteSaveAction.bind(null, save.id)}>
+                  <ConfirmButton
+                    message={t("save.deleteConfirm")}
+                    className={buttonClass("danger", "px-3 py-1.5")}
                   >
-                    {t("save.edit")}
-                  </Link>
-                  <ActionForm action={deleteSaveAction.bind(null, save.id)}>
-                    <ConfirmButton
-                      message={t("save.deleteConfirm")}
-                      className={buttonClass("danger", "px-3 py-1.5")}
-                    >
-                      {t("save.delete")}
-                    </ConfirmButton>
-                  </ActionForm>
-                </>
-              ) : null}
-            </div>
+                    {t("save.delete")}
+                  </ConfirmButton>
+                </ActionForm>
+              </>
+            ) : null}
           </div>
         </header>
 

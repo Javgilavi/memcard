@@ -34,6 +34,19 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-27-play-stories",
+    date: "2026-12-27",
+    title: "Post what you play",
+    lines: [
+      "Everything you save can be a tall picture for the stories of Instagram, WhatsApp and the like: the cover, your rating and what you wrote.",
+      "Open one of your saves and tap “Picture for stories”. A review with spoilers stays off it.",
+    ],
+    links: [
+      { label: "Your diary", href: "me:/diary" },
+      { label: "Save a play", href: "/log" },
+    ],
+  },
+  {
     id: "2026-12-27-new-badges",
     date: "2026-12-27",
     title: "New badges, and a word when you earn one",
