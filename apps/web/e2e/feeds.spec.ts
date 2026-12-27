@@ -48,7 +48,7 @@ test("the games a player waits for go into their calendar by themselves", async 
     const calendar = (await response.text()).replaceAll("\r\n ", "");
     expect(calendar.match(/BEGIN:VEVENT/g)).toHaveLength(1);
     expect(calendar).toContain(`DTSTART;VALUE=DATE:${soon.replaceAll("-", "")}\r\n`);
-    expect(calendar).toContain(`SUMMARY:${title.replace(/[,;]/g, "\\$&")} is out\r\n`);
+    expect(calendar).toContain(`SUMMARY:${title.replace(/[\\,;]/g, "\\$&")} is out\r\n`);
     expect(calendar).toContain(`/games/${game.slug}\r\n`);
     expect((await visitor.request.get("/u/nobody_by_this_name/releases.ics")).status()).toBe(404);
     await visitor.close();
