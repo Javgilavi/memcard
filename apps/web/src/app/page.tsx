@@ -2,6 +2,7 @@ import {
   doneFirstSteps,
   friendsPlaying,
   type GameSummary,
+  gameStandingStill,
   getDailyRecord,
   getFirstSteps,
   getMonthSummary,
@@ -30,7 +31,7 @@ import { ChecklistTeaser } from "@/components/checklists/teaser";
 import { ThreadCard } from "@/components/community/thread-card";
 import { DailyBanner } from "@/components/daily/daily-banner";
 import { AwaitedGames } from "@/components/game/awaited-games";
-import { EAGER_IN_ROW, GameCard } from "@/components/game/game-card";
+import { EAGER_IN_ROW, GameCard, MiniCard } from "@/components/game/game-card";
 import { GameRow } from "@/components/game/game-row";
 import { GameToCome } from "@/components/game/game-to-come";
 import { PickedForYou } from "@/components/game/picked-for-you";
@@ -38,6 +39,7 @@ import { GoalInvite } from "@/components/goals/goal-invite";
 import { GoalStrip } from "@/components/goals/goal-strip";
 import { FirstSteps } from "@/components/home/first-steps";
 import { MonthStrip } from "@/components/home/month-strip";
+import { StillPlaying } from "@/components/home/still-playing";
 import { WrappedStrip } from "@/components/home/wrapped-strip";
 import { ListCard } from "@/components/list/list-card";
 import { FriendsPlaying } from "@/components/people/friends-playing";
@@ -246,6 +248,7 @@ export default async function HomePage() {
     wrapped,
     month,
     steps,
+    standing,
     timer,
   ] = await Promise.all([
     cachedHomeRows(),
@@ -272,6 +275,9 @@ export default async function HomePage() {
       : Promise.resolve(null),
     viewer && !(await closed("steps", viewer.id.slice(0, 8)))
       ? getFirstSteps(db, viewer.id)
+      : Promise.resolve(null),
+    viewer && !(await closed("still", today.slice(0, 7)))
+      ? gameStandingStill(db, viewer.id, today)
       : Promise.resolve(null),
     viewerTimer(),
   ]);
@@ -387,6 +393,20 @@ export default async function HomePage() {
                       </li>
                     ))}
                   </CardScroller>
+                )}
+                {/* Not on top of a new player's first steps. */}
+                {starting ? null : (
+                  <StillPlaying
+                    month={today.slice(0, 7)}
+                    game={
+                      standing && {
+                        id: standing.id,
+                        title: standing.title,
+                        lastPlayedOn: standing.lastPlayedOn,
+                        cover: <MiniCard game={standing} className="w-10" />,
+                      }
+                    }
+                  />
                 )}
               </section>
               {week ? <PlayWeekCard week={week} handle={viewer.handle} /> : null}

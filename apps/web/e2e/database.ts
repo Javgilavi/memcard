@@ -35,7 +35,7 @@ import {
   series,
   users,
 } from "@memcard/db/schema";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 // The same .env the app reads (CI sets DATABASE_URL itself).
 const rootEnv = new URL("../../../.env", import.meta.url);
@@ -373,4 +373,18 @@ async function withLocalDb(run: (db: ReturnType<typeof createDb>) => Promise<unk
   } finally {
     await db.close();
   }
+}
+
+/** A game has been "Playing" for these many days, without a word about it. */
+export async function stoodStill(handle: string, slug: string, days: number) {
+  await withLocalDb(async (db) => {
+    const [user] = await db.select().from(users).where(eq(users.handle, handle));
+    const [game] = await db.select().from(games).where(eq(games.slug, slug));
+    if (!user || !game) throw new Error(`No player ${handle} or game ${slug}`);
+    await setStatus(db, user.id, game.id, "playing");
+    await db
+      .update(libraryEntries)
+      .set({ updatedAt: new Date(Date.now() - days * 86_400_000) })
+      .where(and(eq(libraryEntries.userId, user.id), eq(libraryEntries.gameId, game.id)));
+  });
 }

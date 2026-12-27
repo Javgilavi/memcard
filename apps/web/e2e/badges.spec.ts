@@ -13,6 +13,12 @@ test("logging and reviewing earns badges, shown on the profile with progress for
 
   await openGame(page, "hades", "Hades");
   await logFinished(page, 4, "Earned my first badge with this.");
+  // It's said at once, wherever the save leads, and only then.
+  const said = page.getByRole("status").filter({ hasText: "New badge" });
+  await expect(said).toHaveText("New badges: First save, First review");
+  expect((await page.context().cookies()).map(({ name }) => name)).not.toContain(
+    "memcard-new-badges",
+  );
   // The bell says so on the page they land on; both came with the same save.
   await page.getByRole("link", { name: "Notifications, 1 unread" }).click();
   const news = page.getByRole("main").getByRole("listitem");
@@ -41,6 +47,7 @@ test("a badge is news once, also one for the daily puzzle", async ({ page }) => 
   await page.getByLabel("Your guess").fill(await dailyAnswer());
   await page.getByRole("button", { name: "Guess", exact: true }).click();
   await expect(page.getByText("Solved! You earned 60 points.")).toBeVisible();
+  await expect(page.getByText("New badges: Full week, First try")).toBeVisible();
   await page.getByRole("link", { name: "Notifications, 1 unread" }).click();
   await expect(page.getByRole("main")).toContainText("Full week, First try");
 

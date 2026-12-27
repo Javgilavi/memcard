@@ -69,6 +69,7 @@ export * from "./stats.ts";
 export * from "./steam-friends.ts";
 export * from "./steam-sign-in.ts";
 export * from "./steam-wishlist.ts";
+export * from "./still-playing.ts";
 export * from "./stores.ts";
 export * from "./studios.ts";
 export * from "./suggestions.ts";

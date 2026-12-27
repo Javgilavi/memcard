@@ -1287,6 +1287,8 @@
     "section": "Badges ({count})",
     "all": "All badges",
     "earned": "Earned: {count} of {total}",
+    "newOne": "New badge: {names}",
+    "newOnes": "New badges: {names}",
     "none": "No badges yet.",
     "noneMine": "No badges yet. Log a game to earn the first one.",
     "toGo": "Still to earn",
@@ -2104,6 +2106,24 @@
     "many": "{count} notifications are waiting for you.",
     "manyOne": "1 notification is waiting for you.",
     "inboxHint": "Hear about these on your phone or computer, even with memcard closed."
+  },
+  "stillPlaying": {
+    "title": "Still playing {title}?",
+    "last": "You last played it on {date}.",
+    "unknown": "It's been here for a while with nothing logged.",
+    "yes": "Still playing",
+    "close": "Don't ask this month",
+    "said": {
+      "playing": "{title} stays here",
+      "finished": "{title} is finished",
+      "paused": "{title} is paused",
+      "dropped": "{title} is dropped"
+    },
+    "rateTitle": "How was {title}?",
+    "finishedOn": "Finished on {date}, the last day you played.",
+    "rating": "Your rating of {title}",
+    "review": "Write about it",
+    "rated": "{title} is rated"
   },
   "rate": {
     "title": "Rate what you've played",
