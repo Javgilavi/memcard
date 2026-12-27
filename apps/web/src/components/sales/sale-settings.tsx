@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionForm } from "@/components/ui/action-form";
 import type { FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
 import { buttonClass, Label, Select } from "../ui/primitives";
@@ -35,11 +36,11 @@ export function SaleSettings({
           {chosen ? t("sales.stateOn", { country: chosen }) : t("sales.stateOff")}
         </p>
         {country ? (
-          <form action={turnOff}>
+          <ActionForm action={turnOff}>
             <button type="submit" className={buttonClass("secondary")}>
               {t("sales.turnOff")}
             </button>
-          </form>
+          </ActionForm>
         ) : null}
       </div>
       <form {...form} className="flex flex-wrap items-end gap-3">

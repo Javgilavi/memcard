@@ -1,13 +1,14 @@
 "use client";
 
 import type { Listener, RecommendationReason } from "@memcard/core";
-import { useId, useRef, useState, useTransition } from "react";
+import { useId, useRef, useState } from "react";
 import { loadRecommendAction, recommendAction } from "@/app/games/[slug]/actions";
 import { t } from "@/lib/i18n";
 import { Avatar } from "../profile/avatar";
 import Link from "../ui/link";
 import { buttonClass, FieldError } from "../ui/primitives";
 import { useToast } from "../ui/toast";
+import { useSend } from "../ui/use-send";
 
 /** In the order they're offered. */
 const REASONS = [
@@ -54,14 +55,15 @@ export function RecommendButton({
   const [chosen, setChosen] = useState<string[]>([]);
   const [reason, setReason] = useState<RecommendationReason>(to ? "together" : "love");
   const [error, setError] = useState<string>();
-  const [pending, startTransition] = useTransition();
+  // Said inside the dialog: a toast would be behind it.
+  const [pending, send] = useSend(setError);
   const close = () => dialog.current?.close();
 
   const open = () => {
     dialog.current?.showModal();
     setPeople(null);
     setError(undefined);
-    startTransition(async () => {
+    send(async () => {
       const found = await loadRecommendAction(game.id);
       setPeople(found.people);
       setWithOthers(found.withOthers);
@@ -73,10 +75,10 @@ export function RecommendButton({
     });
   };
 
-  const send = () =>
-    startTransition(async () => {
+  const recommend = () =>
+    send(async () => {
       const result = await recommendAction(game.id, chosen, reason);
-      if (!result.ok) return setError(result.message);
+      if (!result.ok) return result;
       close();
       const names = people?.filter((person) => result.sent.includes(person.id)) ?? [];
       toast(
@@ -106,7 +108,11 @@ export function RecommendButton({
         <h2 id={`${id}-title`} className="text-2xl font-bold break-words">
           {t("recommend.title", { title: game.title })}
         </h2>
-        {people === null ? (
+        {people === null && error ? (
+          <div className="py-8 text-center">
+            <FieldError message={error} />
+          </div>
+        ) : people === null ? (
           <p role="status" className="py-8 text-center text-ink-muted">
             {t("recommend.loading")}
           </p>
@@ -194,7 +200,7 @@ export function RecommendButton({
           {people && people.length > 0 ? (
             <button
               type="button"
-              onClick={send}
+              onClick={recommend}
               disabled={pending || chosen.length === 0}
               className={buttonClass("primary")}
             >

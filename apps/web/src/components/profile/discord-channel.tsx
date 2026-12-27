@@ -1,7 +1,7 @@
 "use client";
 
 import type { DiscordChannel as Channel } from "@memcard/core"; // type-only: erased at build
-import { useEffect, useId, useTransition } from "react";
+import { useEffect, useId } from "react";
 import type { FormState } from "@/lib/actions";
 import { formatDate } from "@/lib/format";
 import { t } from "@/lib/i18n";
@@ -9,6 +9,7 @@ import { buttonClass, Input, Label } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
 import { useToast } from "../ui/toast";
 import { useForm } from "../ui/use-form";
+import { useSend } from "../ui/use-send";
 
 /** Where what the player finishes and reviews gets posted: connect a channel, or stop. */
 export function DiscordChannel({
@@ -23,7 +24,7 @@ export function DiscordChannel({
   const toast = useToast();
   const id = useId();
   const { form, state } = useForm(connect);
-  const [pending, start] = useTransition();
+  const [pending, send] = useSend();
   useEffect(() => {
     if (state?.message) toast(state.message, state.ok ? "success" : "error");
   }, [state, toast]);
@@ -45,9 +46,10 @@ export function DiscordChannel({
             type="button"
             disabled={pending}
             onClick={() =>
-              start(async () => {
+              send(async () => {
                 const result = await disconnect();
-                if (result?.message) toast(result.message);
+                if (result?.ok && result.message) toast(result.message);
+                return result;
               })
             }
             className={buttonClass("secondary", "px-3 py-1.5")}

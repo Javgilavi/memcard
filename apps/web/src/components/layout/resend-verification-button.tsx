@@ -1,9 +1,9 @@
 "use client";
 
-import { useTransition } from "react";
 import { t } from "@/lib/i18n";
 import { buttonClass } from "../ui/primitives";
 import { useToast } from "../ui/toast";
+import { useSend } from "../ui/use-send";
 
 export function ResendVerificationButton({
   resend,
@@ -11,15 +11,16 @@ export function ResendVerificationButton({
   resend: () => Promise<{ ok: boolean; message: string }>;
 }) {
   const toast = useToast();
-  const [pending, startTransition] = useTransition();
+  const [pending, send] = useSend();
   return (
     <button
       type="button"
       disabled={pending}
       onClick={() =>
-        startTransition(async () => {
+        send(async () => {
           const result = await resend();
-          toast(result.message, result.ok ? undefined : "error");
+          if (result.ok) toast(result.message);
+          return result;
         })
       }
       className={buttonClass("secondary", "shrink-0 px-3 py-1.5")}

@@ -1,4 +1,5 @@
 import type { Comment } from "@memcard/core";
+import { ActionForm } from "@/components/ui/action-form";
 import Link from "@/components/ui/link";
 import { formatRelative } from "@/lib/format";
 import { t } from "@/lib/i18n";
@@ -130,14 +131,14 @@ export function Comments({
                         </details>
                       )}
                       {canDelete ? (
-                        <form action={deleteCommentAction.bind(null, comment.id, place)}>
+                        <ActionForm action={deleteCommentAction.bind(null, comment.id, place)}>
                           <ConfirmButton
                             message={t("comments.deleteConfirm")}
                             className="inline-flex min-h-6 items-center text-ink-muted underline hover:text-signal-text"
                           >
                             {t("comments.delete")}
                           </ConfirmButton>
-                        </form>
+                        </ActionForm>
                       ) : null}
                     </div>
                   ) : null}

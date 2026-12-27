@@ -1,10 +1,10 @@
 "use client";
 
-import { unstable_isUnrecognizedActionError, unstable_rethrow } from "next/navigation";
 import { type FormEvent, useActionState, useLayoutEffect, useRef, useState } from "react";
 import type { FormState } from "@/lib/actions";
 import { forgetDraft, keepDraft, readDraft } from "@/lib/drafts";
 import { t } from "@/lib/i18n";
+import { whyUnanswered } from "@/lib/unanswered";
 
 /** In place of the server's answer, when it never came: what happened. */
 interface Unanswered {
@@ -71,13 +71,7 @@ async function send<A extends NonNullable<FormState>>(
     // session had ended, and the server doesn't have the form.
     const [kind, , page] = String((error as { digest?: string })?.digest).split(";");
     if (kind === "NEXT_REDIRECT" && !page?.startsWith("/sign-in")) onLeaving();
-    unstable_rethrow(error);
-    // The page is from before the site changed.
-    if (unstable_isUnrecognizedActionError(error))
-      return { ok: false, message: t("errors.outdated") };
-    // What fetch() throws when there's no connection.
-    if (error instanceof TypeError) return { ok: false, message: t("errors.offline") };
-    return { ok: false, message: t("errors.generic") };
+    return { ok: false, message: whyUnanswered(error, { writing: true }) };
   }
 }
 

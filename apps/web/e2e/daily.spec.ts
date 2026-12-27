@@ -312,7 +312,7 @@ test("a guess that doesn't get there isn't lost, and a puzzle that ended leads t
   await expect(page.getByText("0 of 6 attempts used")).toBeVisible();
   await page.route("**/api/v1/daily", (route) => route.abort());
   await guess(page, "CASTLE".slice(0, 5));
-  await expect(page.getByText("That guess didn't go through.")).toBeVisible();
+  await expect(page.getByText("memcard can't be reached.")).toBeVisible();
   await expect(page.getByLabel("Your guess")).toHaveValue("CASTL");
   await page.unroute("**/api/v1/daily");
 

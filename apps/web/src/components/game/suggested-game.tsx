@@ -1,9 +1,10 @@
 "use client";
 
-import { type ReactNode, useOptimistic, useState, useTransition } from "react";
+import { type ReactNode, useOptimistic, useState } from "react";
 import { hideSuggestionAction, queueSuggestionAction } from "@/app/for-you/actions";
 import { t } from "@/lib/i18n";
 import { useToast } from "../ui/toast";
+import { useSend } from "../ui/use-send";
 
 type Answer = "queued" | "hidden" | null;
 
@@ -35,17 +36,17 @@ export function SuggestedGame({
   const key = `${list}:${gameId}`;
   const [saved, setSaved] = useState<Answer>(() => given.get(key) ?? null);
   const [answer, setAnswer] = useOptimistic(saved);
-  const [, startTransition] = useTransition();
+  const [, send] = useSend();
   const queued = answer === "queued";
   const hidden = answer === "hidden";
 
   const choose = (next: Answer) =>
-    startTransition(async () => {
+    send(async () => {
       setAnswer(next);
       const result = await (queued || next === "queued"
         ? queueSuggestionAction(gameId, next === "queued")
         : hideSuggestionAction(gameId, next === "hidden"));
-      if (!result?.ok) return toast(result?.message ?? t("errors.generic"), "error");
+      if (!result?.ok) return result;
       given.set(key, next);
       setSaved(next);
       if (next === "queued") toast(t("status.toast.queued"));

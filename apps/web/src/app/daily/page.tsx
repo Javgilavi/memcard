@@ -15,6 +15,7 @@ import { DailyPitch } from "@/components/daily/daily-pitch";
 import { PlayerDaily } from "@/components/daily/player-daily";
 import { VisitorDaily } from "@/components/daily/visitor-daily";
 import { TimeZoneSync } from "@/components/profile/time-zone-sync";
+import { ActionForm } from "@/components/ui/action-form";
 import Link from "@/components/ui/link";
 import { PageTransition } from "@/components/ui/transitions";
 import { dailyAvailable } from "@/lib/daily-availability";
@@ -91,11 +92,11 @@ export default async function DailyPage() {
           <h1 className="text-4xl font-bold">{t("daily.title")}</h1>
           <p className="text-ink-muted">{t("daily.intro")}</p>
           {process.env.NODE_ENV === "development" ? (
-            <form action={resetDailyProgressAction}>
+            <ActionForm action={resetDailyProgressAction}>
               <button type="submit" className="text-sm text-signal-text underline">
                 {t("daily.resetProgress")}
               </button>
-            </form>
+            </ActionForm>
           ) : null}
         </header>
 

@@ -1,18 +1,13 @@
 "use client";
 
-import { type ReactNode, useTransition } from "react";
+import type { ReactNode } from "react";
 import { startTimerAction } from "@/app/playing/actions";
-import { useToast } from "../ui/toast";
+import { useSend } from "../ui/use-send";
 
 /** Starts the clock on a game, which opens its page; or says why it couldn't. */
 export function useStartTimer() {
-  const toast = useToast();
-  const [starting, run] = useTransition();
-  const start = (gameId: string) =>
-    run(async () => {
-      const problem = await startTimerAction(gameId);
-      if (problem) toast(problem.message, "error");
-    });
+  const [starting, send] = useSend();
+  const start = (gameId: string) => send(() => startTimerAction(gameId));
   return { starting, start };
 }
 

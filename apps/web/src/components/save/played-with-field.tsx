@@ -1,12 +1,12 @@
 "use client";
 
 import type { PersonBrief } from "@memcard/core";
-import { unstable_rethrow } from "next/navigation";
-import { useEffect, useEffectEvent, useRef, useState, useTransition } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { loadPlayedWithAction } from "@/app/saves/[id]/actions";
 import { t } from "@/lib/i18n";
 import { Avatar } from "../profile/avatar";
 import { FieldError } from "../ui/primitives";
+import { useSend } from "../ui/use-send";
 
 /**
  * Who a save was played with, in its form. Only those already named are there from the start: the
@@ -26,8 +26,8 @@ export function PlayedWithField({
   error?: string;
 }) {
   const [others, setOthers] = useState<PersonBrief[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const [problem, setProblem] = useState<string>();
+  const [pending, send] = useSend(setProblem);
   const field = useRef<HTMLFieldSetElement>(null);
   const asked = useRef(false);
   const people = [...named, ...(others ?? [])];
@@ -35,15 +35,10 @@ export function PlayedWithField({
   const missing = others ? [] : chosen.filter((id) => !named.some((person) => person.id === id));
 
   const load = () =>
-    startTransition(async () => {
-      try {
-        const found = await loadPlayedWithAction(gameId);
-        setOthers(found.filter(({ id }) => !named.some((person) => person.id === id)));
-        setFailed(false);
-      } catch (error) {
-        unstable_rethrow(error);
-        setFailed(true);
-      }
+    send(async () => {
+      const found = await loadPlayedWithAction(gameId);
+      setOthers(found.filter(({ id }) => !named.some((person) => person.id === id)));
+      setProblem(undefined);
     });
 
   const loadMissing = useEffectEvent(() => {
@@ -114,7 +109,7 @@ export function PlayedWithField({
           )}
         </p>
       )}
-      <FieldError message={error ?? (failed ? t("errors.offline") : undefined)} />
+      <FieldError message={error ?? problem} />
     </fieldset>
   );
 }

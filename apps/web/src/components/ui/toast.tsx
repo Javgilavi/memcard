@@ -18,7 +18,8 @@ interface ToastItem {
   leaving?: boolean;
 }
 
-const SHOWN_MS = 3000;
+/** What went wrong is longer to read, and what to do about it. */
+const SHOWN_MS = { success: 3000, error: 6000 };
 const LEAVE_MS = 220; // matches .toast-leaving in globals.css
 
 const ToastContext = createContext<((message: string, tone?: Tone) => void) | null>(null);
@@ -30,15 +31,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const show = useCallback((message: string, tone: Tone = "success") => {
     const id = ++nextId.current;
-    setItems((current) => [...current.slice(-2), { id, message, tone }]);
+    // The same message again, from another tap, takes the place of the one that's there.
+    setItems((current) => [
+      ...current.filter((t) => t.message !== message).slice(-2),
+      { id, message, tone },
+    ]);
     // Slide out first, then remove, so it leaves instead of vanishing.
     setTimeout(
       () => setItems((current) => current.map((t) => (t.id === id ? { ...t, leaving: true } : t))),
-      SHOWN_MS,
+      SHOWN_MS[tone],
     );
     setTimeout(
       () => setItems((current) => current.filter((t) => t.id !== id)),
-      SHOWN_MS + LEAVE_MS,
+      SHOWN_MS[tone] + LEAVE_MS,
     );
   }, []);
 

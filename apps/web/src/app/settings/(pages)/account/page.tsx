@@ -6,6 +6,7 @@ import { Avatar } from "@/components/profile/avatar";
 import { ChangeEmailForm } from "@/components/profile/change-email-form";
 import { ChangePasswordForm } from "@/components/profile/change-password-form";
 import { DeleteAccountForm } from "@/components/profile/delete-account-form";
+import { ActionForm } from "@/components/ui/action-form";
 import Link from "@/components/ui/link";
 import { buttonClass, SectionTitle } from "@/components/ui/primitives";
 import { PageTransition } from "@/components/ui/transitions";
@@ -73,7 +74,7 @@ export default async function AccountSettingsPage() {
                         {`@${person.handle} · ${t("safety.blockedSince", { date: formatDate(person.since, "short") })}`}
                       </p>
                     </div>
-                    <form action={unblockAction.bind(null, person.id)}>
+                    <ActionForm action={unblockAction.bind(null, person.id)}>
                       <button
                         type="submit"
                         className={buttonClass("secondary", "px-3 py-1.5")}
@@ -81,7 +82,7 @@ export default async function AccountSettingsPage() {
                       >
                         {t("safety.unblock")}
                       </button>
-                    </form>
+                    </ActionForm>
                   </li>
                 ))}
               </ul>

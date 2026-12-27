@@ -1,13 +1,14 @@
 "use client";
 
 import { AVATAR_PRESETS, avatarPresetFor, presetImage, presetUrl } from "@memcard/core/avatars";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import type { FormState } from "@/lib/actions";
 import { t } from "@/lib/i18n";
 import { FieldError } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
 import { useToast } from "../ui/toast";
 import { useForm } from "../ui/use-form";
+import { useSend } from "../ui/use-send";
 import { Avatar } from "./avatar";
 
 /**
@@ -25,7 +26,7 @@ export function AvatarPicker({
 }) {
   const toast = useToast();
   const [current, setCurrent] = useState(user.image);
-  const [pending, startTransition] = useTransition();
+  const [pending, send] = useSend();
   const { form, state: uploadState } = useForm(upload);
   const [fileName, setFileName] = useState<string | null>(null);
 
@@ -42,14 +43,14 @@ export function AvatarPicker({
   function pick(image: string) {
     const previous = current;
     setCurrent(image);
-    startTransition(async () => {
-      const result = await choosePreset(image);
-      if (result?.ok) toast(t("settings.avatarSaved"));
-      else {
-        setCurrent(previous);
-        toast(result?.message ?? t("errors.generic"), "error");
-      }
-    });
+    send(
+      async () => {
+        const result = await choosePreset(image);
+        if (result?.ok) toast(t("settings.avatarSaved"));
+        return result;
+      },
+      () => setCurrent(previous),
+    );
   }
 
   return (

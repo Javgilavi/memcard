@@ -10,7 +10,7 @@ import {
   rowsToImport,
 } from "@memcard/core/import-choices";
 import { formatBlocks } from "@memcard/core/ratings";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   ImportPreview,
   ImportPreviewGame,
@@ -23,6 +23,7 @@ import { SearchBox, type SearchHit } from "../layout/search-box";
 import { buttonClass, Label } from "../ui/primitives";
 import { SubmitButton } from "../ui/submit-button";
 import { useForm } from "../ui/use-form";
+import { useSend } from "../ui/use-send";
 
 type ImportOutcome = { ok: true; result: ImportResult } | { ok: false; message: string };
 
@@ -63,7 +64,7 @@ function PreviewRow({
   const byHand = Boolean(decision.game);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, send] = useSend(setError);
   // Where focus goes after the row changes shape, so keyboard users aren't dropped on the page.
   const [focusNext, setFocusNext] = useState<string | null>(null);
   useEffect(() => {
@@ -76,15 +77,12 @@ function PreviewRow({
   // The last game asked for: a slower answer for an earlier pick mustn't win.
   const latestPick = useRef<string | null>(null);
   const pick = (hit: SearchHit) =>
-    startTransition(async () => {
+    send(async () => {
       setError(null);
       latestPick.current = hit.id;
       const result = await chooseGame(hit.id);
       if (latestPick.current !== hit.id) return;
-      if (!result.ok) {
-        setError(result.message);
-        return;
-      }
+      if (!result.ok) return result;
       onDecide(chooseImportGame(result.game));
       setSearching(false);
       setFocusNext(id);
@@ -266,7 +264,7 @@ function Preview({
   const [decisions, setDecisions] = useState<ReadonlyMap<number, Decision>>(new Map());
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
   const [leftAtImport, setLeftAtImport] = useState({ owned: 0, leftOut: 0 });
-  const [pending, startTransition] = useTransition();
+  const [pending, send] = useSend();
   const progress = importProgress(preview.rows, decisions);
   const rows = rowsToImport(preview.rows, decisions);
 
@@ -321,7 +319,7 @@ function Preview({
     });
 
   const submit = () =>
-    startTransition(async () => {
+    send(async () => {
       setLeftAtImport(leftOut(preview.rows, decisions));
       setOutcome(await importRows(rows));
     });

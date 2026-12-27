@@ -2,6 +2,7 @@
 
 import type { DailyTry } from "@memcard/core";
 import { useState } from "react";
+import { useToast } from "@/components/ui/toast";
 import { formatDate } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
 import { challengePath } from "./challenge";
@@ -60,6 +61,7 @@ function challengeText({ day, solved, guesses, me, past }: Result, origin: strin
 
 /** Shares the result through the phone's share sheet, or copies it where there's none. */
 export function DailyShare(result: Result) {
+  const toast = useToast();
   const [copied, setCopied] = useState(false);
 
   async function share(write: (result: Result, origin: string) => string) {
@@ -78,7 +80,7 @@ export function DailyShare(result: Result) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      setCopied(false);
+      toast(t("share.failed"), "error");
     }
   }
 

@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { t, tn } from "@/lib/i18n";
+import { useState } from "react";
+import { tn } from "@/lib/i18n";
 import { SignInLink } from "../ui/sign-in-link";
-import { useToast } from "../ui/toast";
+import { useSend } from "../ui/use-send";
 
 function Heart({ filled }: { filled: boolean }) {
   return (
@@ -57,9 +57,8 @@ export function LikeButton({
   toggle?: (like: boolean) => Promise<{ ok: boolean; message?: string }>;
   signedIn: boolean;
 }) {
-  const toast = useToast();
   const [state, setState] = useState({ count, liked });
-  const [pending, startTransition] = useTransition();
+  const [pending, send] = useSend();
 
   if (!toggle) {
     if (!signedIn)
@@ -91,16 +90,12 @@ export function LikeButton({
         onClick={() => {
           // Ignored while saving, rather than disabled, so keyboard focus stays on the button.
           if (pending) return;
-          startTransition(async () => {
-            const before = state;
-            const next = !state.liked;
-            setState({ liked: next, count: state.count + (next ? 1 : -1) });
-            const result = await toggle(next).catch(() => ({ ok: false, message: undefined }));
-            if (!result.ok) {
-              setState(before);
-              toast(result.message ?? t("errors.generic"), "error");
-            }
-          });
+          const next = !state.liked;
+          setState({ liked: next, count: state.count + (next ? 1 : -1) });
+          send(
+            () => toggle(next),
+            () => setState(state),
+          );
         }}
         className={`${target} ${state.liked ? "text-signal-text" : "text-ink-muted hover:text-ink"} hover:bg-ink/5`}
       >

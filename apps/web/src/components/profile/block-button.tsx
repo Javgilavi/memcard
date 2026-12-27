@@ -1,10 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
 import { t } from "@/lib/i18n";
 import { buttonClass } from "../ui/primitives";
 import { useToast } from "../ui/toast";
+import { useSend } from "../ui/use-send";
 
 /** Block or unblock, asking first before a block. The profile re-renders without the follow button. */
 export function BlockButton({
@@ -18,7 +18,7 @@ export function BlockButton({
 }) {
   const toast = useToast();
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [pending, send] = useSend();
 
   return (
     <button
@@ -27,9 +27,9 @@ export function BlockButton({
       onClick={() => {
         const next = !blocked;
         if (next && !window.confirm(t("safety.blockConfirm", { name }))) return;
-        startTransition(async () => {
+        send(async () => {
           const result = await toggle(next);
-          if (!result.ok) return toast(result.message ?? t("errors.generic"), "error");
+          if (!result.ok) return result;
           toast(next ? t("safety.blocked", { name }) : t("safety.unblocked", { name }));
           router.refresh();
         });

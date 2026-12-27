@@ -1,17 +1,7 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
-import { audit, openGame, settle, signUp } from "./helpers";
+import { expect, type Locator, test } from "@playwright/test";
+import { audit, openGame, settle, signUp, siteChanges } from "./helpers";
 
 const NO_CONNECTION = "memcard can't be reached.";
-
-/** What the next thing that's sent gets after the site changed, if it changed what it's sent to. */
-const siteChanges = (page: Page) =>
-  page.route(
-    (url) => url.pathname.startsWith("/community"),
-    (route, request) =>
-      request.method() === "POST"
-        ? route.fulfill({ status: 404, headers: { "x-nextjs-action-not-found": "1" } })
-        : route.fallback(),
-  );
 
 test("a play that can't be saved loses nothing: a wrong date, then no connection", async ({
   page,

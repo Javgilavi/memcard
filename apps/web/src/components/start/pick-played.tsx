@@ -2,13 +2,14 @@
 
 import type { GameSummary } from "@memcard/core";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import { moreStartersAction, type PlayedAs, savePlayedAction } from "@/app/start/actions";
 import Link from "@/components/ui/link";
 import { t, tn } from "@/lib/i18n";
 import { EAGER_IN_GRID, GameCard } from "../game/game-card";
 import { buttonClass, Input, Label } from "../ui/primitives";
 import { useToast } from "../ui/toast";
+import { useSend } from "../ui/use-send";
 
 const WAYS = ["finished", "playing", "dropped"] as const satisfies PlayedAs[];
 
@@ -50,10 +51,10 @@ export function PickPlayed({ first }: { first: GameSummary[] }) {
   const [text, setText] = useState("");
   const [said, setSaid] = useState("");
   const [ended, setEnded] = useState(first.length === 0);
-  const [loading, startLoading] = useTransition();
-  const [saving, startSaving] = useTransition();
+  const [loading, load] = useSend();
+  const [saving, send] = useSend();
   const found = useSearch(text);
-  const toast = useToast();
+  const _toast = useToast();
   const router = useRouter();
 
   function set(gameId: string, as: PlayedAs | null) {
@@ -66,28 +67,24 @@ export function PickPlayed({ first }: { first: GameSummary[] }) {
   }
 
   const more = () =>
-    startLoading(async () => {
-      try {
-        const next = await moreStartersAction(
-          [...played.keys()],
-          games.map(({ id }) => id),
-        );
-        const here = new Set(games.map(({ id }) => id));
-        const fresh = next.filter(({ id }) => !here.has(id));
-        setGames([...games, ...fresh]);
-        setEnded(fresh.length === 0);
-        setSaid(tn("start.added", fresh.length));
-      } catch {
-        toast(t("start.offline"), "error");
-      }
+    load(async () => {
+      const next = await moreStartersAction(
+        [...played.keys()],
+        games.map(({ id }) => id),
+      );
+      const here = new Set(games.map(({ id }) => id));
+      const fresh = next.filter(({ id }) => !here.has(id));
+      setGames([...games, ...fresh]);
+      setEnded(fresh.length === 0);
+      setSaid(tn("start.added", fresh.length));
     });
 
   const save = () =>
-    startSaving(async () => {
+    send(async () => {
       const state = await savePlayedAction(
         [...played].map(([gameId, status]) => ({ gameId, status })),
-      ).catch(() => ({ ok: false, message: t("start.offline") }));
-      if (!state?.ok) return toast(state?.message ?? t("errors.generic"), "error");
+      );
+      if (!state?.ok) return state;
       // The ones they're still playing aren't asked about yet.
       router.push([...played.values()].some((as) => as !== "playing") ? "/rate" : "/");
     });

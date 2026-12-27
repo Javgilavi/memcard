@@ -3,15 +3,17 @@
 import type { GameToRate } from "@memcard/core";
 import { formatBlocks } from "@memcard/core/ratings";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { rateGameAction } from "@/app/rate/actions";
 import Link from "@/components/ui/link";
 import { formatMinutes } from "@/lib/format";
 import { t, tn } from "@/lib/i18n";
 import { addRateSkip, RATE_SKIPS_COOKIE, RATE_SKIPS_SECONDS } from "@/lib/rate-skips";
+import { whyUnanswered } from "@/lib/unanswered";
 import { EmptyState } from "../ui/empty-state";
 import { buttonClass } from "../ui/primitives";
 import { useToast } from "../ui/toast";
+import { useSend } from "../ui/use-send";
 import { GameCard } from "./game-card";
 import { ratedEarlier as earlier, ratedKey } from "./rated-earlier";
 import { RatingSlider } from "./rating-input";
@@ -59,8 +61,8 @@ export function RateDeck({
   /** Chosen with the keyboard and not saved yet. */
   const [draft, setDraft] = useState<number | null>(null);
   const [said, setSaid] = useState("");
-  const [loading, startLoading] = useTransition();
-  const [, startSaving] = useTransition();
+  const [loading, load] = useSend();
+  const [, send] = useSend();
   const toast = useToast();
   const router = useRouter();
   const end = useRef<HTMLDivElement>(null);
@@ -86,10 +88,10 @@ export function RateDeck({
     if (given[game.id] !== rating) {
       setGiven((all) => ({ ...all, [game.id]: rating }));
       earlier.set(key(game), rating);
-      startSaving(async () => {
+      send(async () => {
         const failure = await rateGameAction(game.id, rating)
           .then((state) => (state?.ok ? null : (state?.message ?? "")))
-          .catch(() => t("rate.offline"));
+          .catch(whyUnanswered);
         if (failure === null) return;
         setGiven(({ [game.id]: _, ...others }) => others);
         earlier.delete(key(game));
@@ -111,7 +113,7 @@ export function RateDeck({
                 <button
                   type="button"
                   disabled={loading}
-                  onClick={() => startLoading(() => router.refresh())}
+                  onClick={() => load(() => router.refresh())}
                   className={buttonClass("primary")}
                 >
                   {t("rate.more")}
