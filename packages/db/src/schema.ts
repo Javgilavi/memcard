@@ -434,6 +434,8 @@ export const gameLinks = pgTable(
       .references(() => games.id, { onDelete: "cascade" }),
     kind: storeKind("kind").notNull(),
     url: text("url").notNull(),
+    /** When the catalogue last asked the store what it knows about the game (catalogue/enrich.ts). */
+    askedAt: timestamp("asked_at", { withTimezone: true }),
   },
   (t) => [primaryKey({ columns: [t.gameId, t.kind] })],
 );
