@@ -1,9 +1,9 @@
 import type { DbOrTx } from "@memcard/db";
 import { games, platforms, playSessions, reviews, saves, users } from "@memcard/db/schema";
-import { and, asc, desc, eq, lt, type SQL, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNull, lt, type SQL, sql } from "drizzle-orm";
 import { forbidden, notFound } from "./errors.ts";
 import { isGoty, primaryGenreSlug } from "./games.ts";
-import { assertWithinLimit } from "./limits.ts";
+import { assertWithinLimit, sentAgainSince } from "./limits.ts";
 import { listPlayedWith, setPlayedWith } from "./played-with.ts";
 import { notBlocked, reviewShown, type SafetyOptions } from "./safety.ts";
 import { sessionColumns } from "./session-list.ts";
@@ -34,9 +34,47 @@ const NEWS_DAYS = 7;
 const isRecent = (day: string) =>
   day >= new Date(Date.now() - NEWS_DAYS * 86_400_000).toISOString().slice(0, 10);
 
+/** The save that the very same form made a moment ago, if it did. */
+async function findSentBefore(
+  tx: DbOrTx,
+  sent: Pick<
+    typeof saves.$inferSelect,
+    "userId" | "gameId" | "platformId" | "startedOn" | "finishedOn" | "rating" | "isReplay"
+  >,
+  { review, playedWith = [] }: Pick<SaveInput, "review" | "playedWith">,
+) {
+  const { userId, gameId, platformId, startedOn, finishedOn, rating, isReplay } = sent;
+  const alike = await tx
+    .select({
+      id: saves.id,
+      with: sql<
+        string[]
+      >`array(select user_id from played_with where save_id = ${sql.raw('"saves"."id"')})`,
+    })
+    .from(saves)
+    .leftJoin(reviews, eq(reviews.saveId, saves.id))
+    .where(
+      and(
+        eq(saves.userId, userId),
+        eq(saves.gameId, gameId),
+        sql`(${saves.platformId}, ${saves.startedOn}, ${saves.finishedOn}, ${saves.rating}) is not distinct from (${platformId}::uuid, ${startedOn}::date, ${finishedOn}::date, ${rating}::smallint)`,
+        eq(saves.isReplay, isReplay),
+        review ? eq(reviews.body, review.body) : isNull(reviews.saveId),
+        // One that came by itself, from a file or an account, isn't what they sent.
+        isNull(saves.importedAt),
+        isNull(saves.syncedFrom),
+        gte(saves.createdAt, sentAgainSince()),
+      ),
+    );
+  return alike.find(
+    (save) =>
+      save.with.length === playedWith.length && save.with.every((id) => playedWith.includes(id)),
+  );
+}
+
 /**
  * Logs a playthrough: the save, its optional review, and the user's status
- * for the game, in one transaction.
+ * for the game, in one transaction. Sent twice, it's logged once.
  */
 export async function logSave(db: DbOrTx, userId: string, input: SaveInput) {
   const data = parse(saveInputSchema, input);
@@ -46,21 +84,24 @@ export async function logSave(db: DbOrTx, userId: string, input: SaveInput) {
     const [game] = await tx.select({ id: games.id }).from(games).where(eq(games.id, data.gameId));
     if (!game) throw notFound("Game");
 
-    const [save] = await tx
-      .insert(saves)
-      .values({
-        userId,
-        gameId: data.gameId,
-        platformId: data.platformId ?? null,
-        startedOn: data.startedOn ?? null,
-        finishedOn: data.finishedOn ?? null,
-        rating: data.rating ?? null,
-        isReplay: data.isReplay,
-      })
-      .returning({ id: saves.id });
+    const values = {
+      userId,
+      gameId: data.gameId,
+      platformId: data.platformId ?? null,
+      startedOn: data.startedOn ?? null,
+      finishedOn: data.finishedOn ?? null,
+      rating: data.rating ?? null,
+      isReplay: data.isReplay,
+    };
+    // One at a time per player, so that the second of two at once finds the first.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`saves:${userId}`}))`);
+    const before = await findSentBefore(tx, values, data);
+    const [save] = before
+      ? [before]
+      : await tx.insert(saves).values(values).returning({ id: saves.id });
     if (!save) throw new Error("Insert returned no row");
 
-    if (data.review) {
+    if (data.review && !before) {
       await tx.insert(reviews).values({ saveId: save.id, ...data.review });
     }
     if (data.playedWith?.length)
@@ -69,8 +110,9 @@ export async function logSave(db: DbOrTx, userId: string, input: SaveInput) {
     await recomputeGameStats(tx, data.gameId);
     const news: DiaryNews = {
       saveId: save.id,
-      finished: data.status === "finished" && !!data.finishedOn && isRecent(data.finishedOn),
-      reviewed: !!data.review,
+      finished:
+        !before && data.status === "finished" && !!data.finishedOn && isRecent(data.finishedOn),
+      reviewed: !before && !!data.review,
     };
     return { id: save.id, news };
   });

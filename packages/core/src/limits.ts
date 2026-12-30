@@ -98,6 +98,14 @@ export async function assertWithinLimit(
     );
 }
 
+const SENT_AGAIN_MS = 5 * 60_000;
+
+/**
+ * Since when the very same thing from the same player is the one we have already: they sent it,
+ * the connection went before our answer came, and they sent it again. Assistants do that too.
+ */
+export const sentAgainSince = () => new Date(Date.now() - SENT_AGAIN_MS);
+
 /** Removes an account's counters (when the account is deleted). */
 export async function clearLimits(db: DbOrTx, userId: string) {
   const ids = (Object.keys(HOURLY_LIMITS) as LimitedAction[]).map((a) => counterId(a, userId));

@@ -15,7 +15,7 @@ import { z } from "zod";
 import { assertNotBlocked, notBlockedWith } from "./blocks.ts";
 import { isCommunityModerator } from "./community.ts";
 import { CoreError, forbidden, isCoreError, notFound } from "./errors.ts";
-import { assertWithinLimit } from "./limits.ts";
+import { assertWithinLimit, sentAgainSince } from "./limits.ts";
 import { tellReporters, tellWriter } from "./notices.ts";
 import { notify } from "./notifications.ts";
 import { parseNote, parseReport } from "./reasons.ts";
@@ -117,6 +117,19 @@ export async function addComment(
       throw new CoreError("invalid", `You can write ${COMMENTS_PER_HOUR} comments an hour.`);
     const ownerId = await lockSubject(tx, subject);
     await assertNotBlocked(tx, userId, ownerId);
+    const [before] = await tx
+      .select()
+      .from(reviewComments)
+      .where(
+        and(
+          isUnder(subject),
+          eq(reviewComments.authorId, userId),
+          eq(reviewComments.body, input.body),
+          eq(reviewComments.isHidden, false),
+          gte(reviewComments.createdAt, sentAgainSince()),
+        ),
+      );
+    if (before) return before;
     const [comment] = await tx
       .insert(reviewComments)
       .values({ ...subject, authorId: userId, ...input })

@@ -17,7 +17,7 @@ import { z } from "zod";
 import { assertNotBlocked, notBlockedWith } from "./blocks.ts";
 import { CoreError, forbidden, notFound } from "./errors.ts";
 import { escapeLike, isGoty, normalizeSearchText, primaryGenreSlug } from "./games.ts";
-import { assertWithinLimit } from "./limits.ts";
+import { assertWithinLimit, sentAgainSince } from "./limits.ts";
 import { tellReporters, tellWriter } from "./notices.ts";
 import { parseNote, parseReport } from "./reasons.ts";
 import { assertCanPostPublicly, assertNotSuspended } from "./standing.ts";
@@ -254,6 +254,20 @@ export async function createCommunityThread(db: Db, authorId: string, raw: unkno
   await assertCanPostPublicly(db, authorId);
   const [game] = await db.select({ id: games.id }).from(games).where(eq(games.id, input.gameId));
   if (!game) throw notFound("Game");
+  const [before] = await db
+    .select({ id: communityThreads.id })
+    .from(communityThreads)
+    .where(
+      and(
+        eq(communityThreads.authorId, authorId),
+        eq(communityThreads.gameId, input.gameId),
+        eq(communityThreads.title, input.title),
+        eq(communityThreads.body, input.body),
+        eq(communityThreads.isHidden, false),
+        gte(communityThreads.createdAt, sentAgainSince()),
+      ),
+    );
+  if (before) return before;
   const [recent] = await db
     .select({ n: count() })
     .from(communityThreads)
@@ -323,6 +337,19 @@ export async function createCommunityReply(
     if (thread.isLocked) throw new CoreError("forbidden", "This discussion is closed.");
     // No replying in the threads of someone you blocked, or who blocked you.
     await assertNotBlocked(tx, authorId, thread.authorId);
+    const [before] = await tx
+      .select({ id: communityReplies.id })
+      .from(communityReplies)
+      .where(
+        and(
+          eq(communityReplies.threadId, threadId),
+          eq(communityReplies.authorId, authorId),
+          eq(communityReplies.body, input.body),
+          eq(communityReplies.isHidden, false),
+          gte(communityReplies.createdAt, sentAgainSince()),
+        ),
+      );
+    if (before) return before;
     const [reply] = await tx
       .insert(communityReplies)
       .values({ ...input, threadId, authorId })

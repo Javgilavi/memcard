@@ -77,6 +77,25 @@ describe("comments on reviews", () => {
     expect(await countUnread(db, author.id, { community: false })).toBe(2);
   });
 
+  it("keeps a comment once when it's sent again, and tells nobody twice", async () => {
+    const author = await insertUser(db);
+    const ana = await insertUser(db);
+    const save = await reviewed(author.id);
+    const first = await addComment(db, ana.id, { saveId: save.id }, say("Same here!"));
+    const second = await addComment(db, ana.id, { saveId: save.id }, say("Same here!"));
+    expect(second.id).toBe(first.id);
+    expect(await listComments(db, { saveId: save.id })).toHaveLength(1);
+    expect(await countUnread(db, author.id, { community: false })).toBe(1);
+
+    // Somebody else says the same, or she does under another review.
+    const bob = await insertUser(db);
+    await addComment(db, bob.id, { saveId: save.id }, say("Same here!"));
+    expect(await listComments(db, { saveId: save.id })).toHaveLength(2);
+    const other = await reviewed(author.id);
+    await addComment(db, ana.id, { saveId: other.id }, say("Same here!"));
+    expect(await listComments(db, { saveId: other.id })).toHaveLength(1);
+  });
+
   it("tells earlier commenters when the review's author answers, once each", async () => {
     const author = await insertUser(db, { name: "Author" });
     const ana = await insertUser(db);
