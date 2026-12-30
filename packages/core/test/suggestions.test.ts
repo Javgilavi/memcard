@@ -3,6 +3,7 @@ import {
   gameCompanies,
   gameGenres,
   gameSeries,
+  games,
   gameTags,
   genres,
   playtimeSnapshots,
@@ -10,7 +11,7 @@ import {
   tags,
 } from "@memcard/db/schema";
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
-import { sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   blockUser,
@@ -155,6 +156,23 @@ describe("similar games", () => {
     // One that few people know has no list.
     const unknown = await game("Nobody knows it", "deckbuilder roguelike", { popularity: 0 });
     expect(await listGamesLike(db, unknown.id, compared)).toBeNull();
+  });
+
+  it("takes a puzzle for a puzzle, and not for an adventure that has some", async () => {
+    const blocks = await game("Falling Blocks", "genre:puzzle");
+    const quest = await game("Quest", "fantasy genre:adventure genre:puzzle");
+    await game("Matching Gems", "genre:puzzle", { popularity: 40 });
+    await game("Another Quest", "genre:adventure genre:puzzle fantasy");
+    // Whatever nobody said about the main one counts in full, as before.
+    expect(titles(await listSimilarGames(db, blocks.id))[0]).not.toBe("Matching Gems");
+    const mainly = async (slug: string, names: string[]) => {
+      const [genre] = await db.select().from(genres).where(eq(genres.slug, slug));
+      await db.update(games).set({ primaryGenreId: genre!.id }).where(inArray(games.title, names));
+    };
+    await mainly("puzzle", ["Falling Blocks", "Matching Gems"]);
+    await mainly("adventure", ["Quest", "Another Quest"]);
+    expect(titles(await listSimilarGames(db, blocks.id))[0]).toBe("Matching Gems");
+    expect(titles(await listSimilarGames(db, quest.id))[0]).toBe("Another Quest");
   });
 
   it("leaves age ratings, content and awards out of it", async () => {
