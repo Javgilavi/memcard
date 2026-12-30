@@ -64,10 +64,13 @@ export function PickPlayed({
   on?: Console;
   consoles: Console[];
 }) {
-  const [shown, setShown] = useState<Console | "all">(on ?? "all");
+  /** The console they tapped last. Until its games are here, the ones they were looking at stay. */
+  const [wanted, setWanted] = useState<Console | "all">(on ?? "all");
+  const [before, setBefore] = useState(wanted);
   const [choices, setChoices] = useState<Partial<Record<Console | "all", Choice>>>({
     [on ?? "all"]: { games: first, ended: first.length === 0 },
   });
+  const shown = choices[wanted] ? wanted : before;
   const { games, ended } = choices[shown] ?? { games: [], ended: true };
   const [played, setPlayed] = useState<ReadonlyMap<string, PlayedAs>>(new Map());
   /** Ticked in a checklist before they had an account: in their library since a moment ago. */
@@ -90,27 +93,31 @@ export function PickPlayed({
 
   /** More games for what's chosen, or the first ones for another console. */
   const more = (of = shown) =>
-    load(async () => {
-      const before = choices[of]?.games ?? [];
-      const next = await moreStartersAction(
-        [...played.keys()],
-        before.map(({ id }) => id),
-        of === "all" ? undefined : of,
-      );
-      const here = new Set(before.map(({ id }) => id));
-      const fresh = next.filter(({ id }) => !here.has(id));
-      setChoices((all) => ({
-        ...all,
-        [of]: { games: [...before, ...fresh], ended: fresh.length === 0 },
-      }));
-      setShown(of);
-      setSaid(tn("start.added", fresh.length));
-    });
+    load(
+      async () => {
+        const already = choices[of]?.games ?? [];
+        const next = await moreStartersAction(
+          [...played.keys()],
+          already.map(({ id }) => id),
+          of === "all" ? undefined : of,
+        );
+        const here = new Set(already.map(({ id }) => id));
+        const fresh = next.filter(({ id }) => !here.has(id));
+        setChoices((all) => ({
+          ...all,
+          [of]: { games: [...already, ...fresh], ended: fresh.length === 0 },
+        }));
+        setSaid(tn("start.added", fresh.length));
+      },
+      // No answer: back to the ones that are there, unless they've tapped another since.
+      () => setWanted((now) => (now === of ? shown : now)),
+    );
 
   function show(of: Console | "all") {
     setText("");
-    if (choices[of]) setShown(of);
-    else more(of);
+    setBefore(shown);
+    setWanted(of);
+    if (!choices[of]) more(of);
   }
 
   const save = () =>
@@ -151,10 +158,10 @@ export function PickPlayed({
                 <li key={one}>
                   <button
                     type="button"
-                    aria-pressed={shown === one}
+                    aria-pressed={wanted === one}
                     onClick={() => show(one)}
                     className={`min-h-9 rounded-full border px-3.5 py-1 text-sm transition ${
-                      shown === one
+                      wanted === one
                         ? "border-signal bg-signal text-on-signal"
                         : "border-line bg-surface/80 text-ink-muted hover:border-ink-muted hover:text-ink"
                     }`}

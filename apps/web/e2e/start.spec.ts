@@ -69,7 +69,7 @@ test("a new player picks the games they've played, rates them and gets suggestio
 });
 
 test("the games of a console they had, next to the ones already chosen", async ({ page }) => {
-  await signUp(page, "consoles");
+  const handle = await signUp(page, "consoles");
   await cards(page).first().locator("label").click();
   await expect(page.getByText("1 game", { exact: true })).toBeVisible();
 
@@ -94,6 +94,23 @@ test("the games of a console they had, next to the ones already chosen", async (
   await consoles.getByRole("button", { name: "Everything" }).click();
   await expect(cards(page)).toHaveCount(30);
   await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(1);
+
+  // Without a connection it stays where it was, and says so.
+  await page.context().setOffline(true);
+  await consoles.getByRole("button", { name: "PlayStation 4", exact: true }).click();
+  await expect(page.getByText(/connection/i).first()).toBeVisible();
+  await expect(consoles.getByRole("button", { name: "Everything" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(cards(page)).toHaveCount(30);
+  await page.context().setOffline(false);
+
+  // What was chosen on every one of them is saved together.
+  await page.getByRole("button", { name: "Add to my card" }).click();
+  await expect(page.getByText("1 of 2")).toBeVisible();
+  await page.goto(`/u/${handle}/queue?status=finished`);
+  await expect(page.getByRole("link", { name: /^The Legend of Zelda: / })).toBeVisible();
 
   // A link can start with one.
   await page.goto("/start?on=switch");
