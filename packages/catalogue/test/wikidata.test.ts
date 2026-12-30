@@ -14,12 +14,16 @@ import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   type CatalogueGame,
+  EXTRA_GENRE_NAMES,
   enrichFromSteam,
+  GENRE_NAMES,
   popularityFromSitelinks,
   runSparql,
   SteamProvider,
   storeGames,
   syncCatalogue,
+  tagRef,
+  WIKIDATA_GENRES,
   WikidataProvider,
 } from "../src/index.ts";
 import { fakeSteam, item } from "./steam-fixtures.ts";
@@ -223,6 +227,15 @@ describe("Wikidata provider", () => {
     // Counted again each time, not on top of the last one.
     for await (const _ of provider.fetchGames());
     expect((await provider.unknownGenres(1)).map((genre) => genre.games)).toEqual([2]);
+  });
+
+  it("only maps genres onto genres and labels that exist", () => {
+    const names = { ...GENRE_NAMES, ...EXTRA_GENRE_NAMES };
+    for (const [id, { genre, tags: labels = [] }] of Object.entries(WIKIDATA_GENRES)) {
+      expect(genre || labels.length > 0, id).toBeTruthy();
+      if (genre) expect(names, id).toHaveProperty(genre);
+      for (const label of labels) expect(tagRef(label), `${id}: ${label}`).not.toBeNull();
+    }
   });
 
   it("ranks notable games first and caps Wikidata popularity below Steam's best", () => {
