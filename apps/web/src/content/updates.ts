@@ -34,6 +34,16 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-31-series-left",
+    date: "2026-12-31",
+    title: "What's left in your series",
+    lines: [
+      "For you has a new row: the best-known game you haven't played of each series you like.",
+      "Under each one, how many of the series you've played. Tap its name for all of its games.",
+    ],
+    links: [{ label: "For you", href: "/for-you" }],
+  },
+  {
     id: "2026-12-30-consoles",
     date: "2026-12-30",
     title: "Go through your old consoles",

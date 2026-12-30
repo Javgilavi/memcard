@@ -775,6 +775,8 @@
     "homeTitle": "Picked for you",
     "lead": "Games like the ones you love, new ones every day. Tap × on one that isn't for you and we won't suggest it again.",
     "friendsLove": "Loved by people you follow",
+    "series": "Left to play in your series",
+    "playedOf": "{played} of {total} played",
     "because": {
       "loved": "Because you loved {title}",
       "liked": "Because you liked {title}",

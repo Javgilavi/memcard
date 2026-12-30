@@ -22,6 +22,7 @@ import {
   hideSuggestion,
   listGamesLike,
   listKnownGames,
+  listLeftInSeries,
   listSimilarGames,
   listTaste,
   logSave,
@@ -83,6 +84,11 @@ async function game(
     }
   }
   return made;
+}
+
+async function seriesOf(name: string, ids: string[]) {
+  const [made] = await db.insert(series).values({ slug: name.toLowerCase(), name }).returning();
+  await db.insert(gameSeries).values(ids.map((gameId) => ({ gameId, seriesId: made!.id })));
 }
 
 async function madeBy(gameId: string, studio: string) {
@@ -468,5 +474,79 @@ describe("suggestions of games to come", () => {
       "Next Liked",
       "Next Unrated",
     ]);
+  });
+});
+
+describe("what's left in the series they play", () => {
+  const out = { firstReleasedOn: "2015-03-04" };
+  const left = async (userId: string) =>
+    (await listLeftInSeries(db, userId)).map(({ game, series }) => [
+      game.title,
+      series.name,
+      `${series.played} of ${series.games}`,
+    ]);
+
+  it("is the best-known game they miss of each, the series they like best first", async () => {
+    const ana = await insertUser(db, { handle: "ana" });
+    const zelda = await Promise.all(
+      [90, 80, 70, 60].map((popularity, i) => game(`Zelda ${i + 1}`, "", { ...out, popularity })),
+    );
+    // Neither what's still to come, nor an expansion, nor what nobody knows and has no cover.
+    const others = await Promise.all([
+      game("Zelda to come", "", { popularity: 99, firstReleasedOn: "2099-05-06" }),
+      game("Zelda DLC", "", { ...out, popularity: 99, kind: "dlc" }),
+      game("Zelda unknown", "", { ...out, popularity: 1, coverUrl: null }),
+    ]);
+    await seriesOf(
+      "Zelda",
+      [...zelda, ...others].map(({ id }) => id),
+    );
+    await logSave(db, ana.id, { gameId: zelda[0]!.id, rating: 8 });
+
+    const mario = await Promise.all(["Mario 1", "Mario 2"].map((title) => game(title, "", out)));
+    await seriesOf(
+      "Mario",
+      mario.map(({ id }) => id),
+    );
+    await logSave(db, ana.id, { gameId: mario[0]!.id, rating: 10 });
+
+    // Five games are out; the one without a cover counts too.
+    expect(await left(ana.id)).toEqual([
+      ["Mario 2", "Mario", "1 of 2"],
+      ["Zelda 2", "Zelda", "1 of 5"],
+    ]);
+
+    // One they have, or that isn't for them, gives way to the next. With nothing left, no series.
+    await setStatus(db, ana.id, zelda[1]!.id, "wishlist");
+    await hideSuggestion(db, ana.id, mario[1]!.id);
+    expect(await left(ana.id)).toEqual([["Zelda 3", "Zelda", "1 of 5"]]);
+  });
+
+  it("isn't about series they rated low, gave up on or never played", async () => {
+    const ana = await insertUser(db, { handle: "ana" });
+    for (const [name, played] of [
+      ["Low", 3],
+      ["Given up", "dropped"],
+      ["Not theirs", null],
+    ] as const) {
+      const [one, two] = [await game(`${name} 1`, "", out), await game(`${name} 2`, "", out)];
+      await seriesOf(name, [one.id, two.id]);
+      if (typeof played === "number") await logSave(db, ana.id, { gameId: one.id, rating: played });
+      else if (played) await setStatus(db, ana.id, one.id, played);
+    }
+    expect(await left(ana.id)).toEqual([]);
+  });
+
+  it("shows a game once, for the smaller of two series that are missing it", async () => {
+    const ana = await insertUser(db, { handle: "ana" });
+    const [one, two, kart] = [
+      await game("Super Mario 1", "", { ...out, popularity: 90 }),
+      await game("Super Mario 2", "", { ...out, popularity: 80 }),
+      await game("Mario Kart", "", { ...out, popularity: 70 }),
+    ];
+    await seriesOf("Super Mario", [one.id, two.id]);
+    await seriesOf("Mario", [one.id, two.id, kart.id]);
+    await setStatus(db, ana.id, one.id, "finished");
+    expect(await left(ana.id)).toEqual([["Super Mario 2", "Super Mario", "1 of 2"]]);
   });
 });
