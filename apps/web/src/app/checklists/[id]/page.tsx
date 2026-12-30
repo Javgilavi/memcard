@@ -38,7 +38,7 @@ export default async function ChecklistPage({ params }: Props) {
   const checklist = await loadChecklist((await params).id);
   if (!checklist) notFound();
   const { id, games } = checklist;
-  const { title } = wordsFor(checklist.id);
+  const { title, noun } = wordsFor(checklist.id);
   const viewer = await getViewer();
   const played = viewer
     ? await listPlayedAmong(
@@ -71,7 +71,8 @@ export default async function ChecklistPage({ params }: Props) {
         </header>
         {viewer ? <BringTicks /> : null}
         <Checklist
-          id={id}
+          page={checklistPath(id)}
+          noun={noun}
           games={games}
           player={
             viewer && played ? { handle: viewer.handle, played: [...played.keys()] } : undefined

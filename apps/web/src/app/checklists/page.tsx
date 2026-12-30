@@ -6,6 +6,7 @@ import { checklistPath } from "@/components/checklists/path";
 import { MiniCard } from "@/components/game/game-card";
 import { BrowseTabs } from "@/components/layout/browse-tabs";
 import Link from "@/components/ui/link";
+import { buttonClass } from "@/components/ui/primitives";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { PageTransition } from "@/components/ui/transitions";
 import { wordsFor } from "@/lib/checklists";
@@ -78,6 +79,18 @@ export default async function ChecklistsPage() {
           );
         })}
       </ul>
+      <aside className="notch mt-4 flex flex-wrap items-center justify-between gap-4 border border-line bg-surface p-5">
+        <div className="max-w-prose">
+          <h2 className="font-bold">{t("checklists.ownTitle")}</h2>
+          <p className="mt-1 text-ink-muted">{t("checklists.ownBody")}</p>
+        </div>
+        <Link
+          href={viewer ? `/u/${viewer.handle}/shelves?new=1` : "/sign-up"}
+          className={buttonClass("secondary")}
+        >
+          {viewer ? t("lists.new") : t("home.pitchCta")}
+        </Link>
+      </aside>
     </PageTransition>
   );
 }

@@ -34,6 +34,20 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-30-shelf-dares",
+    date: "2026-12-30",
+    title: "Dare your friends with a shelf of yours",
+    lines: [
+      "“How many of these have you played?”, with the games you choose. Put five or more on a shelf, tap Dare your friends and send the link.",
+      "They tap the ones they've played and see who's ahead, without an account.",
+      "There's a picture of the result for their stories.",
+    ],
+    links: [
+      { label: "Your shelves", href: "me:shelves" },
+      { label: "Players' shelves", href: "/shelves" },
+    ],
+  },
+  {
     id: "2026-12-30-weekly-email",
     date: "2026-12-30",
     title: "The weekly email, also for those who play alone",

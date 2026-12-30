@@ -55,10 +55,13 @@ export async function drawChecklist({
   games,
   played,
   noun,
+  shelf,
 }: {
   games: GameSummary[];
   played: (gameId: string) => boolean;
   noun: string;
+  /** The name of the player's shelf they're on. */
+  shelf?: string;
 }): Promise<Blob> {
   const [covers, display, mono] = await Promise.all([
     Promise.all(games.map((game) => load(game.coverUrl))),
@@ -120,6 +123,8 @@ export async function drawChecklist({
     color: INK,
   });
 
+  if (shelf) write(shelf, { y: 572, size: 44, face: display, color: MUTED });
+
   const { columns, width, height } = gridFor(games.length);
   const rows = Math.ceil(games.length / columns);
   games.forEach((game, i) => {
@@ -142,7 +147,7 @@ export async function drawChecklist({
 
   const below = GRID_TOP + rows * (height + GAP) + 80;
   write(t("checklists.pictureAsk"), { y: below, size: 58, face: display, color: INK });
-  write(`${window.location.host}/checklists`, {
+  write(`${window.location.host}${shelf ? "" : "/checklists"}`, {
     y: below + 62,
     size: 34,
     face: mono,
