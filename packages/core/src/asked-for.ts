@@ -108,7 +108,7 @@ function phrases({ genres, tags, platforms }: Filters) {
   ] as const)
     for (const { slug, name } of list) {
       const also: Partial<Record<string, readonly string[]>> = ALSO_CALLED[kind];
-      for (const said of [...waysToSay(name.replace("&", "and")), ...(also[slug] ?? [])]) {
+      for (const said of [...waysToSay(name.replaceAll("&", "and")), ...(also[slug] ?? [])]) {
         const words = plain(normalizeSearchText(said));
         if (words && !all.has(words)) all.set(words, { kind, slug, name });
       }
