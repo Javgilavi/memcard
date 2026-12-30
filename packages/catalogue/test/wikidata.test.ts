@@ -15,6 +15,7 @@ import {
   type CatalogueGame,
   enrichFromSteam,
   popularityFromSitelinks,
+  runSparql,
   SteamProvider,
   storeGames,
   syncCatalogue,
@@ -52,20 +53,29 @@ async function labelsOf(slug: string) {
   };
 }
 
-/** One row of the games query, as SPARQL JSON returns it. */
+/** What is known of a game: `fakeWikidata` answers each question with its part. */
 function row(qid: string, title: string, extra: Record<string, { value: string }> = {}) {
   return { g: lit(WD + qid), title: lit(title), sitelinks: lit(0), ...extra };
 }
 
-/** A fake SPARQL endpoint: the games query and the companies query. */
-function fakeWikidata(rows: unknown[], companies: [string, string][] = []) {
+const FACTS = ["released", "steamId", "platforms", "genres", "developers", "publishers"];
+
+/** A fake SPARQL endpoint: the games, one fact about all of them at a time, and the companies. */
+function fakeWikidata(rows: ReturnType<typeof row>[], companies: [string, string][] = []) {
   let queries = 0;
   const fetchFn = (async (_url: string, init?: RequestInit) => {
     queries++;
     const query = new URLSearchParams(String(init?.body)).get("query") ?? "";
+    const fact = FACTS.find((name) => query.includes(` AS ?${name})`));
     const bindings = query.includes("?c ")
       ? companies.map(([q, label]) => ({ c: lit(WD + q), label: lit(label) }))
-      : rows;
+      : rows.flatMap((all: Record<string, unknown>) =>
+          fact
+            ? all[fact]
+              ? [{ g: all.g, [fact]: all[fact] }]
+              : []
+            : [{ g: all.g, title: all.title, sitelinks: all.sitelinks }],
+        );
     return Response.json({ results: { bindings } });
   }) as typeof fetch;
   return { fetchFn, queries: () => queries };
@@ -133,6 +143,64 @@ describe("Wikidata provider", () => {
     expect(by("Kart Game")?.primaryGenre).toBe("racing");
     expect(by("Royale")?.tags.map((t) => t.slug)).toContain("battle-royale");
     expect(by("Arena")?.primaryGenre).toBe("moba");
+  });
+
+  it("asks again when the answer stops half-way or it's asking too much, and gives up in the end", async () => {
+    const { fetchFn } = fakeWikidata([
+      row("Q1", "Half-Life", { genres: ids("Q185029"), platforms: ids("Q1406") }),
+    ]);
+    const waits: number[] = [];
+    const sleep = async (ms: number) => void waits.push(ms);
+    const trouble = [
+      // What QLever does when it runs out of time while it's answering.
+      new Response('{"results":{"bindings":[{"g":{"type":"uri","val\n!!!!>># Out of time', {}),
+      new Response("Used up its budget", { status: 429, headers: { "retry-after": "20" } }),
+      new Response("Down", { status: 503 }),
+    ];
+    const provider = new WikidataProvider({
+      sleep,
+      fetch: (async (...asked: Parameters<typeof fetch>) =>
+        trouble.shift() ?? fetchFn(...asked)) as typeof fetch,
+    });
+    const found = [];
+    for await (const page of provider.fetchGames()) found.push(...page);
+    expect(found.map(({ title, platforms }) => [title, platforms.map((p) => p.slug)])).toEqual([
+      ["Half-Life", ["win"]],
+    ]);
+    expect(waits).toEqual([60_000, 20_000, 60_000]);
+
+    // A question it doesn't understand won't get better.
+    const asked = (answer: () => Response) => {
+      let times = 0;
+      const ask = runSparql("https://sparql.example", "SELECT", {
+        sleep,
+        fetch: (async () => {
+          times++;
+          return answer();
+        }) as typeof fetch,
+      });
+      return ask.then(
+        () => "",
+        (error: Error) => `${times} ${error.message}`,
+      );
+    };
+    expect(await asked(() => new Response("No such prefix", { status: 400 }))).toBe(
+      "1 Wikidata query failed (400: No such prefix)",
+    );
+    const half = `{"results":${"x".repeat(5000)}\n!!!!>># Out of time`;
+    const message = await asked(() => new Response(half));
+    expect(message).toMatch(
+      /^5 Wikidata query failed \(the answer stopped half-way: .*Out of time\)$/s,
+    );
+    expect(message.length).toBeLessThan(500);
+  });
+
+  it("stores nothing when one of the answers comes back empty", async () => {
+    const everything = { released: lit("2020-01-01T00:00:00Z"), steamId: lit("1") };
+    const all = Array.from({ length: 1000 }, (_, i) => row(`Q${i + 1}`, `Game ${i}`, everything));
+    const provider = new WikidataProvider({ fetch: fakeWikidata(all).fetchFn });
+    await expect(syncCatalogue(db, provider)).rejects.toThrow("no game has any platforms");
+    expect(await db.$count(games)).toBe(0);
   });
 
   it("says which genres it doesn't know, when a game has no other", async () => {

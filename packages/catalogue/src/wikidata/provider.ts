@@ -24,35 +24,49 @@ PREFIX wdt: <http://www.wikidata.org/prop/direct/>
 PREFIX wikibase: <http://wikiba.se/ontology#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>`;
 
-/**
- * Every video game (instance of Q7889) with a name, its first release date,
- * how many Wikipedias cover it (our notability signal), its Steam id,
- * platforms, genres, developers and publishers.
- */
-export function gamesQuery(minSitelinks = 0) {
-  return `${PREFIXES}
-SELECT ?g (SAMPLE(?name) AS ?title) (MIN(?date) AS ?released) (MAX(?links) AS ?sitelinks)
-  (SAMPLE(?steam) AS ?steamId)
-  (GROUP_CONCAT(DISTINCT STR(?platform); separator="|") AS ?platforms)
-  (GROUP_CONCAT(DISTINCT STR(?genre); separator="|") AS ?genres)
-  (GROUP_CONCAT(DISTINCT STR(?dev); separator="|") AS ?developers)
-  (GROUP_CONCAT(DISTINCT STR(?pub); separator="|") AS ?publishers)
-WHERE {
-  ?g wdt:P31 wd:Q7889 ; wikibase:sitelinks ?links .
-  ${minSitelinks > 0 ? `FILTER(?links >= ${Math.floor(minSitelinks)})` : ""}
+/** What a game can have several of, or not at all. */
+const FACTS = {
+  released: ["P577", "MIN(?v)"],
+  steamId: ["P1733", "SAMPLE(?v)"],
+  platforms: ["P400", 'GROUP_CONCAT(DISTINCT STR(?v); separator="|")'],
+  genres: ["P136", 'GROUP_CONCAT(DISTINCT STR(?v); separator="|")'],
+  developers: ["P178", 'GROUP_CONCAT(DISTINCT STR(?v); separator="|")'],
+  publishers: ["P123", 'GROUP_CONCAT(DISTINCT STR(?v); separator="|")'],
+} as const;
+export type Fact = keyof typeof FACTS;
+/** Among this many games, some have each of those. */
+const MANY = 1000;
+
+/** Every video game (instance of Q7889), or those that enough Wikipedias cover. */
+const videoGames = (minSitelinks: number) =>
+  `?g wdt:P31 wd:Q7889 .${
+    minSitelinks > 0
+      ? ` ?g wikibase:sitelinks ?wide . FILTER(?wide >= ${Math.floor(minSitelinks)})`
+      : ""
+  }`;
+
+/** Their names, and how many Wikipedias cover each one (our notability signal). */
+export const gamesQuery = (minSitelinks = 0) => `${PREFIXES}
+SELECT ?g (SAMPLE(?name) AS ?title) (MAX(?links) AS ?sitelinks) WHERE {
+  ${videoGames(minSitelinks)}
+  ?g wikibase:sitelinks ?links .
   OPTIONAL { ?g rdfs:label ?en . FILTER(LANG(?en) = "en") }
   OPTIONAL { ?g rdfs:label ?mul . FILTER(LANG(?mul) = "mul") }
   BIND(COALESCE(?en, ?mul) AS ?name)
   FILTER(BOUND(?name))
-  OPTIONAL { ?g wdt:P577 ?date }
-  OPTIONAL { ?g wdt:P1733 ?steam }
-  OPTIONAL { ?g wdt:P400 ?platform }
-  OPTIONAL { ?g wdt:P136 ?genre }
-  OPTIONAL { ?g wdt:P178 ?dev }
-  OPTIONAL { ?g wdt:P123 ?pub }
 }
 GROUP BY ?g`;
+
+/**
+ * One thing about all of them. Asked for one by one: together, a game with ten platforms, five
+ * genres and three publishers is 150 rows to group, and the answer took longer than QLever allows.
+ */
+export const factQuery = (fact: Fact, minSitelinks = 0) => `${PREFIXES}
+SELECT ?g (${FACTS[fact][1]} AS ?${fact}) WHERE {
+  ${videoGames(minSitelinks)}
+  ?g wdt:${FACTS[fact][0]} ?v .
 }
+GROUP BY ?g`;
 
 /** The names of every ?c that `which` finds. */
 const namesQuery = (which: string) => `${PREFIXES}
@@ -83,11 +97,43 @@ export const seriesNamesQuery = () => namesQuery(IN_SERIES);
 
 type Binding = Record<string, { value: string } | undefined>;
 
+/** Times a question is asked before giving up, and how long to wait in between unless told. */
+const TRIES = 5;
+const WAIT_MS = 60_000;
+const sleepFor = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
+export interface AskOptions {
+  fetch?: typeof fetch;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+/**
+ * Asks, and asks again after a while if the server is busy, wants fewer questions a minute (429) or
+ * stops half-way through its answer, which it can only say by ending it with an error.
+ */
 export async function runSparql(
   endpoint: string,
   query: string,
-  fetchFn: typeof fetch = fetch,
+  { fetch: fetchFn = fetch, sleep = sleepFor }: AskOptions = {},
 ): Promise<Binding[]> {
+  for (let left = TRIES - 1; ; left--) {
+    const answer = await askOnce(endpoint, query, fetchFn).catch((error: Error) => ({
+      failed: `no answer: ${error.message}`,
+      wait: WAIT_MS,
+    }));
+    if (Array.isArray(answer)) return answer;
+    if (left === 0 || answer.wait === null)
+      throw new Error(`Wikidata query failed (${answer.failed})`);
+    await sleep(answer.wait);
+  }
+}
+
+/** The rows; or what went wrong, and how long to wait before asking again (null: no use). */
+async function askOnce(
+  endpoint: string,
+  query: string,
+  fetchFn: typeof fetch,
+): Promise<Binding[] | { failed: string; wait: number | null }> {
   const response = await fetchFn(endpoint, {
     method: "POST",
     headers: {
@@ -98,13 +144,21 @@ export async function runSparql(
     body: new URLSearchParams({ query }),
     redirect: "follow",
   });
+  const text = await response.text();
   if (!response.ok) {
-    throw new Error(
-      `Wikidata query failed (${response.status}): ${(await response.text()).slice(0, 200)}`,
-    );
+    const seconds = Number(response.headers.get("retry-after"));
+    const busy = response.status === 429 || response.status >= 500;
+    return {
+      failed: `${response.status}: ${text.slice(0, 400)}`,
+      wait: busy ? (seconds > 0 && seconds <= 600 ? seconds * 1000 : WAIT_MS) : null,
+    };
   }
-  const body = (await response.json()) as { results: { bindings: Binding[] } };
-  return body.results.bindings;
+  try {
+    return (JSON.parse(text) as { results: { bindings: Binding[] } }).results.bindings;
+  } catch {
+    // Tens of megabytes: only its end, where the reason is.
+    return { failed: `the answer stopped half-way: …${text.slice(-400)}`, wait: WAIT_MS };
+  }
 }
 
 /**
@@ -138,6 +192,8 @@ export interface WikidataOptions {
   /** Games per stored page. */
   pageSize?: number;
   fetch?: typeof fetch;
+  /** Between a question and asking it again. */
+  sleep?: (ms: number) => Promise<void>;
 }
 
 /**
@@ -230,15 +286,13 @@ export class WikidataProvider implements GameProvider {
   }
 
   private ask(query: string) {
-    const { endpoint = DEFAULT_WIKIDATA_ENDPOINT, fetch } = this.options;
-    return runSparql(endpoint, query, fetch);
+    const { endpoint = DEFAULT_WIKIDATA_ENDPOINT, fetch, sleep } = this.options;
+    return runSparql(endpoint, query, { fetch, sleep });
   }
 
   async fetchSeries(): Promise<InSeries[]> {
-    const [rows, names] = await Promise.all([
-      this.ask(seriesQuery()),
-      this.ask(seriesNamesQuery()).then(namesOf),
-    ]);
+    const rows = await this.ask(seriesQuery());
+    const names = namesOf(await this.ask(seriesNamesQuery()));
     return rows.flatMap(({ g, c }) => {
       const name = c && names.get(qid(c.value))?.trim();
       const slug = name && slugify(name);
@@ -262,10 +316,21 @@ export class WikidataProvider implements GameProvider {
 
   async *fetchGames(): AsyncIterable<CatalogueGame[]> {
     this.unknown.clear();
-    const [rows, companies] = await Promise.all([
-      this.ask(gamesQuery(this.options.minSitelinks)),
-      this.ask(companiesQuery()).then(namesOf),
-    ]);
+    const { minSitelinks } = this.options;
+    // One question after another: the server counts the time that each of us takes.
+    const rows = await this.ask(gamesQuery(minSitelinks));
+    const byGame = new Map(rows.map((row) => [row.g?.value, row]));
+    for (const fact of Object.keys(FACTS) as Fact[]) {
+      const known = await this.ask(factQuery(fact, minSitelinks));
+      // Something is wrong there. Storing it would take the genres, say, away from every game.
+      if (known.length === 0 && rows.length >= MANY)
+        throw new Error(`Wikidata says that no game has any ${fact}: nothing was stored`);
+      for (const found of known) {
+        const row = byGame.get(found.g?.value);
+        if (row) row[fact] = found[fact];
+      }
+    }
+    const companies = namesOf(await this.ask(companiesQuery()));
     // Most notable first, so a partial run still has the games people look for.
     const all = rows
       .map((row) => this.toCatalogueGame(row, companies))

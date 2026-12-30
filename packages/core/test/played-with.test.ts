@@ -229,6 +229,23 @@ describe("who a save was played with", () => {
     expect(theirs.notifications).toEqual([]);
   });
 
+  it("lists what two players played together with the latest first", async () => {
+    const { ana, luis } = await anaAndFriends();
+    // Stored from the oldest to the latest, the other way round from how they're listed.
+    for (const year of [2019, 2020, 2021, 2022, 2023]) {
+      const game = await insertGame(db, { title: `Game of ${year}`, slug: `game-of-${year}` });
+      await logSave(db, ana.id, {
+        gameId: game.id,
+        finishedOn: `${year}-05-01`,
+        playedWith: [luis.id],
+      });
+    }
+    const together = await listPlayedTogether(db, luis.id, ana.id, 4);
+    expect(together.map(({ slug }) => slug)).toEqual(
+      [2023, 2022, 2021, 2020].map((year) => `game-of-${year}`),
+    );
+  });
+
   it("goes with the account", async () => {
     const { ana, luis, game } = await anaAndFriends();
     await logSave(db, ana.id, { gameId: game.id, playedWith: [luis.id] });
