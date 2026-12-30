@@ -34,6 +34,19 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-30-memories",
+    date: "2026-12-30",
+    title: "On this day",
+    lines: [
+      "If you finished a game on this very day of another year, Home says so: how long ago, what you gave it, and the way back to what you wrote.",
+      "Dates you bring from other sites count too.",
+    ],
+    links: [
+      { label: "Your diary", href: "me:diary" },
+      { label: "Bring your games", href: "/settings/import" },
+    ],
+  },
+  {
     id: "2026-12-30-shelf-dares",
     date: "2026-12-30",
     title: "Dare your friends with a shelf of yours",

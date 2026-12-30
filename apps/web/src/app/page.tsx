@@ -1,5 +1,6 @@
 import {
   doneFirstSteps,
+  finishedOnThisDay,
   friendsPlaying,
   type GameSummary,
   gameStandingStill,
@@ -38,6 +39,7 @@ import { PickedForYou } from "@/components/game/picked-for-you";
 import { GoalInvite } from "@/components/goals/goal-invite";
 import { GoalStrip } from "@/components/goals/goal-strip";
 import { FirstSteps } from "@/components/home/first-steps";
+import { MemoryStrip } from "@/components/home/memory-strip";
 import { MonthStrip } from "@/components/home/month-strip";
 import { StillPlaying } from "@/components/home/still-playing";
 import { WrappedStrip } from "@/components/home/wrapped-strip";
@@ -249,6 +251,7 @@ export default async function HomePage() {
     month,
     steps,
     standing,
+    memory,
     timer,
   ] = await Promise.all([
     cachedHomeRows(),
@@ -278,6 +281,9 @@ export default async function HomePage() {
       : Promise.resolve(null),
     viewer && !(await closed("still", today.slice(0, 7)))
       ? gameStandingStill(db, viewer.id, today)
+      : Promise.resolve(null),
+    viewer && !(await closed("memory", today))
+      ? finishedOnThisDay(db, viewer.id, today)
       : Promise.resolve(null),
     viewerTimer(),
   ]);
@@ -320,7 +326,7 @@ export default async function HomePage() {
     <PageTransition>
       <div className="space-y-9 sm:space-y-12">
         {viewer ? <h1 className="sr-only">{t("home.heading")}</h1> : null}
-        {starting || showMonth || showWrapped || showDaily || goal || inviteToGoal ? (
+        {starting || showMonth || showWrapped || memory || showDaily || goal || inviteToGoal ? (
           <div className="space-y-3">
             {viewer && starting ? (
               <FirstSteps steps={starting} closeAs={viewer.id.slice(0, 8)} />
@@ -329,6 +335,7 @@ export default async function HomePage() {
             {viewer && showWrapped ? (
               <WrappedStrip wrapped={wrapped} handle={viewer.handle} />
             ) : null}
+            {memory ? <MemoryStrip memory={memory} today={today} /> : null}
             {showDaily ? <DailyBanner day={today} streak={daily.streak} /> : null}
             {viewer && goal ? <GoalStrip goal={goal} handle={viewer.handle} /> : null}
             {viewer && inviteToGoal ? (
