@@ -36,12 +36,16 @@ export const changelog: ChangelogEntry[] = [
   {
     id: "2026-12-31-series-left",
     date: "2026-12-31",
-    title: "What's left in your series",
+    title: "What's left in your series, and a search that knows what you mean",
     lines: [
       "For you has a new row: the best-known game you haven't played of each series you like.",
       "Under each one, how many of the series you've played. Tap its name for all of its games.",
+      "Search for a kind of game, like “nintendo 64” or “co-op puzzle”, and you get a list of them. Or for “games like hades”.",
     ],
-    links: [{ label: "For you", href: "/for-you" }],
+    links: [
+      { label: "For you", href: "/for-you" },
+      { label: "Co-op puzzle games", href: "/search?q=co-op+puzzle" },
+    ],
   },
   {
     id: "2026-12-30-consoles",

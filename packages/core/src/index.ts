@@ -4,6 +4,7 @@
 // `@memcard/core/import-choices` and `@memcard/core/release-dates`.
 export * from "./account.ts";
 export * from "./agents.ts";
+export * from "./asked-for.ts";
 export * from "./avatars.ts";
 export * from "./badges.ts";
 export * from "./blocks.ts";
