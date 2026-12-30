@@ -35,7 +35,7 @@ export async function insertUser(db: Db, overrides: Partial<typeof users.$inferI
   return user;
 }
 
-/** A game with cover art, since listings hide games without it. Pass `coverUrl: null` for a bare one. */
+/** A game with cover art, since lists hide most games without it. Pass `coverUrl: null` for a bare one. */
 export async function insertGame(db: Db, overrides: Partial<typeof games.$inferInsert> = {}) {
   counter += 1;
   const [game] = await db

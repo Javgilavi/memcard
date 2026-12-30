@@ -1,11 +1,13 @@
-// Draws the labels of the games we have no official art of (labels.mjs) into public/covers.
+// Draws the labels of the games we have no official art of (labels.mjs) into public/covers, and a
+// scene for each genre (scenes.mjs) into public/covers/scenes, for all the other games without art.
 // Run it after changing one: `pnpm covers:labels`, and then `pnpm covers:sizes`.
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { canvas, HEIGHT, WIDTH } from "./canvas.mjs";
 import { LABELS } from "./labels.mjs";
+import { HOURS, SCENES } from "./scenes.mjs";
 
 const { ImageResponse } = createRequire(import.meta.url)("next/og");
 const SCALE = 8;
@@ -67,18 +69,32 @@ async function title({ title, at }) {
   });
 }
 
+const blownUp = (c, scale) =>
+  sharp(c.pixels, { raw: { width: WIDTH, height: HEIGHT, channels: 3 } }).resize(
+    WIDTH * scale,
+    HEIGHT * scale,
+    { kernel: "nearest" },
+  );
+
 const only = process.argv.slice(2);
 for (const [slug, label] of Object.entries(LABELS)) {
   if (only.length && !only.includes(slug)) continue;
   const c = canvas();
   label.draw(c);
-  const drawing = await sharp(c.pixels, { raw: { width: WIDTH, height: HEIGHT, channels: 3 } })
-    .resize(width, height, { kernel: "nearest" })
-    .png()
-    .toBuffer();
-  await sharp(drawing)
+  await sharp(await blownUp(c, SCALE).png().toBuffer())
     .composite(await title(label))
     .webp({ quality: 88, effort: 6 })
     .toFile(here(`../../public/covers/label-${slug}.webp`));
 }
-console.log(`${only.length || Object.keys(LABELS).length} labels drawn.`);
+await mkdir(here("../../public/covers/scenes"), { recursive: true });
+for (const [genre, draw] of Object.entries(SCENES)) {
+  if (only.length && !only.includes(genre)) continue;
+  for (let hour = 0; hour < HOURS; hour++) {
+    const c = canvas();
+    draw(c, hour);
+    await blownUp(c, 4)
+      .webp({ lossless: true, effort: 6 })
+      .toFile(here(`../../public/covers/scenes/${genre}-${hour}.webp`));
+  }
+}
+console.log(`${only.length || Object.keys({ ...LABELS, ...SCENES }).length} drawn.`);

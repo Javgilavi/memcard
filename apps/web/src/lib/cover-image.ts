@@ -7,6 +7,15 @@ const IGDB_COVER = /^(https:\/\/images\.igdb\.com\/igdb\/image\/upload\/)t_cover
 /** Whether it's one of the labels we drew, not official art (scripts/labels). */
 export const isOwnLabel = (url: string | null) => Boolean(url?.startsWith("/covers/label-"));
 
+/**
+ * For a few of someone's games with nothing but their covers: those that have one first, in the
+ * order they came. A scene of its genre (sceneFor) doesn't say which game it is.
+ */
+export const artFirst = <Game extends { coverUrl: string | null }>(games: Game[]) => [
+  ...games.filter((game) => game.coverUrl),
+  ...games.filter((game) => !game.coverUrl),
+];
+
 /** The smallest file there is of a cover. */
 export function smallCover(url: string) {
   const { src, srcSet } = coverSources(url);

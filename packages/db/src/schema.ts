@@ -337,10 +337,11 @@ export const games = pgTable(
     // ™/®/©, curly quotes and dashes, and spaces, the same way for the catalogue and a file.
     index("games_title_key_idx").on(sql`memcard_title_key(${t.title})`),
     index("games_popularity_idx").on(t.popularity),
-    // The newest games and those to come, among those lists show (they need a cover).
+    // The newest games and those to come, among those lists show (`presentable` in core/games.ts,
+    // word for word: otherwise the database can't tell that this index has them all).
     index("games_released_idx")
       .on(t.firstReleasedOn.desc().nullsLast())
-      .where(sql`${t.coverUrl} is not null`),
+      .where(sql`(${t.coverUrl} is not null or ${t.popularity} >= 36)`),
     index("games_parent_idx").on(t.parentGameId),
   ],
 );

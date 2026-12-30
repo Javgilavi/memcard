@@ -20,10 +20,10 @@ afterAll(() => db.close());
 beforeEach(() => resetDb(db));
 
 describe("sitemap", () => {
-  it("lists the best-known games and the ones players logged, all with cover art", async () => {
+  it("lists the best-known games and the ones players logged, none that Browse leaves out", async () => {
     const known = await insertGame(db, { title: "Known", popularity: 90 });
     const lesser = await insertGame(db, { title: "Lesser known", popularity: 5 });
-    await insertGame(db, { title: "No art", coverUrl: null, popularity: 99 });
+    await insertGame(db, { title: "No art", coverUrl: null, popularity: 35 });
     const slugs = async (limit?: number) => (await listSitemapGames(db, limit)).map((g) => g.slug);
 
     expect(await slugs()).toEqual([known.slug, lesser.slug]);
@@ -53,7 +53,7 @@ describe("sitemap", () => {
     expect(await listSitemapSeries(db)).toEqual([{ slug: "famous" }, { slug: "quiet" }]);
     expect(await listSitemapSeries(db, 1)).toEqual([{ slug: "famous" }]);
 
-    await insertGame(db, { title: "No art", coverUrl: null, popularity: 99 });
+    await insertGame(db, { title: "No art", coverUrl: null, popularity: 35 });
     expect(await listSitemapGamesLike(db, 3)).toEqual([
       { slug: "short-99" },
       { slug: "short-98" },

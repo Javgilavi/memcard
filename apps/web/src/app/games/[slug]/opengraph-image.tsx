@@ -22,7 +22,7 @@ export const alt = t("share.cardAlt");
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const game = await getGameBySlug(getDb(), (await params).slug);
   if (!game) return cardNotFound();
-  const cover = await coverForCard(game.coverUrl, 330);
+  const cover = await coverForCard(game, 330);
   const { stats } = game;
   const average = formatAverage(stats?.ratingAvg ?? null);
   const genre = game.genres.find((g) => g.slug === game.primaryGenre)?.name;

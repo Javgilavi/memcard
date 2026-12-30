@@ -1,0 +1,2 @@
+DROP INDEX "games_released_idx";--> statement-breakpoint
+CREATE INDEX "games_released_idx" ON "games" USING btree ("first_released_on" DESC NULLS LAST) WHERE ("games"."cover_url" is not null or "games"."popularity" >= 36);

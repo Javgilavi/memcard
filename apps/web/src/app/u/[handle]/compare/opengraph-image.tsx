@@ -21,7 +21,7 @@ export default async function Image({ params }: { params: Promise<{ handle: stri
   const profile = await loadProfile((await params).handle);
   if (!profile) return cardNotFound();
   const favourites = await loadFavourites(profile);
-  const covers = await Promise.all(favourites.map((game) => coverForCard(game.coverUrl, 150)));
+  const covers = await Promise.all(favourites.map((game) => coverForCard(game, 150)));
   return renderPlayerCard((text) => (
     <CardLayout>
       <div

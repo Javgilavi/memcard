@@ -2,7 +2,7 @@ import type { DbOrTx } from "@memcard/db";
 import { games } from "@memcard/db/schema";
 import { and, asc, desc, gt, gte, lt, not, sql } from "drizzle-orm";
 import { listed } from "./browse.ts";
-import { type GameSummary, hasCover, hasOnlyYear, summaryColumns } from "./games.ts";
+import { type GameSummary, hasOnlyYear, presentable, summaryColumns } from "./games.ts";
 import { dayAfter } from "./release-dates.ts";
 
 /**
@@ -35,7 +35,7 @@ export function parseMonth(text: string, today: string) {
 const outFrom = (from: string, before?: string) =>
   and(
     listed,
-    hasCover,
+    presentable,
     not(hasOnlyYear),
     gte(games.firstReleasedOn, from),
     before ? lt(games.firstReleasedOn, before) : undefined,
@@ -79,7 +79,7 @@ export function stillToCome(today: string) {
 }
 
 /** Games Browse shows that are still to come. */
-export const toCome = (today: string) => and(listed, hasCover, stillToCome(today));
+export const toCome = (today: string) => and(listed, presentable, stillToCome(today));
 
 /** The best-known games still to come. */
 export async function listMostAwaited(

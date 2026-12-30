@@ -2,6 +2,7 @@ import { getMonthInReview, isPlayMonth } from "@memcard/core";
 import { genreStyle } from "@memcard/core/genres";
 import { getDb } from "@memcard/db";
 import { INK, LINE, MUTED, PAPER, SURFACE } from "@/lib/card-colors";
+import { artFirst } from "@/lib/cover-image";
 import { formatMonth } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { calendarOf, monthName } from "@/lib/months";
@@ -51,7 +52,7 @@ export async function GET(
   const covers = new Map(
     await Promise.all(
       [...new Map(review.days.map(({ game }) => [game.id, game])).values()].map(
-        async (game) => [game.id, await coverForCard(game.coverUrl, cell)] as const,
+        async (game) => [game.id, await coverForCard(game, cell)] as const,
       ),
     ),
   );
@@ -60,10 +61,9 @@ export async function GET(
     ? []
     : (
         await Promise.all(
-          yearGames(review)
-            .filter((game) => game.coverUrl)
+          artFirst(yearGames(review))
             .slice(0, 9)
-            .map(async (game) => ({ game, src: await coverForCard(game.coverUrl, 250) })),
+            .map(async (game) => ({ game, src: await coverForCard(game, 250) })),
         )
       ).filter(({ src }) => src);
 

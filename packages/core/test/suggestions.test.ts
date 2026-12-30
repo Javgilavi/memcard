@@ -187,7 +187,7 @@ describe("similar games", () => {
     await game("Remake", "soulslike", { parentGameId: original.id });
     const other = await game("Other", "soulslike", { popularity: 50 });
     await game("Other, the remaster", "soulslike", { parentGameId: other.id });
-    await game("No art", "soulslike", { coverUrl: null });
+    await game("No art", "soulslike", { popularity: 35, coverUrl: null });
     await game("Some DLC", "soulslike", { kind: "dlc" });
     for (const base of [original, remaster])
       expect(titles(await listSimilarGames(db, base.id))).toEqual(["Other, the remaster"]);

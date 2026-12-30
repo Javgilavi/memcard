@@ -34,9 +34,7 @@ export async function showcaseCard(handle: string, theme: "light" | "dark") {
   const year = Number(utcDay().slice(0, 4));
   const { games, finishedThisYear, latest } = await getShowcase(getDb(), profile.id, year);
   const covers = (
-    await Promise.all(
-      latest.map(async (game) => ({ game, src: await coverForCard(game.coverUrl, COVER) })),
-    )
+    await Promise.all(latest.map(async (game) => ({ game, src: await coverForCard(game, COVER) })))
   ).filter(({ src }) => src);
   const colors = theme === "dark" ? DARK : LIGHT;
 

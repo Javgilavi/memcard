@@ -1,7 +1,8 @@
 import "server-only";
 import { readFile } from "node:fs/promises";
 import { join, normalize, sep } from "node:path";
-import { genreStyle } from "@memcard/core/genres";
+import type { GameSummary } from "@memcard/core";
+import { genreStyle, sceneFor } from "@memcard/core/genres";
 import type { ReactElement, ReactNode } from "react";
 import { CARD_PATH, WORDMARK_PATH, WORDMARK_VIEWBOX } from "@/components/layout/logo";
 import { type CardColors, INK, LIGHT, LINE, MUTED, PAPER, SIGNAL, SURFACE } from "./card-colors";
@@ -83,13 +84,17 @@ async function coverBytes(url: string): Promise<Buffer | null> {
 }
 
 /**
- * A cover as a PNG data URL at card size (the card renderer reads PNG and
- * JPEG, not the WebP the catalogue stores). Null when there's no usable art.
+ * A game's cover as a PNG data URL at card size (the card renderer reads PNG and
+ * JPEG, not the WebP the catalogue stores), or the scene of its genre. Null for no game, and when
+ * the art can't be had.
  */
-export async function coverForCard(url: string | null, width: number): Promise<string | null> {
-  if (!url) return null;
+export async function coverForCard(
+  game: Pick<GameSummary, "coverUrl" | "title" | "primaryGenre"> | null | undefined,
+  width: number,
+): Promise<string | null> {
+  if (!game) return null;
   try {
-    const bytes = await coverBytes(url);
+    const bytes = await coverBytes(game.coverUrl ?? sceneFor(game));
     if (!bytes) return null;
     const { default: sharp } = await import("sharp");
     const png = await sharp(bytes)

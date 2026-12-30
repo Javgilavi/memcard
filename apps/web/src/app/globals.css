@@ -897,32 +897,6 @@ dialog[open]::backdrop {
   }
 }
 
-/* A cartridge label for games without art (GameCard): two bands across the top in the
-   label's accent, and a faint pixel grid, like the printed labels of old cartridges. */
-.cartridge-label::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1.2px);
-  background-size: 6px 6px;
-  pointer-events: none;
-}
-.cartridge-stripes {
-  position: absolute;
-  inset: 18% -10% auto;
-  height: 22%;
-  transform: rotate(-8deg);
-  background: linear-gradient(
-    to bottom,
-    var(--label-accent) 0 28%,
-    transparent 28% 42%,
-    color-mix(in srgb, var(--label-accent) 55%, transparent) 42% 70%,
-    transparent 70%
-  );
-  opacity: 0.35;
-  pointer-events: none;
-}
-
 /* Saved! A memory card pops up, ten pixels fly off it and the word blinks once (QuickLog). */
 .save-burst-card {
   position: absolute;

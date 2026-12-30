@@ -3,7 +3,7 @@ import { games, type tagCategory } from "@memcard/db/schema";
 import { inArray, type SQL, sql } from "drizzle-orm";
 import { listed } from "./browse.ts";
 import { toCome } from "./calendar.ts";
-import { family, type GameSummary, getGamesInOrder, hasCover, summaryColumns } from "./games.ts";
+import { family, type GameSummary, getGamesInOrder, presentable, summaryColumns } from "./games.ts";
 
 /**
  * How alike two games are, from the labels and genres they carry. Each weighs as much as it says
@@ -110,7 +110,7 @@ export async function getLikeness(db: DbOrTx, ids: string[]): Promise<Likeness[]
 export async function listKnownGames(db: DbOrTx): Promise<KnownGame[]> {
   return readLikeness(
     db,
-    sql`where ${listed} and ${hasCover} order by ${games.popularity} desc, ${games.id} limit ${KNOWN}`,
+    sql`where ${listed} and ${presentable} order by ${games.popularity} desc, ${games.id} limit ${KNOWN}`,
   );
 }
 

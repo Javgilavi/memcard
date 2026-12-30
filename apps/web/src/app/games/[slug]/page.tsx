@@ -18,6 +18,7 @@ import {
   listSeriesOf,
   listUserSavesForGame,
   type SeriesBrief,
+  sceneFor,
   storeLinksFor,
 } from "@memcard/core";
 import { onlyYear } from "@memcard/core/release-dates";
@@ -264,22 +265,20 @@ export default async function GamePage({ params }: Props) {
       <article className="space-y-10">
         {/* Hero: the cover over a soft, blurred wash of its own colours. */}
         <section className="relative -mt-8 pt-8 pb-6">
-          {game.coverUrl ? (
-            <div
-              aria-hidden="true"
-              // Full-bleed and fading out downwards, so the wash has no hard edges.
-              className="pointer-events-none absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 overflow-hidden [mask-image:linear-gradient(to_bottom,black_55%,transparent)]"
-            >
-              {/* A tiny version is enough: it is blurred heavily anyway. */}
-              <CoverImage
-                src={game.coverUrl}
-                alt=""
-                sizes="64px"
-                className="absolute inset-0 h-full w-full scale-125 object-cover opacity-35 blur-3xl saturate-150"
-              />
-              <div className="absolute inset-0 bg-paper/55" />
-            </div>
-          ) : null}
+          <div
+            aria-hidden="true"
+            // Full-bleed and fading out downwards, so the wash has no hard edges.
+            className="pointer-events-none absolute inset-y-0 left-1/2 -z-10 w-screen -translate-x-1/2 overflow-hidden [mask-image:linear-gradient(to_bottom,black_55%,transparent)]"
+          >
+            {/* A tiny version is enough: it is blurred heavily anyway. */}
+            <CoverImage
+              src={game.coverUrl ?? sceneFor(game)}
+              alt=""
+              sizes="64px"
+              className="absolute inset-0 h-full w-full scale-125 object-cover opacity-35 blur-3xl saturate-150"
+            />
+            <div className="absolute inset-0 bg-paper/55" />
+          </div>
 
           <div className="grid gap-8 md:grid-cols-[13rem_1fr]">
             <div className="mx-auto w-40 sm:w-48 md:w-full">
