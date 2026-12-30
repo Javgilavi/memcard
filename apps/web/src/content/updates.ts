@@ -34,6 +34,20 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-30-consoles",
+    date: "2026-12-30",
+    title: "Go through your old consoles",
+    lines: [
+      "What did you play on? Pick the Switch, the PlayStation 2 or the Game Boy, and tap the games you played.",
+      "First come the ones each console is remembered by, and all of them go in your library at once.",
+      "It's part of getting started, and you'll find it in Settings, under Connections.",
+    ],
+    links: [
+      { label: "Pick games you've played", href: "/start" },
+      { label: "Straight to the Nintendo 64", href: "/start?on=n64" },
+    ],
+  },
+  {
     id: "2026-12-30-scenes",
     date: "2026-12-30",
     title: "Browse the Game Boy, the Nintendo 64 and other old consoles",

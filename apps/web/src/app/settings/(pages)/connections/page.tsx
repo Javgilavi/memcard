@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   title: `${t("settings.tabs.connections")} · ${t("settings.title")}`,
 };
 
-/** What fills the diary by itself, and where it goes: accounts, a file, Discord, assistants. */
+/** What fills the diary, and where it goes: accounts, consoles, a file, Discord, assistants. */
 export default async function ConnectionsPage({
   searchParams,
 }: {
@@ -82,6 +82,13 @@ export default async function ConnectionsPage({
               stopWishlist: stopWishlistAction,
             }}
           />
+        </section>
+        <section id="consoles" className="space-y-4">
+          <SectionTitle>{t("start.consolesTitle")}</SectionTitle>
+          <p className="text-sm text-ink-muted">{t("start.consolesHint")}</p>
+          <Link href="/start" className={buttonClass("secondary")}>
+            {t("start.consolesOpen")}
+          </Link>
         </section>
         <section id="import" className="space-y-4">
           <SectionTitle>{t("import.title")}</SectionTitle>

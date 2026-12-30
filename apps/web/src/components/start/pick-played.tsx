@@ -1,6 +1,6 @@
 "use client";
 
-import type { GameSummary } from "@memcard/core";
+import type { Console, GameSummary } from "@memcard/core";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { moreStartersAction, type PlayedAs, savePlayedAction } from "@/app/start/actions";
@@ -9,6 +9,7 @@ import { t, tn } from "@/lib/i18n";
 import { BringTicks } from "../checklists/bring-ticks";
 import { EAGER_IN_GRID } from "../game/game-card";
 import { buttonClass, Input, Label } from "../ui/primitives";
+import { ScrollRow } from "../ui/scroll-row";
 import { useSend } from "../ui/use-send";
 import { PlayedTile } from "./played-tile";
 
@@ -42,18 +43,40 @@ function useSearch(text: string) {
   return query.length < 2 ? null : found;
 }
 
+/** Games to choose from, for one console or for all of them, and whether there are no more. */
+interface Choice {
+  games: GameSummary[];
+  ended: boolean;
+}
+
 /**
  * Well-known games to tap the ones they've played: each tap puts one in, as finished unless they
- * say otherwise, and all of them are saved together. The next games are chosen by those.
+ * say otherwise, and all of them are saved together. The next games are chosen by those. Or the
+ * ones for a console they had, which is how people remember what they played.
  */
-export function PickPlayed({ first }: { first: GameSummary[] }) {
-  const [games, setGames] = useState(first);
+export function PickPlayed({
+  first,
+  on,
+  consoles,
+}: {
+  first: GameSummary[];
+  /** The console the first ones are for. */
+  on?: Console;
+  consoles: Console[];
+}) {
+  /** The console they tapped last. Until its games are here, the ones they were looking at stay. */
+  const [wanted, setWanted] = useState<Console | "all">(on ?? "all");
+  const [before, setBefore] = useState(wanted);
+  const [choices, setChoices] = useState<Partial<Record<Console | "all", Choice>>>({
+    [on ?? "all"]: { games: first, ended: first.length === 0 },
+  });
+  const shown = choices[wanted] ? wanted : before;
+  const { games, ended } = choices[shown] ?? { games: [], ended: true };
   const [played, setPlayed] = useState<ReadonlyMap<string, PlayedAs>>(new Map());
   /** Ticked in a checklist before they had an account: in their library since a moment ago. */
   const [brought, setBrought] = useState<string[]>([]);
   const [text, setText] = useState("");
   const [said, setSaid] = useState("");
-  const [ended, setEnded] = useState(first.length === 0);
   const [loading, load] = useSend();
   const [saving, send] = useSend();
   const found = useSearch(text);
@@ -68,18 +91,34 @@ export function PickPlayed({ first }: { first: GameSummary[] }) {
     });
   }
 
-  const more = () =>
-    load(async () => {
-      const next = await moreStartersAction(
-        [...played.keys()],
-        games.map(({ id }) => id),
-      );
-      const here = new Set(games.map(({ id }) => id));
-      const fresh = next.filter(({ id }) => !here.has(id));
-      setGames([...games, ...fresh]);
-      setEnded(fresh.length === 0);
-      setSaid(tn("start.added", fresh.length));
-    });
+  /** More games for what's chosen, or the first ones for another console. */
+  const more = (of = shown) =>
+    load(
+      async () => {
+        const already = choices[of]?.games ?? [];
+        const next = await moreStartersAction(
+          [...played.keys()],
+          already.map(({ id }) => id),
+          of === "all" ? undefined : of,
+        );
+        const here = new Set(already.map(({ id }) => id));
+        const fresh = next.filter(({ id }) => !here.has(id));
+        setChoices((all) => ({
+          ...all,
+          [of]: { games: [...already, ...fresh], ended: fresh.length === 0 },
+        }));
+        setSaid(tn("start.added", fresh.length));
+      },
+      // No answer: back to the ones that are there, unless they've tapped another since.
+      () => setWanted((now) => (now === of ? shown : now)),
+    );
+
+  function show(of: Console | "all") {
+    setText("");
+    setBefore(shown);
+    setWanted(of);
+    if (!choices[of]) more(of);
+  }
 
   const save = () =>
     send(async () => {
@@ -105,11 +144,43 @@ export function PickPlayed({ first }: { first: GameSummary[] }) {
           onChange={(event) => setText(event.target.value)}
         />
       </div>
+      {consoles.length > 0 ? (
+        <div className="mt-4">
+          <p aria-hidden="true" className="mb-1.5 text-sm font-semibold">
+            {t("start.consolesLabel")}
+            {loading ? (
+              <span className="ml-2 font-normal text-ink-muted">{t("start.loading")}</span>
+            ) : null}
+          </p>
+          <ScrollRow as="fieldset" label={t("start.consolesLabel")}>
+            <ul className="flex w-max gap-2 py-0.5">
+              {(["all", ...consoles] as const).map((one) => (
+                <li key={one}>
+                  <button
+                    type="button"
+                    aria-pressed={wanted === one}
+                    onClick={() => show(one)}
+                    className={`min-h-9 rounded-full border px-3.5 py-1 text-sm transition ${
+                      wanted === one
+                        ? "border-signal bg-signal text-on-signal"
+                        : "border-line bg-surface/80 text-ink-muted hover:border-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    {t(`start.consoles.${one}`)}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </ScrollRow>
+        </div>
+      ) : null}
       <p aria-live="polite" className="sr-only">
         {found ? tn("start.found", found.games.length) : said}
       </p>
-      {found && found.games.length === 0 ? (
-        <p className="mt-6 text-ink-muted">{t("start.nothing", { text: found.text })}</p>
+      {list.length === 0 ? (
+        <p className="mt-6 text-ink-muted">
+          {found ? t("start.nothing", { text: found.text }) : t("start.nothingLeft")}
+        </p>
       ) : null}
       <ul
         aria-label={t("start.games")}
@@ -131,7 +202,7 @@ export function PickPlayed({ first }: { first: GameSummary[] }) {
           <button
             type="button"
             disabled={loading}
-            onClick={more}
+            onClick={() => more()}
             className={buttonClass("secondary")}
           >
             {loading ? t("start.loading") : t("start.more")}

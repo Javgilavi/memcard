@@ -68,6 +68,10 @@ export interface AlikeOption {
 
 /** How many games are the best known. From here down, few people know the names. */
 const KNOWN = 5000;
+/** And on one console: nobody looks through more to say which ones they've played. */
+const KNOWN_ON = 600;
+/** How much less a console's game counts as known when it's on PC too. */
+const ON_PC_TOO = 40;
 /** How many games to come are compared, the best known first. */
 const TO_COME = 1000;
 /** How many like a game are found: enough to suggest some the player doesn't have (suggestions.ts). */
@@ -79,10 +83,10 @@ const FOUND = 60;
 const DOUBT = 4;
 const SAME_DEVELOPER = 0.1;
 
-async function readLikeness(db: DbOrTx, which: SQL) {
+async function readLikeness(db: DbOrTx, which: SQL, popularity: SQL = sql`${games.popularity}`) {
   type Row = Record<"id" | "family" | "traits" | "developers", string> & { popularity: number };
   const rows = await db.execute<Row>(sql`
-    select ${games.id}, ${family} as family, ${games.popularity} as popularity,
+    select ${games.id}, ${family} as family, ${popularity} as popularity,
       concat_ws(' ',
         (select string_agg(t.slug, ' ' order by t.slug) from game_tags gt join tags t on t.id = gt.tag_id
           where gt.game_id = ${games.id} and ${inArray(sql`t.category`, TELLING)}),
@@ -104,6 +108,24 @@ async function readLikeness(db: DbOrTx, which: SQL) {
 /** What some games are like. */
 export async function getLikeness(db: DbOrTx, ids: string[]): Promise<Likeness[]> {
   return ids.length ? readLikeness(db, sql`where ${inArray(games.id, ids)}`) : [];
+}
+
+/**
+ * The same for the best-known games of some platforms (their slugs): enough to page through. First
+ * the ones a console is remembered by, which were never on PC: Mario before Hollow Knight.
+ */
+export async function listKnownGamesOn(db: DbOrTx, slugs: readonly string[]) {
+  const popularity = sql`greatest(0, ${games.popularity} - case when exists (
+    select 1 from game_platforms gp join platforms p on p.id = gp.platform_id
+    where gp.game_id = ${games.id} and p.slug = 'win') then ${ON_PC_TOO}::int else 0 end)`;
+  return readLikeness(
+    db,
+    sql`where ${listed} and ${presentable} and exists (
+          select 1 from game_platforms gp join platforms p on p.id = gp.platform_id
+          where gp.game_id = ${games.id} and ${inArray(sql`p.slug`, [...slugs])})
+        order by ${popularity} desc, ${games.id} limit ${KNOWN_ON}`,
+    popularity,
+  );
 }
 
 /** The best-known games that can be suggested, best known first. They change rarely: keep them. */
