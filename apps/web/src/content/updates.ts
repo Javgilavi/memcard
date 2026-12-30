@@ -34,8 +34,19 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
-    id: "2026-12-31-series-left",
-    date: "2026-12-31",
+    id: "2026-12-30-weekly-email",
+    date: "2026-12-30",
+    title: "The weekly email, also for those who play alone",
+    lines: [
+      "It used to be about other people. Now it starts with you: what you played and finished, and how your goal for the year goes.",
+      "Then the games on your lists that come out in the days ahead, and three picked for you.",
+      "It's off until you turn it on, and a quiet week still sends nothing.",
+    ],
+    links: [{ label: "Turn it on", href: "/settings/notifications#email" }],
+  },
+  {
+    id: "2026-12-30-series-left",
+    date: "2026-12-30",
     title: "What's left in your series, and a search that knows what you mean",
     lines: [
       "For you has a new row: the best-known game you haven't played of each series you like.",

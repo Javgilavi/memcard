@@ -1,8 +1,16 @@
-import { emailDigests, moderationNotices, reviews, saves } from "@memcard/db/schema";
+import {
+  emailDigests,
+  gameGenres,
+  genres,
+  moderationNotices,
+  reviews,
+  saves,
+} from "@memcard/db/schema";
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  addSession,
   blockUser,
   buildWeeklyDigest,
   type DigestRecipient,
@@ -19,6 +27,8 @@ import {
   sendWeeklyDigests,
   setDigestPreference,
   setDigestPreferenceByToken,
+  setStatus,
+  setYearGoal,
   type WeeklyDigest,
 } from "../src/index.ts";
 
@@ -141,6 +151,65 @@ describe("what the digest says", () => {
       ["finished", "Celeste"],
     ]);
     expect(digest?.activity[2]).toMatchObject({ rating: 9, author: { handle: friend.handle } });
+  });
+
+  it("tells solo players what they did, how their goal goes, what comes out and what to play next", async () => {
+    const now = new Date("2026-06-10T08:17:00Z");
+    const build = () => buildWeeklyDigest(db, reader.id, { since, now, community: false });
+    const since = new Date(now.getTime() - 7 * DAY);
+    const reader = await insertUser(db);
+    const made = (title: string, firstReleasedOn: string | null = null) =>
+      insertGame(db, { title, popularity: 60, firstReleasedOn });
+    const [celeste, hades, soon, later] = await Promise.all([
+      made("Celeste"),
+      made("Hades"),
+      made("Out on Friday", "2026-06-12"),
+      made("Out in a month", "2026-07-10"),
+    ]);
+    const like = await made("Like Celeste");
+    const [genre] = await db.insert(genres).values({ slug: "platform", name: "P" }).returning();
+    await db
+      .insert(gameGenres)
+      .values([celeste, like].map(({ id }) => ({ gameId: id, genreId: genre!.id })));
+    await setYearGoal(db, reader.id, 2026, 10, now);
+    // A goal, and something to play next, are no news by themselves.
+    expect(await build()).toBeNull();
+
+    // The day they were last written to was in that email.
+    const dayOne = await logSave(db, reader.id, {
+      gameId: celeste.id,
+      rating: 10,
+      startedOn: "2026-06-01",
+      finishedOn: "2026-06-03",
+    });
+    await addSession(db, reader.id, dayOne.id, { playedOn: "2026-06-03", minutes: 600 });
+    expect(await build()).toBeNull();
+
+    await setStatus(db, reader.id, soon.id, "wishlist");
+    await setStatus(db, reader.id, later.id, "wishlist");
+    const quiet = await build();
+    expect(quiet?.coming.map((game) => game.title)).toEqual(["Out on Friday"]);
+    expect(quiet?.own).toEqual({ minutes: 0, played: [], finished: [] });
+
+    const second = await logSave(db, reader.id, { gameId: hades.id, finishedOn: "2026-06-08" });
+    await addSession(db, reader.id, second.id, { playedOn: "2026-06-05", minutes: 50 });
+    await addSession(db, reader.id, second.id, { playedOn: "2026-06-08", minutes: 70 });
+    await addSession(db, reader.id, dayOne.id, { playedOn: "2026-06-04", minutes: 30 });
+    const digest = await build();
+    expect(digest).toMatchObject({
+      day: "2026-06-10",
+      own: {
+        minutes: 150,
+        played: [{ title: "Hades" }, { title: "Celeste" }],
+        finished: [{ title: "Hades" }],
+      },
+      goal: { year: 2026, target: 10, finished: 2 },
+      unreadTotal: 0,
+      activityTotal: 0,
+    });
+    expect(digest?.picks.map(({ game, because }) => [game.title, because.title])).toEqual([
+      ["Like Celeste", "Celeste"],
+    ]);
   });
 
   it("leaves out what's read, older than the week, imported, hidden or from someone blocked", async () => {

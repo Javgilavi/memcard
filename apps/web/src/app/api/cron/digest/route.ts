@@ -2,6 +2,7 @@ import { remindModerators, sendWeeklyDigests } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { sendEmail } from "@memcard/integrations/email";
 import { NextResponse } from "next/server";
+import { alikeFinder } from "@/lib/catalogue-cache";
 import { communityAvailable } from "@/lib/community-availability";
 import { digestAvailable, digestDailyLimit, digestEmail } from "@/lib/digest";
 import { emailConfig, sendModerationEmail } from "@/lib/email";
@@ -37,6 +38,7 @@ export async function GET(request: Request) {
     dailyLimit: digestDailyLimit(),
     community,
     deadline: Date.now() + 40_000,
+    findAlike: alikeFinder,
     send: (recipient, digest) =>
       orLog(sendEmail(config, digestEmail(recipient, digest)), "a weekly digest"),
   });

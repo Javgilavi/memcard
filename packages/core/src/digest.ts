@@ -5,20 +5,29 @@ import {
   follows,
   games,
   libraryEntries,
+  playSessions,
   reviews,
   saves,
   users,
 } from "@memcard/db/schema";
-import { and, count, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
+import { and, between, count, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { notBlockedWith } from "./blocks.ts";
+import { utcDay } from "./daily.ts";
 import { needsEmailVerification } from "./email-verification.ts";
+import type { GameSummary } from "./games.ts";
+import { type GoalProgress, getGoalProgress } from "./goals.ts";
+import { listAwaitedReleases } from "./library.ts";
 import { summarizeUnread, type UnreadSummary } from "./notifications.ts";
+import { type FindAlike, readyToCompare } from "./similar.ts";
+import { type Suggestion, suggestGames } from "./suggestions.ts";
 import { parse } from "./validation.ts";
 
 /**
- * The weekly email: unread notifications of the week and what the people a
- * player follows played, finished and reviewed. Opt-in (GDPR), off by default.
+ * The weekly email: what a player played and how their goal goes, games of
+ * their list that come out, unread notifications, what the people they follow
+ * played, finished and reviewed, and a few games to play next. Opt-in (GDPR),
+ * off by default.
  * A scheduled run sends each subscriber at most one a week, skips anyone with
  * nothing to say, and stops at a daily cap (the email provider's free plan),
  * leaving the rest for the next run.
@@ -27,6 +36,10 @@ import { parse } from "./validation.ts";
 const DAY = 24 * 60 * 60 * 1000;
 /** Rows of friends' activity in one email; the rest is a count. */
 export const DIGEST_ACTIVITY_LIMIT = 8;
+/** Games of their list that come out in the week after it. */
+const COMING_LIMIT = 5;
+/** Games picked for the player. */
+const PICKS = 3;
 
 export async function getDigestPreference(db: DbOrTx, userId: string) {
   const [row] = await db
@@ -106,12 +119,61 @@ export interface DigestActivity {
   game: { title: string; slug: string };
 }
 
+/** What the player did themselves. */
+export interface OwnWeek {
+  minutes: number;
+  /** The games they played, the longest first. */
+  played: { title: string }[];
+  /** The ones they finished, the latest first. */
+  finished: { title: string }[];
+}
+
 export interface WeeklyDigest {
+  /** The day it was written, in UTC. */
+  day: string;
+  own: OwnWeek;
+  /** How this year's goal is going, if they set one. */
+  goal: GoalProgress | null;
+  /** From their wishlist and queue: out within a week. */
+  coming: GameSummary[];
   unread: UnreadSummary;
   unreadTotal: number;
   activity: DigestActivity[];
   /** All of the week's activity, of which `activity` is the newest. */
   activityTotal: number;
+  /** Games they might like, and why. */
+  picks: Suggestion[];
+}
+
+async function ownWeek(db: DbOrTx, userId: string, from: string, to: string): Promise<OwnWeek> {
+  const minutes = sql<number>`coalesce(sum(${playSessions.minutes}), 0)::int`;
+  const [played, finished] = await Promise.all([
+    db
+      .select({ title: games.title, minutes })
+      .from(playSessions)
+      .innerJoin(saves, eq(saves.id, playSessions.saveId))
+      .innerJoin(games, eq(games.id, saves.gameId))
+      .where(and(eq(saves.userId, userId), between(playSessions.playedOn, from, to)))
+      .groupBy(games.id)
+      .orderBy(desc(minutes), games.title),
+    db
+      .select({ title: games.title })
+      .from(saves)
+      .innerJoin(games, eq(games.id, saves.gameId))
+      .where(
+        and(
+          eq(saves.userId, userId),
+          between(saves.finishedOn, from, to),
+          isNull(saves.importedAt),
+        ),
+      )
+      .orderBy(desc(saves.finishedOn), games.title),
+  ]);
+  return {
+    minutes: played.reduce((sum, game) => sum + game.minutes, 0),
+    played: played.map(({ title }) => ({ title })),
+    finished,
+  };
 }
 
 /**
@@ -168,19 +230,36 @@ async function friendsActivity(db: DbOrTx, userId: string, since: Date) {
   return { activity, activityTotal: total?.n ?? 0 };
 }
 
-/** A player's digest for everything since `since`, or null when there's nothing to say. */
+/**
+ * A player's digest for everything since `since`, or null when there's nothing to say: their goal
+ * and games to play next are only added to an email that has some news.
+ */
 export async function buildWeeklyDigest(
   db: DbOrTx,
   userId: string,
-  options: { since: Date; community: boolean },
+  options: { since: Date; community: boolean; now?: Date; findAlike?: () => Promise<FindAlike> },
 ): Promise<WeeklyDigest | null> {
-  const [unread, friends] = await Promise.all([
+  const day = utcDay(options.now);
+  const [unread, friends, own, coming] = await Promise.all([
     summarizeUnread(db, userId, options),
     friendsActivity(db, userId, options.since),
+    // From the day after: that one was in the last email.
+    ownWeek(db, userId, utcDay(new Date(options.since.getTime() + DAY)), day),
+    listAwaitedReleases(db, userId, day, { ahead: 6, behind: 0, limit: COMING_LIMIT }),
   ]);
   const unreadTotal = Object.values(unread).reduce((sum, n) => sum + n, 0);
-  if (unreadTotal === 0 && friends.activityTotal === 0) return null;
-  return { unread, unreadTotal, ...friends };
+  const news =
+    unreadTotal + friends.activityTotal + own.played.length + own.finished.length + coming.length;
+  if (news === 0) return null;
+  const [goal, picks] = await Promise.all([
+    getGoalProgress(db, userId, Number(day.slice(0, 4))),
+    suggestGames(db, userId, {
+      day,
+      limit: PICKS,
+      findAlike: options.findAlike?.() ?? readyToCompare(db),
+    }),
+  ]);
+  return { day, own, goal, coming, unread, unreadTotal, ...friends, picks };
 }
 
 // ---------------------------------------------------------------------------
@@ -265,6 +344,8 @@ export async function sendWeeklyDigests(
     send: (recipient: DigestRecipient, digest: WeeklyDigest) => Promise<void>;
     dailyLimit: number;
     community: boolean;
+    /** What finds the games like another, for callers that keep it. Only asked for when needed. */
+    findAlike?: () => Promise<FindAlike>;
     now?: Date;
     batchSize?: number;
     /**
@@ -334,7 +415,9 @@ export async function sendWeeklyDigests(
       const since = lastSent && lastSent > weekAgo ? lastSent : weekAgo;
       const digest = await buildWeeklyDigest(db, person.userId, {
         since,
+        now,
         community: options.community,
+        findAlike: options.findAlike,
       });
       if (!digest) {
         result.skipped += 1;
