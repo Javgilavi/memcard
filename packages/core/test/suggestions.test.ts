@@ -3,6 +3,7 @@ import {
   gameCompanies,
   gameGenres,
   gameSeries,
+  games,
   gameTags,
   genres,
   playtimeSnapshots,
@@ -10,7 +11,7 @@ import {
   tags,
 } from "@memcard/db/schema";
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
-import { sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   blockUser,
@@ -22,6 +23,7 @@ import {
   hideSuggestion,
   listGamesLike,
   listKnownGames,
+  listLeftInSeries,
   listSimilarGames,
   listTaste,
   logSave,
@@ -83,6 +85,11 @@ async function game(
     }
   }
   return made;
+}
+
+async function seriesOf(name: string, ids: string[]) {
+  const [made] = await db.insert(series).values({ slug: name.toLowerCase(), name }).returning();
+  await db.insert(gameSeries).values(ids.map((gameId) => ({ gameId, seriesId: made!.id })));
 }
 
 async function madeBy(gameId: string, studio: string) {
@@ -149,6 +156,23 @@ describe("similar games", () => {
     // One that few people know has no list.
     const unknown = await game("Nobody knows it", "deckbuilder roguelike", { popularity: 0 });
     expect(await listGamesLike(db, unknown.id, compared)).toBeNull();
+  });
+
+  it("takes a puzzle for a puzzle, and not for an adventure that has some", async () => {
+    const blocks = await game("Falling Blocks", "genre:puzzle");
+    const quest = await game("Quest", "fantasy genre:adventure genre:puzzle");
+    await game("Matching Gems", "genre:puzzle", { popularity: 40 });
+    await game("Another Quest", "genre:adventure genre:puzzle fantasy");
+    // Whatever nobody said about the main one counts in full, as before.
+    expect(titles(await listSimilarGames(db, blocks.id))[0]).not.toBe("Matching Gems");
+    const mainly = async (slug: string, names: string[]) => {
+      const [genre] = await db.select().from(genres).where(eq(genres.slug, slug));
+      await db.update(games).set({ primaryGenreId: genre!.id }).where(inArray(games.title, names));
+    };
+    await mainly("puzzle", ["Falling Blocks", "Matching Gems"]);
+    await mainly("adventure", ["Quest", "Another Quest"]);
+    expect(titles(await listSimilarGames(db, blocks.id))[0]).toBe("Matching Gems");
+    expect(titles(await listSimilarGames(db, quest.id))[0]).toBe("Another Quest");
   });
 
   it("leaves age ratings, content and awards out of it", async () => {
@@ -468,5 +492,79 @@ describe("suggestions of games to come", () => {
       "Next Liked",
       "Next Unrated",
     ]);
+  });
+});
+
+describe("what's left in the series they play", () => {
+  const out = { firstReleasedOn: "2015-03-04" };
+  const left = async (userId: string) =>
+    (await listLeftInSeries(db, userId)).map(({ game, series }) => [
+      game.title,
+      series.name,
+      `${series.played} of ${series.games}`,
+    ]);
+
+  it("is the best-known game they miss of each, the series they like best first", async () => {
+    const ana = await insertUser(db, { handle: "ana" });
+    const zelda = await Promise.all(
+      [90, 80, 70, 60].map((popularity, i) => game(`Zelda ${i + 1}`, "", { ...out, popularity })),
+    );
+    // Neither what's still to come, nor an expansion, nor what nobody knows and has no cover.
+    const others = await Promise.all([
+      game("Zelda to come", "", { popularity: 99, firstReleasedOn: "2099-05-06" }),
+      game("Zelda DLC", "", { ...out, popularity: 99, kind: "dlc" }),
+      game("Zelda unknown", "", { ...out, popularity: 1, coverUrl: null }),
+    ]);
+    await seriesOf(
+      "Zelda",
+      [...zelda, ...others].map(({ id }) => id),
+    );
+    await logSave(db, ana.id, { gameId: zelda[0]!.id, rating: 8 });
+
+    const mario = await Promise.all(["Mario 1", "Mario 2"].map((title) => game(title, "", out)));
+    await seriesOf(
+      "Mario",
+      mario.map(({ id }) => id),
+    );
+    await logSave(db, ana.id, { gameId: mario[0]!.id, rating: 10 });
+
+    // Five games are out; the one without a cover counts too.
+    expect(await left(ana.id)).toEqual([
+      ["Mario 2", "Mario", "1 of 2"],
+      ["Zelda 2", "Zelda", "1 of 5"],
+    ]);
+
+    // One they have, or that isn't for them, gives way to the next. With nothing left, no series.
+    await setStatus(db, ana.id, zelda[1]!.id, "wishlist");
+    await hideSuggestion(db, ana.id, mario[1]!.id);
+    expect(await left(ana.id)).toEqual([["Zelda 3", "Zelda", "1 of 5"]]);
+  });
+
+  it("isn't about series they rated low, gave up on or never played", async () => {
+    const ana = await insertUser(db, { handle: "ana" });
+    for (const [name, played] of [
+      ["Low", 3],
+      ["Given up", "dropped"],
+      ["Not theirs", null],
+    ] as const) {
+      const [one, two] = [await game(`${name} 1`, "", out), await game(`${name} 2`, "", out)];
+      await seriesOf(name, [one.id, two.id]);
+      if (typeof played === "number") await logSave(db, ana.id, { gameId: one.id, rating: played });
+      else if (played) await setStatus(db, ana.id, one.id, played);
+    }
+    expect(await left(ana.id)).toEqual([]);
+  });
+
+  it("shows a game once, for the smaller of two series that are missing it", async () => {
+    const ana = await insertUser(db, { handle: "ana" });
+    const [one, two, kart] = [
+      await game("Super Mario 1", "", { ...out, popularity: 90 }),
+      await game("Super Mario 2", "", { ...out, popularity: 80 }),
+      await game("Mario Kart", "", { ...out, popularity: 70 }),
+    ];
+    await seriesOf("Super Mario", [one.id, two.id]);
+    await seriesOf("Mario", [one.id, two.id, kart.id]);
+    await setStatus(db, ana.id, one.id, "finished");
+    expect(await left(ana.id)).toEqual([["Super Mario 2", "Super Mario", "1 of 2"]]);
   });
 });

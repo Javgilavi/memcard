@@ -98,7 +98,7 @@ export async function cachedWikipediaIntro(gameId: string) {
 /** What the best-known games are like, packed: Vercel counts what's kept by its size. */
 const keptKnownGames = shared(
   async () => gzipSync(JSON.stringify(await listKnownGames(getDb()))).toString("base64"),
-  "known-games",
+  "known-games-2",
   86_400,
 );
 const HOUR = 3_600_000;

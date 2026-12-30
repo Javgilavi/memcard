@@ -203,8 +203,10 @@ switch to Resend with `RESEND_API_KEY`) and they'll arrive reliably.
 ## The weekly email
 
 Players can turn on a weekly email in **Settings → Weekly email** (it's off until they do). It
-lists their unread notifications from the week and what the people they follow played, finished
-and reviewed; a quiet week sends nothing. It needs the email provider above, plus:
+says what they played and how their goal goes, which games on their lists come out in the days
+ahead, what's unread in their notifications, what the people they follow played, finished and
+reviewed, and three games to play next. The goal and those three don't count as news: a quiet week
+sends nothing. It needs the email provider above, plus:
 
 1. In Vercel, **Settings → Environment Variables**, add `CRON_SECRET`: a long random string (any
    password generator). Vercel sends it to the job, and the job refuses calls without it.

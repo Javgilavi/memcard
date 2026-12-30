@@ -19,6 +19,11 @@ test("the weekly email: opt in, receive the week, unsubscribe in one click", asy
   await page.getByRole("button", { name: "Follow" }).click();
   await expect(page.getByText(/You're following/)).toBeVisible();
 
+  await openGame(page, "hades", "Hades");
+  await logFinished(page, 5, "One more run.");
+  await page.goto(`/u/${handle}/goals/${new Date().getUTCFullYear()}`);
+  await page.getByRole("button", { name: "One a month" }).click();
+  await expect(page.getByText(/^1 of \d+ games finished\.$/)).toBeVisible();
   // Off until the player turns it on.
   await page.goto("/settings/notifications#email");
   const section = page.locator("section#email");
@@ -32,10 +37,15 @@ test("the weekly email: opt in, receive the week, unsubscribe in one click", asy
   expect((await runDailyEmails(request, "wrong")).status()).toBe(401);
   expect((await runDailyEmails(request)).ok()).toBe(true);
 
+  // Another test's run may have been the one to take it, and still be at it.
+  const subject = async () => (await latestEmailTo(`${handle}@example.test`)).subject;
+  await expect.poll(subject).toBe("Your week on memcard");
   const email = await latestEmailTo(`${handle}@example.test`);
-  expect(email.subject).toBe("Your week on memcard");
   expect(email.text).toContain(`Player ${authorHandle} reviewed Stardew Valley (4 of 5)`);
   expect(email.html).toContain("Stardew Valley");
+  // Their own week too, and games to play next.
+  expect(email.text).toContain("Your games\n- You finished Hades\n- 1 of 12 games finished in");
+  expect(email.text).toMatch(/To play next\n- .+ \(.*Hades\): http\S+\/games\/\S+\n/);
   expect(email.headers?.["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
 
   // A second run the same week sends nothing more.

@@ -34,6 +34,31 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
+    id: "2026-12-30-weekly-email",
+    date: "2026-12-30",
+    title: "The weekly email, also for those who play alone",
+    lines: [
+      "It used to be about other people. Now it starts with you: what you played and finished, and how your goal for the year goes.",
+      "Then the games on your lists that come out in the days ahead, and three picked for you.",
+      "It's off until you turn it on, and a quiet week still sends nothing.",
+    ],
+    links: [{ label: "Turn it on", href: "/settings/notifications#email" }],
+  },
+  {
+    id: "2026-12-30-series-left",
+    date: "2026-12-30",
+    title: "What's left in your series, and a search that knows what you mean",
+    lines: [
+      "For you has a new row: the best-known game you haven't played of each series you like.",
+      "Under each one, how many of the series you've played. Tap its name for all of its games.",
+      "Search for a kind of game, like “nintendo 64” or “co-op puzzle”, and you get a list of them. Or for “games like hades”.",
+    ],
+    links: [
+      { label: "For you", href: "/for-you" },
+      { label: "Co-op puzzle games", href: "/search?q=co-op+puzzle" },
+    ],
+  },
+  {
     id: "2026-12-30-consoles",
     date: "2026-12-30",
     title: "Go through your old consoles",

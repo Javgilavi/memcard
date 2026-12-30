@@ -22,6 +22,7 @@ import {
   type GameSummary,
   getGamesByIds,
   getGamesInOrder,
+  isOut,
   presentable,
   summaryColumns,
 } from "./games.ts";
@@ -266,16 +267,24 @@ export async function suggestGames(
   ).map((game) => ({ game, because: because.get(game.id) as Reason }));
 }
 
+/** The series a player plays, and how much they like them: not those they rated low or gave up on. */
+const likedSeries = (userId: string) => sql`(
+  select gs.series_id, count(*)::int as played, avg(last.rating) as rating
+    from ${playedGames(userId)} mine
+    join ${gameSeries} gs on gs.game_id = mine.game_id
+    left join ${lastRatings([userId])} last on last.game_id = mine.game_id
+    left join ${libraryEntries} le on le.user_id = ${userId} and le.game_id = mine.game_id
+   where le.status is distinct from 'dropped'
+   group by 1
+  having coalesce(avg(last.rating), ${LIKED_FROM}) >= ${LIKED_FROM})`;
+
 /** The next game of a series the player plays. */
 export interface NextInSeries {
   game: GameSummary;
   series: { slug: string; name: string };
 }
 
-/**
- * The games to come in the series a player plays, the ones they like best first. Not in those they
- * rated low or gave up on.
- */
+/** The games to come in the series a player plays, the ones they like best first. */
 async function listNextInSeries(
   db: DbOrTx,
   userId: string,
@@ -283,20 +292,11 @@ async function listNextInSeries(
   { limit, safety }: { limit: number } & SafetyOptions,
 ): Promise<NextInSeries[]> {
   const rows = await db.execute<{ id: string; slug: string; name: string }>(sql`
-    with liked as (
-      select gs.series_id, count(*) as played, avg(last.rating) as rating
-        from ${playedGames(userId)} mine
-        join ${gameSeries} gs on gs.game_id = mine.game_id
-        left join ${lastRatings([userId])} last on last.game_id = mine.game_id
-        left join ${libraryEntries} le on le.user_id = ${userId} and le.game_id = mine.game_id
-       where le.status is distinct from 'dropped'
-       group by 1
-      having coalesce(avg(last.rating), ${LIKED_FROM}) >= ${LIKED_FROM}),
-    next as (
+    with next as (
       -- A game in two of their series goes by the one they've played more of.
       select distinct on (${games.id}) ${games.id} as id, ${games.popularity} as popularity,
              s.slug, s.name, liked.played, liked.rating
-        from liked
+        from ${likedSeries(userId)} liked
         join ${gameSeries} gs on gs.series_id = liked.series_id
         join ${games} on ${games.id} = gs.game_id
         join ${series} s on s.id = gs.series_id
@@ -306,6 +306,58 @@ async function listNextInSeries(
      order by rating desc nulls last, played desc, popularity desc, id
      limit ${limit}`);
   const of = new Map(rows.map(({ id, slug, name }) => [id, { slug, name }]));
+  return (await getGamesInOrder(db, [...of.keys()])).flatMap((game) => {
+    const its = of.get(game.id);
+    return its ? [{ game, series: its }] : [];
+  });
+}
+
+/** A game of a series the player plays that they don't have, and how far they've got with it. */
+export interface LeftInSeries {
+  game: GameSummary;
+  /** How many of its games are out, and how many of those they've played. */
+  series: { slug: string; name: string; played: number; games: number };
+}
+
+/** Only from so many of a player's series: hundreds take a while, and a row shows a few. */
+const SERIES_LOOKED_AT = 40;
+
+/**
+ * The best-known game a player is missing of each series they play, the series they like best
+ * first. Of two in which that's the same game, only the smaller: Super Mario's, not Mario's too.
+ */
+export async function listLeftInSeries(
+  db: DbOrTx,
+  userId: string,
+  { limit = 12, safety }: { limit?: number } & SafetyOptions = {},
+): Promise<LeftInSeries[]> {
+  const rows = await db.execute<{ id: string } & LeftInSeries["series"]>(sql`
+    with liked as (
+      select * from ${likedSeries(userId)} l
+       order by rating desc nulls last, played desc, series_id
+       limit ${SERIES_LOOKED_AT}),
+    mine as materialized (select game_id from ${playedGames(userId)} p),
+    its as (
+      select liked.series_id, liked.rating, ${games.id} as id, ${games.popularity} as popularity,
+             mine.game_id is not null as played,
+             ${and(presentable, isNewTo(userId, { safety }))} as missing
+        from liked
+        join ${gameSeries} gs on gs.series_id = liked.series_id
+        join ${games} on ${games.id} = gs.game_id
+        left join mine on mine.game_id = gs.game_id
+       where ${and(listed, isOut)}),
+    counted as (
+      select its.rating, s.slug, s.name, count(*)::int as games,
+             (count(*) filter (where its.played))::int as played,
+             (array_agg(its.id order by its.popularity desc, its.id) filter (where its.missing))[1] as id
+        from its join ${series} s on s.id = its.series_id
+       group by s.id, its.rating),
+    once as (select distinct on (id) * from counted order by id, games, name)
+    select id, slug, name, games, played from once
+     where id is not null and played > 0
+     order by rating desc nulls last, played desc, name
+     limit ${limit}`);
+  const of = new Map(rows.map(({ id, ...its }) => [id, its]));
   return (await getGamesInOrder(db, [...of.keys()])).flatMap((game) => {
     const its = of.get(game.id);
     return its ? [{ game, series: its }] : [];

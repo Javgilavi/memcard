@@ -26,6 +26,12 @@ const weightOf = new Map(
 /** What sharing a label or genre counts for: the square of its weight. */
 const worth = (trait: string) => (weightOf.get(trait.replace("genre:", "")) ?? 1) ** 2;
 
+/**
+ * What a genre counts for when it's the main one of only one of two games, and genres are all we
+ * know about either: Tetris is a puzzle, and Zelda only has some.
+ */
+const ON_THE_SIDE = 0.5;
+
 /** The label groups that say what a game is like. Content warnings, age ratings and awards don't. */
 const TELLING: (typeof tagCategory.enumValues)[number][] = [
   "perspective",
@@ -42,6 +48,8 @@ export interface Likeness {
   family: string;
   /** The labels and genres that say something about it, by slug; genres start with "genre:". */
   traits: string[];
+  /** The slug of the genre it is before any other, which colours its card. */
+  mainGenre: string | null;
   /** Who made it, by slug. */
   developers: string[];
 }
@@ -84,9 +92,13 @@ const DOUBT = 4;
 const SAME_DEVELOPER = 0.1;
 
 async function readLikeness(db: DbOrTx, which: SQL, popularity: SQL = sql`${games.popularity}`) {
-  type Row = Record<"id" | "family" | "traits" | "developers", string> & { popularity: number };
+  type Row = Record<"id" | "family" | "traits" | "developers", string> & {
+    popularity: number;
+    main: string | null;
+  };
   const rows = await db.execute<Row>(sql`
     select ${games.id}, ${family} as family, ${popularity} as popularity,
+      (select g.slug from genres g where g.id = ${games.primaryGenreId}) as main,
       concat_ws(' ',
         (select string_agg(t.slug, ' ' order by t.slug) from game_tags gt join tags t on t.id = gt.tag_id
           where gt.game_id = ${games.id} and ${inArray(sql`t.category`, TELLING)}),
@@ -96,10 +108,11 @@ async function readLikeness(db: DbOrTx, which: SQL, popularity: SQL = sql`${game
                  where gc.game_id = ${games.id} and gc.role = 'developer'), '') as developers
       from ${games} ${which}`);
   const words = (text: string) => text.split(" ").filter(Boolean);
-  return rows.map(({ id, family, popularity, traits, developers }) => ({
+  return rows.map(({ id, family, popularity, main, traits, developers }) => ({
     id,
     family,
     traits: words(traits).filter((trait) => worth(trait) > 0),
+    mainGenre: main,
     developers: words(developers),
     known: Math.round(400 + 6 * Math.min(popularity, 100)) / 1000,
   }));
@@ -157,6 +170,8 @@ export async function listGamesToCome(db: DbOrTx, today: string): Promise<KnownG
 export function compareWith(known: KnownGame[]): FindAlike {
   const sizeOf = (traits: string[]) => traits.reduce((sum, trait) => sum + worth(trait), DOUBT);
   const sizes = known.map((game) => sizeOf(game.traits));
+  const onlyGenres = ({ traits }: Likeness) => traits.every((trait) => trait.startsWith("genre:"));
+  const vague = known.map(onlyGenres);
   /** Which of them carry each label or genre, and which each developer made, by their place. */
   const having = new Map<string, number[]>();
   const madeBy = new Map<string, number[]>();
@@ -172,10 +187,19 @@ export function compareWith(known: KnownGame[]): FindAlike {
 
   return (game) => {
     const shared = new Map<number, number>();
+    const isVague = onlyGenres(game);
     for (const trait of game.traits) {
-      const more = worth(trait);
-      for (const place of having.get(trait) ?? [])
+      const isMain = trait === `genre:${game.mainGenre}`;
+      for (const place of having.get(trait) ?? []) {
+        const { mainGenre } = known[place] as KnownGame;
+        const onTheSide =
+          (isVague || vague[place]) &&
+          game.mainGenre !== null &&
+          mainGenre !== null &&
+          isMain !== (trait === `genre:${mainGenre}`);
+        const more = worth(trait) * (onTheSide ? ON_THE_SIDE : 1);
         shared.set(place, (shared.get(place) ?? 0) + more);
+      }
     }
     const bySame = new Set(game.developers.flatMap((developer) => madeBy.get(developer) ?? []));
     const size = sizeOf(game.traits);

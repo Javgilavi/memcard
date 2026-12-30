@@ -53,6 +53,26 @@ test("games picked for a player, to queue or wave away", async ({ page }) => {
   await expect(row.getByRole("link", { name: new RegExp(`^${unwanted}`) })).toHaveCount(0);
 });
 
+test("the game they're missing of a series they like", async ({ page }) => {
+  await signUp(page, "foryou3");
+  await openGame(page, "breath of the wild", "The Legend of Zelda: Breath of the Wild");
+  await logFinished(page, 5);
+  await page.goto("/for-you");
+  const row = page.getByRole("region", { name: "Left to play in your series" });
+  const missing = row.getByRole("listitem");
+  await expect(missing).toHaveCount(1);
+  await expect(missing.getByRole("link", { name: /^The Legend of Zelda: / })).toBeVisible();
+  await expect(missing.getByText(/^1 of \d+ played$/)).toBeVisible();
+  // Not again below, among the ones like it.
+  const title = (
+    await missing.getByRole("button", { name: /^Queue/ }).getAttribute("aria-label")
+  )?.replace(/^[^:]*: /, "");
+  await expect(page.getByRole("button", { name: `Queue: ${title}`, exact: true })).toHaveCount(1);
+  await audit(page);
+  await missing.getByRole("link", { name: "The Legend of Zelda", exact: true }).click();
+  await expect(page).toHaveURL(/\/series\/the-legend-of-zelda$/);
+});
+
 test("changing their mind about a suggestion", async ({ page }) => {
   await signUp(page, "foryou2");
   await openGame(page, "stardew", "Stardew Valley");

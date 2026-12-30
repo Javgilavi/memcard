@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signUp } from "./helpers";
+import { audit, signUp } from "./helpers";
 
 const HADES = "https://store.steampowered.com/app/1145360/Hades/?l=spanish";
 
@@ -68,4 +68,33 @@ test("without anything to search for, it offers other ways in", async ({ page })
   await page.goto("/search");
   await page.getByRole("main").getByRole("link", { name: "Puzzle" }).click();
   await expect(page).toHaveURL(/\/games\?genre=puzzle$/);
+});
+
+test("a console, a genre or a label is a list of games, not a title", async ({ page }) => {
+  await page.goto("/search?q=open+world+rpgs+for+pc");
+  const kind = page.getByRole("region", {
+    name: "Games: Open world · Role-playing (RPG) · PC (Microsoft Windows)",
+  });
+  await expect(kind.getByRole("listitem").first()).toBeVisible();
+  await audit(page);
+  await kind.getByRole("link", { name: "See all" }).click();
+  await expect(page).toHaveURL(/\/games\?tag=open-world&genre=role-playing-rpg&platform=win$/);
+  await expect(
+    page
+      .getByRole("main")
+      .getByRole("link", { name: /^Elden Ring/ })
+      .first(),
+  ).toBeVisible();
+
+  // Its games, and the ones with that in their title.
+  await page.goto("/search?q=portal");
+  await expect(page.getByRole("region", { name: /^Games: / })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^Portal 2/ }).first()).toBeVisible();
+});
+
+test("games like another one lead to the page about it", async ({ page }) => {
+  await page.goto("/search?q=games+like+hades");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Results for “hades”");
+  await page.getByRole("link", { name: "Games like Hades" }).click();
+  await expect(page).toHaveURL(/\/games-like\/hades$/);
 });
