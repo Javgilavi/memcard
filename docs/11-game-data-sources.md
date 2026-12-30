@@ -9,7 +9,7 @@ register a free Twitch app. Research done October 2026.
 
 | Source | Games | Upcoming games | Cover art | Bulk access | Cost and terms | Verdict |
 |---|---|---|---|---|---|---|
-| **Wikidata** | **~175,000** (measured: 173,406 with a name) | Yes (≈ 370 dated in the future) | Almost none (1,115 items) | One SPARQL query; a public mirror (QLever) returns the lot in ~10 s | **CC0, public domain.** No key, no attribution required, commercial use fine | **Use now.** Complete, free, legally simplest |
+| **Wikidata** | **~175,000** (measured: 173,406 with a name) | Yes (≈ 370 dated in the future) | Almost none (1,115 items) | A few SPARQL queries; a public mirror (QLever) returns the lot in under a minute | **CC0, public domain.** No key, no attribution required, commercial use fine | **Use now.** Complete, free, legally simplest |
 | **IGDB** (Twitch) | Several hundred thousand, the industry's reference | Yes, with release dates per platform | Yes, for nearly every game | Page the API 500 at a time, then webhooks or `updated_at` for changes. Staff recommend exactly this | Free for commercial use since the Twitch acquisition; needs a Twitch developer app. 4 requests/s | **Use when keys exist.** Best data. Our IGDB provider is ready (`pnpm catalogue:import`) |
 | **Steam store** | Steam's own catalogue (~120,000 Wikidata games link to it) | Yes (coming-soon pages) | Yes, official capsules | Batch store API, 100 games per call, no key | Public but undocumented endpoints; art belongs to publishers | **Use for art**: fills covers, summaries and labels for Wikidata games that are on Steam |
 | **RAWG** | 350,000–500,000+ | Yes | Yes (screenshots) | Paged API, key required | Free under 100k monthly users / 500k page views, with a link back on every page using it; forbids building a RAWG clone | Fallback if IGDB terms change |
@@ -92,8 +92,11 @@ flowchart LR
   don't take them for new releases on 1 January, and pages show the year alone.
 - Wikidata's coverage of tiny indie releases is thinner than Steam's or IGDB's; Steam discovery
   still adds popular ones daily.
-- QLever is a research service run by the University of Freiburg. If it's down, the import fails
-  safely (nothing changes) and the next run retries; `WIKIDATA_SPARQL_URL` can point elsewhere.
+- QLever is a research service run by the University of Freiburg, which gives each of us some 30
+  seconds of its time a minute. So the import asks for one thing at a time, waits when it's told to
+  (429) and asks again when an answer stops half-way; one big question about everything failed on 27
+  December 2026. If it's down for longer, the import fails safely (nothing changes) and the next run
+  retries; `WIKIDATA_SPARQL_URL` can point elsewhere.
   Wikidata's own endpoint stops queries at 60 s, too short for the whole catalogue in one go.
 - Cover art and Steam store text belong to their publishers — the same caveat as in
   [10](10-risks-legal.md).
