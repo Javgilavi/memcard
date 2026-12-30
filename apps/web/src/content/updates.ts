@@ -34,8 +34,8 @@ export type RoadmapStage = "next" | "later" | "notPlanned";
 
 export const changelog: ChangelogEntry[] = [
   {
-    id: "2026-12-27-scenes",
-    date: "2026-12-27",
+    id: "2026-12-30-scenes",
+    date: "2026-12-30",
     title: "Browse the Game Boy, the Nintendo 64 and other old consoles",
     lines: [
       "Famous games without a cover were missing from every list: Tetris, the classics of old consoles, most phone games. Now they're there, and you can browse them by console.",
