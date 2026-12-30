@@ -1,6 +1,6 @@
 "use server";
 
-import { type GameSummary, importRows, listStarters } from "@memcard/core";
+import { type GameSummary, importRows, isConsole, listStarters } from "@memcard/core";
 import { getDb } from "@memcard/db";
 import { revalidatePath } from "next/cache";
 import { type FormState, toFormState } from "@/lib/actions";
@@ -14,10 +14,11 @@ export type PlayedAs = "finished" | "playing" | "dropped";
 const isId = (id: unknown): id is string =>
   typeof id === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
 
-/** More games to choose from: half of them like the ones they've chosen. */
+/** More games to choose from: half of them like the ones they've chosen, or all for one console. */
 export async function moreStartersAction(
   chosen: string[],
   shown: string[],
+  on?: string,
 ): Promise<GameSummary[]> {
   const viewer = await requireViewer("/start");
   const { known, findAlike } = knownGames();
@@ -26,6 +27,7 @@ export async function moreStartersAction(
     findAlike,
     chosen: chosen.filter(isId).slice(0, 500),
     shown: shown.filter(isId).slice(0, 2000),
+    on: isConsole(on) ? on : undefined,
   });
 }
 

@@ -3,13 +3,16 @@ import {
   connectedAccounts,
   gameCompanies,
   gameGenres,
+  gamePlatforms,
   games,
   genres,
+  platforms,
 } from "@memcard/db/schema";
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
+  consolesWithGames,
   doneFirstSteps,
   ENOUGH_GAMES,
   follow,
@@ -114,6 +117,53 @@ describe("games to start from", () => {
       "Puzzle",
       "Shooter B",
     ]);
+  });
+
+  it("can be the ones for a console, whatever else they chose", async () => {
+    const ana = await insertUser(db);
+    const on = async (gameId: string, slug: string) => {
+      const [platform] = await db
+        .insert(platforms)
+        .values({ slug, name: slug })
+        .onConflictDoUpdate({ target: platforms.slug, set: { name: slug } })
+        .returning();
+      await db.insert(gamePlatforms).values({ gameId, platformId: platform!.id });
+    };
+    const pc = await known("On the PC", ["puzzle"], { popularity: 100 });
+    const blocks = await known("Blocks", ["puzzle"], { coverUrl: null, popularity: 60 });
+    const plumber = await known("Plumber", ["platform"], { popularity: 55 });
+    const inColour = await known("Plumber in colour", ["platform"], { popularity: 50 });
+    const quiet = await known("Hardly known", ["racing"], { coverUrl: null, popularity: 20 });
+    const had = await known("Had it", ["racing"], { popularity: 58 });
+    await on(pc.id, "win");
+    // Better known than the plumber, but not for being on this one.
+    const everywhere = await known("Everywhere", ["platform"], { popularity: 80 });
+    await on(everywhere.id, "win");
+    for (const { id } of [blocks, plumber, quiet, had, everywhere]) await on(id, "gb");
+    await on(inColour.id, "gbc");
+    await setStatus(db, ana.id, had.id, "finished");
+
+    // The Game Boy Color's are the Game Boy's. Famous ones don't need a cover.
+    const found = await listStarters(db, ana.id, { on: "gameboy" });
+    expect(titles(found)).toEqual(["Blocks", "Plumber", "Plumber in colour", "Everywhere"]);
+    // More of them, not of what they chose elsewhere.
+    expect(
+      titles(
+        await listStarters(db, ana.id, {
+          on: "gameboy",
+          chosen: [pc.id, blocks.id],
+          shown: [blocks.id, plumber.id],
+        }),
+      ),
+    ).toEqual(["Plumber in colour", "Everywhere"]);
+    expect(await listStarters(db, ana.id, { on: "n64" })).toEqual([]);
+  });
+
+  it("offers the consoles that have enough games, newest first", () => {
+    const counts = { gbc: 40, gb: 2, ps2: 6, n64: 5, win: 9000, "ps4--1": 300 };
+    expect(
+      consolesWithGames(Object.entries(counts).map(([slug, count]) => ({ slug, count }))),
+    ).toEqual(["ps4", "ps2", "gameboy"]);
   });
 
   it("mixes studios too", async () => {

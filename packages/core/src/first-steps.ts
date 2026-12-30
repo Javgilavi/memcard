@@ -11,6 +11,7 @@ import {
   getLikeness,
   type KnownGame,
   listKnownGames,
+  listKnownGamesOn,
 } from "./similar.ts";
 
 /**
@@ -89,6 +90,52 @@ function varied(games: KnownGame[], limit: number) {
   return chosen;
 }
 
+/**
+ * Consoles to look back on, the newest first, with the platforms each one is in the catalogue. The
+ * ones that share their games are one: whoever had a Game Boy Color played the Game Boy's.
+ */
+export const CONSOLES = {
+  switch: ["switch", "switch-2"],
+  ps5: ["ps5"],
+  "xbox-one": ["xboxone", "series-x-s"],
+  ps4: ["ps4--1"],
+  "3ds": ["3ds"],
+  wiiu: ["wiiu"],
+  psp: ["psp", "psvita"],
+  wii: ["wii"],
+  ps3: ["ps3"],
+  xbox360: ["xbox360"],
+  ds: ["nds"],
+  gba: ["gba"],
+  gamecube: ["ngc"],
+  xbox: ["xbox"],
+  ps2: ["ps2"],
+  dreamcast: ["dc"],
+  n64: ["n64"],
+  ps1: ["ps"],
+  snes: ["snes"],
+  megadrive: ["genesis-slash-megadrive"],
+  gameboy: ["gb", "gbc"],
+  nes: ["nes"],
+  arcade: ["arcade"],
+  phone: ["ios", "android"],
+} as const satisfies Record<string, readonly string[]>;
+export type Console = keyof typeof CONSOLES;
+
+export const isConsole = (text: unknown): text is Console =>
+  typeof text === "string" && Object.hasOwn(CONSOLES, text);
+
+/** With fewer games than this in the lists, a console isn't worth a look. */
+const ENOUGH_ON = 6;
+
+/** The consoles with enough games to choose from, going by how many each platform has. */
+export function consolesWithGames(platforms: { slug: string; count: number }[]): Console[] {
+  const counts = new Map(platforms.map(({ slug, count }) => [slug, count]));
+  return (Object.keys(CONSOLES) as Console[]).filter((console) =>
+    CONSOLES[console].some((slug) => (counts.get(slug) ?? 0) >= ENOUGH_ON),
+  );
+}
+
 export interface StarterOptions extends AlikeOption {
   /** The best-known games, for callers that keep them. */
   known?: KnownGame[] | Promise<KnownGame[]>;
@@ -96,6 +143,8 @@ export interface StarterOptions extends AlikeOption {
   chosen?: string[];
   /** Games they've been shown. */
   shown?: string[];
+  /** Only games for this console, whatever they chose: they're looking back on the ones they had. */
+  on?: Console;
   limit?: number;
 }
 
@@ -106,15 +155,15 @@ export interface StarterOptions extends AlikeOption {
 export async function listStarters(
   db: DbOrTx,
   userId: string,
-  { chosen = [], shown = [], limit = 30, ...kept }: StarterOptions = {},
+  { chosen = [], shown = [], on, limit = 30, ...kept }: StarterOptions = {},
 ): Promise<GameSummary[]> {
   const [known, theirs, liked] = await Promise.all([
-    kept.known ?? listKnownGames(db),
+    on ? listKnownGamesOn(db, CONSOLES[on]) : (kept.known ?? listKnownGames(db)),
     db.execute<{ family: string }>(sql`
       select distinct coalesce(g.parent_game_id, g.id) as family from games g where g.id in (
         select game_id from ${libraryEntries} where user_id = ${userId}
         union all select game_id from ${saves} where user_id = ${userId})`),
-    getLikeness(db, chosen.slice(-LIKE_THESE)),
+    on ? [] : getLikeness(db, chosen.slice(-LIKE_THESE)),
   ]);
   const byId = new Map(known.map((game) => [game.id, game]));
   const out = new Set([

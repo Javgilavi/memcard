@@ -68,6 +68,47 @@ test("a new player picks the games they've played, rates them and gets suggestio
   await expect(page.getByRole("link", { name: /^Disco Elysium/ })).toBeVisible();
 });
 
+test("the games of a console they had, next to the ones already chosen", async ({ page }) => {
+  await signUp(page, "consoles");
+  await cards(page).first().locator("label").click();
+  await expect(page.getByText("1 game", { exact: true })).toBeVisible();
+
+  const consoles = page.getByRole("group", { name: "What did you play on?" });
+  await expect(consoles.getByRole("button", { name: "Everything" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await consoles.getByRole("button", { name: "Switch", exact: true }).click();
+  await expect(consoles.getByRole("button", { name: "Switch", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const zelda = page.getByRole("checkbox", { name: /^I've played The Legend of Zelda: / });
+  await expect(zelda.first()).toBeAttached();
+  await zelda.first().focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByText("2 games", { exact: true })).toBeVisible();
+  await audit(page);
+
+  // Back to all of them, as they were.
+  await consoles.getByRole("button", { name: "Everything" }).click();
+  await expect(cards(page)).toHaveCount(30);
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(1);
+
+  // A link can start with one.
+  await page.goto("/start?on=switch");
+  await expect(consoles.getByRole("button", { name: "Switch", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(zelda.first()).toBeAttached();
+
+  // And settings lead here, since no console can be linked.
+  await page.goto("/settings/connections");
+  await page.getByRole("link", { name: "Pick games you've played" }).click();
+  await expect(consoles).toBeVisible();
+});
+
 test("the front page says what's left to do, until it's done or closed", async ({ page }) => {
   const handle = await signUp(page, "steps");
   await page.goto("/");

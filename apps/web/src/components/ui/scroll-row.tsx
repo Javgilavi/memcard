@@ -7,10 +7,19 @@ import { showFocused } from "@/lib/show-focused";
 /**
  * A horizontal row that scrolls, with ‹ › buttons that appear only when
  * there is more to see on that side. Touch and trackpads scroll it directly;
- * the buttons are for mouse users. The current item (aria-current) is
- * scrolled into view on load.
+ * the buttons are for mouse users. The current item (aria-current, or the
+ * button that's pressed) is scrolled into view on load. `as` a group when
+ * what's in it doesn't lead to other pages.
  */
-export function ScrollRow({ label, children }: { label: string; children: ReactNode }) {
+export function ScrollRow({
+  label,
+  as: Row = "nav",
+  children,
+}: {
+  label: string;
+  as?: "nav" | "fieldset";
+  children: ReactNode;
+}) {
   const scroller = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: true, end: true });
 
@@ -26,7 +35,7 @@ export function ScrollRow({ label, children }: { label: string; children: ReactN
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    const current = el.querySelector<HTMLElement>('[aria-current="page"]');
+    const current = el.querySelector<HTMLElement>('[aria-current="page"], [aria-pressed="true"]');
     if (current && current.offsetLeft + current.offsetWidth > el.clientWidth) {
       el.scrollLeft = current.offsetLeft - el.clientWidth / 3;
     }
@@ -45,7 +54,7 @@ export function ScrollRow({ label, children }: { label: string; children: ReactN
 
   const fade = `${edges.start ? "" : "scroll-fade-start"} ${edges.end ? "" : "scroll-fade-end"}`;
   return (
-    <nav aria-label={label} onFocus={showFocused} className="relative">
+    <Row aria-label={label} onFocus={showFocused} className="relative min-w-0">
       <div
         ref={scroller}
         onScroll={update}
@@ -55,7 +64,7 @@ export function ScrollRow({ label, children }: { label: string; children: ReactN
       </div>
       <ArrowButton side="start" hidden={edges.start} onClick={() => page(-1)} />
       <ArrowButton side="end" hidden={edges.end} onClick={() => page(1)} />
-    </nav>
+    </Row>
   );
 }
 
