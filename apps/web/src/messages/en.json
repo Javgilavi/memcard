@@ -113,6 +113,12 @@
     "dailyStreak": "{count} days in a row. Keep it going!",
     "dailyPlay": "Play",
     "dailyClose": "Hide for today",
+    "memory": "{count} years ago today",
+    "memoryOne": "A year ago today",
+    "memoryBody": "You finished {title}.",
+    "memoryRated": "You finished {title} and gave it {blocks} of 5.",
+    "memoryOpen": "Look back",
+    "memoryClose": "Hide this memory",
     "session": "Session"
   },
   "daily": {

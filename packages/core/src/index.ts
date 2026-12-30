@@ -40,6 +40,7 @@ export * from "./likes.ts";
 export * from "./limits.ts";
 export * from "./lists.ts";
 export * from "./media.ts";
+export * from "./memories.ts";
 export * from "./moderation-reminders.ts";
 export * from "./months.ts";
 export * from "./notices.ts";

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { rateGames } from "./database";
 import { audit, openGame, signUp } from "./helpers";
 
 test("visitors get a front page worth joining, described for search engines", async ({ page }) => {
@@ -59,4 +60,26 @@ test("signed-in players keep their home, with the popular row and new reviews ma
   await mine.getByRole("button", { name: "Show review" }).click();
   await expect(mine.getByText("Madeline makes peace with her other self.")).toBeVisible();
   await audit(page);
+});
+
+test("a game finished on this day of another year is remembered, until it's closed", async ({
+  page,
+}) => {
+  const today = new Date().toISOString().slice(0, 10);
+  const day = today.slice(5);
+  test.skip(["01-01", "12-31", "02-29"].includes(day), "no memories on this day");
+  const handle = await signUp(page, "memory");
+  await rateGames(handle, { celeste: 9 }, `${Number(today.slice(0, 4)) - 3}-${day}`);
+  await page.goto("/");
+  const memory = page.getByRole("region", { name: "3 years ago today" });
+  await expect(memory).toContainText("You finished Celeste and gave it 4.5 of 5.");
+  await audit(page);
+  await memory.getByRole("link", { name: "Look back" }).click();
+  await expect(page).toHaveURL(/\/saves\//);
+  await page.goBack();
+  await memory.getByRole("button", { name: "Hide this memory" }).click();
+  await expect(memory).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toBeAttached();
+  await expect(memory).toHaveCount(0);
 });
