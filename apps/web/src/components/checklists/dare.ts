@@ -7,7 +7,7 @@ export interface Dare {
   count: number;
 }
 
-/** What `checklistPath` (path.ts) writes: `/checklists/100-games#ana-37`. */
+/** What `darePath` (path.ts) writes: `/checklists/100-games#ana-37`. */
 const HASH = /^#(?:([a-z0-9_]{3,20})-)?([1-9]\d{0,2})$/;
 
 /** The dare in the page's address, unless it's the reader's own. */

@@ -1,0 +1,1 @@
+ALTER TABLE "game_links" ADD COLUMN "asked_at" timestamp with time zone;

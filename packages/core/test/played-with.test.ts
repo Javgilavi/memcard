@@ -128,7 +128,8 @@ describe("who a save was played with", () => {
     // Someone who isn't named has nothing to take off.
     await expect(takeNameOff(db, luis.id, save.id)).rejects.toThrow();
     await expect(takeNameOff(db, ana.id, save.id)).rejects.toThrow();
-    // It was about that save: they can still play others together.
+    // It was about that save: they can still play others together. (With others, it's another play,
+    // however soon.)
     const again = await logSave(db, ana.id, { gameId: game.id, playedWith: [luis.id] });
     expect(await names(again.id)).toEqual(["Luis"]);
   });

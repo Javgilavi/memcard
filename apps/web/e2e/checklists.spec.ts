@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { haveGames } from "./database";
+import { haveGames, makeShelf } from "./database";
 import { audit, signUp, uniqueHandle } from "./helpers";
 
 const LIST = "/checklists/100-games";
@@ -139,6 +139,67 @@ test("the ticks make a picture for stories, drawn in the browser", async ({ page
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Save picture" }).click();
   expect((await download).suggestedFilename()).toBe("memcard-100-games.png");
+});
+
+test("a player dares their friends with a shelf of their own", async ({ page, browser }) => {
+  test.slow(); // Its owner, and a friend who joins.
+  const owner = await signUp(page, "shelfdare");
+  const five = ["hades", "celeste", "portal-2", "minecraft", "terraria"];
+  const shelf = await makeShelf(owner, "Games to grow up with", five);
+  const few = await makeShelf(owner, "Too few to count", five.slice(1));
+  await haveGames(owner, { hades: "finished", "portal-2": "finished" });
+
+  await page.goto(few);
+  await expect(page.getByRole("button", { name: "Share shelf" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Dare your friends" })).toHaveCount(0);
+  await page.goto(`${few}/played`);
+  await expect(page).toHaveURL(new RegExp(`${few}$`));
+
+  await page.goto(shelf);
+  await page.getByRole("link", { name: "Dare your friends" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "How many of these 5 games have you played?" }),
+  ).toBeVisible();
+  const count = (on: Page) => on.getByRole("status").filter({ hasText: "of 5" });
+  await expect(count(page)).toHaveText("2 of 5");
+  await audit(page);
+
+  // Their friend has no account. Our own lists know what they tick here, and the other way round.
+  const friend = await (await browser.newContext()).newPage();
+  await friend.goto(LIST);
+  await tap(friend, "Hades");
+  await friend.goto(`${shelf}/played#${owner}-2`);
+  await expect(friend.getByText(`@${owner} has played 2 of these.`)).toBeVisible();
+  await expect(count(friend)).toContainText(`1 behind @${owner}`);
+  await tap(friend, "Celeste");
+  await tap(friend, "Terraria");
+  await expect(count(friend)).toContainText(`1 ahead of @${owner}`);
+  await audit(friend);
+  await friend.getByRole("button", { name: "Picture for stories" }).click();
+  await expect(
+    friend.getByRole("dialog").getByRole("img", { name: /^3 of 5 games/ }),
+  ).toBeVisible();
+  await friend.keyboard.press("Escape");
+
+  await friend.getByRole("article").getByRole("link", { name: "Create your free card" }).click();
+  const handle = uniqueHandle("dared");
+  await friend.getByLabel("Display name").fill(`Player ${handle}`);
+  await friend.getByLabel("Handle").fill(handle);
+  await friend.getByLabel("Email").fill(`${handle}@example.test`);
+  await friend.getByLabel("Password", { exact: true }).fill("correct-horse-battery");
+  await friend.getByRole("button", { name: "Create account" }).click();
+  // Back where they were, and still dared.
+  await expect(friend).toHaveURL(new RegExp(`${shelf}/played#${owner}-2$`));
+  await expect(friend.getByText("The 3 games you ticked are in your library.")).toBeVisible();
+  await expect(count(friend)).toContainText(`1 ahead of @${owner}`);
+
+  // The shelf itself leads there too.
+  await friend.getByRole("link", { name: "Games to grow up with" }).click();
+  await friend.getByRole("link", { name: "How many have you played?" }).click();
+  await expect(friend).toHaveURL(new RegExp(`${shelf}/played(#.*)?$`));
+  const picture = await friend.request.get(`${shelf}/played/opengraph-image`);
+  expect(picture.headers()["content-type"]).toBe("image/png");
+  await friend.context().close();
 });
 
 test("ticks from before an account are part of the first steps", async ({ page }) => {

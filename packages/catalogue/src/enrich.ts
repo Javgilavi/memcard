@@ -8,7 +8,7 @@ import {
   genres,
   tags,
 } from "@memcard/db/schema";
-import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { SteamStoreClient } from "./steam/client.ts";
 import {
   isSuitableSteamItem,
@@ -33,8 +33,15 @@ export interface EnrichResult {
 const SAID_BY_STEAM = ["single-player", "co-op", "split-screen"];
 
 /**
+ * Some games stay as they are: Steam has no art for them, or says nothing of how they're played.
+ * Asked for again after this long, not every day.
+ */
+const ASK_AGAIN_AFTER = "6 days";
+
+/**
  * Games Steam has a page for and hasn't filled in: without a cover (they aren't in Browse, so
- * they go first), or without labels when only Wikidata has described them. Most notable first.
+ * they go first), or without labels when only Wikidata has described them. Most notable first, and
+ * not the ones it was asked about these days.
  */
 export async function gamesToFillIn(db: Db, limit: number) {
   const unlabelled = and(
@@ -47,7 +54,15 @@ export async function gamesToFillIn(db: Db, limit: number) {
     .select({ gameId: games.id, url: gameLinks.url })
     .from(games)
     .innerJoin(gameLinks, and(eq(gameLinks.gameId, games.id), eq(gameLinks.kind, "steam")))
-    .where(or(isNull(games.coverUrl), unlabelled))
+    .where(
+      and(
+        or(isNull(games.coverUrl), unlabelled),
+        or(
+          isNull(gameLinks.askedAt),
+          lt(gameLinks.askedAt, sql`now() - ${ASK_AGAIN_AFTER}::interval`),
+        ),
+      ),
+    )
     .orderBy(desc(isNull(games.coverUrl)), desc(games.popularity), games.id)
     .limit(limit);
   return rows.flatMap((r) => {
@@ -151,6 +166,18 @@ export async function enrichFromSteam(
         if (tagRows.length) await tx.insert(gameTags).values(tagRows).onConflictDoNothing();
       });
     }
+    await db
+      .update(gameLinks)
+      .set({ askedAt: sql`now()` })
+      .where(
+        and(
+          eq(gameLinks.kind, "steam"),
+          inArray(
+            gameLinks.gameId,
+            batch.map((b) => b.gameId),
+          ),
+        ),
+      );
     result.checked += batch.length;
     result.filled += found.length;
     options.onBatch?.(result);

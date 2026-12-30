@@ -129,6 +129,58 @@ export const WIKIDATA_GENRES: Record<string, GenreMapping> = {
   Q25397095: { tags: ["sandbox"] },
   Q858523: { tags: ["stealth"] },
   Q111149309: { genre: "simulator", tags: ["life-sim"] }, // farming simulation
+  // From the list the import prints: genres that were all we'd have known of some games.
+  Q63915391: { genre: "sport" }, // American football
+  Q63915027: { genre: "sport" }, // basketball
+  Q62019045: { genre: "sport" }, // baseball
+  Q71474750: { genre: "sport" }, // ice hockey
+  Q60256879: { genre: "sport" }, // golf
+  Q61793886: { genre: "sport" }, // tennis
+  Q3177953: { genre: "sport" }, // boxing
+  Q105221690: { genre: "sport" }, // wrestling
+  Q16935625: { genre: "sport" }, // fishing
+  Q71474253: { genre: "sport" }, // hunting
+  Q48997688: { genre: "card-and-board-game" }, // collectible cards
+  Q67016067: { genre: "card-and-board-game" }, // card battles
+  Q29471320: { genre: "card-and-board-game" }, // cards
+  Q19272838: { genre: "card-and-board-game" }, // board game
+  Q71679871: { genre: "card-and-board-game" }, // chess
+  Q9318902: { genre: "card-and-board-game" }, // mahjong
+  Q4740553: { genre: "simulator" }, // flight
+  Q603481: { genre: "simulator" }, // combat flight
+  Q1892535: { genre: "simulator" }, // space flight
+  Q61507686: { genre: "simulator" }, // space trading
+  Q3775539: { genre: "simulator" }, // government
+  Q1036289: { genre: "simulator", tags: ["base-building"] }, // construction and management
+  Q2313710: { genre: "tactical" }, // real-time tactics
+  Q4375640: { genre: "tactical", tags: ["turn-based"] }, // turn-based tactics
+  Q2454898: { genre: "strategy" }, // wargame
+  Q105906396: { genre: "role-playing-rpg", tags: ["turn-based"] }, // turn-based RPG
+  Q5923834: { genre: "role-playing-rpg", tags: ["jrpg"] }, // JRPG
+  Q62591185: { genre: "platform" }, // puzzle-platformer
+  Q116790414: { genre: "platform", tags: ["2d"] }, // 2D platform game
+  Q116790461: { genre: "platform", tags: ["3d"] }, // 3D platform game
+  Q127602751: { genre: "fighting", tags: ["2d"] }, // 2D fighting game
+  Q130270628: { genre: "fighting", tags: ["3d"] }, // 3D fighting game
+  Q2070892: { genre: "racing" }, // vehicular combat
+  Q1417032: { genre: "racing" }, // sim racing
+  Q60480500: { genre: "shooter" }, // run and gun
+  Q96146141: { genre: "shooter" }, // horizontally scrolling
+  Q96146237: { genre: "shooter" }, // vertically scrolling
+  Q96146284: { genre: "shooter" }, // fixed shooter
+  Q3965952: { genre: "shooter" }, // light gun
+  Q2127647: { genre: "shooter" }, // rail shooter
+  Q821157: { genre: "shooter", tags: ["bullet-hell"] }, // bullet hell
+  Q7802107: { genre: "puzzle" }, // tile-matching
+  Q3177954: { genre: "arcade" }, // pinball
+  Q2941225: { genre: "arcade" }, // Breakout clone
+  Q57775833: { genre: "arcade" }, // endless runner
+  Q2628513: { genre: "point-and-click" }, // graphic adventure
+  Q1635956: { genre: "adventure" }, // interactive film
+  Q1049203: { genre: "visual-novel" }, // otome game
+  Q125693245: { tags: ["roguelike"] }, // action roguelike
+  Q42409239: { tags: ["fantasy"] }, // fantasy
+  Q1223895: { tags: ["side-view"] }, // side-scrolling
 };
 
 /** Adult-only genres: games carrying them are left out, as with Steam discovery. */

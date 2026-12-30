@@ -43,6 +43,8 @@ const NOT_FOR_CRAWLING = [
   // How a player's taste compares with the reader's, and what they could play together.
   "/u/*/compare",
   "/together",
+  // A shelf again, to tick its games.
+  "/u/*/shelves/*/played",
   // Twelve a year for each player, each leading to the next: their diary says the same.
   "/u/*/months",
   "/series/*?",

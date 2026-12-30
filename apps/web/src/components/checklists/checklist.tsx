@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChecklistId, GameSummary } from "@memcard/core";
+import type { GameSummary } from "@memcard/core";
 import { useState } from "react";
 import { keepTickedAction } from "@/app/checklists/actions";
 import { t, tn } from "@/lib/i18n";
@@ -13,7 +13,7 @@ import { ShareButton } from "../ui/share-button";
 import { useToast } from "../ui/toast";
 import { useSend } from "../ui/use-send";
 import { type Dare, nameOf, useDare } from "./dare";
-import { checklistPath } from "./path";
+import { darePath } from "./path";
 import { drawChecklist } from "./picture";
 import { setTick, useTicks } from "./ticks";
 
@@ -34,11 +34,18 @@ function versus(dare: Dare, count: number) {
  * until they sign up. A player starts with what's in their library already, and adds the rest.
  */
 export function Checklist({
-  id,
+  page,
+  noun,
+  shelf,
   games,
   player,
 }: {
-  id: ChecklistId;
+  /** Its address. */
+  page: string;
+  /** What they are: "indie games". */
+  noun: string;
+  /** The name of the player's shelf they're on, if they're not one of our own lists. */
+  shelf?: string;
   games: GameSummary[];
   /** None for a visitor. */
   player?: { handle: string; played: string[] };
@@ -49,7 +56,6 @@ export function Checklist({
   const toast = useToast();
   const total = games.length;
   const dare = useDare(total, player?.handle);
-  const noun = t(`checklists.noun.${id}`);
 
   const known = new Set(player?.played);
   const ticked = player ? picked : kept;
@@ -74,11 +80,15 @@ export function Checklist({
       return state;
     });
 
-  const path = checklistPath(id, count, player?.handle);
+  const path = darePath(page, count, player?.handle);
   const text =
     count > 0
-      ? t("checklists.shareText", { count, total, noun })
-      : t("checklists.sharePlain", { total, noun });
+      ? shelf
+        ? t("checklists.shelfShareText", { count, total, shelf })
+        : t("checklists.shareText", { count, total, noun })
+      : shelf
+        ? t("checklists.shelfSharePlain", { total, shelf })
+        : t("checklists.sharePlain", { total, noun });
 
   return (
     <div className="space-y-8">
@@ -165,8 +175,8 @@ export function Checklist({
             <div className="mt-4 flex flex-wrap gap-3">
               <ShareButton path={path} text={text} label={t("checklists.dare")} />
               <StoryButton
-                src={() => drawChecklist({ games, played, noun })}
-                fileName={`memcard-${id}.png`}
+                src={() => drawChecklist({ games, played, noun, shelf })}
+                fileName={`memcard-${shelf ? "shelf" : page.slice(page.lastIndexOf("/") + 1)}.png`}
                 title={t("checklists.picture")}
                 alt={t("checklists.pictureAlt", { count, total, noun })}
               />
@@ -178,7 +188,10 @@ export function Checklist({
             <p className="max-w-prose font-semibold">
               {count > 0 ? t("checklists.keep") : t("checklists.keepNone")}
             </p>
-            <Link href={`/sign-up?next=/checklists/${id}`} className={buttonClass("primary")}>
+            <Link
+              href={`/sign-up?next=${encodeURIComponent(page)}`}
+              className={buttonClass("primary")}
+            >
               {t("home.pitchCta")}
             </Link>
           </div>

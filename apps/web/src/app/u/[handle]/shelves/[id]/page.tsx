@@ -32,7 +32,7 @@ import { getViewer } from "@/lib/session";
 import { absoluteUrl, openGraphBase } from "@/lib/site";
 import { truncate } from "@/lib/text";
 import { reportShelfAction, setShelfLikedAction } from "../actions";
-import { loadList } from "../load";
+import { canBeTicked, loadList, shelfPath } from "../load";
 
 type Props = { params: Promise<{ handle: string; id: string }> };
 
@@ -41,7 +41,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const loaded = await loadList(handle, id);
   if (!loaded) return MISSING;
   const { profile, list } = loaded;
-  const path = `/u/${encodeURIComponent(profile.handle)}/shelves/${list.id}`;
+  const path = shelfPath(profile.handle, list.id);
   const description = list.description
     ? truncate(list.description, 200)
     : tn("lists.metaDescription", list.items.length, {
@@ -67,7 +67,7 @@ export default async function ListPage({ params }: Props) {
   const { profile, list } = loaded;
   const isMe = viewer?.id === profile.id;
   const base = `/u/${encodeURIComponent(profile.handle)}/shelves`;
-  const path = `${base}/${list.id}`;
+  const path = shelfPath(profile.handle, list.id);
   const db = getDb();
   // Only its owner sees it: nothing to like, talk about or share.
   const closed = list.isPrivate || list.isHidden;
@@ -152,6 +152,11 @@ export default async function ListPage({ params }: Props) {
                 label={t("lists.share")}
               />
             )}
+            {canBeTicked(list) ? (
+              <Link href={`${path}/played`} className={buttonClass("secondary", "px-3 py-1.5")}>
+                {isMe ? t("checklists.dareFriends") : t("checklists.indexTitle")}
+              </Link>
+            ) : null}
             {isMe ? (
               <Link href={`${path}/edit`} className={buttonClass("secondary", "px-3 py-1.5")}>
                 {t("lists.edit")}

@@ -1,4 +1,6 @@
+import { saves } from "@memcard/db/schema";
 import { createTestDb, insertGame, insertUser, resetDb } from "@memcard/db/testing";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   addSession,
@@ -33,6 +35,50 @@ async function expectCoreError(promise: Promise<unknown>, code: CoreError["code"
 }
 
 describe("logSave", () => {
+  it("logs a play once when it's sent again, because the first answer never came", async () => {
+    const user = await insertUser(db);
+    const game = await insertGame(db);
+    const today = new Date().toISOString().slice(0, 10);
+    const play = {
+      gameId: game.id,
+      rating: 8,
+      finishedOn: today,
+      review: { body: "Loved it", hasSpoilers: false },
+    };
+    const log = (change = {}) => logSave(db, user.id, { ...play, ...change });
+    const [first, second] = await Promise.all([log(), log()]);
+    expect(second.id).toBe(first.id);
+    // Friends hear about it once.
+    expect([first.news, second.news].filter((news) => news.finished && news.reviewed)).toHaveLength(
+      1,
+    );
+    expect((await getGameStats(db, game.id))?.reviewCount).toBe(1);
+
+    // Anything else is another play: other words, other dates, a replay, no review.
+    const others = [
+      { review: { body: "Loved it more", hasSpoilers: false } },
+      { finishedOn: "2020-05-01" },
+      { isReplay: true },
+      { review: null },
+    ];
+    const ids = [first.id];
+    for (const change of others) ids.push((await log(change)).id);
+    expect(new Set(ids).size).toBe(5);
+
+    // Without a date or a rating, the same: and what they say about the game now, counts.
+    const bare = await logSave(db, user.id, { gameId: game.id, status: "finished" });
+    const again = await logSave(db, user.id, { gameId: game.id, status: "dropped" });
+    expect(again.id).toBe(bare.id);
+    expect(await getStatus(db, user.id, game.id)).toBe("dropped");
+
+    // Later, it's a play like any other.
+    await db
+      .update(saves)
+      .set({ createdAt: new Date(Date.now() - 10 * 60_000) })
+      .where(eq(saves.id, first.id));
+    expect((await log()).id).not.toBe(first.id);
+  });
+
   it("creates the save, review and status, and updates game stats", async () => {
     const user = await insertUser(db);
     const game = await insertGame(db);

@@ -44,6 +44,8 @@ flowchart LR
   that have a Steam page but no art, or none of the labels Steam gives nearly every game
   (single-player, co-op, split screen): ≈ 1,000 games per 10 s. It only *adds*: titles, dates and
   platforms from Wikidata stay.
+  A game that stays without art or labels is asked about again after six days, not every day
+  (`game_links.asked_at`).
 - **`pnpm catalogue:releases`** asks Steam about the games whose release date may still change: those
   to come, just out or known only by the year, and those someone waits for that should be out by now.
   Steam shows an exact day or a delay long before Wikidata does. Run it after Wikidata's import; it

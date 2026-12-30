@@ -56,6 +56,21 @@ describe("community discussions", () => {
     ).rejects.toMatchObject({ code: "forbidden" });
   });
 
+  it("keeps a discussion and a reply once when they're sent again", async () => {
+    const owner = await insertUser(db);
+    const other = await insertUser(db);
+    const game = await insertGame(db);
+    const thread = await newThread(owner.id, game.id);
+    expect((await newThread(owner.id, game.id)).id).toBe(thread.id);
+    expect((await newThread(other.id, game.id)).id).not.toBe(thread.id);
+
+    const reply = (body: string) => createCommunityReply(db, other.id, thread.id, { body });
+    const first = await reply("Behind the waterfall.");
+    expect((await reply("Behind the waterfall.")).id).toBe(first.id);
+    expect((await reply("Or was it the chapel?")).id).not.toBe(first.id);
+    expect(await listCommunityNotifications(db, owner.id)).toHaveLength(2);
+  });
+
   it("finds discussions by their words and by the game they're about", async () => {
     const owner = await insertUser(db);
     const pokemon = await insertGame(db, { title: "Pokémon Emerald" });

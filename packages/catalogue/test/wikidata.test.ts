@@ -1,6 +1,7 @@
 import {
   gameExternalIds,
   gameGenres,
+  gameLinks,
   gamePlatforms,
   games,
   gameTags,
@@ -9,16 +10,20 @@ import {
   tags,
 } from "@memcard/db/schema";
 import { createTestDb, resetDb } from "@memcard/db/testing";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   type CatalogueGame,
+  EXTRA_GENRE_NAMES,
   enrichFromSteam,
+  GENRE_NAMES,
   popularityFromSitelinks,
   runSparql,
   SteamProvider,
   storeGames,
   syncCatalogue,
+  tagRef,
+  WIKIDATA_GENRES,
   WikidataProvider,
 } from "../src/index.ts";
 import { fakeSteam, item } from "./steam-fixtures.ts";
@@ -224,6 +229,15 @@ describe("Wikidata provider", () => {
     expect((await provider.unknownGenres(1)).map((genre) => genre.games)).toEqual([2]);
   });
 
+  it("only maps genres onto genres and labels that exist", () => {
+    const names = { ...GENRE_NAMES, ...EXTRA_GENRE_NAMES };
+    for (const [id, { genre, tags: labels = [] }] of Object.entries(WIKIDATA_GENRES)) {
+      expect(genre || labels.length > 0, id).toBeTruthy();
+      if (genre) expect(names, id).toHaveProperty(genre);
+      for (const label of labels) expect(tagRef(label), `${id}: ${label}`).not.toBeNull();
+    }
+  });
+
   it("ranks notable games first and caps Wikidata popularity below Steam's best", () => {
     expect(popularityFromSitelinks(0)).toBe(0);
     expect(popularityFromSitelinks(1)).toBeLessThan(popularityFromSitelinks(10));
@@ -276,6 +290,10 @@ describe("importing Wikidata next to other sources", () => {
     expect(slugs).toEqual(["tetris", "tetris-2", "tetris-3"]);
   });
 });
+
+/** As if a week had gone by since Steam was asked about every game. */
+const aWeekLater = () =>
+  db.update(gameLinks).set({ askedAt: sql`${gameLinks.askedAt} - interval '7 days'` });
 
 describe("cover art from Steam", () => {
   it("adds art, summary, labels and genre, but keeps titles and platforms", async () => {
@@ -366,6 +384,7 @@ describe("cover art from Steam", () => {
       .where(eq(games.slug, "game-36"));
 
     // The best known first, as many as asked for.
+    await aWeekLater();
     expect(await enrichFromSteam(db, { client: steam(), limit: 1 })).toMatchObject({ filled: 1 });
     expect(await labelsOf("game-36")).toEqual(before);
     expect((await labelsOf("game-35")).labels).toEqual([]);
@@ -376,6 +395,23 @@ describe("cover art from Steam", () => {
     expect(await labelsOf("game-35")).toEqual(before);
     expect((await labelsOf("game-38")).labels).toEqual([]);
     expect(await enrichFromSteam(db, { client: steam() })).toMatchObject({ checked: 0 });
+  });
+
+  it("doesn't ask every day about a game Steam has nothing more to say of", async () => {
+    const { fetchFn } = fakeWikidata([
+      row("Q38", "Only online", { steamId: lit("39") }),
+      row("Q39", "Gone from Steam", { steamId: lit("41") }),
+    ]);
+    await syncCatalogue(db, new WikidataProvider({ fetch: fetchFn }));
+    // How it's played isn't among what Steam says of the first; the second isn't there any more.
+    const steam = () => fakeSteam([item(39, { categories: {} })], []);
+    expect(await enrichFromSteam(db, { client: steam() })).toMatchObject({ checked: 2, filled: 1 });
+    expect(await enrichFromSteam(db, { client: steam() })).toMatchObject({ checked: 0 });
+    // The import that comes round every week doesn't forget when that was.
+    await syncCatalogue(db, new WikidataProvider({ fetch: fetchFn }));
+    expect(await enrichFromSteam(db, { client: steam() })).toMatchObject({ checked: 0 });
+    await aWeekLater();
+    expect(await enrichFromSteam(db, { client: steam() })).toMatchObject({ checked: 2 });
   });
 
   it("keeps console platforms when Steam discovery later describes the game", async () => {
