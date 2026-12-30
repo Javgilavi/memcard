@@ -94,7 +94,12 @@ describe("seed catalogue", () => {
     const [hades] = await db.select().from(games).where(eq(games.slug, "hades"));
     const links = await db.select().from(gameLinks).where(eq(gameLinks.gameId, hades!.id));
     expect(links).toEqual([
-      { gameId: hades!.id, kind: "steam", url: "https://store.steampowered.com/app/1145360/" },
+      {
+        askedAt: null,
+        gameId: hades!.id,
+        kind: "steam",
+        url: "https://store.steampowered.com/app/1145360/",
+      },
     ]);
 
     await syncCatalogue(db, new SeedProvider());
