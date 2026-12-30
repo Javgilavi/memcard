@@ -3,7 +3,7 @@ import { notifications, playedWith, saves, users } from "@memcard/db/schema";
 import { and, count, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { notFound } from "./errors.ts";
-import { type GameSummary, getGamesByIds } from "./games.ts";
+import { type GameSummary, getGamesInOrder } from "./games.ts";
 import { notifyMany } from "./notifications.ts";
 import type { PersonBrief } from "./people.ts";
 import { notBlocked, type SafetyOptions } from "./safety.ts";
@@ -190,7 +190,7 @@ export async function listPlayedTogether(
       theirs.gameId,
     )
     .limit(limit);
-  return getGamesByIds(
+  return getGamesInOrder(
     db,
     rows.map(({ gameId }) => gameId),
   );

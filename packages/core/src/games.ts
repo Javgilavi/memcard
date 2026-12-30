@@ -300,6 +300,7 @@ export async function getGameCard(db: DbOrTx, slug: string): Promise<GameSummary
   return game ?? null;
 }
 
+/** What their cards need, in no order: `getGamesInOrder` keeps the one asked for. */
 export async function getGamesByIds(db: DbOrTx, ids: string[]): Promise<GameSummary[]> {
   if (ids.length === 0) return [];
   return db.select(summaryColumns).from(games).where(inArray(games.id, ids));
