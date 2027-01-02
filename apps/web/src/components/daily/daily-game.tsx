@@ -14,8 +14,7 @@ import { NewPuzzleButton, NextPuzzle } from "./next-puzzle";
 
 /** What came of a guess. `over`: the day has changed, and this puzzle with it. */
 export type GuessOutcome =
-  | { ok: true; solved: boolean; finished: boolean }
-  | { ok: false; error: string; over: boolean };
+  { ok: true; solved: boolean; finished: boolean } | { ok: false; error: string; over: boolean };
 
 /** What a puzzle from the past has that today's doesn't: another one to go on with, if any's left. */
 export interface PastPuzzle {

@@ -56,9 +56,7 @@ function steamKey(linked: { encryptedApiKey: string | null }, config: SyncConfig
 }
 
 export type SteamFriendsRead =
-  | { status: "ok"; ids: string[] }
-  | { status: "private" }
-  | { status: "error"; error: string };
+  { status: "ok"; ids: string[] } | { status: "private" } | { status: "error"; error: string };
 
 /**
  * Who a player's friends on Steam are (their SteamIDs), for finding them here. Only when the

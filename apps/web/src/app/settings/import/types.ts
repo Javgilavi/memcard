@@ -40,6 +40,4 @@ export interface ImportPreview {
 }
 
 export type ImportPreviewState =
-  | { ok: true; preview: ImportPreview }
-  | { ok: false; message: string }
-  | null;
+  { ok: true; preview: ImportPreview } | { ok: false; message: string } | null;

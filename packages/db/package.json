@@ -20,15 +20,15 @@
     "restore": "tsx --env-file-if-exists=../../.env src/backup-cli.ts restore"
   },
   "dependencies": {
-    "@opentelemetry/api": "1.9.1",
-    "@vercel/functions": "4.0.7",
+    "@opentelemetry/api": "1.10.0",
+    "@vercel/functions": "4.0.8",
     "drizzle-orm": "0.45.4",
-    "postgres": "4.3.0"
+    "postgres": "4.4.0"
   },
   "devDependencies": {
     "@memcard/config": "workspace:*",
-    "@types/node": "^22.20.4",
+    "@types/node": "^22.20.8",
     "drizzle-kit": "0.31.11",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.18"
   }
 }

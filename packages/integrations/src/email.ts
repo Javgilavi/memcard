@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 /**
@@ -78,11 +78,15 @@ export function emailConfigFromEnv(env: Env = process.env): EmailConfig | null {
   return { provider: "resend", apiKey: env.RESEND_API_KEY as string, from };
 }
 
-/** Writes a message to a file of its own, named so that they sort by when they were sent. */
+/**
+ * Writes a message to a file of its own, named so that they sort by when they were sent. It gets
+ * that name once it's whole, so that nobody reads half of one.
+ */
 export async function keepInOutbox(dir: string, message: object) {
   await mkdir(dir, { recursive: true });
-  const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.json`;
-  await writeFile(join(dir, name), JSON.stringify(message));
+  const file = join(dir, `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.json`);
+  await writeFile(`${file}.part`, JSON.stringify(message));
+  await rename(`${file}.part`, file);
 }
 
 export async function sendEmail(

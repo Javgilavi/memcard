@@ -20,6 +20,18 @@ async function guess(page: Page, value?: string) {
   await page.getByRole("button", { name: "Guess", exact: true }).click();
 }
 
+/** Gets an account from the page of a puzzle. */
+async function join(page: Page, prefix: string) {
+  await page.getByRole("link", { name: "Create your free card" }).click();
+  const handle = uniqueHandle(prefix);
+  await page.getByLabel("Display name").fill(`Player ${handle}`);
+  await page.getByLabel("Handle").fill(handle);
+  await page.getByLabel("Email").fill(`${handle}@example.test`);
+  await page.getByLabel("Password", { exact: true }).fill("correct-horse-battery");
+  await page.getByRole("button", { name: "Create account" }).click();
+  return handle;
+}
+
 test("a player's attempts are kept", async ({ page }) => {
   await signUp(page, "daily");
   await page.goto("/daily");
@@ -66,13 +78,7 @@ test("anyone can play without an account, and it comes with them when they get o
   await expect(page.getByRole("button", { name: "Share result" })).toBeVisible();
   await audit(page);
 
-  await page.getByRole("link", { name: "Create your free card" }).click();
-  const handle = uniqueHandle("fromdaily");
-  await page.getByLabel("Display name").fill(`Player ${handle}`);
-  await page.getByLabel("Handle").fill(handle);
-  await page.getByLabel("Email").fill(`${handle}@example.test`);
-  await page.getByLabel("Password", { exact: true }).fill("correct-horse-battery");
-  await page.getByRole("button", { name: "Create account" }).click();
+  const handle = await join(page, "fromdaily");
   await expect(page).toHaveURL("/daily");
   await expect(page.getByText("Solved! You earned 50 points.")).toBeVisible();
   await expect(page.getByText("Your guesses came with you")).toBeVisible();
@@ -103,8 +109,8 @@ test("days in a row count, and are part of the result", async ({ browser }) => {
   await expect(record.getByRole("definition")).toHaveText(["4", "4", "3", "3"]);
   await page.getByRole("button", { name: "Share result" }).click();
   await expect(page.getByText("Copied. Paste it to your friends.")).toBeVisible();
-  // The result doesn't say whose it is; a challenge does.
-  expect(await copied(page)).toMatch(/ 1\/6\n\n🟩+\n🔥 3 days in a row\n\n.*\/daily#1-[\d-]+$/s);
+  // The result doesn't say whose it is; a challenge does. A word has five squares.
+  expect(await copied(page)).toMatch(/ 1\/6\n\n🟩+\n🔥 3 days in a row\n\n.*\/daily#1-[\d-]+$/su);
   await page.getByRole("button", { name: "Challenge a friend" }).click();
   await expect
     .poll(() => copied(page))
@@ -147,6 +153,28 @@ test("whoever opens a challenge sees what there is to beat, and in the end who w
   await friend.goto(`/daily#ana-9-${today()}`);
   await expect(friend.getByLabel("Your guess")).toBeVisible();
   await expect(friend.getByText(/solved it|sent you/)).toHaveCount(0);
+});
+
+test("whoever joins from a puzzle comes back to it, and to whoever challenged them", async ({
+  browser,
+}) => {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto(`/daily#ana-3-${today()}`);
+  await expect(page.getByText("@ana solved it in 3 tries. Can you beat that?")).toBeVisible();
+  await join(page, "challenged");
+  await expect(page).toHaveURL(`/daily#ana-3-${today()}`);
+  await expect(page.getByText("@ana solved it in 3 tries. Can you beat that?")).toBeVisible();
+
+  // An earlier day's, with what they had guessed.
+  const other = await (await browser.newContext()).newPage();
+  const day = daysAgo(2);
+  await other.goto(`/daily/${day}#ana-2-${day}`);
+  await guess(other);
+  await expect(other.getByText("1 of 6 attempts used")).toBeVisible();
+  await join(other, "earlier");
+  await expect(other).toHaveURL(`/daily/${day}#ana-2-${day}`);
+  await expect(other.getByText("1 of 6 attempts used")).toBeVisible();
+  await expect(other.getByText("@ana solved it in 2 tries. Can you beat that?")).toBeVisible();
 });
 
 test("a challenge that's opened days later still has its puzzle", async ({ browser }) => {
@@ -253,6 +281,11 @@ test("every day has an address, but nobody plays tomorrow's", async ({ page }) =
   await expect(page.getByLabel("Your guess")).toBeVisible();
   await page.goto(`/daily/${tomorrow}`);
   await expect(page.getByText("This puzzle isn't out yet.")).toBeVisible();
+  // With an account, that page doesn't exist.
+  await expect(page.getByRole("link", { name: "Create your free card" })).toHaveAttribute(
+    "href",
+    "/sign-up?next=%2Fdaily",
+  );
   await audit(page);
 
   await signUp(page, "future");

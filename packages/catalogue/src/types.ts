@@ -1,22 +1,8 @@
 export type GameKind =
-  | "main"
-  | "dlc"
-  | "expansion"
-  | "remake"
-  | "remaster"
-  | "port"
-  | "bundle"
-  | "other";
+  "main" | "dlc" | "expansion" | "remake" | "remaster" | "port" | "bundle" | "other";
 
 export type StoreKind =
-  | "steam"
-  | "epic"
-  | "gog"
-  | "playstation"
-  | "xbox"
-  | "nintendo"
-  | "itch"
-  | "official";
+  "steam" | "epic" | "gog" | "playstation" | "xbox" | "nintendo" | "itch" | "official";
 
 export interface StoreLink {
   kind: StoreKind;
@@ -24,14 +10,7 @@ export interface StoreLink {
 }
 
 export type TagCategory =
-  | "perspective"
-  | "players"
-  | "style"
-  | "setting"
-  | "look"
-  | "content"
-  | "rating"
-  | "award";
+  "perspective" | "players" | "style" | "setting" | "look" | "content" | "rating" | "award";
 
 export interface TagRef {
   slug: string;

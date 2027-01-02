@@ -30,14 +30,7 @@ export interface ImportRow {
 }
 
 type Field =
-  | "title"
-  | "year"
-  | "platform"
-  | "status"
-  | "rating"
-  | "startedOn"
-  | "finishedOn"
-  | "review";
+  "title" | "year" | "platform" | "status" | "rating" | "startedOn" | "finishedOn" | "review";
 
 /** Header names each field is known by, lower case, without punctuation. */
 const HEADERS: Record<Field, string[]> = {
