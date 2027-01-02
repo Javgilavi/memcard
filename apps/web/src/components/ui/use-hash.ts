@@ -15,3 +15,11 @@ export const useHash = () =>
     () => window.location.hash,
     () => "",
   );
+
+/** Where the player is, with what's after the #, to come back to. `before`: until it's ready. */
+export const useHere = (before: string) =>
+  useSyncExternalStore(
+    onHashChange,
+    () => `${window.location.pathname}${window.location.hash}`,
+    () => before,
+  );
