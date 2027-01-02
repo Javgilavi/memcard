@@ -103,8 +103,8 @@ test("days in a row count, and are part of the result", async ({ browser }) => {
   await expect(record.getByRole("definition")).toHaveText(["4", "4", "3", "3"]);
   await page.getByRole("button", { name: "Share result" }).click();
   await expect(page.getByText("Copied. Paste it to your friends.")).toBeVisible();
-  // The result doesn't say whose it is; a challenge does.
-  expect(await copied(page)).toMatch(/ 1\/6\n\n🟩+\n🔥 3 days in a row\n\n.*\/daily#1-[\d-]+$/s);
+  // The result doesn't say whose it is; a challenge does. A word has five squares.
+  expect(await copied(page)).toMatch(/ 1\/6\n\n🟩+\n🔥 3 days in a row\n\n.*\/daily#1-[\d-]+$/su);
   await page.getByRole("button", { name: "Challenge a friend" }).click();
   await expect
     .poll(() => copied(page))
