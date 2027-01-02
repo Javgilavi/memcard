@@ -21,7 +21,7 @@
   },
   "dependencies": {
     "@opentelemetry/api": "1.10.0",
-    "@vercel/functions": "4.0.8",
+    "@vercel/functions": "4.0.9",
     "drizzle-orm": "0.45.4",
     "postgres": "4.4.0"
   },
