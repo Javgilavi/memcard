@@ -17,7 +17,6 @@ updates:
         update-types: [minor, patch]
       major:
         update-types: [major]
-    labels: [dependencies]
 
   - package-ecosystem: github-actions
     directory: /
@@ -28,7 +27,6 @@ updates:
       # All workflow actions in one PR; they edit neighbouring lines, so separate PRs conflict.
       actions:
         patterns: ["*"]
-    labels: [dependencies]
 
   - package-ecosystem: docker-compose
     directory: /
@@ -40,4 +38,3 @@ updates:
       # Upgrade local, CI and Neon together by hand.
       - dependency-name: postgres
         update-types: [version-update:semver-major]
-    labels: [dependencies]

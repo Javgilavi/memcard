@@ -81,6 +81,8 @@ export function Checklist({
     });
 
   const path = darePath(page, count, player?.handle);
+  // Whoever joins comes back to what they were dared to beat.
+  const stillDared = dare ? darePath(page, dare.count, dare.from) : page;
   const text =
     count > 0
       ? shelf
@@ -189,7 +191,7 @@ export function Checklist({
               {count > 0 ? t("checklists.keep") : t("checklists.keepNone")}
             </p>
             <Link
-              href={`/sign-up?next=${encodeURIComponent(page)}`}
+              href={`/sign-up?next=${encodeURIComponent(stillDared)}`}
               className={buttonClass("primary")}
             >
               {t("home.pitchCta")}
